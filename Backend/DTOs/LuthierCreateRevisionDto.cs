@@ -12,5 +12,7 @@ public class LuthierCreateRevisionDto : BaseRevisionDto
   [MaxLength(2000, ErrorMessage = "Description must be at most 2000 characters long.")]
   public string? Description { get; set; }
 
-  // TODO: add country
+  [MinLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
+  [MaxLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
+  public string? CountryId { get; set; }
 }

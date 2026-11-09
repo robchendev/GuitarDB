@@ -47,18 +47,21 @@ public class BrandService : RevisableEntityService<
     if (string.IsNullOrWhiteSpace(createBrandRevisionDto.Name))
       return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, "Name must be provided");
 
+    var country = createBrandRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createBrandRevisionDto.CountryId);
+    if (createBrandRevisionDto.CountryId != null && country == null)
+      return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Country ID {createBrandRevisionDto.CountryId} does not exist.");
+
     var brandExistsParams = new BrandExistsParams
     {
-      Name = createBrandRevisionDto.Name
+      Name = createBrandRevisionDto.Name,
+      CountryId = createBrandRevisionDto.CountryId
     };
     if (await UnitOfWork.BrandRepository.ExistsAsync(brandExistsParams))
     {
       return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Brand '{createBrandRevisionDto.Name}' already exists");
     }
-
-    // TODO: implement after country
-    // if (createBrandRevisionDto.CountryId != null && !await UnitOfWork.CountryRepository.ExistsByIdAsync(createBrandRevisionDto.CountryId))
-    //   return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Country ID {createBrandRevisionDto.CountryId} does not exist.");
 
     var userId = UserClaimsUtils.GetUserId(userClaims);
 
@@ -82,11 +85,7 @@ public class BrandService : RevisableEntityService<
       Status = revisionMetadata.Status.ToString(),
       Name = brandRevision.Name,
       Description = brandRevision.Description,
-      Country = brandRevision.Country == null ? null : new CountryExerptDto
-      {
-        Id = brandRevision.Country.Id,
-        Name = brandRevision.Country.Name
-      }
+      Country = country
     };
 
     return ServiceResult<BrandRevisionSnapshotDto>.Success(200, brandRevisionSnapshotDto);
@@ -99,17 +98,20 @@ public class BrandService : RevisableEntityService<
     if (currentBrand == null)
       return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Brand ID '{id}' does not exist");
 
+    var country = createBrandRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createBrandRevisionDto.CountryId);
+    if (createBrandRevisionDto.CountryId != null && country == null)
+      return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Country ID {createBrandRevisionDto.CountryId} does not exist.");
+
     var brandExistsParams = new BrandExistsParams
     {
       Name = createBrandRevisionDto.Name,
+      CountryId = createBrandRevisionDto.CountryId,
       ExcludeId = id
     };
     if (!string.IsNullOrWhiteSpace(createBrandRevisionDto.Name) && await UnitOfWork.BrandRepository.ExistsAsync(brandExistsParams))
       return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Brand '{createBrandRevisionDto.Name}' already exists.");
-
-    // TODO: After implementing Country
-    // if (createBrandRevisionDto.CountryId != null && !await UnitOfWork.CountryRepository.ExistsByIdAsync(createBrandRevisionDto.CountryId))
-    //   return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Country ID {createBrandRevisionDto.Country} does not exist.");
 
     // Should make a revision, not update brand.
     // CreateBrandRevisionAsync will be used when revision is approved and committed
@@ -153,11 +155,7 @@ public class BrandService : RevisableEntityService<
       ParentRevisionId = revisionMetadata.ParentRevisionId,
       Name = brandRevision.Name,
       Description = brandRevision.Description,
-      Country = brandRevision.Country == null ? null : new CountryExerptDto
-      {
-        Id = brandRevision.Country.Id,
-        Name = brandRevision.Country.Name
-      }
+      Country = country
     };
 
     return ServiceResult<BrandRevisionSnapshotDto>.Success(200, brandRevisionSnapshotDto);
@@ -185,11 +183,18 @@ public class BrandService : RevisableEntityService<
         return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Brand ID '{brandId}' does not exist");
     }
 
+    var country = createBrandRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createBrandRevisionDto.CountryId);
+    if (createBrandRevisionDto.CountryId != null && country == null)
+      return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Country ID {createBrandRevisionDto.CountryId} does not exist.");
+
     if (!string.IsNullOrWhiteSpace(createBrandRevisionDto.Name))
     {
       var brandExistsParams = new BrandExistsParams
       {
         Name = createBrandRevisionDto.Name,
+        CountryId = createBrandRevisionDto.CountryId,
         ExcludeId = brandId
       };
       if (await UnitOfWork.BrandRepository.ExistsAsync(brandExistsParams))
@@ -226,10 +231,6 @@ public class BrandService : RevisableEntityService<
     if (revisionMetadata == null)
       return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Revision Metadata ID '{revisionId}' does not exist.");
 
-    // TODO: after implementing country
-    // if (brandRevision.CountryId != null && !await UnitOfWork.CountryRepository.ExistsByIdAsync(brandRevision.CountryId))
-    //   return ServiceResult<BrandRevisionSnapshotDto>.Failure(400, $"Country ID {brandRevision.CountryId} does not exist.");
-
     if (!await UnitOfWork.SaveAllAsync())
       return ServiceResult<BrandRevisionSnapshotDto>.Failure(500, $"Could not update Brand Revision '{revisionId}'.");
 
@@ -243,11 +244,7 @@ public class BrandService : RevisableEntityService<
       ParentRevisionId = brandRevision.RevisionMetadata.ParentRevisionId,
       Name = brandRevision.Name,
       Description = brandRevision.Description,
-      Country = brandRevision.Country == null ? null : new CountryExerptDto
-      {
-        Id = brandRevision.Country.Id,
-        Name = brandRevision.Country.Name
-      },
+      Country = country,
       CreatedAt = brandRevision.RevisionMetadata.CreatedAt,
       CreatedBy = brandRevision.RevisionMetadata.CreatedBy?.UserName,
       CreatedById = brandRevision.RevisionMetadata.CreatedBy?.Id,
@@ -294,13 +291,13 @@ public class BrandService : RevisableEntityService<
     if (oldRevision.Country?.Id != newRevision.Country?.Id)
       diff.Changes["country"] = new Change
       {
-        Old = oldRevision.Country == null ? null : new CountryExerptDto
+        Old = oldRevision.Country == null ? null : new CountryExcerptDto
         {
           Id = oldRevision.Country.Id,
           Name = oldRevision.Country.Name
         },
 
-        New = newRevision.Country == null ? null : new CountryExerptDto
+        New = newRevision.Country == null ? null : new CountryExcerptDto
         {
           Id = newRevision.Country.Id,
           Name = newRevision.Country.Name

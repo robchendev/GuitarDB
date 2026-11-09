@@ -35,6 +35,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitarRepository, GuitarRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
+    services.AddScoped<ICountryRepository, CountryRepository>();
     services.AddScoped<IRevisionMetadataRepository, RevisionMetadataRepository>();
 
     services.AddScoped<ITokenService, TokenService>(); // create once per http request

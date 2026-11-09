@@ -8,8 +8,8 @@ coffee/roaster/grinder terminology anywhere.
 
 - `Backend/` — .NET 9 (ASP.NET Core Web API) + EF Core + PostgreSQL +
   ASP.NET Identity (JWT auth). Layered as Controllers → Services → Repository → EF Core
-  `DataContext`. Tests in `Backend.Tests/` (xUnit + Moq, unit tests only today — no real
-  database in tests).
+  `DataContext`. Tests in `Backend.Tests/` (xUnit + Moq, provider-model tests and opt-in
+  PostgreSQL integration tests; see README for `GUITARDB_TEST_POSTGRES`).
 - `Frontend/` — Angular 19, standalone components, reactive forms, RxJS,
   Jest tests. (A migration to React is planned — see the `_plan-*.md` files at the repo
   root before making large frontend changes.)
