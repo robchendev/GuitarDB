@@ -6,7 +6,7 @@ called **CoffeeDB** and pivoted to guitars — most naming has been migrated, bu
 `_plan-coffee-to-guitar-cleanup.md` at the repo root for known leftovers if you see
 coffee/roaster/grinder terminology anywhere.
 
-- `Backend/` — .NET 9 (ASP.NET Core Web API) + EF Core + PostgreSQL/PostGIS +
+- `Backend/` — .NET 9 (ASP.NET Core Web API) + EF Core + PostgreSQL +
   ASP.NET Identity (JWT auth). Layered as Controllers → Services → Repository → EF Core
   `DataContext`. Tests in `Backend.Tests/` (xUnit + Moq, unit tests only today — no real
   database in tests).

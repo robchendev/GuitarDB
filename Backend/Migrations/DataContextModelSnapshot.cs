@@ -20,7 +20,6 @@ namespace Backend.Migrations
                 .HasAnnotation("ProductVersion", "9.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Backend.Entities.Brand", b =>
@@ -1206,7 +1205,7 @@ namespace Backend.Migrations
             modelBuilder.Entity("Backend.Entities.Brand", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
-                        .WithMany()
+                        .WithMany("Brands")
                         .HasForeignKey("CountryId")
                         .HasConstraintName("fk_brands_countries_country_id");
 
@@ -1296,7 +1295,7 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_guitars_guitar_types_guitar_type_id");
 
                     b.HasOne("Backend.Entities.Luthier", "Luthier")
-                        .WithMany()
+                        .WithMany("Guitars")
                         .HasForeignKey("LuthierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_guitars_luthiers_luthier_id");
@@ -1416,7 +1415,7 @@ namespace Backend.Migrations
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
-                        .WithMany()
+                        .WithMany("Luthiers")
                         .HasForeignKey("CountryId")
                         .HasConstraintName("fk_luthiers_countries_country_id");
 
@@ -1729,7 +1728,7 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_sound_profile_votes_users_created_by_id");
 
                     b.HasOne("Backend.Entities.Guitar", "Guitar")
-                        .WithMany()
+                        .WithMany("SoundProfileVotes")
                         .HasForeignKey("GuitarId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
@@ -1829,7 +1828,11 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Backend.Entities.Catalog.Country", b =>
                 {
+                    b.Navigation("Brands");
+
                     b.Navigation("Guitars");
+
+                    b.Navigation("Luthiers");
                 });
 
             modelBuilder.Entity("Backend.Entities.Catalog.GuitarBodyShape", b =>
@@ -1850,10 +1853,14 @@ namespace Backend.Migrations
             modelBuilder.Entity("Backend.Entities.Guitar", b =>
                 {
                     b.Navigation("Revisions");
+
+                    b.Navigation("SoundProfileVotes");
                 });
 
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
                 {
+                    b.Navigation("Guitars");
+
                     b.Navigation("Revisions");
                 });
 

@@ -10,6 +10,7 @@ public class RoasterConfiguration : IEntityTypeConfiguration<Guitar>
   public void Configure(EntityTypeBuilder<Guitar> builder)
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
+    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder);
 
     // Guitar (composite unique on name, brand)
     // TODO: Ensure this is handled in the service/repo layers
@@ -20,8 +21,33 @@ public class RoasterConfiguration : IEntityTypeConfiguration<Guitar>
     // Guitars > Luthier
     builder
       .HasOne(g => g.Luthier)
-      .WithMany()
+      .WithMany(l => l.Guitars)
       .HasForeignKey(g => g.LuthierId)
       .OnDelete(DeleteBehavior.Restrict);
+
+    builder.HasOne(g => g.Brand)
+      .WithMany(b => b.Guitars)
+      .HasForeignKey(g => g.BrandId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(g => g.Country)
+      .WithMany(c => c.Guitars)
+      .HasForeignKey(g => g.CountryId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(g => g.GuitarType)
+      .WithMany(t => t.Guitars)
+      .HasForeignKey(g => g.GuitarTypeId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(g => g.GuitarBodyShape)
+      .WithMany(s => s.Guitars)
+      .HasForeignKey(g => g.GuitarBodyShapeId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(g => g.GuitarBracingType)
+      .WithMany(t => t.Guitars)
+      .HasForeignKey(g => g.GuitarBracingTypeId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
   }
 }
