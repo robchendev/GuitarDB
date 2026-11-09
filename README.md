@@ -29,7 +29,7 @@ Install PostgreSQL:
 - [MacOS](https://postgresapp.com/)
 - [Windows/Linux](https://www.postgresql.org/download/)
 
-Plain PostgreSQL is sufficient. There are no spatial columns or geolocation queries, so PostGIS and Application Stack Builder are not required.
+PostgreSQL is required; PostGIS is not.
 
 The backend expects to connect using the following credentials, also defined in `appsettings.Development.json`:
 
@@ -37,9 +37,7 @@ The backend expects to connect using the following credentials, also defined in 
 - Username: postgres
 - Password: 1234
 
-You don't need to create a PostgreSQL database yourself. With PostgreSQL running, `dotnet run` or `dotnet watch` in the "Back End" section below will create the development database with the above credentials. Verify the connection targets a development database first: startup automatically applies migrations and seeds data.
-
-The initial migration no longer creates the unused PostGIS extension, so fresh databases can use plain PostgreSQL. `RemoveUnusedPostGis` records the cleaned model and navigation metadata without table, foreign-key, or index changes. Its `Up` and `Down` are intentionally empty. Existing databases retain any previously installed extension; the migration does not uninstall it or affect unrelated objects.
+The backend creates the development database at startup. Verify the connection targets a development database before running the app; startup applies migrations and seeds data.
 
 ## Back End (.NET)
 
@@ -80,18 +78,16 @@ Before every PR, make sure the tests work.
 - **Frontend (Jest):** in the `/Frontend` directory, run `npm run tests` for a single pass-through of tests, or `npm run tests:watch` to keep it running as you work. In watch mode, Jest will automatically detect changed files through git and run tests for them if they exist.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
 
-Backend model and unit tests do not require a database. The PostgreSQL integration tests are skipped unless `GUITARDB_TEST_POSTGRES` is set. Use a disposable PostgreSQL server and an account allowed to create databases. Each test fixture creates a uniquely named `guitardb_test_...` database, applies the real migrations, and drops only that database when it finishes. Do not point this setting at a production server.
+Set `GUITARDB_TEST_POSTGRES` to run integration tests against a disposable PostgreSQL server with permission to create databases. Tests create and delete their own databases; without the setting, they are skipped.
 
-For example, in PowerShell, set the connection locally and run the backend tests:
+In PowerShell:
 
 ```powershell
 $env:GUITARDB_TEST_POSTGRES = "Host=localhost;Database=postgres;Username=your-test-user;Password=your-test-password"
 dotnet test .\Backend.Tests\Backend.Tests.csproj
 ```
 
-These tests cover plain-PostgreSQL migration round trips, Country projections and Guitar/Luthier/Brand revision/approval persistence, navigation and delete behavior, and concurrent duplicate approvals. They deliberately preserve the current generic 500 response for approval-time uniqueness conflicts; changing identity rules and conflict responses is separate work.
-
-All three revision inputs accept an optional `countryId`. A selected ID must be exactly two characters and identify an existing Country. Revision inputs use replacement semantics: omitted or null `countryId` clears Country when the revision is approved, rather than silently retaining a value not present in the submitted form. Pending revisions do not change the live entity until approval.
+Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
 
 ## Environment
 
