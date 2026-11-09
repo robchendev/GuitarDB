@@ -9,6 +9,7 @@ public class UnitOfWork(
   IGuitarRepository guitarRepository,
   ILuthierRepository luthierRepository,
   IBrandRepository brandRepository,
+  ICountryRepository countryRepository,
   IRevisionMetadataRepository revisionMetadataRepository
 ) : IUnitOfWork
 {
@@ -16,6 +17,7 @@ public class UnitOfWork(
   public IGuitarRepository GuitarRepository => guitarRepository;
   public ILuthierRepository LuthierRepository => luthierRepository;
   public IBrandRepository BrandRepository => brandRepository;
+  public ICountryRepository CountryRepository => countryRepository;
   public IRevisionMetadataRepository RevisionMetadataRepository => revisionMetadataRepository;
 
   public async Task<bool> SaveAllAsync()
