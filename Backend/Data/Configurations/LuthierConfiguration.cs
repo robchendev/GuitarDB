@@ -16,5 +16,10 @@ public class LuthierConfiguration : IEntityTypeConfiguration<Luthier>
 
     builder.Property(b => b.Name).HasMaxLength(100);
     builder.Property(b => b.Description).HasMaxLength(2000);
+
+    builder.HasOne(l => l.Country)
+      .WithMany(c => c.Luthiers)
+      .HasForeignKey(l => l.CountryId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
   }
 }

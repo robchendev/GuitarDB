@@ -8,6 +8,11 @@ public class BrandRevisionConfiguration : IEntityTypeConfiguration<BrandRevision
 {
   public void Configure(EntityTypeBuilder<BrandRevision> builder)
   {
+    builder.HasOne(br => br.Country)
+      .WithMany()
+      .HasForeignKey(br => br.CountryId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
     builder.HasIndex(br => br.BrandId);
 
     // BrandRevision > Brand

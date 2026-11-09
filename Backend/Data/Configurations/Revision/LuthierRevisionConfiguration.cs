@@ -9,6 +9,11 @@ public class LuthierRevisionConfiguration : IEntityTypeConfiguration<LuthierRevi
 {
   public void Configure(EntityTypeBuilder<LuthierRevision> builder)
   {
+    builder.HasOne(lr => lr.Country)
+      .WithMany()
+      .HasForeignKey(lr => lr.CountryId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
     builder.HasIndex(lr => lr.LuthierId);
 
     // LuthierRevision > Luthier

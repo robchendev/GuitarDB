@@ -8,5 +8,5 @@ public class Guitar : BaseGuitarEntity, IHasId
 {
   public int Id { get; set; }
   public ICollection<GuitarRevision> Revisions { get; set; } = [];
-  public ICollection<SoundProfileVote> SoundProfileVotes = [];
+  public ICollection<SoundProfileVote> SoundProfileVotes { get; set; } = [];
 }

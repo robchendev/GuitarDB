@@ -29,7 +29,7 @@ Install PostgreSQL:
 - [MacOS](https://postgresapp.com/)
 - [Windows/Linux](https://www.postgresql.org/download/)
 
-During the setup, make sure to also install PostGIS. This is done through Application Stack Builder.
+Plain PostgreSQL is sufficient. There are no spatial columns or geolocation queries, so PostGIS and Application Stack Builder are not required.
 
 The backend expects to connect using the following credentials, also defined in `appsettings.Development.json`:
 
@@ -37,7 +37,9 @@ The backend expects to connect using the following credentials, also defined in 
 - Username: postgres
 - Password: 1234
 
-You don't need to create a PostgreSQL Database yourself, as long as you have PostgreSQL installed with the PostGIS extension, running `dotnet run` or `dotnet watch` in the "Back End" section below will create a development database with the above credentials.
+You don't need to create a PostgreSQL database yourself. With PostgreSQL running, `dotnet run` or `dotnet watch` in the "Back End" section below will create the development database with the above credentials. Verify the connection targets a development database first: startup automatically applies migrations and seeds data.
+
+The initial migration no longer creates the unused PostGIS extension, so fresh databases can use plain PostgreSQL. `RemoveUnusedPostGis` records the cleaned model and navigation metadata without table, foreign-key, or index changes. Its `Up` and `Down` are intentionally empty. Existing databases retain any previously installed extension; the migration does not uninstall it or affect unrelated objects.
 
 ## Back End (.NET)
 
