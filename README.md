@@ -29,8 +29,6 @@ Install PostgreSQL:
 - [MacOS](https://postgresapp.com/)
 - [Windows/Linux](https://www.postgresql.org/download/)
 
-PostgreSQL is required; PostGIS is not.
-
 The backend expects to connect using the following credentials, also defined in `appsettings.Development.json`:
 
 - Database: guitardb
@@ -77,15 +75,6 @@ Before every PR, make sure the tests work.
 
 - **Frontend (Jest):** in the `/Frontend` directory, run `npm run tests` for a single pass-through of tests, or `npm run tests:watch` to keep it running as you work. In watch mode, Jest will automatically detect changed files through git and run tests for them if they exist.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
-
-Set `GUITARDB_TEST_POSTGRES` to run integration tests against a disposable PostgreSQL server with permission to create databases. Tests create and delete their own databases; without the setting, they are skipped.
-
-In PowerShell:
-
-```powershell
-$env:GUITARDB_TEST_POSTGRES = "Host=localhost;Database=postgres;Username=your-test-user;Password=your-test-password"
-dotnet test .\Backend.Tests\Backend.Tests.csproj
-```
 
 Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
 
