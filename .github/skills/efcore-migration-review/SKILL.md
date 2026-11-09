@@ -16,7 +16,7 @@ Migrations live in `Backend/Migrations/`. Use the .NET SDK matching `Backend/Bac
    - Preserve shared-primary-key revision/RevisionMetadata links and each entity's separate revision history.
    - Check new or required columns against existing data, including defaults or an approved data migration.
    - Check index changes and PostgreSQL null/case-sensitive uniqueness without assuming a new identity policy.
-   - Check extension dependencies; plain PostgreSQL must work without PostGIS.
+   - Check that generated SQL uses the documented database extensions.
 
 3. Generate and inspect forward and downgrade SQL with `dotnet ef migrations script --project Backend` and `dotnet ef migrations script <NewMigration> <PreviousMigration> --project Backend`.
 
