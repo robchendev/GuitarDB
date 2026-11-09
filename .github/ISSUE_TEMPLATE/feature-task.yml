@@ -1,0 +1,17 @@
+name: Feature / Task
+description: New work — a feature, refactor, data change, etc.
+title: "[Tag] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Title format: `[Tag] Title Case Description`, e.g. `[Feat] Guitarist Entity`, `[Refactor] Shared Repository Layer`. Common tags used in this project: Feat, Fix, Bug, Refactor, Data, Tests, Style, UX, Perf, Cleanup, Update, Mock, Documentation.
+
+        Write the description like you're explaining the task to a teammate — plain, complete sentences with real reasoning, not a terse checklist. A small task can be a single sentence; explain why it matters if that's not obvious.
+  - type: textarea
+    id: description
+    attributes:
+      label: What needs to happen, and why
+    validations:
+      required: true
