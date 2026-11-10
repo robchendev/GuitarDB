@@ -1,15 +1,11 @@
 # Agent Instructions — GuitarDB
 
 GuitarDB is a full-stack app for cataloguing guitars, luthiers, and brands, with a
-Wikipedia-style community revision/approval system. It was originally forked from a project
-called **CoffeeDB** and pivoted to guitars — most naming has been migrated, but see
-`_plan-coffee-to-guitar-cleanup.md` at the repo root for known leftovers if you see
-coffee/roaster/grinder terminology anywhere.
+Wikipedia-style community revision/approval system.
 
 - `Backend/` — .NET 9 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
 - `Frontend/` — Angular 19, standalone components, reactive forms, RxJS,
-  Jest tests. (A migration to React is planned — see the `_plan-*.md` files at the repo
-  root before making large frontend changes.)
+  Jest tests. Check `~/git/plans/_plan-angular-to-react-migration.md` before large frontend changes.
 - Guitars, Brands, and Luthiers are "revisionable" entities — edits go
   through `GuitarRevision`/`BrandRevision`/`LuthierRevision`, each 1:1 with a shared
   `RevisionMetadata` row (status/version/approval workflow), rather than being written
@@ -19,11 +15,7 @@ Delegate revision commands to `IRevisionService`. Implement content validation, 
 
 ## Active planning docs
 
-Root-level files prefixed `_plan-*.md` are living planning documents for large in-flight
-initiatives (EF Core/configuration fixes, the Angular→React migration, the .NET version
-upgrade, and coffee-to-guitar naming cleanup). Check these before starting related work, and
-keep them updated/check off items as they're completed. Delete a plan file once its
-checklist is fully done.
+Check available `_plan-*.md` files in `~/git/plans` before related work. Keep their checklists current and delete completed plans.
 
 ## Agent skills
 
