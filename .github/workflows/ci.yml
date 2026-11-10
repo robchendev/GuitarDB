@@ -21,6 +21,9 @@ jobs:
       - name: Restore
         run: dotnet restore guitardb.sln
 
+      - name: Check C# formatting
+        run: dotnet format whitespace guitardb.sln --no-restore --verify-no-changes --exclude Backend/Migrations
+
       - name: Build
         run: dotnet build guitardb.sln --no-restore --configuration Release
 
@@ -44,6 +47,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Check frontend and Markdown formatting
+        run: npm run format:check
 
       - name: Test
         run: npm run test:ci
