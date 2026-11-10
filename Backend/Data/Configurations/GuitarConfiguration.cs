@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Backend.Data.Configurations;
 
-public class RoasterConfiguration : IEntityTypeConfiguration<Guitar>
+public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
 {
   public void Configure(EntityTypeBuilder<Guitar> builder)
   {
