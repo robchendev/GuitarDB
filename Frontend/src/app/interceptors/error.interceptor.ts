@@ -16,6 +16,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (error) {
         switch (error.status) {
           case 400:
+          case 409:
             // We are intentionally only displaying first out of possible multiple errors here
             if (error.error.errors) {
               const errorMap = error.error.errors;

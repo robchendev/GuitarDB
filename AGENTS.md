@@ -15,6 +15,8 @@ coffee/roaster/grinder terminology anywhere.
   `RevisionMetadata` row (status/version/approval workflow), rather than being written
   directly.
 
+Delegate revision commands to `IRevisionService`. Implement content validation, comparisons and mapping in typed `IRevisionContent<TEntity, TRevision, TInput>` adapters under `Backend/Services/RevisionContent/`; do not save or duplicate lifecycle rules there. Register adapters with `AddRevisionContent`. Keep catalog queries and diffs entity-specific. Translate claims into `RevisionActor` and add HTTP headers in controllers.
+
 ## Active planning docs
 
 Root-level files prefixed `_plan-*.md` are living planning documents for large in-flight
