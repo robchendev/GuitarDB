@@ -15,7 +15,7 @@ coffee/roaster/grinder terminology anywhere.
   `RevisionMetadata` row (status/version/approval workflow), rather than being written
   directly.
 
-`IRevisionService` / `RevisionService` owns revision submission, editing, approval, rejection, metadata, permissions, versions, parent links, audit stamps and serializable transaction boundaries. Typed `IRevisionContent<TEntity, TRevision, TInput>` adapters under `Backend/Services/RevisionContent/` validate and map entity-specific content without saving or implementing lifecycle rules. Register each adapter with `AddRevisionContent` in `ApplicationServiceExtensions` so its identity projection also participates in global revision queries. Catalog queries and content diffs remain entity-specific; controllers translate claims into `RevisionActor` and add response headers.
+Delegate revision commands to `IRevisionService`. Implement content validation, comparisons and mapping in typed `IRevisionContent<TEntity, TRevision, TInput>` adapters under `Backend/Services/RevisionContent/`; do not save or duplicate lifecycle rules there. Register adapters with `AddRevisionContent`. Keep catalog queries and diffs entity-specific. Translate claims into `RevisionActor` and add HTTP headers in controllers.
 
 ## Active planning docs
 
