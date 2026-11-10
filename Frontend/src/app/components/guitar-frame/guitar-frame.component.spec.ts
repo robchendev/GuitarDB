@@ -8,9 +8,8 @@ describe('GuitarFrameComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GuitarFrameComponent]
-    })
-    .compileComponents();
+      imports: [GuitarFrameComponent],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(GuitarFrameComponent);
     component = fixture.componentInstance;

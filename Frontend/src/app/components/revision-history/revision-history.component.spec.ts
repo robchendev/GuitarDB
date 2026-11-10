@@ -8,9 +8,8 @@ describe('RevisionHistoryComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RevisionHistoryComponent]
-    })
-    .compileComponents();
+      imports: [RevisionHistoryComponent],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(RevisionHistoryComponent);
     component = fixture.componentInstance;

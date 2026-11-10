@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-lorem-ipsum',
   imports: [],
   templateUrl: './lorem-ipsum.component.html',
-  styleUrl: './lorem-ipsum.component.scss'
+  styleUrl: './lorem-ipsum.component.scss',
 })
-export class LoremIpsumComponent {
-
-}
+export class LoremIpsumComponent {}
