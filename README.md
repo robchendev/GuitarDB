@@ -82,8 +82,6 @@ Before every PR, make sure the tests work.
 
 Commands use serializable transactions and PostgreSQL xmin checks. Approval revalidates content and commits live data, versions and sibling parents atomically. Reload after HTTP 409.
 
-Keep content validation/mapping in typed adapters, catalog queries/diffs entity-specific, and claims/headers in controllers. Register adapters with `AddRevisionContent`; filter, order and paginate revision queries in the database.
-
 Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
 
 ## Environment
