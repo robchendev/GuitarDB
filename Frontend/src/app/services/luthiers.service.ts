@@ -58,10 +58,11 @@ export class LuthiersService {
   updateLuthierRevision(
     revisionId: number,
     createLuthierRevisionDto: UpdateLuthierDto,
+    rowVersion: number,
   ) {
     return this.http.patch<LuthierRevisionSnapshot>(
       `${this.baseUrl}luthiers/revisions/${revisionId}/edit`,
-      createLuthierRevisionDto,
+      { ...createLuthierRevisionDto, rowVersion },
     );
   }
 

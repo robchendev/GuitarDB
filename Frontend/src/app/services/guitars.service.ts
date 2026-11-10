@@ -58,10 +58,11 @@ export class GuitarsService {
   updateGuitarRevision(
     revisionId: number,
     createGuitarRevisionDto: UpdateGuitarDto,
+    rowVersion: number,
   ) {
     return this.http.patch<GuitarRevisionSnapshot>(
       `${this.baseUrl}guitars/revisions/${revisionId}/edit`,
-      createGuitarRevisionDto,
+      { ...createGuitarRevisionDto, rowVersion },
     );
   }
 

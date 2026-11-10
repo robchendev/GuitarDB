@@ -42,6 +42,7 @@ export interface GuitarRevisionSnapshot extends GuitarBase {
   guitarId: number | null;
   version: number | null;
   parentRevisionId: number | null;
+  rowVersion: number;
   comment: string;
   status: RevisionStatus;
   createdAt: string | null;
