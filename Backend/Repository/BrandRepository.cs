@@ -2,7 +2,6 @@ using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
-using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 
@@ -72,8 +71,8 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
   public Task<BrandRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
     => context.BrandRevisions
-      .Where(r => r.Id == revisionId && (userIsModerator || r.RevisionMetadata.Status == RevisionStatus.Committed
-        || (userId != null && r.RevisionMetadata.CreatedById == userId)))
+      .Where(r => r.Id == revisionId)
+      .VisibleTo(userIsModerator, userId)
       .Select(r => new BrandRevisionSnapshotDto
       {
         Id = r.Id,
