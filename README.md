@@ -29,15 +29,13 @@ Install PostgreSQL:
 - [MacOS](https://postgresapp.com/)
 - [Windows/Linux](https://www.postgresql.org/download/)
 
-During the setup, make sure to also install PostGIS. This is done through Application Stack Builder.
-
 The backend expects to connect using the following credentials, also defined in `appsettings.Development.json`:
 
 - Database: guitardb
 - Username: postgres
 - Password: 1234
 
-You don't need to create a PostgreSQL Database yourself, as long as you have PostgreSQL installed with the PostGIS extension, running `dotnet run` or `dotnet watch` in the "Back End" section below will create a development database with the above credentials.
+The backend creates the development database at startup. Verify the connection targets a development database before running the app; startup applies migrations and seeds data.
 
 ## Back End (.NET)
 
@@ -77,6 +75,8 @@ Before every PR, make sure the tests work.
 
 - **Frontend (Jest):** in the `/Frontend` directory, run `npm run tests` for a single pass-through of tests, or `npm run tests:watch` to keep it running as you work. In watch mode, Jest will automatically detect changed files through git and run tests for them if they exist.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
+
+Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
 
 ## Environment
 

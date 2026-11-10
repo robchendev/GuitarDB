@@ -24,9 +24,6 @@ public static class HostExtensions
       // seed mock data into tables
       await Seed.SeedTable<RevisionMetadata>(context, "RevisionMetadatas.json");
       await Seed.SeedUsers(userManager, roleManager);
-      // I think these are only needed instead of SeedTable because they had special geospatial data handling logic
-      // await Seed.SeedGuitars(context, "Guitars.json");
-      // await Seed.SeedGuitarRevisions(context, "GuitarRevisions.json");
       await Seed.SeedTable<Country>(context, "Countries.json");
       await Seed.SeedTable<Brand>(context, "Brands.json");
       await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");

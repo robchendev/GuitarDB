@@ -20,7 +20,12 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       {
         Id = l.Id,
         Name = l.Name,
-        Description = l.Description
+        Description = l.Description,
+        Country = l.Country == null ? null : new CountryExcerptDto
+        {
+          Id = l.Country.Id,
+          Name = l.Country.Name
+        }
       })
       .SingleOrDefaultAsync();
   }
@@ -41,6 +46,11 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       Id = l.Id,
       Name = l.Name,
       Description = l.Description,
+      Country = l.Country == null ? null : new CountryExcerptDto
+      {
+        Id = l.Country.Id,
+        Name = l.Country.Name
+      },
     });
     dtoQuery = dtoQuery.OrderByDescending(l => l.Id);
 
@@ -53,6 +63,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
     {
       Name = luthierRevision.Name,
       Description = luthierRevision.Description,
+      CountryId = luthierRevision.CountryId,
     };
 
     context.Luthiers.Add(luthier);
@@ -71,6 +82,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
 
     luthier.Name = luthierRevision.Name;
     luthier.Description = luthierRevision.Description;
+    luthier.CountryId = luthierRevision.CountryId;
 
     return luthier;
   }
@@ -164,6 +176,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
         .ThenInclude(rm => rm.CreatedBy)
       .Include(l => l.RevisionMetadata)
         .ThenInclude(rm => rm.UpdatedBy)
+      .Include(l => l.Country)
       .Where(lr => lr.Id == revisionId)
       .Select(lr => new
       {
@@ -189,6 +202,11 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       Status = lr.Revision.RevisionMetadata.Status.ToString(),
       Name = lr.Revision.Name,
       Description = lr.Revision.Description,
+      Country = lr.Revision.Country == null ? null : new CountryExcerptDto
+      {
+        Id = lr.Revision.Country.Id,
+        Name = lr.Revision.Country.Name
+      },
       Comment = lr.Revision.RevisionMetadata.Comment,
       CreatedAt = lr.Revision.RevisionMetadata.CreatedAt,
       UpdatedAt = lr.Revision.RevisionMetadata.UpdatedAt,
@@ -228,6 +246,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       LuthierId = null,
       Name = createLuthierRevisionDto.Name,
       Description = string.IsNullOrWhiteSpace(createLuthierRevisionDto.Description) ? null : createLuthierRevisionDto.Description,
+      CountryId = createLuthierRevisionDto.CountryId,
     };
 
     context.LuthierRevisions.Add(luthierRevision);
@@ -242,6 +261,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       LuthierId = luthierId,
       Name = createLuthierRevisionDto.Name,
       Description = string.IsNullOrWhiteSpace(createLuthierRevisionDto.Description) ? null : createLuthierRevisionDto.Description,
+      CountryId = createLuthierRevisionDto.CountryId,
     };
 
     context.LuthierRevisions.Add(luthierRevision);
@@ -259,6 +279,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
 
     luthierRevision.Name = createLuthierRevisionDto.Name;
     luthierRevision.Description = createLuthierRevisionDto.Description;
+    luthierRevision.CountryId = createLuthierRevisionDto.CountryId;
 
     return luthierRevision;
   }

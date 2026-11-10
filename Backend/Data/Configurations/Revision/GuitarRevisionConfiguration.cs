@@ -10,6 +10,37 @@ public class GuitarRevisionConfiguration : IEntityTypeConfiguration<GuitarRevisi
   public void Configure(EntityTypeBuilder<GuitarRevision> builder)
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
+    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder);
+
+    builder.HasOne(gr => gr.Country)
+      .WithMany()
+      .HasForeignKey(gr => gr.CountryId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(gr => gr.Brand)
+      .WithMany()
+      .HasForeignKey(gr => gr.BrandId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(gr => gr.Luthier)
+      .WithMany()
+      .HasForeignKey(gr => gr.LuthierId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(gr => gr.GuitarType)
+      .WithMany()
+      .HasForeignKey(gr => gr.GuitarTypeId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(gr => gr.GuitarBodyShape)
+      .WithMany()
+      .HasForeignKey(gr => gr.GuitarBodyShapeId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.HasOne(gr => gr.GuitarBracingType)
+      .WithMany()
+      .HasForeignKey(gr => gr.GuitarBracingTypeId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
 
     builder.HasIndex(gr => gr.GuitarId);
 

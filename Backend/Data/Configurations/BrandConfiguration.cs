@@ -17,5 +17,10 @@ public class BrandConfiguration : IEntityTypeConfiguration<Brand>
 
     builder.Property(b => b.Name).HasMaxLength(100);
     builder.Property(b => b.Description).HasMaxLength(2000);
+
+    builder.HasOne(b => b.Country)
+      .WithMany(c => c.Brands)
+      .HasForeignKey(b => b.CountryId)
+      .OnDelete(DeleteBehavior.ClientSetNull);
   }
 }

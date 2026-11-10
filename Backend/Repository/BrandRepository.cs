@@ -21,6 +21,11 @@ public class BrandRepository(DataContext context) : IBrandRepository
         Id = g.Id,
         Name = g.Name,
         Description = g.Description,
+        Country = g.Country == null ? null : new CountryExcerptDto
+        {
+          Id = g.Country.Id,
+          Name = g.Country.Name
+        },
       })
       .SingleOrDefaultAsync();
   }
@@ -41,6 +46,11 @@ public class BrandRepository(DataContext context) : IBrandRepository
       Id = g.Id,
       Name = g.Name,
       Description = g.Description,
+      Country = g.Country == null ? null : new CountryExcerptDto
+      {
+        Id = g.Country.Id,
+        Name = g.Country.Name
+      },
     });
     dtoQuery = dtoQuery.OrderByDescending(g => g.Id);
 
@@ -53,6 +63,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
     {
       Name = brandRevision.Name,
       Description = brandRevision.Description,
+      CountryId = brandRevision.CountryId,
     };
 
     context.Brands.Add(brand);
@@ -71,6 +82,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
     brand.Name = brandRevision.Name;
     brand.Description = brandRevision.Description;
+    brand.CountryId = brandRevision.CountryId;
 
     return brand;
   }
@@ -88,7 +100,6 @@ public class BrandRepository(DataContext context) : IBrandRepository
     return true;
   }
 
-  // TODO: Add logic to check if brand exists via name + countryId
   public async Task<bool> ExistsAsync(BrandExistsParams @params)
   {
     string normalizedName = @params.Name.ToLower();
@@ -163,6 +174,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
         .ThenInclude(rm => rm.CreatedBy)
       .Include(g => g.RevisionMetadata)
         .ThenInclude(rm => rm.UpdatedBy)
+      .Include(g => g.Country)
       .Where(gr => gr.Id == revisionId)
       .Select(gr => new
       {
@@ -181,12 +193,18 @@ public class BrandRepository(DataContext context) : IBrandRepository
     return new BrandRevisionSnapshotDto
     {
       Id = gr.Revision.Id,
+      BrandId = gr.Revision.BrandId,
       Version = gr.Revision.RevisionMetadata.Version,
       ParentRevisionId = gr.Revision.RevisionMetadata.ParentRevisionId,
       RowVersion = gr.Revision.RevisionMetadata.RowVersion,
       Status = gr.Revision.RevisionMetadata.Status.ToString(),
       Name = gr.Revision.Name,
       Description = gr.Revision.Description,
+      Country = gr.Revision.Country == null ? null : new CountryExcerptDto
+      {
+        Id = gr.Revision.Country.Id,
+        Name = gr.Revision.Country.Name
+      },
       Comment = gr.Revision.RevisionMetadata.Comment,
       CreatedAt = gr.Revision.RevisionMetadata.CreatedAt,
       UpdatedAt = gr.Revision.RevisionMetadata.UpdatedAt,
@@ -226,6 +244,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
       BrandId = null,
       Name = createBrandRevisionDto.Name,
       Description = string.IsNullOrWhiteSpace(createBrandRevisionDto.Description) ? null : createBrandRevisionDto.Description,
+      CountryId = createBrandRevisionDto.CountryId,
     };
 
     context.BrandRevisions.Add(brandRevision);
@@ -240,6 +259,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
       BrandId = brandId,
       Name = createBrandRevisionDto.Name,
       Description = string.IsNullOrWhiteSpace(createBrandRevisionDto.Description) ? null : createBrandRevisionDto.Description,
+      CountryId = createBrandRevisionDto.CountryId,
     };
 
     context.BrandRevisions.Add(brandRevision);
@@ -257,6 +277,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
     brandRevision.Name = createBrandRevisionDto.Name;
     brandRevision.Description = createBrandRevisionDto.Description;
+    brandRevision.CountryId = createBrandRevisionDto.CountryId;
 
     return brandRevision;
   }
