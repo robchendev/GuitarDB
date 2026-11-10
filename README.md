@@ -91,6 +91,8 @@ For now, non-secret information will go inside `appsettings.Development.json`. E
 
 # Contributing
 
+Run `npm run format` to format the repo, or `npm run format:check` to check it.
+
 ## Commits
 
 Please structure your commits like `[feat] some feature`, it doesnt matter what goes in `[]` as long as it makes sense.

@@ -74,6 +74,7 @@ can be a single sentence — don't pad it with headers or bullet lists it doesn'
 Explain why something matters whenever that's not obvious, not just what to do.
 
 PR bodies:
+
 - Start with `Closes #<issue>` (or `Relates to #<issue>` if the PR doesn't fully close it).
 - If the PR touches multiple layers, split it with level-1 markdown headers, e.g.
   `# Backend / API` and `# Frontend / UI`.

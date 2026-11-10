@@ -1,0 +1,17 @@
+**/node_modules/
+**/dist/
+**/build/
+**/.angular/
+**/.cache/
+**/cache/
+**/coverage/
+**/bin/
+**/obj/
+**/vendor/
+**/tmp/
+**/out-tsc/
+**/bazel-out/
+**/.sass-cache/
+**/typings/
+**/package-lock.json
+Backend/Migrations/
