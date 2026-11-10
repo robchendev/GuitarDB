@@ -1,19 +1,14 @@
+using Backend.Common;
 using Backend.Common.Params;
 using Backend.DTOs;
-using Backend.Entities;
-using Backend.Entities.Revision;
 
 namespace Backend.Interfaces.Repository;
 
-public interface IBrandRepository : IRevisableEntityRepository<
-  int,
-  Brand,
-  BrandDto,
-  BrandSearchParams,
-  BrandExistsParams,
-  BrandRevision,
-  BrandRevisionSnapshotDto,
-  BrandCreateRevisionDto
->
+public interface IBrandRepository
 {
+  Task<BrandDto?> GetByIdAsync(int id);
+  Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters);
+  Task<bool> ExistsAsync(BrandExistsParams parameters);
+  Task<bool> DeleteAsync(int id);
+  Task<BrandRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null);
 }

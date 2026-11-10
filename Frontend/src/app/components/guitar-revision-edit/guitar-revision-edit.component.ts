@@ -24,6 +24,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 export class GuitarRevisionEditComponent extends GuitarEditComponent {
   private route = inject(ActivatedRoute);
   revisionId?: number;
+  private revisionRowVersion?: number;
 
   override loadGuitar() {
     this.loadGuitarRevision();
@@ -44,10 +45,18 @@ export class GuitarRevisionEditComponent extends GuitarEditComponent {
       .getGuitarRevisionSnapshot(revisionIdFromRoute)
       .subscribe({
         next: (guitarRevisionSnapshot: GuitarRevisionSnapshot) => {
-          const { id, name, description, luthier, comment, guitarId } =
-            guitarRevisionSnapshot;
+          const {
+            id,
+            name,
+            description,
+            luthier,
+            comment,
+            guitarId,
+            rowVersion,
+          } = guitarRevisionSnapshot;
 
           this.revisionId = id;
+          this.revisionRowVersion = rowVersion;
 
           // original state
           this.guitar = {
@@ -93,11 +102,21 @@ export class GuitarRevisionEditComponent extends GuitarEditComponent {
 
   updateGuitarRevision() {
     if (!this.revisionId) return;
+    if (this.revisionRowVersion === undefined) {
+      this.validationErrors = [
+        'Revision version not found. Reload before editing.',
+      ];
+      return;
+    }
 
     const loadingId = `edit-guitar-revision-${this.revisionId}`;
     this.loadingService.busy(loadingId);
     this.guitarsService
-      .updateGuitarRevision(this.revisionId, this.getUpdatePayload())
+      .updateGuitarRevision(
+        this.revisionId,
+        this.getUpdatePayload(),
+        this.revisionRowVersion,
+      )
       .subscribe({
         next: (guitarRevisionSnapshot: GuitarRevisionSnapshot) => {
           this.updateGuitarNext(guitarRevisionSnapshot, loadingId);

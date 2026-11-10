@@ -1,19 +1,14 @@
+using Backend.Common;
 using Backend.Common.Params;
 using Backend.DTOs;
-using Backend.Entities;
-using Backend.Entities.Revision;
 
 namespace Backend.Interfaces.Repository;
 
-public interface IGuitarRepository : IRevisableEntityRepository<
-  int,
-  Guitar,
-  GuitarDto,
-  GuitarSearchParams,
-  GuitarExistsParams,
-  GuitarRevision,
-  GuitarRevisionSnapshotDto,
-  GuitarCreateRevisionDto
->
+public interface IGuitarRepository
 {
+  Task<GuitarDto?> GetByIdAsync(int id);
+  Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters);
+  Task<bool> ExistsAsync(GuitarExistsParams parameters);
+  Task<bool> DeleteAsync(int id);
+  Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null);
 }
