@@ -5,7 +5,7 @@ description: Use when adding a catalog entity with revision submission and appro
 
 # Add a revisionable entity
 
-Check relevant root plans and EF configurations. Follow `Luthier` for a small example and `Guitar` for additional relationships. Preserve the entity's agreed identity and delete policies.
+Check available plans in `~/git/plans` and EF configurations. Follow `Luthier` for a small example and `Guitar` for additional relationships. Preserve the entity's agreed identity and delete policies.
 
 ## Steps
 

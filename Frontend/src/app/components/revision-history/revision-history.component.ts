@@ -39,7 +39,6 @@ export class RevisionHistoryComponent extends PaginatedDirectoryComponent<
   constructor() {
     super();
 
-    // This component can be part of any Guitar/Grinder/etc frame, so get generic id instead of relying on Entity Frames
     const id = Number(this.route.parent?.snapshot.paramMap.get('id'));
     if (id === undefined || isNaN(id)) return;
 
