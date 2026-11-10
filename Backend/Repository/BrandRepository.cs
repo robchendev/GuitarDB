@@ -67,8 +67,6 @@ public class BrandRepository(DataContext context) : IBrandRepository
     return await query.AnyAsync();
   }
 
-  public Task<bool> ExistsByIdAsync(int id) => context.Brands.AnyAsync(g => g.Id == id);
-
   public Task<BrandRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
     => context.BrandRevisions
       .Where(r => r.Id == revisionId)

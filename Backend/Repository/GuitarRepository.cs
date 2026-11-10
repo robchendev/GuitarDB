@@ -77,8 +77,6 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     return await query.AnyAsync();
   }
 
-  public Task<bool> ExistsByIdAsync(int id) => context.Guitars.AnyAsync(g => g.Id == id);
-
   public Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
     => context.GuitarRevisions
       .Where(r => r.Id == revisionId)
