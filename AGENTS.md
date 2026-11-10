@@ -3,7 +3,7 @@
 GuitarDB is a full-stack app for cataloguing guitars, luthiers, and brands, with a
 Wikipedia-style community revision/approval system.
 
-- `Backend/` — .NET 9 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
+- `Backend/` — .NET 10 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Use the SDK pinned in `global.json`. Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
 - `Frontend/` — Angular 19, standalone components, reactive forms, RxJS,
   Jest tests. Check `~/git/plans/_plan-angular-to-react-migration.md` before large frontend changes.
 - Guitars, Brands, and Luthiers are "revisionable" entities — edits go
