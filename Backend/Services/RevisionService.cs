@@ -86,6 +86,11 @@ public class RevisionService(
       if (metadata.CreatedById != userId)
         return ServiceResult<int>.Failure(403, $"User ID {userId} is not the author of Revision ID '{revisionId}'");
 
+      if (input.RowVersion == null)
+        return ServiceResult<int>.Failure(400, "RowVersion is required to edit a revision.");
+      if (metadata.RowVersion != input.RowVersion.Value)
+        return ServiceResult<int>.Failure(409, $"Revision ID '{revisionId}' has changed. Reload before editing.");
+
       var entityId = content.GetEntityId(revision);
       TEntity? entity = null;
       if (entityId != null)

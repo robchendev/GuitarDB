@@ -80,7 +80,7 @@ Before every PR, make sure the tests work.
 
 `RevisionService` handles submission, author edits to pending/draft revisions, and moderator approval/rejection. Committed snapshots are public. Authors can read their own uncommitted snapshots; moderators can read all. Non-moderator entity histories show committed revisions only.
 
-Commands use serializable transactions and PostgreSQL xmin checks. Approval revalidates content and commits live data, versions and sibling parents atomically. Reload after HTTP 409.
+Commands use serializable transactions and PostgreSQL xmin checks. Approval revalidates content and commits live data, versions and sibling parents atomically. Revision edits require the loaded snapshot's `rowVersion`; creation requests do not. Reload after HTTP 409.
 
 Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
 
