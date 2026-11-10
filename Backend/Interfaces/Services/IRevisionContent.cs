@@ -1,0 +1,29 @@
+using Backend.Common;
+using Backend.Common.Interfaces;
+using Backend.DTOs.Abstract;
+using Backend.Entities.Abstract;
+
+namespace Backend.Interfaces.Services;
+
+public interface IRevisionIdentitySource
+{
+  string EntityType { get; }
+  IQueryable<RevisionIdentity> Identities { get; }
+}
+
+public interface IRevisionContent<TEntity, TRevision, in TInput> : IRevisionIdentitySource
+  where TEntity : class, IHasId
+  where TRevision : class, IRevisionEntity
+  where TInput : BaseRevisionDto
+{
+  int? GetEntityId(TRevision revision);
+  Task<string?> ValidateAsync(TInput input, int? entityId);
+  Task<string?> ValidateApprovalAsync(TRevision revision);
+  bool HasChanges(TEntity entity, TInput input);
+  bool HasChanges(TRevision revision, TInput input);
+  TRevision CreateSnapshot(int metadataId, int? entityId, TInput input);
+  void UpdateSnapshot(TRevision revision, TInput input);
+  TEntity CreateEntity(TRevision revision);
+  void Apply(TRevision revision, TEntity entity);
+  void Link(TRevision revision, TEntity entity);
+}

@@ -1,9 +1,16 @@
 using Backend.Data;
+using Backend.Common.Interfaces;
+using Backend.DTOs;
+using Backend.DTOs.Abstract;
+using Backend.Entities;
+using Backend.Entities.Abstract;
+using Backend.Entities.Revision;
 using Backend.Interfaces;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
 using Backend.Repository;
 using Backend.Services;
+using Backend.Services.RevisionContent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
@@ -45,7 +52,10 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IBrandService, BrandService>();
-    services.AddScoped<IRevisionMetadataService, RevisionMetadataService>();
+    services.AddScoped<IRevisionService, RevisionService>();
+    services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
+    services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
+    services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
 
     // API Documentation
     services.AddSwaggerGen(c =>
@@ -78,5 +88,16 @@ public static class ApplicationServiceExtensions
     });
 
     return services;
+  }
+
+  private static void AddRevisionContent<TEntity, TRevision, TInput, TContent>(this IServiceCollection services)
+    where TEntity : class, IHasId
+    where TRevision : class, IRevisionEntity
+    where TInput : BaseRevisionDto
+    where TContent : class, IRevisionContent<TEntity, TRevision, TInput>
+  {
+    services.AddScoped<IRevisionContent<TEntity, TRevision, TInput>, TContent>();
+    services.AddScoped<IRevisionIdentitySource>(provider =>
+      provider.GetRequiredService<IRevisionContent<TEntity, TRevision, TInput>>());
   }
 }

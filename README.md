@@ -76,6 +76,14 @@ Before every PR, make sure the tests work.
 - **Frontend (Jest):** in the `/Frontend` directory, run `npm run tests` for a single pass-through of tests, or `npm run tests:watch` to keep it running as you work. In watch mode, Jest will automatically detect changed files through git and run tests for them if they exist.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
 
+## Revision workflow
+
+Guitar, Luthier, and Brand changes are submitted as typed snapshots with shared revision metadata. `RevisionService` handles submission, author-only editing of pending/draft revisions, moderator approval/rejection, version allocation and pending sibling reparenting. Committed snapshots are public; authors can read their own other snapshots, and moderators can read all snapshots. Entity history lists show committed revisions to non-moderators.
+
+Each command runs in one PostgreSQL serializable transaction. Metadata and its shared-key snapshot are saved together even when two saves are needed to obtain the metadata ID. Approval checks the submitted row version against tracked metadata, revalidates content, and commits the live entity, metadata and sibling parent links atomically. Concurrent changes and database constraint conflicts return HTTP 409; clients should reload before retrying. Unexpected persistence errors go through the standard exception logger.
+
+Entity-specific content adapters validate and map their own fields. Their registered identity projections supply entity type, name and ID to global revision queries, with filtering, ordering and pagination performed in the database. Catalog searches and content diffs stay entity-specific, while controllers handle claims and HTTP headers.
+
 Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
 
 ## Environment
