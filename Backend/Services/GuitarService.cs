@@ -47,6 +47,12 @@ public class GuitarService : RevisableEntityService<
     if (string.IsNullOrWhiteSpace(createGuitarRevisionDto.Name))
       return ServiceResult<GuitarRevisionSnapshotDto>.Failure(400, "Name must be provided");
 
+    var country = createGuitarRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createGuitarRevisionDto.CountryId);
+    if (createGuitarRevisionDto.CountryId != null && country == null)
+      return ServiceResult<GuitarRevisionSnapshotDto>.Failure(400, $"Country ID {createGuitarRevisionDto.CountryId} does not exist.");
+
     var guitarExistsParams = new GuitarExistsParams
     {
       Name = createGuitarRevisionDto.Name
@@ -81,7 +87,8 @@ public class GuitarService : RevisableEntityService<
       Status = revisionMetadata.Status.ToString(),
       Name = guitarRevision.Name,
       Description = guitarRevision.Description,
-      Luthier = guitarRevision.Luthier == null ? null : new LuthierExerptDto
+      Country = country,
+      Luthier = guitarRevision.Luthier == null ? null : new LuthierExcerptDto
       {
         Id = guitarRevision.Luthier.Id,
         Name = guitarRevision.Luthier.Name
@@ -97,6 +104,12 @@ public class GuitarService : RevisableEntityService<
 
     if (currentGuitar == null)
       return ServiceResult<GuitarRevisionSnapshotDto>.Failure(400, $"Guitar ID '{id}' does not exist");
+
+    var country = createGuitarRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createGuitarRevisionDto.CountryId);
+    if (createGuitarRevisionDto.CountryId != null && country == null)
+      return ServiceResult<GuitarRevisionSnapshotDto>.Failure(400, $"Country ID {createGuitarRevisionDto.CountryId} does not exist.");
 
     var guitarExistsParams = new GuitarExistsParams
     {
@@ -115,6 +128,7 @@ public class GuitarService : RevisableEntityService<
 
     bool hasChanges =
       currentGuitar.Name != createGuitarRevisionDto.Name ||
+      currentGuitar.Country?.Id != createGuitarRevisionDto.CountryId ||
       currentGuitar.Luthier?.Id != createGuitarRevisionDto.LuthierId ||
       currentGuitar.Description != createGuitarRevisionDto.Description;
 
@@ -151,7 +165,8 @@ public class GuitarService : RevisableEntityService<
       ParentRevisionId = revisionMetadata.ParentRevisionId,
       Name = guitarRevision.Name,
       Description = guitarRevision.Description,
-      Luthier = guitarRevision.Luthier == null ? null : new LuthierExerptDto
+      Country = country,
+      Luthier = guitarRevision.Luthier == null ? null : new LuthierExcerptDto
       {
         Id = guitarRevision.Luthier.Id,
         Name = guitarRevision.Luthier.Name
@@ -183,6 +198,12 @@ public class GuitarService : RevisableEntityService<
         return ServiceResult<GuitarRevisionSnapshotDto>.Failure(400, $"Guitar ID '{guitarId}' does not exist");
     }
 
+    var country = createGuitarRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createGuitarRevisionDto.CountryId);
+    if (createGuitarRevisionDto.CountryId != null && country == null)
+      return ServiceResult<GuitarRevisionSnapshotDto>.Failure(400, $"Country ID {createGuitarRevisionDto.CountryId} does not exist.");
+
     if (!string.IsNullOrWhiteSpace(createGuitarRevisionDto.Name))
     {
       var guitarExistsParams = new GuitarExistsParams
@@ -202,6 +223,7 @@ public class GuitarService : RevisableEntityService<
 
     bool hasChangesCurrentGuitarToRevisionDto = currentGuitar == null ||
       currentGuitar.Name != createGuitarRevisionDto.Name ||
+      currentGuitar.Country?.Id != createGuitarRevisionDto.CountryId ||
       currentGuitar.Luthier?.Id != createGuitarRevisionDto.LuthierId ||
       currentGuitar.Description != createGuitarRevisionDto.Description;
 
@@ -210,6 +232,7 @@ public class GuitarService : RevisableEntityService<
 
     bool hasChangesCurrentRevisionToRevisionDto =
       revisionSnapshot.Name != createGuitarRevisionDto.Name ||
+      revisionSnapshot.Country?.Id != createGuitarRevisionDto.CountryId ||
       revisionSnapshot.Luthier?.Id != createGuitarRevisionDto.LuthierId ||
       revisionSnapshot.Description != createGuitarRevisionDto.Description;
 
@@ -240,7 +263,8 @@ public class GuitarService : RevisableEntityService<
       ParentRevisionId = guitarRevision.RevisionMetadata.ParentRevisionId,
       Name = guitarRevision.Name,
       Description = guitarRevision.Description,
-      Luthier = guitarRevision.Luthier == null ? null : new LuthierExerptDto
+      Country = country,
+      Luthier = guitarRevision.Luthier == null ? null : new LuthierExcerptDto
       {
         Id = guitarRevision.Luthier.Id,
         Name = guitarRevision.Luthier.Name
@@ -288,16 +312,19 @@ public class GuitarService : RevisableEntityService<
     if (oldRevision.Description != newRevision.Description)
       diff.Changes["description"] = new Change { Old = oldRevision.Description, New = newRevision.Description };
 
+    if (oldRevision.Country?.Id != newRevision.Country?.Id)
+      diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
+
     if (oldRevision.Luthier?.Id != newRevision.Luthier?.Id)
       diff.Changes["luthier"] = new Change
       {
-        Old = oldRevision.Luthier == null ? null : new LuthierExerptDto
+        Old = oldRevision.Luthier == null ? null : new LuthierExcerptDto
         {
           Id = oldRevision.Luthier.Id,
           Name = oldRevision.Luthier.Name
         },
 
-        New = newRevision.Luthier == null ? null : new LuthierExerptDto
+        New = newRevision.Luthier == null ? null : new LuthierExcerptDto
         {
           Id = newRevision.Luthier.Id,
           Name = newRevision.Luthier.Name

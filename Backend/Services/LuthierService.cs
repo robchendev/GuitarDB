@@ -47,10 +47,16 @@ public class LuthierService : RevisableEntityService<
     if (string.IsNullOrWhiteSpace(createLuthierRevisionDto.Name))
       return ServiceResult<LuthierRevisionSnapshotDto>.Failure(400, "Name must be provided");
 
+    var country = createLuthierRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createLuthierRevisionDto.CountryId);
+    if (createLuthierRevisionDto.CountryId != null && country == null)
+      return ServiceResult<LuthierRevisionSnapshotDto>.Failure(400, $"Country ID {createLuthierRevisionDto.CountryId} does not exist.");
+
     var luthierExistsParams = new LuthierExistsParams
     {
-      Name = createLuthierRevisionDto.Name
-      // TODO add CountryId
+      Name = createLuthierRevisionDto.Name,
+      CountryId = createLuthierRevisionDto.CountryId
     };
     if (await UnitOfWork.LuthierRepository.ExistsAsync(luthierExistsParams))
     {
@@ -79,6 +85,7 @@ public class LuthierService : RevisableEntityService<
       Status = revisionMetadata.Status.ToString(),
       Name = luthierRevision.Name,
       Description = luthierRevision.Description,
+      Country = country,
     };
 
     return ServiceResult<LuthierRevisionSnapshotDto>.Success(200, luthierRevisionSnapshotDto);
@@ -91,13 +98,19 @@ public class LuthierService : RevisableEntityService<
     if (currentLuthier == null)
       return ServiceResult<LuthierRevisionSnapshotDto>.Failure(400, $"Luthier ID '{id}' does not exist");
 
+    var country = createLuthierRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createLuthierRevisionDto.CountryId);
+    if (createLuthierRevisionDto.CountryId != null && country == null)
+      return ServiceResult<LuthierRevisionSnapshotDto>.Failure(400, $"Country ID {createLuthierRevisionDto.CountryId} does not exist.");
+
     if (!string.IsNullOrWhiteSpace(createLuthierRevisionDto.Name))
     {
       var luthierExistsParams = new LuthierExistsParams
       {
         Name = createLuthierRevisionDto.Name,
+        CountryId = createLuthierRevisionDto.CountryId,
         ExcludeId = id
-        // TODO add CountryId
       };
       if (await UnitOfWork.LuthierRepository.ExistsAsync(luthierExistsParams))
       {
@@ -111,6 +124,7 @@ public class LuthierService : RevisableEntityService<
 
     bool hasChanges =
       currentLuthier.Name != createLuthierRevisionDto.Name ||
+      currentLuthier.Country?.Id != createLuthierRevisionDto.CountryId ||
       currentLuthier.Description != createLuthierRevisionDto.Description;
 
     if (!hasChanges)
@@ -145,6 +159,7 @@ public class LuthierService : RevisableEntityService<
       ParentRevisionId = revisionMetadata.ParentRevisionId,
       Name = luthierRevision.Name,
       Description = luthierRevision.Description,
+      Country = country,
     };
 
     return ServiceResult<LuthierRevisionSnapshotDto>.Success(200, luthierRevisionSnapshotDto);
@@ -172,13 +187,19 @@ public class LuthierService : RevisableEntityService<
         return ServiceResult<LuthierRevisionSnapshotDto>.Failure(400, $"Luthier ID '{luthierId}' does not exist");
     }
 
+    var country = createLuthierRevisionDto.CountryId == null
+      ? null
+      : await UnitOfWork.CountryRepository.GetByIdAsync(createLuthierRevisionDto.CountryId);
+    if (createLuthierRevisionDto.CountryId != null && country == null)
+      return ServiceResult<LuthierRevisionSnapshotDto>.Failure(400, $"Country ID {createLuthierRevisionDto.CountryId} does not exist.");
+
     if (!string.IsNullOrWhiteSpace(createLuthierRevisionDto.Name))
     {
       var luthierExistsParams = new LuthierExistsParams
       {
         Name = createLuthierRevisionDto.Name,
+        CountryId = createLuthierRevisionDto.CountryId,
         ExcludeId = luthierId
-        // TODO add CountryId
       };
       if (await UnitOfWork.LuthierRepository.ExistsAsync(luthierExistsParams))
       {
@@ -192,6 +213,7 @@ public class LuthierService : RevisableEntityService<
 
     bool hasChangesCurrentLuthierToRevisionDto = currentLuthier == null ||
       currentLuthier.Name != createLuthierRevisionDto.Name ||
+      currentLuthier.Country?.Id != createLuthierRevisionDto.CountryId ||
       currentLuthier.Description != createLuthierRevisionDto.Description;
 
     if (!hasChangesCurrentLuthierToRevisionDto)
@@ -199,6 +221,7 @@ public class LuthierService : RevisableEntityService<
 
     bool hasChangesCurrentRevisionToRevisionDto =
       revisionSnapshot.Name != createLuthierRevisionDto.Name ||
+      revisionSnapshot.Country?.Id != createLuthierRevisionDto.CountryId ||
       revisionSnapshot.Description != createLuthierRevisionDto.Description;
 
     if (!hasChangesCurrentRevisionToRevisionDto)
@@ -225,6 +248,7 @@ public class LuthierService : RevisableEntityService<
       ParentRevisionId = luthierRevision.RevisionMetadata.ParentRevisionId,
       Name = luthierRevision.Name,
       Description = luthierRevision.Description,
+      Country = country,
       CreatedAt = luthierRevision.RevisionMetadata.CreatedAt,
       CreatedBy = luthierRevision.RevisionMetadata.CreatedBy?.UserName,
       CreatedById = luthierRevision.RevisionMetadata.CreatedBy?.Id,
@@ -267,6 +291,9 @@ public class LuthierService : RevisableEntityService<
 
     if (oldRevision.Description != newRevision.Description)
       diff.Changes["description"] = new Change { Old = oldRevision.Description, New = newRevision.Description };
+
+    if (oldRevision.Country?.Id != newRevision.Country?.Id)
+      diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
 
     return diff;
   }

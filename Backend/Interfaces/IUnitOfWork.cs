@@ -8,6 +8,7 @@ public interface IUnitOfWork
   IGuitarRepository GuitarRepository { get; }
   ILuthierRepository LuthierRepository { get; }
   IBrandRepository BrandRepository { get; }
+  ICountryRepository CountryRepository { get; }
   IRevisionMetadataRepository RevisionMetadataRepository { get; }
 
   Task<bool> SaveAllAsync();

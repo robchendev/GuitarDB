@@ -21,7 +21,12 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         Id = g.Id,
         Name = g.Name,
         Description = g.Description,
-        Luthier = g.Luthier == null ? null : new LuthierExerptDto
+        Country = g.Country == null ? null : new CountryExcerptDto
+        {
+          Id = g.Country.Id,
+          Name = g.Country.Name
+        },
+        Luthier = g.Luthier == null ? null : new LuthierExcerptDto
         {
           Id = g.Luthier.Id,
           Name = g.Luthier.Name
@@ -46,6 +51,11 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       Id = g.Id,
       Name = g.Name,
       Description = g.Description,
+      Country = g.Country == null ? null : new CountryExcerptDto
+      {
+        Id = g.Country.Id,
+        Name = g.Country.Name
+      },
     });
     dtoQuery = dtoQuery.OrderByDescending(g => g.Id);
 
@@ -58,7 +68,8 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     {
       Name = guitarRevision.Name,
       Description = guitarRevision.Description,
-      LuthierId = guitarRevision.LuthierId
+      LuthierId = guitarRevision.LuthierId,
+      CountryId = guitarRevision.CountryId
     };
 
     context.Guitars.Add(guitar);
@@ -78,6 +89,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     guitar.Name = guitarRevision.Name;
     guitar.Description = guitarRevision.Description;
     guitar.LuthierId = guitarRevision.LuthierId;
+    guitar.CountryId = guitarRevision.CountryId;
 
     return guitar;
   }
@@ -172,6 +184,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       .Include(g => g.RevisionMetadata)
         .ThenInclude(rm => rm.UpdatedBy)
       .Include(g => g.Luthier)
+      .Include(g => g.Country)
       .Where(gr => gr.Id == revisionId)
       .Select(gr => new
       {
@@ -197,7 +210,12 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       Status = gr.Revision.RevisionMetadata.Status.ToString(),
       Name = gr.Revision.Name,
       Description = gr.Revision.Description,
-      Luthier = gr.Revision.Luthier == null ? null : new LuthierExerptDto
+      Country = gr.Revision.Country == null ? null : new CountryExcerptDto
+      {
+        Id = gr.Revision.Country.Id,
+        Name = gr.Revision.Country.Name
+      },
+      Luthier = gr.Revision.Luthier == null ? null : new LuthierExcerptDto
       {
         Id = gr.Revision.Luthier.Id,
         Name = gr.Revision.Luthier.Name
@@ -241,7 +259,8 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       GuitarId = null,
       Name = createGuitarRevisionDto.Name,
       Description = string.IsNullOrWhiteSpace(createGuitarRevisionDto.Description) ? null : createGuitarRevisionDto.Description,
-      LuthierId = createGuitarRevisionDto.LuthierId
+      LuthierId = createGuitarRevisionDto.LuthierId,
+      CountryId = createGuitarRevisionDto.CountryId
     };
 
     context.GuitarRevisions.Add(guitarRevision);
@@ -256,7 +275,8 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       GuitarId = guitarId,
       Name = createGuitarRevisionDto.Name,
       Description = string.IsNullOrWhiteSpace(createGuitarRevisionDto.Description) ? null : createGuitarRevisionDto.Description,
-      LuthierId = createGuitarRevisionDto.LuthierId
+      LuthierId = createGuitarRevisionDto.LuthierId,
+      CountryId = createGuitarRevisionDto.CountryId
     };
 
     context.GuitarRevisions.Add(guitarRevision);
@@ -275,6 +295,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     guitarRevision.Name = createGuitarRevisionDto.Name;
     guitarRevision.Description = createGuitarRevisionDto.Description;
     guitarRevision.LuthierId = createGuitarRevisionDto.LuthierId;
+    guitarRevision.CountryId = createGuitarRevisionDto.CountryId;
 
     return guitarRevision;
   }

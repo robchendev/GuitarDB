@@ -6,10 +6,7 @@ called **CoffeeDB** and pivoted to guitars — most naming has been migrated, bu
 `_plan-coffee-to-guitar-cleanup.md` at the repo root for known leftovers if you see
 coffee/roaster/grinder terminology anywhere.
 
-- `Backend/` — .NET 9 (ASP.NET Core Web API) + EF Core + PostgreSQL/PostGIS +
-  ASP.NET Identity (JWT auth). Layered as Controllers → Services → Repository → EF Core
-  `DataContext`. Tests in `Backend.Tests/` (xUnit + Moq, unit tests only today — no real
-  database in tests).
+- `Backend/` — .NET 9 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
 - `Frontend/` — Angular 19, standalone components, reactive forms, RxJS,
   Jest tests. (A migration to React is planned — see the `_plan-*.md` files at the repo
   root before making large frontend changes.)
@@ -35,6 +32,8 @@ migration, porting an Angular component to React).
 
 ## Conventions
 
+- Keep stabilization work focused on implementation; add new tests only when explicitly requested.
+- Document current behavior and requirements directly; keep removed-feature explanations in commit and PR history.
 - Commit messages look like `[tag] short description`, e.g. `[feat] guitar revision history page`.
 - Branches/PRs are named after the issue they address, e.g. issue #123 → branch
   `123-short-description`.

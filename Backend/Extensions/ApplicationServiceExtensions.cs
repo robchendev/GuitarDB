@@ -22,10 +22,8 @@ public static class ApplicationServiceExtensions
     // Database
     services.AddDbContext<DataContext>(opt =>
       {
-        opt.UseNpgsql(
-          config.GetConnectionString("DefaultConnection"),
-          npgsqlOptions => npgsqlOptions.UseNetTopologySuite()
-        ).UseSnakeCaseNamingConvention();
+        opt.UseNpgsql(config.GetConnectionString("DefaultConnection"))
+          .UseSnakeCaseNamingConvention();
       });
 
     // Cross-Origin Resource Sharing
@@ -37,6 +35,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitarRepository, GuitarRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
+    services.AddScoped<ICountryRepository, CountryRepository>();
     services.AddScoped<IRevisionMetadataRepository, RevisionMetadataRepository>();
 
     services.AddScoped<ITokenService, TokenService>(); // create once per http request
