@@ -39,7 +39,8 @@ The backend creates the development database at startup. Verify the connection t
 
 ## Back End (.NET)
 
-[Install .NET 9](https://dotnet.microsoft.com/en-us/download)
+[Install the .NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
+Use the SDK version in `global.json`; CI and the cloud agent use the same pin.
 In the `/Backend` directory,
 
 `appsettings.json` is intentionally ignored in git, so it won't appear in your cloned repo. You will need to create the file in the `/Backend` folder with the following temporary contents:

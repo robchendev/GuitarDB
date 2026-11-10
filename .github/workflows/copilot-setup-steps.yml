@@ -23,14 +23,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # Install both the current (.NET 9) and planned (.NET 10) SDKs so this keeps working
-      # across the .NET upgrade described in _plan-dotnet-upgrade.md without needing an edit.
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            9.0.x
-            10.0.x
+          global-json-file: global.json
 
       - name: Restore backend dependencies
         run: dotnet restore guitardb.sln
