@@ -71,19 +71,12 @@ public class GuitarService(
       : ServiceResult<GuitarRevisionSnapshotDto>.Success(200, snapshot);
   }
 
-  public async Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int revisionId1, int revisionId2, int entityId, RevisionActor actor)
-  {
-    if (revisionId1 == revisionId2)
-      return ServiceResult<RevisionDiffDto>.Failure(400, $"Revision ID '{revisionId1}' cannot be compared with itself");
-    var first = await repository.GetRevisionSnapshotAsync(revisionId1, actor.IsModerator, actor.UserId);
-    if (first == null || first.GuitarId != entityId)
-      return ServiceResult<RevisionDiffDto>.Failure(400, $"Revision ID '{revisionId1}' not found for Guitar ID '{entityId}' or user has no access.");
-    var second = await repository.GetRevisionSnapshotAsync(revisionId2, actor.IsModerator, actor.UserId);
-    if (second == null || second.GuitarId != entityId)
-      return ServiceResult<RevisionDiffDto>.Failure(400, $"Revision ID '{revisionId2}' not found for Guitar ID '{entityId}' or user has no access.");
-    return ServiceResult<RevisionDiffDto>.Success(200, first.CreatedAt <= second.CreatedAt
-      ? CalculateDiff(entityId, first, second) : CalculateDiff(entityId, second, first));
-  }
+  public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int revisionId1, int revisionId2, int entityId, RevisionActor actor)
+    => RevisionDiffReader.ReadAsync(
+      revisionId1, revisionId2, entityId, content.EntityType,
+      id => repository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId),
+      snapshot => snapshot.GuitarId,
+      CalculateDiff);
 
   private static RevisionDiffDto CalculateDiff(int entityId, GuitarRevisionSnapshotDto oldRevision, GuitarRevisionSnapshotDto newRevision)
   {
