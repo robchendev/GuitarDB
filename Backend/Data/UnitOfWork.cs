@@ -9,8 +9,7 @@ public class UnitOfWork(
   IGuitarRepository guitarRepository,
   ILuthierRepository luthierRepository,
   IBrandRepository brandRepository,
-  ICountryRepository countryRepository,
-  IRevisionMetadataRepository revisionMetadataRepository
+  ICountryRepository countryRepository
 ) : IUnitOfWork
 {
   public IUserRepository UserRepository => userRepository;
@@ -18,18 +17,10 @@ public class UnitOfWork(
   public ILuthierRepository LuthierRepository => luthierRepository;
   public IBrandRepository BrandRepository => brandRepository;
   public ICountryRepository CountryRepository => countryRepository;
-  public IRevisionMetadataRepository RevisionMetadataRepository => revisionMetadataRepository;
 
   public async Task<bool> SaveAllAsync()
   {
-    try
-    {
-      return await context.SaveChangesAsync() > 0;
-    }
-    catch
-    {
-      return false;
-    }
+    return await context.SaveChangesAsync() > 0;
   }
 
   public bool HasChanges()

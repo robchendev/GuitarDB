@@ -9,8 +9,6 @@ public interface IUnitOfWork
   ILuthierRepository LuthierRepository { get; }
   IBrandRepository BrandRepository { get; }
   ICountryRepository CountryRepository { get; }
-  IRevisionMetadataRepository RevisionMetadataRepository { get; }
-
   Task<bool> SaveAllAsync();
   bool HasChanges();
 }

@@ -6,45 +6,48 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
 
-public class RevisionsController(IRevisionMetadataService RevisionMetadataService) : BaseApiController
+public class RevisionsController(IRevisionService revisions) : BaseApiController
 {
-	[Authorize(Policy = "RequireModeratorRole")]
-	[HttpGet("{revisionId:int}")]
-	[ProducesResponseType(200)]
-	[ProducesResponseType(401)]
-	[ProducesResponseType(404)]
-	public async Task<IActionResult> GetRevisionMetadata(int revisionId)
-		=> (await RevisionMetadataService.GetRevisionMetadataAsync(revisionId)).ToActionResult();
+  [Authorize(Policy = "RequireModeratorRole")]
+  [HttpGet("{revisionId:int}")]
+  [ProducesResponseType(200)]
+  [ProducesResponseType(401)]
+  [ProducesResponseType(404)]
+  public async Task<IActionResult> GetRevisionMetadata(int revisionId)
+    => (await revisions.GetRevisionMetadataAsync(revisionId)).ToActionResult();
 
-	[Authorize]
-	[HttpGet("/api/users/{userId:int}/revisions")]
-	[ProducesResponseType(200)]
-	[ProducesResponseType(401)]
-	public async Task<IActionResult> GetUserRevisionMetadatas([FromQuery] UserRevisionParams userRevisionParams, int userId)
-		=> (await RevisionMetadataService.GetUserRevisionMetadatasAsync(userId, userRevisionParams, Response, User)).ToActionResult();
+  [Authorize]
+  [HttpGet("/api/users/{userId:int}/revisions")]
+  [ProducesResponseType(200)]
+  [ProducesResponseType(401)]
+  public async Task<IActionResult> GetUserRevisionMetadatas([FromQuery] UserRevisionParams userRevisionParams, int userId)
+    => (await revisions.GetUserRevisionMetadatasAsync(userId, userRevisionParams, Actor)).ToPagedActionResult(Response);
 
-	[Authorize(Policy = "RequireModeratorRole")]
-	[HttpGet("pending")]
-	[ProducesResponseType(200)]
-	[ProducesResponseType(401)]
-	[ProducesResponseType(403)]
-	// TODO: RevisionParams is ambiguous, make it less ambiguous by making separate Param classes
-	public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] RevisionParams revisionParams)
-		=> Ok(await RevisionMetadataService.GetPendingRevisionMetadatasAsync(revisionParams, Response));
+  [Authorize(Policy = "RequireModeratorRole")]
+  [HttpGet("pending")]
+  [ProducesResponseType(200)]
+  [ProducesResponseType(401)]
+  [ProducesResponseType(403)]
+  public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] RevisionParams revisionParams)
+    => (await revisions.GetPendingRevisionMetadatasAsync(revisionParams)).ToPagedActionResult(Response);
 
-	[Authorize]
-	[HttpGet("committed/{userId:int}")]
-	[ProducesResponseType(200)]
-	[ProducesResponseType(401)]
-	public async Task<IActionResult> GetCommittedRevisionMetadatas([FromQuery] RevisionParams revisionParams, int userId)
-		=> Ok(await RevisionMetadataService.GetCommittedRevisionMetadatasAsync(revisionParams, Response, userId));
+  [Authorize]
+  [HttpGet("committed/{userId:int}")]
+  [ProducesResponseType(200)]
+  [ProducesResponseType(401)]
+  public async Task<IActionResult> GetCommittedRevisionMetadatas([FromQuery] RevisionParams revisionParams, int userId)
+    => (await revisions.GetCommittedRevisionMetadatasAsync(revisionParams, userId)).ToPagedActionResult(Response);
 
-	[Authorize(Policy = "RequireModeratorRole")]
-	[HttpPost("{id:int}/reject")]
-	[ProducesResponseType(204)]
-	[ProducesResponseType(404)]
-	[ProducesResponseType(403)]
-	[ProducesResponseType(500)]
-	public async Task<IActionResult> RejectRevisionMetadata(int id)
-		=> (await RevisionMetadataService.RejectRevisionMetadataAsync(id, User)).ToActionResult();
+  [Authorize(Policy = "RequireModeratorRole")]
+  [HttpPost("{id:int}/reject")]
+  [ProducesResponseType(204)]
+  [ProducesResponseType(404)]
+  [ProducesResponseType(403)]
+  [ProducesResponseType(409)]
+  [ProducesResponseType(500)]
+  public async Task<IActionResult> RejectRevisionMetadata(int id)
+  {
+    var result = await revisions.RejectAsync(id, Actor);
+    return result.IsSuccess ? NoContent() : result.ToActionResult();
+  }
 }

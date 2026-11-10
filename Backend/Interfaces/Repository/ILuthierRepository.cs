@@ -1,19 +1,15 @@
+using Backend.Common;
 using Backend.Common.Params;
 using Backend.DTOs;
-using Backend.Entities;
-using Backend.Entities.Revision;
 
 namespace Backend.Interfaces.Repository;
 
-public interface ILuthierRepository : IRevisableEntityRepository<
-  int,
-  Luthier,
-  LuthierDto,
-  LuthierSearchParams,
-  LuthierExistsParams,
-  LuthierRevision,
-  LuthierRevisionSnapshotDto,
-  LuthierCreateRevisionDto
->
+public interface ILuthierRepository
 {
+  Task<LuthierDto?> GetByIdAsync(int id);
+  Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters);
+  Task<bool> ExistsAsync(LuthierExistsParams parameters);
+  Task<bool> ExistsByIdAsync(int id);
+  Task<bool> DeleteAsync(int id);
+  Task<LuthierRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null);
 }
