@@ -1,6 +1,7 @@
 using Backend.Common;
 using Backend.DTOs;
 using Backend.DTOs.Interfaces;
+using Backend.Enums;
 
 namespace Backend.Services;
 
@@ -24,7 +25,20 @@ internal static class RevisionDiffReader
     if (second == null || getEntityId(second) != entityId)
       return ServiceResult<RevisionDiffDto>.Failure(400, $"Revision ID '{revisionId2}' not found for {entityType} ID '{entityId}' or user has no access.");
 
-    return ServiceResult<RevisionDiffDto>.Success(200, first.CreatedAt <= second.CreatedAt
+    return ServiceResult<RevisionDiffDto>.Success(200, IsBaseRevision(first, second)
       ? calculate(entityId, first, second) : calculate(entityId, second, first));
+  }
+
+  private static bool IsBaseRevision(IRevisionSnapshotDto first, IRevisionSnapshotDto second)
+  {
+    if (second.ParentRevisionId == first.Id)
+      return true;
+    if (first.ParentRevisionId == second.Id)
+      return false;
+    if (first.Status == nameof(RevisionStatus.Committed) && second.Status == nameof(RevisionStatus.Committed)
+      && first.Version is int firstVersion && second.Version is int secondVersion && firstVersion != secondVersion)
+      return firstVersion < secondVersion;
+
+    return first.CreatedAt <= second.CreatedAt;
   }
 }
