@@ -96,10 +96,10 @@ Please structure your commits like `[feat] some feature`, it doesnt matter what 
 
 ## Branching & Pull Requests
 
-Branches and Pull Requests should be named similar to the issue ticket, for example, for an issue numbered **#123** and titled **[Feat] Brewers Revision System**:
+Branches and Pull Requests should be named similar to the issue ticket, for example, for an issue numbered **#123** and titled **[Feat] Luthier Revision System**:
 
-- branch name: `123-brewer-revision-system`
-- pull request title: [Feat] Revision System for Brewers
+- branch name: `123-luthier-revision-system`
+- pull request title: [Feat] Luthier Revision System
 
 ## Dev QoL
 
