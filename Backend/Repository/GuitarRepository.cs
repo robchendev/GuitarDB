@@ -65,7 +65,6 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     return true;
   }
 
-  // TODO: Add logic to check if guitar exists via name + luthier or name + brand
   public async Task<bool> ExistsAsync(GuitarExistsParams @params)
   {
     string normalizedName = @params.Name.ToLower();

@@ -58,7 +58,6 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
     return true;
   }
 
-  // TODO: Add logic to check if luthier exists via name + country
   public async Task<bool> ExistsAsync(LuthierExistsParams @params)
   {
     string normalizedName = @params.Name.ToLower();
