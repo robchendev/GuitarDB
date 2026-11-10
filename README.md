@@ -78,11 +78,11 @@ Before every PR, make sure the tests work.
 
 ## Revision workflow
 
-Guitar, Luthier, and Brand changes are submitted as typed snapshots with shared revision metadata. `RevisionService` handles submission, author-only editing of pending/draft revisions, moderator approval/rejection, version allocation and pending sibling reparenting. Committed snapshots are public; authors can read their own other snapshots, and moderators can read all snapshots. Entity history lists show committed revisions to non-moderators.
+`RevisionService` handles submission, author edits to pending/draft revisions, and moderator approval/rejection. Committed snapshots are public. Authors can read their own uncommitted snapshots; moderators can read all. Non-moderator histories show committed revisions only.
 
-Each command runs in one PostgreSQL serializable transaction. Metadata and its shared-key snapshot are saved together even when two saves are needed to obtain the metadata ID. Approval checks the submitted row version against tracked metadata, revalidates content, and commits the live entity, metadata and sibling parent links atomically. Concurrent changes and database constraint conflicts return HTTP 409; clients should reload before retrying. Unexpected persistence errors go through the standard exception logger.
+Commands use serializable transactions and PostgreSQL xmin checks. Approval revalidates content and commits live data, versions and sibling parents atomically. Reload after HTTP 409.
 
-Entity-specific content adapters validate and map their own fields. Their registered identity projections supply entity type, name and ID to global revision queries, with filtering, ordering and pagination performed in the database. Catalog searches and content diffs stay entity-specific, while controllers handle claims and HTTP headers.
+Keep content validation/mapping in typed adapters, catalog queries/diffs entity-specific, and claims/headers in controllers. Register adapters with `AddRevisionContent`; filter, order and paginate revision queries in the database.
 
 Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
 

@@ -58,7 +58,7 @@ public class RevisionService(
       };
       context.RevisionMetadatas.Add(metadata);
 
-      // Snapshot constructors require the persisted, positive shared metadata key.
+      // Persist the shared key before constructing the snapshot.
       await context.SaveChangesAsync();
       var revision = content.CreateSnapshot(metadata.Id, entityId, input);
       revision.RevisionMetadata = metadata;
@@ -79,7 +79,6 @@ public class RevisionService(
         return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' does not exist");
 
       var metadata = revision.RevisionMetadata;
-      // Non-committed snapshots are visible to their author, not other editors.
       if (metadata.Status != RevisionStatus.Committed && metadata.CreatedById != userId)
         return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' does not exist");
       if (metadata.Status != RevisionStatus.Pending && metadata.Status != RevisionStatus.Draft)
@@ -107,7 +106,7 @@ public class RevisionService(
       content.UpdateSnapshot(revision, input);
       metadata.Comment = input.Comment;
       StampUpdate(metadata, userId);
-      // Content-only edits must check and advance xmin even if the audit values match.
+      // Advance xmin even when audit values are unchanged.
       context.Entry(metadata).Property(r => r.UpdatedAt).IsModified = true;
       return ServiceResult<int>.Success(200, revisionId);
     });
@@ -286,7 +285,6 @@ public class RevisionService(
 
     try
     {
-      // Serializable also coordinates submissions with approval's version and sibling queries.
       await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
       var result = await command(actor.UserId.Value);
       if (!result.IsSuccess)
