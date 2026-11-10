@@ -1,11 +1,11 @@
 ---
 name: port-angular-component-to-react
-description: Step-by-step procedure for porting one Angular component (or service) from GuitarDB's Frontend/ to its React replacement, per _plan-angular-to-react-migration.md. Use this when asked to migrate, port, or rewrite a specific Angular component/service/route to React.
+description: Step-by-step procedure for porting one Angular component (or service) from GuitarDB's Frontend/ to its React replacement, per ~/git/plans/_plan-angular-to-react-migration.md. Use this when asked to migrate, port, or rewrite a specific Angular component/service/route to React.
 ---
 
 # Port one Angular component to React
 
-This skill handles **one unit at a time** (one component or one service), following the phased approach in `_plan-angular-to-react-migration.md` at the repo root. Re-read that plan first if it still exists — it has the full target stack decision (Vite, React Router, TanStack Query, React Hook Form + Zod, Vitest + RTL) and the recommended migration order. Don't deviate from the stack choices already recorded there without checking with the user first, since consistency across the whole migration matters more than any single component's local optimum.
+Port one component or service at a time. Read `~/git/plans/_plan-angular-to-react-migration.md` when available, follow its stack and migration order, and check with the user before changing those choices.
 
 ## Steps
 
@@ -28,4 +28,4 @@ This skill handles **one unit at a time** (one component or one service), follow
 - The ported unit's dependencies are already ported (or were ported first as part of this pass).
 - Behavior matches the Angular original against the real backend.
 - Test coverage for this unit isn't lower than it was in Angular.
-- `_plan-angular-to-react-migration.md`'s checklist is updated to reflect progress.
+- The checklist in `~/git/plans/_plan-angular-to-react-migration.md` is updated to reflect progress.

@@ -6,11 +6,7 @@ namespace Backend.Entities.Revision;
 
 public class RevisionMetadata : BaseAuditableEntity
 {
-  // RevisionMetadata.Id are the same as GuitarRevision.Id, etc.
-  // Meaning we could have this
-  // GuitarRevision     1 RevisionMetadata 1
-  // LuthierRevision    2 RevisionMetadata 2
-  // TechniqueRevision  3 RevisionMetadata 3
+  // Shares its Id with exactly one GuitarRevision, LuthierRevision, or BrandRevision.
   public RevisionStatus Status { get; set; }
   public int? ParentRevisionId { get; set; }
   public int? Version { get; set; }
