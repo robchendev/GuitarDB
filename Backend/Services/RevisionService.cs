@@ -164,12 +164,9 @@ public class RevisionService(
         version = checked(latest.Version.Value + 1);
         metadata.ParentRevisionId = latest.Id;
 
-        var siblings = await (
-          from identity in content.Identities
-          join sibling in context.RevisionMetadatas on identity.RevisionId equals sibling.Id
-          where identity.EntityId == entityId && sibling.Id != revisionId
-            && (sibling.Status == RevisionStatus.Pending || sibling.Status == RevisionStatus.Draft)
-          select sibling).ToListAsync();
+        var siblings = await EntityRevisions(content, entityId)
+          .Where(r => r.Id != revisionId && (r.Status == RevisionStatus.Pending || r.Status == RevisionStatus.Draft))
+          .ToListAsync();
         foreach (var sibling in siblings)
         {
           sibling.ParentRevisionId = revisionId;
@@ -201,11 +198,7 @@ public class RevisionService(
   public Task<PagedList<RevisionMetadataExcerptDto>> GetRevisionExcerptsAsync(
     IRevisionIdentitySource source, RevisionParams parameters, int? entityId, RevisionActor actor)
   {
-    var query =
-      from identity in source.Identities
-      join metadata in context.RevisionMetadatas on identity.RevisionId equals metadata.Id
-      where identity.EntityId == entityId
-      select metadata;
+    var query = EntityRevisions(source, entityId);
 
     if (entityId == null)
       query = query.Where(r => r.Status == RevisionStatus.Pending);
@@ -264,9 +257,13 @@ public class RevisionService(
     => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId);
 
   private IQueryable<RevisionMetadata> CommittedRevisions(IRevisionIdentitySource source, int entityId)
+    => EntityRevisions(source, entityId)
+      .Where(r => r.Status == RevisionStatus.Committed && r.Version != null);
+
+  private IQueryable<RevisionMetadata> EntityRevisions(IRevisionIdentitySource source, int? entityId)
     => from identity in source.Identities
        join metadata in context.RevisionMetadatas on identity.RevisionId equals metadata.Id
-       where identity.EntityId == entityId && metadata.Status == RevisionStatus.Committed && metadata.Version != null
+       where identity.EntityId == entityId
        select metadata;
 
   private static void StampUpdate(RevisionMetadata metadata, int actorId)

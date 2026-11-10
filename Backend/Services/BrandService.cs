@@ -1,73 +1,59 @@
 using Backend.Common;
 using Backend.Common.Params;
+using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Entities.Revision;
-using Backend.Interfaces;
+using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Backend.Services;
 
 public class BrandService(
-  IUnitOfWork unitOfWork,
+  IBrandRepository repository,
+  DataContext context,
   IRevisionService revisions,
   IRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto> content,
   ILogger<BrandService> logger
 ) : IBrandService
 {
   public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)
-    => unitOfWork.BrandRepository.GetAllAsync(parameters);
+    => repository.GetAllAsync(parameters);
 
   public async Task<ServiceResult<BrandDto>> GetByIdAsync(int id)
   {
-    var entity = await unitOfWork.BrandRepository.GetByIdAsync(id);
+    var entity = await repository.GetByIdAsync(id);
     return entity == null
       ? ServiceResult<BrandDto>.Failure(404, $"Brand with ID {id} not found")
       : ServiceResult<BrandDto>.Success(200, entity);
   }
 
-  public async Task<ServiceResult<object>> DeleteAsync(int id)
-  {
-    if (!await unitOfWork.BrandRepository.DeleteAsync(id))
-      return ServiceResult<object>.Failure(400, $"Brand ID '{id}' does not exist");
-    try
-    {
-      if (!await unitOfWork.SaveAllAsync())
-        return ServiceResult<object>.Failure(500, "Could not delete Brand (other entities may reference it)");
-    }
-    catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
-    {
-      logger.LogWarning(ex, "Brand {Id} could not be deleted because it is referenced.", id);
-      return ServiceResult<object>.Failure(500, "Could not delete Brand (other entities may reference it)");
-    }
-    return ServiceResult<object>.Success(200, null);
-  }
+  public Task<ServiceResult<object>> DeleteAsync(int id)
+    => CatalogDeletion.DeleteAsync(context, logger, "Brand", id, repository.DeleteAsync);
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> CreateInitialRevisionAsync(BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, null, input, actor))
-      .LoadAsync(id => unitOfWork.BrandRepository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId));
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> CreateRevisionAsync(int id, BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, id, input, actor))
-      .LoadAsync(revisionId => unitOfWork.BrandRepository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId));
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> UpdateRevisionAsync(int revisionId, BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.EditAsync(content, revisionId, input, actor))
-      .LoadAsync(id => unitOfWork.BrandRepository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId));
 
   public async Task<ServiceResult<BrandDto>> ApproveCreateRevisionAsync(int revisionId, uint rowVersion, RevisionActor actor)
     => await (await revisions.ApproveAsync(content, null, revisionId, rowVersion, actor))
-      .LoadAsync(unitOfWork.BrandRepository.GetByIdAsync);
+      .LoadAsync(repository.GetByIdAsync);
 
   public async Task<ServiceResult<BrandDto>> ApproveUpdateRevisionAsync(int entityId, int revisionId, uint rowVersion, RevisionActor actor)
     => await (await revisions.ApproveAsync(content, entityId, revisionId, rowVersion, actor))
-      .LoadAsync(unitOfWork.BrandRepository.GetByIdAsync);
+      .LoadAsync(repository.GetByIdAsync);
 
   public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int entityId, RevisionActor actor)
   {
-    var entity = await unitOfWork.BrandRepository.GetByIdAsync(entityId);
+    var entity = await repository.GetByIdAsync(entityId);
     if (entity == null)
       return ServiceResult<RevisionHistory>.Failure(400, $"Brand ID '{entityId}' does not exist");
     var page = await revisions.GetRevisionExcerptsAsync(content, parameters, entityId, actor);
@@ -79,7 +65,7 @@ public class BrandService(
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
   {
-    var snapshot = await unitOfWork.BrandRepository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId);
+    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId);
     return snapshot == null
       ? ServiceResult<BrandRevisionSnapshotDto>.Failure(404, $"Revision ID '{revisionId}' not found or user has no access")
       : ServiceResult<BrandRevisionSnapshotDto>.Success(200, snapshot);
@@ -89,10 +75,10 @@ public class BrandService(
   {
     if (revisionId1 == revisionId2)
       return ServiceResult<RevisionDiffDto>.Failure(400, $"Revision ID '{revisionId1}' cannot be compared with itself");
-    var first = await unitOfWork.BrandRepository.GetRevisionSnapshotAsync(revisionId1, actor.IsModerator, actor.UserId);
+    var first = await repository.GetRevisionSnapshotAsync(revisionId1, actor.IsModerator, actor.UserId);
     if (first == null || first.BrandId != entityId)
       return ServiceResult<RevisionDiffDto>.Failure(400, $"Revision ID '{revisionId1}' not found for Brand ID '{entityId}' or user has no access.");
-    var second = await unitOfWork.BrandRepository.GetRevisionSnapshotAsync(revisionId2, actor.IsModerator, actor.UserId);
+    var second = await repository.GetRevisionSnapshotAsync(revisionId2, actor.IsModerator, actor.UserId);
     if (second == null || second.BrandId != entityId)
       return ServiceResult<RevisionDiffDto>.Failure(400, $"Revision ID '{revisionId2}' not found for Brand ID '{entityId}' or user has no access.");
     return ServiceResult<RevisionDiffDto>.Success(200, first.CreatedAt <= second.CreatedAt
