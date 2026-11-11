@@ -34,10 +34,20 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22.23.4"
           cache: "npm"
-          cache-dependency-path: Frontend/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            Frontend/package-lock.json
+            Frontend-react/package-lock.json
+
+      - name: Install shared formatter
+        run: npm ci
 
       - name: Install frontend dependencies
         working-directory: Frontend
+        run: npm ci
+
+      - name: Install React dependencies
+        working-directory: Frontend-react
         run: npm ci

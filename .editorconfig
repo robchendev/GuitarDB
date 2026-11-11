@@ -15,7 +15,7 @@ csharp_new_line_before_open_brace = all
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 
-[*.ts]
+[*.{ts,tsx}]
 quote_type = single
 ij_typescript_use_double_quotes = false
 

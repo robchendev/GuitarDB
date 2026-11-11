@@ -1,12 +1,19 @@
 {
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "prettier.prettierPath": "./Frontend/node_modules/prettier",
+  "prettier.prettierPath": "./node_modules/prettier",
+  "eslint.workingDirectories": ["./Frontend-react"],
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
   "editor.tabSize": 2,
-  "eslint.validate": ["javascript", "javascriptreact", "html", "typescript", "typescriptreact"],
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "html",
+    "typescript",
+    "typescriptreact"
+  ],
   "eslint.codeActionsOnSave.mode": "problems",
   "eslint.format.enable": true,
   "eslint.lintTask.enable": true,

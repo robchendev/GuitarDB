@@ -15,3 +15,6 @@
 **/typings/
 **/package-lock.json
 Backend/Migrations/
+**/*.cs
+**/*.csproj
+guitardb.sln

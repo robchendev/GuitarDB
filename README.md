@@ -4,6 +4,24 @@ View [Planned Features](https://github.com/users/robchendev/projects/1/views/2)
 
 # Initial Setup
 
+## Front End (React migration)
+
+Use Node.js 22.23.4. Run `npm ci` at the repository root for shared formatting,
+then `npm ci` in `Frontend-react`. Copy `Frontend-react/.env.example` to
+`Frontend-react/.env.local`, then run `npm run dev` in `Frontend-react`.
+The Vite server proxies `/api` to `http://localhost:5000`; set `API_PROXY_TARGET`
+to change it. Production hosting must serve `index.html` for SPA routes and
+reverse-proxy `/api` to the backend (or set `VITE_API_URL` at build time).
+
+React currently supports `/signin`, `/register`, `/guitars`, `/guitars/:id`
+and the `/restricted` auth guard. Angular remains the application for other
+features. Set `VITE_LEGACY_APP_URL` to its absolute base URL for explicit links;
+sessions are separate when the apps use different origins. No token is passed
+between them. Without that setting, deferred links are labelled unavailable.
+
+In `Frontend-react`, run `npm run lint`, `npm run typecheck`, and `npm run build`.
+React test tooling and test ports are deferred.
+
 ## Front End (Angular)
 
 [Install Node.js](https://nodejs.org/en)
@@ -92,6 +110,7 @@ For now, non-secret information will go inside `appsettings.Development.json`. E
 # Contributing
 
 Run `npm run format` to format the repo, or `npm run format:check` to check it.
+Install the shared formatter first with `npm ci` at the repository root.
 
 ## Commits
 
