@@ -457,26 +457,6 @@ button {
 .revision-snapshot {
   margin-top: 20px;
 }
-.notification {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  max-width: calc(100vw - 32px);
-  padding: 12px 16px;
-  display: flex;
-  gap: 12px;
-  background: white;
-  border: 1px solid #555;
-  border-radius: 8px;
-  box-shadow: 0 1px 4px #0003;
-  z-index: 1100;
-}
-.notification.error {
-  background: #fee;
-}
-.notification.success {
-  background: #e8f5e9;
-}
 .directory-search {
   display: flex;
   flex-wrap: wrap;

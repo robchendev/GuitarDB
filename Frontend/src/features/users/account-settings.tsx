@@ -3,10 +3,10 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import toast from 'react-hot-toast';
 import { ErrorPanel } from '../../components/feedback';
 import { TextInput } from '../../components/text-input';
 import { request } from '../../lib/api';
-import { notify } from '../../lib/notifications';
 import {
   assertCurrentSession,
   getSession,
@@ -66,7 +66,7 @@ function UsernameForm({ close }: { close: () => void }) {
             onSuccess: () => {
               reset();
               close();
-              notify('Username updated successfully');
+              toast.success('Username updated successfully');
             },
           }),
         )(event);
@@ -133,7 +133,7 @@ function PasswordForm({ close }: { close: () => void }) {
             onSuccess: () => {
               reset();
               close();
-              notify('Password updated successfully');
+              toast.success('Password updated successfully');
             },
           }),
         )(event);

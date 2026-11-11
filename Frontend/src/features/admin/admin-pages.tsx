@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
+import toast from 'react-hot-toast';
 import { DirectorySearch } from '../../components/directory-search';
 import { ErrorPanel } from '../../components/feedback';
 import { Modal } from '../../components/modal';
@@ -12,7 +13,6 @@ import {
   getServerDiagnostic,
   subscribeServerDiagnostics,
 } from '../../lib/errors';
-import { notify } from '../../lib/notifications';
 import { usePagination } from '../../lib/use-pagination';
 import { useAuth } from '../auth/use-auth';
 import { useGuitars } from '../catalog/use-guitars';
@@ -68,10 +68,7 @@ function RoleDialog({
         onSubmit={(event) => {
           void handleSubmit((values) => {
             if (member.username === null) {
-              notify(
-                'This user has no username and cannot be edited.',
-                'error',
-              );
+              toast.error('This user has no username and cannot be edited.');
               return;
             }
             mutation.mutate(
@@ -79,9 +76,7 @@ function RoleDialog({
               {
                 onSuccess: () => {
                   close();
-                  notify(
-                    `Roles modified for ${member.username}. Active sessions receive role changes when they sign in again.`,
-                  );
+                  toast.success(`Roles modified for ${member.username}`);
                 },
               },
             );
@@ -238,7 +233,7 @@ function DeleteDialog({
             mutation.mutate(guitar.id, {
               onSuccess: () => {
                 close();
-                notify(`Guitar '${guitar.name}' deleted`);
+                toast.success(`Guitar '${guitar.name}' deleted`);
               },
             })
           }

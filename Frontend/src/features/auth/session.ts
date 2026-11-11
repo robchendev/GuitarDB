@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import toast from 'react-hot-toast';
 import { queryClient } from '../../lib/query-client';
-import { clearNotification } from '../../lib/notifications';
 import { clearServerDiagnostic } from '../../lib/errors';
 
 export const userSchema = z.object({
@@ -97,7 +97,7 @@ export function subscribeSession(listener: () => void) {
 }
 function updateSession(next: Session) {
   session = next;
-  clearNotification();
+  toast.remove();
   clearServerDiagnostic();
   queryClient.clear();
   listeners.forEach((listener) => listener());
