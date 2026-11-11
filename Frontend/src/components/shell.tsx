@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { useIsFetching, useIsMutating } from '@tanstack/react-query';
 import {
   MdMenu,
   MdClose,
@@ -22,8 +21,6 @@ export function Shell() {
   const sidebar = useRef<HTMLDialogElement>(null);
   const userMenu = useRef<HTMLDetailsElement>(null);
   const main = useRef<HTMLElement>(null);
-  const fetching = useIsFetching();
-  const mutating = useIsMutating();
   useEffect(() => {
     sidebar.current?.close();
     if (userMenu.current) userMenu.current.open = false;
@@ -119,9 +116,6 @@ export function Shell() {
           )}
         </div>
       </header>
-      {Boolean(fetching || mutating) && (
-        <div className="loading-indicator" role="status" aria-label="Loading" />
-      )}
       <dialog
         className="sidebar"
         ref={sidebar}

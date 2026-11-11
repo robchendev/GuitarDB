@@ -2,6 +2,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { apiUrl } from './config';
 import { ApiError, reportServerDiagnostic } from './errors';
+import { beginRequest } from './loading';
 import { expireSession, getSession, signOut } from '../features/auth/session';
 
 const problemSchema = z.object({
@@ -75,6 +76,7 @@ export async function request<T>(
   options: RequestOptions = {},
 ): Promise<{ data: T; headers: Headers }> {
   const identity = getSession().user?.token;
+  const finish = beginRequest();
   try {
     return await performRequest(path, schema, options);
   } catch (error) {
@@ -89,6 +91,8 @@ export async function request<T>(
       toast.error(error.message, { id: error.message });
     }
     throw error;
+  } finally {
+    finish();
   }
 }
 
