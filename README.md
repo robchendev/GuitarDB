@@ -11,17 +11,21 @@ then `npm ci` in `Frontend-react`. Copy `Frontend-react/.env.example` to
 `Frontend-react/.env.local`, then run `npm run dev` in `Frontend-react`.
 The Vite server proxies `/api` to `http://localhost:5000`; set `API_PROXY_TARGET`
 to change it. Production hosting must serve `index.html` for SPA routes and
-reverse-proxy `/api` to the backend (or set `VITE_API_URL` at build time).
+reverse-proxy `/api` to the backend. `npm run build` produces `Frontend-react/dist`;
+the Vite proxy runs only in dev/preview, not in deployed files. A separate
+`VITE_API_URL` origin also requires the backend to allow that origin.
 
 React supports authentication, guitar browsing, creation/editing, revision
 history/comparisons, author revision editing, users/contributions, account
-settings and existing admin workflows. Angular is retained until deployment
+settings and existing admin workflows. Angular is retained until the repo-local
 cutover. Set `VITE_LEGACY_APP_URL` to its absolute base URL for developer/demo links;
 sessions are separate when the apps use different origins. No token is passed
 between them. Without that setting, deferred links are labelled unavailable.
 
 In `Frontend-react`, run `npm run lint`, `npm run typecheck`, and `npm run build`.
 React test tooling and test ports are deferred.
+No deployment host is configured in this repository. Live deployment is separate
+from the repo-local migration.
 
 ## Front End (Angular)
 
