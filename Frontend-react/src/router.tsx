@@ -1,7 +1,12 @@
 import { createBrowserRouter } from 'react-router';
 import { NotFound } from './components/feedback';
 import { LegacyPage } from './components/legacy-link';
-import { RequireAuth, Restricted, RouteError } from './components/route-pages';
+import {
+  RequireAdmin,
+  RequireAuth,
+  Restricted,
+  RouteError,
+} from './components/route-pages';
 import { Shell } from './components/shell';
 
 export const router = createBrowserRouter([
@@ -130,13 +135,39 @@ export const router = createBrowserRouter([
               },
             ],
           },
-          ...[
-            'admin/users',
-            'admin/guitars',
-            'admin/server-error',
-            'sandbox',
-            'lorem-ipsum',
-          ].map((path) => ({ path, element: <LegacyPage /> })),
+          {
+            path: 'admin',
+            element: <RequireAdmin />,
+            children: [
+              { index: true, element: null },
+              {
+                path: 'users',
+                lazy: async () => ({
+                  Component: (await import('./features/admin/admin-pages'))
+                    .UserManager,
+                }),
+              },
+              {
+                path: 'guitars',
+                lazy: async () => ({
+                  Component: (await import('./features/admin/admin-pages'))
+                    .GuitarManager,
+                }),
+              },
+              {
+                path: 'server-error',
+                lazy: async () => ({
+                  Component: (await import('./features/admin/admin-pages'))
+                    .ServerError,
+                }),
+              },
+              { path: '*', element: <NotFound /> },
+            ],
+          },
+          ...['sandbox', 'lorem-ipsum'].map((path) => ({
+            path,
+            element: <LegacyPage />,
+          })),
           { path: '*', element: <NotFound /> },
         ],
       },

@@ -1,14 +1,22 @@
 import { z } from 'zod';
 import { apiUrl } from './config';
-import { ApiError } from './errors';
+import { ApiError, reportServerDiagnostic } from './errors';
 import { expireSession, getSession, signOut } from '../features/auth/session';
 
 const problemSchema = z.object({
   errors: z.record(z.string(), z.array(z.string())).optional(),
   title: z.string().optional(),
 });
+const diagnosticSchema = z.object({
+  statusCode: z.number(),
+  message: z.string(),
+  details: z.string().nullable(),
+});
 
-async function responseError(response: Response) {
+async function responseError(
+  response: Response,
+  requestToken: string | undefined,
+) {
   const text = await response.text();
   const fallback =
     response.status === 401
@@ -18,15 +26,36 @@ async function responseError(response: Response) {
         : response.status >= 500
           ? 'Something went wrong on the server. Please try again.'
           : `Request failed (${response.status}).`;
-  if (response.status >= 500 || !text || text.trimStart().startsWith('<'))
-    return fallback;
-  if (!response.headers.get('Content-Type')?.includes('json')) return text;
   let value: unknown;
-  try {
-    value = JSON.parse(text) as unknown;
-  } catch {
+  if (response.headers.get('Content-Type')?.includes('json') && text) {
+    try {
+      value = JSON.parse(text) as unknown;
+    } catch {
+      value = undefined;
+    }
+  }
+  if (response.status >= 500) {
+    if (
+      requestToken &&
+      getSession().user?.token === requestToken &&
+      getSession().roles.includes('Admin')
+    ) {
+      const parsed = diagnosticSchema.safeParse(value);
+      reportServerDiagnostic(
+        parsed.success
+          ? { ...parsed.data, statusCode: response.status }
+          : {
+              statusCode: response.status,
+              message: fallback,
+              details:
+                'The server did not return a structured diagnostic payload.',
+            },
+      );
+    }
     return fallback;
   }
+  if (!text || text.trimStart().startsWith('<')) return fallback;
+  if (!response.headers.get('Content-Type')?.includes('json')) return text;
   if (typeof value === 'string') return value;
   const problem = problemSchema.safeParse(value);
   return problem.success
@@ -68,11 +97,12 @@ export async function request<T>(
     ) {
       signOut('Your session is no longer authorized. Please sign in again.');
     }
-    throw new ApiError(response.status, await responseError(response));
+    throw new ApiError(response.status, await responseError(response, token));
   }
   let value: unknown;
   try {
-    value = (await response.json()) as unknown;
+    const text = await response.text();
+    value = text.trim() ? (JSON.parse(text) as unknown) : undefined;
   } catch {
     throw new ApiError(502, 'GuitarDB returned an invalid JSON response.');
   }

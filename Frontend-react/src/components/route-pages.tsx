@@ -21,6 +21,27 @@ export function RequireAuth() {
   );
 }
 
+export function RequireAdmin() {
+  const { user, roles } = useAuth();
+  const location = useLocation();
+  if (!user)
+    return (
+      <Navigate
+        replace
+        to={`/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search + location.hash })}`}
+      />
+    );
+  return roles.includes('Admin') ? (
+    <Outlet />
+  ) : (
+    <div role="alert">
+      <h1>Access denied</h1>
+      <p>You cannot access this page.</p>
+      <Link to="/">Home</Link>
+    </div>
+  );
+}
+
 export function Restricted() {
   const { user } = useAuth();
   return (

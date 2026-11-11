@@ -32,6 +32,7 @@ export function safeRedirect(value: string | null) {
     /^\/guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
     /^\/(?:restricted|settings)\/?$/,
+    /^\/admin(?:\/(?:users|guitars|server-error))?\/?$/,
   ];
   if (
     url.origin !== window.location.origin ||

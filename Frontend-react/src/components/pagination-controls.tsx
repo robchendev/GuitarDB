@@ -71,6 +71,11 @@ export function PaginationControls({
           <button type="submit" disabled={loading || !sizeValid}>
             Apply page size
           </button>
+          {!sizeValid && (
+            <p role="alert">
+              Page size must be a whole number between 5 and 50.
+            </p>
+          )}
         </form>
       )}
     </div>

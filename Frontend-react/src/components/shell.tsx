@@ -74,6 +74,10 @@ export function Shell() {
           <h1>
             <Link to="/">GuitarDB</Link>
           </h1>
+          {roles.includes('Admin') &&
+            /^\/admin(?:\/|$)/.test(location.pathname) && (
+              <div className="badge">Admin</div>
+            )}
         </div>
         <div className="end">
           {user ? (
@@ -175,10 +179,10 @@ export function Shell() {
               <h4>Admin</h4>
               <ul>
                 <li>
-                  <LegacyLink to="/admin/users">User Manager</LegacyLink>
+                  <NavLink to="/admin/users">User Manager</NavLink>
                 </li>
                 <li>
-                  <LegacyLink to="/admin/guitars">Guitar Manager</LegacyLink>
+                  <NavLink to="/admin/guitars">Guitar Manager</NavLink>
                 </li>
               </ul>
             </>

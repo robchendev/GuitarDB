@@ -568,6 +568,63 @@ button {
     flex-direction: column;
     gap: 8px;
   }
+
+  .modal-content {
+    background: white;
+    border: 0;
+    border-radius: 12px;
+    padding: 30px;
+    text-align: center;
+    max-width: 500px;
+    width: calc(100% - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    overflow: auto;
+    box-shadow: 0 5px 15px #0005;
+  }
+  .modal-content::backdrop {
+    background: #0008;
+  }
+  .modal-content h2 {
+    margin: 8px 0 16px;
+  }
+  .modal-content form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .role-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+  }
+  .badge {
+    background: #fdd;
+    border-radius: 999px;
+    padding: 4px 16px;
+  }
+  .server-diagnostic {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: pink;
+    padding: 12px;
+  }
+  .pagination-controls form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .pagination-controls input[type="number"] {
+    width: 5rem;
+  }
+  @media (max-width: 480px) {
+    .badge {
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+  }
   .auth-form {
     padding: 24px;
   }

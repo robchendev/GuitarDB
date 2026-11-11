@@ -164,7 +164,10 @@ function RevisionLink({ revision }: { revision: UserRevision }) {
         r{revision.id} (no migrated {revision.entityType} page)
       </span>
     );
-  if (revision.entityId === null && revision.status === 'Committed')
+  if (
+    revision.entityId === null &&
+    (revision.status === 'Committed' || revision.parentRevisionId !== null)
+  )
     return <span>r{revision.id} (guitar deleted)</span>;
   return (
     <Link

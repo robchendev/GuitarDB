@@ -14,8 +14,9 @@ to change it. Production hosting must serve `index.html` for SPA routes and
 reverse-proxy `/api` to the backend (or set `VITE_API_URL` at build time).
 
 React supports authentication, guitar browsing, creation/editing, revision
-history/comparisons, author revision editing, users/contributions and account
-settings. Angular still handles admin features. Set `VITE_LEGACY_APP_URL` to its absolute base URL for explicit links;
+history/comparisons, author revision editing, users/contributions, account
+settings and existing admin workflows. Angular is retained until deployment
+cutover. Set `VITE_LEGACY_APP_URL` to its absolute base URL for developer/demo links;
 sessions are separate when the apps use different origins. No token is passed
 between them. Without that setting, deferred links are labelled unavailable.
 

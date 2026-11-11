@@ -8,24 +8,18 @@ type Props = {
   label: string;
   initial: string;
   maxLength: number;
-  minLength?: number;
   onSearch: (value: string) => void;
 };
 export function DirectorySearch({
   label,
   initial,
   maxLength,
-  minLength = 0,
   onSearch,
 }: Props) {
   const schema = z.object({
     query: z
       .string()
-      .max(maxLength, `${label} must be at most ${maxLength} characters.`)
-      .refine(
-        (value) => !value || value.length >= minLength,
-        `${label} must be at least ${minLength} characters.`,
-      ),
+      .max(maxLength, `${label} must be at most ${maxLength} characters.`),
   });
   const {
     register,
