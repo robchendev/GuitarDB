@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
@@ -57,6 +57,7 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
   const mutation = useSaveGuitar(mode, id, rowVersion);
   const navigate = useNavigate();
+  const searchLuthierButton = useRef<HTMLButtonElement>(null);
   const [lookup, setLookup] = useState<string | null>(null);
   const [selectedLuthier, setSelectedLuthier] = useState(
     loaded?.luthier ?? null,
@@ -151,16 +152,16 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
         {...register('description')}
         error={errors.description?.message}
       />
-      <p>Description Length: {values.description?.length ?? 0}/2000</p>
       {mode !== 'create' && (
-        <fieldset className="luthier-lookup">
-          <legend>Luthier</legend>
+        <>
           <TextInput
-            label="Luthier name"
+            label="Luthier"
             {...register('luthierSearch')}
             error={errors.luthierSearch?.message}
           />
+          <div>Selected luthier: {selectedLuthier?.name ?? 'None'}</div>
           <button
+            ref={searchLuthierButton}
             type="button"
             onClick={() => {
               void trigger('luthierSearch').then((valid) => {
@@ -170,28 +171,40 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
           >
             Search Luthier
           </button>
-          <p>Selected luthier: {selectedLuthier?.name ?? 'None'}</p>
-          {luthiers.isFetching && <p role="status">Searching luthiers...</p>}
-          {luthiers.isError && <ErrorPanel error={luthiers.error} />}
-          {luthiers.data && !luthiers.data.length && <p>No luthiers found.</p>}
-          {luthiers.data?.map((luthier) => (
-            <div key={luthier.id}>
-              {luthier.name}{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedLuthier(luthier);
-                  setValue('luthierId', luthier.id, { shouldDirty: true });
-                  setValue('luthierSearch', luthier.name);
-                  setLookup(null);
-                }}
-              >
-                Assign {luthier.name}
-              </button>
-            </div>
-          ))}
-        </fieldset>
+          {lookup !== null && (
+            <>
+              {luthiers.isFetching && (
+                <p role="status">Searching luthiers...</p>
+              )}
+              {luthiers.isError && <ErrorPanel error={luthiers.error} />}
+              {luthiers.data && !luthiers.data.length && (
+                <p>No luthiers found.</p>
+              )}
+              {luthiers.data?.map((luthier) => (
+                <div key={luthier.id}>
+                  {luthier.name}{' '}
+                  <button
+                    type="button"
+                    aria-label={`Assign ${luthier.name}`}
+                    onClick={() => {
+                      setSelectedLuthier(luthier);
+                      setValue('luthierId', luthier.id, {
+                        shouldDirty: true,
+                      });
+                      setValue('luthierSearch', luthier.name);
+                      setLookup(null);
+                      searchLuthierButton.current?.focus();
+                    }}
+                  >
+                    Assign
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+        </>
       )}
+      <p>Description Length: {values.description?.length ?? 0}/2000</p>
       {loaded?.country && <p>Country: {loaded.country.name}</p>}
       <TextArea
         label="Comment (briefly describe why this change is needed)"

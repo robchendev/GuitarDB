@@ -269,7 +269,8 @@ button {
     line-height: 12px;
   }
 }
-.input-group {
+.input-group,
+.text-area-group {
   border: 2px solid black;
   display: flex;
   margin-top: 2px;
@@ -279,15 +280,19 @@ button {
   &:focus-within {
     border-color: blue;
   }
-  input {
+  input,
+  textarea {
     flex: 1;
     width: 0;
     min-width: 0;
     border: 0;
     outline: none;
-    &[type="password"]::-ms-reveal {
-      display: none;
-    }
+  }
+  input[type="password"]::-ms-reveal {
+    display: none;
+  }
+  textarea {
+    resize: vertical;
   }
   button {
     background: transparent;
@@ -400,21 +405,6 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.control textarea {
-  width: 100%;
-  padding: 8px 12px;
-  border: 2px solid black;
-  border-radius: 6px;
-  resize: vertical;
-}
-.control textarea:focus {
-  outline-color: blue;
-}
-.luthier-lookup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 .table-scroll {
   overflow-x: auto;
