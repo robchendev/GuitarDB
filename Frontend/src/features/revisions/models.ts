@@ -18,15 +18,9 @@ export const revisionMetadataSchema = z.object({
   parentRevisionId: z.number().int().nullable(),
 });
 export const guitarRevisionSchema = guitarSchema.extend({
+  ...revisionMetadataSchema.shape,
   guitarId: z.number().int().nullable(),
-  comment: z.string(),
-  status: revisionStatusSchema,
-  version: z.number().int().nullable(),
-  parentRevisionId: z.number().int().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
-  createdAt: z.string().nullable(),
-  updatedAt: z.string().nullable(),
-  createdBy: z.string().nullable(),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
   updatedById: z.number().int().nullable(),
