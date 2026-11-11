@@ -2,7 +2,7 @@
   "proseWrap": "preserve",
   "overrides": [
     {
-      "files": "*.html",
+      "files": "Frontend/**/*.html",
       "options": {
         "parser": "angular"
       }
