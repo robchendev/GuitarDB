@@ -285,6 +285,9 @@ button {
     min-width: 0;
     border: 0;
     outline: none;
+    &[type="password"]::-ms-reveal {
+      display: none;
+    }
   }
   button {
     background: transparent;
