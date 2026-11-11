@@ -19,7 +19,6 @@ export const apiUrl = httpUrl(
   'VITE_API_URL',
 );
 
-// Only implemented React destinations may be used for a post-auth redirect.
 export function safeRedirect(value: string | null) {
   if (!value || !/^\/(?!\/)/.test(value) || /[\\\s]/.test(value)) return '/';
   const url = new URL(value, window.location.origin);

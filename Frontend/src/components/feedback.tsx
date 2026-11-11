@@ -24,7 +24,6 @@ export function NotFound() {
   return (
     <>
       <h1>Page Not Found</h1>
-      <p>This React route does not exist.</p>
       <Link to="/guitars">All Guitars</Link>
     </>
   );
