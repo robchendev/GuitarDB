@@ -29,7 +29,9 @@ export function safeRedirect(value: string | null) {
   const url = new URL(value, window.location.origin);
   if (
     url.origin !== window.location.origin ||
-    !/^\/(?:guitars(?:\/[1-9]\d*)?\/?|restricted\/?)?$/.test(url.pathname)
+    !/^\/(?:guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?|restricted\/?)?$/.test(
+      url.pathname,
+    )
   ) {
     return '/';
   }

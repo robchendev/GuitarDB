@@ -1,6 +1,7 @@
 import { RouterProvider } from 'react-router/dom';
 import { router } from './router';
 import { useAuth, useSessionSync } from './features/auth/use-auth';
+import { Notification } from './components/notification';
 
 export function App() {
   useSessionSync();
@@ -13,6 +14,7 @@ export function App() {
         </p>
       )}
       <RouterProvider router={router} />
+      <Notification />
     </>
   );
 }

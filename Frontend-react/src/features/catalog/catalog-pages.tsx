@@ -5,7 +5,6 @@ import { Link, useLocation, useParams } from 'react-router';
 import { MdArrowBack, MdArrowForward } from 'react-icons/md';
 import { z } from 'zod';
 import { ErrorPanel } from '../../components/feedback';
-import { LegacyLink } from '../../components/legacy-link';
 import { TextInput } from '../../components/text-input';
 import { ApiError } from '../../lib/errors';
 import { useAuth } from '../auth/use-auth';
@@ -70,7 +69,7 @@ export function GuitarDirectory() {
   return (
     <>
       <h2>Guitars</h2>
-      {user && <LegacyLink to="/guitars/create">Add Guitar</LegacyLink>}
+      {user && <Link to="/guitars/create">Add Guitar</Link>}
       <div className="pagination-controls" aria-label="Pagination">
         <button
           type="button"
@@ -201,8 +200,8 @@ export function GuitarDetails() {
         <Link to={`/guitars/${id}`} aria-current="page" className="active">
           Details
         </Link>
-        <LegacyLink to={`/guitars/${id}/edit`}>Edit</LegacyLink>
-        <LegacyLink to={`/guitars/${id}/revisions`}>History</LegacyLink>
+        <Link to={`/guitars/${id}/edit`}>Edit</Link>
+        <Link to={`/guitars/${id}/revisions`}>History</Link>
       </nav>
       {result.isFetching && <p role="status">Loading guitar...</p>}
       {result.isError && (
