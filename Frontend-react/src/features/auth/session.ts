@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { queryClient } from '../../lib/query-client';
 import { clearNotification } from '../../lib/notifications';
+import { clearServerDiagnostic } from '../../lib/errors';
 
 export const userSchema = z.object({
   id: z.number().int().positive(),
@@ -93,6 +94,7 @@ export function subscribeSession(listener: () => void) {
 function updateSession(next: Session) {
   session = next;
   clearNotification();
+  clearServerDiagnostic();
   queryClient.clear();
   listeners.forEach((listener) => listener());
 }
