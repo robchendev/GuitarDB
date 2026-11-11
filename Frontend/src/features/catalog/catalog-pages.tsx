@@ -1,111 +1,45 @@
 import { useQuery } from '@tanstack/react-query';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
 import { Link, useLocation, useParams } from 'react-router';
-import { MdArrowBack, MdArrowForward } from 'react-icons/md';
 import { z } from 'zod';
+import { DirectorySearch } from '../../components/directory-search';
 import { ErrorPanel } from '../../components/feedback';
-import { TextInput } from '../../components/text-input';
+import { PaginationControls } from '../../components/pagination-controls';
 import { ApiError } from '../../lib/errors';
+import { usePagination } from '../../lib/use-pagination';
 import { useAuth } from '../auth/use-auth';
 import { guitarOptions, useGuitars } from './use-guitars';
-import { usePaginatedDirectory } from './use-paginated-directory';
-
-const searchSchema = z.object({
-  name: z.string().max(100, 'Name cannot be more than 100 characters long.'),
-});
-function SearchForm({
-  name,
-  onSearch,
-}: {
-  name: string;
-  onSearch: (name: string) => void;
-}) {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(searchSchema),
-    defaultValues: { name },
-  });
-  return (
-    <form
-      className="catalog-search"
-      noValidate
-      onSubmit={(event) => {
-        void handleSubmit((values) => onSearch(values.name))(event);
-      }}
-    >
-      <TextInput
-        label="Name"
-        {...register('name')}
-        error={errors.name?.message}
-      />
-      <div>
-        <button type="submit">Search</button>{' '}
-        <button
-          type="button"
-          onClick={() => {
-            reset({ name: '' });
-            onSearch('');
-          }}
-        >
-          Reset
-        </button>
-      </div>
-    </form>
-  );
-}
 
 export function GuitarDirectory() {
   const { user } = useAuth();
-  const { params, update } = usePaginatedDirectory();
-  const valid = searchSchema.safeParse({ name: params.name }).success;
+  const pagination = usePagination();
+  const params = {
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    name: pagination.search.get('n') ?? '',
+  };
+  const valid = params.name.length <= 100;
   const result = useGuitars(params, valid);
   const location = useLocation();
-  const pagination = result.data?.pagination;
   return (
     <>
       <h2>Guitars</h2>
       {user && <Link to="/guitars/create">Add Guitar</Link>}
-      <div className="pagination-controls" aria-label="Pagination">
-        <button
-          type="button"
-          disabled={params.page === 1 || result.isFetching}
-          onClick={() => update({ ...params, page: params.page - 1 })}
-        >
-          <MdArrowBack aria-hidden="true" /> Prev
-        </button>
-        <button
-          type="button"
-          disabled={
-            !pagination ||
-            params.page >= pagination.totalPages ||
-            result.isFetching
-          }
-          onClick={() => update({ ...params, page: params.page + 1 })}
-        >
-          Next <MdArrowForward aria-hidden="true" />
-        </button>
-        {pagination && (
-          <span>
-            {pagination.totalItems && result.data?.items.length
-              ? (params.page - 1) * params.pageSize + 1
-              : 0}
-            -
-            {result.data?.items.length
-              ? Math.min(params.page * params.pageSize, pagination.totalItems)
-              : 0}{' '}
-            of {pagination.totalItems}
-          </span>
-        )}
-      </div>
-      <SearchForm
+      <PaginationControls
+        page={params.page}
+        pageSize={params.pageSize}
+        pagination={result.data?.pagination}
+        loading={result.isFetching}
+        onPage={pagination.setPage}
+      />
+      <DirectorySearch
         key={location.search}
-        name={params.name}
-        onSearch={(name) => update({ page: 1, pageSize: 20, name })}
+        label="Name"
+        initial={params.name}
+        maxLength={100}
+        onSearch={(name) => {
+          if (name) pagination.update({ n: name, s: '20' }, true);
+          else pagination.reset();
+        }}
       />
       {!valid && (
         <ErrorPanel
