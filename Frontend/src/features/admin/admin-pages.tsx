@@ -150,10 +150,7 @@ export function UserManager() {
         label="Username"
         initial={username}
         maxLength={20}
-        onSearch={(value) => {
-          if (value) pagination.update({ u: value, s: '20' }, true);
-          else pagination.reset();
-        }}
+        onSearch={(value) => pagination.setFilter('u', value)}
       />
       {username.length > 20 && (
         <ErrorPanel
@@ -278,10 +275,7 @@ export function GuitarManager() {
         label="Name"
         initial={name}
         maxLength={100}
-        onSearch={(value) => {
-          if (value) pagination.update({ n: value, s: '20' }, true);
-          else pagination.reset();
-        }}
+        onSearch={(value) => pagination.setFilter('n', value)}
       />
       {name.length > 100 && (
         <ErrorPanel

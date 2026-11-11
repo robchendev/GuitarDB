@@ -5,6 +5,7 @@ import { DirectorySearch } from '../../components/directory-search';
 import { ErrorPanel } from '../../components/feedback';
 import { PaginationControls } from '../../components/pagination-controls';
 import { ApiError } from '../../lib/errors';
+import { routeId } from '../../lib/pagination';
 import { usePagination } from '../../lib/use-pagination';
 import { useAuth } from '../auth/use-auth';
 import { guitarOptions, useGuitars } from './use-guitars';
@@ -36,10 +37,7 @@ export function GuitarDirectory() {
         label="Name"
         initial={params.name}
         maxLength={100}
-        onSearch={(name) => {
-          if (name) pagination.update({ n: name, s: '20' }, true);
-          else pagination.reset();
-        }}
+        onSearch={(name) => pagination.setFilter('n', name)}
       />
       {!valid && (
         <ErrorPanel
@@ -106,18 +104,17 @@ const directoryState = z.object({
 });
 export function GuitarDetails() {
   const { id: rawId } = useParams();
-  const id = Number(rawId);
-  const validId =
-    /^[1-9]\d*$/.test(rawId ?? '') &&
-    Number.isSafeInteger(id) &&
-    id <= 2_147_483_647;
-  const result = useQuery({ ...guitarOptions(id), enabled: validId });
+  const id = routeId(rawId);
+  const result = useQuery({
+    ...guitarOptions(id ?? 0),
+    enabled: id !== null,
+  });
   const location = useLocation();
   const state = directoryState.safeParse(location.state);
   const directory = state.success ? state.data.directory : '/guitars';
   const guitar = result.data;
   if (
-    !validId ||
+    id === null ||
     (result.error instanceof ApiError && result.error.status === 404)
   ) {
     return (

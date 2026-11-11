@@ -46,10 +46,7 @@ export function UserDirectory() {
         label="Username"
         initial={username}
         maxLength={20}
-        onSearch={(value) => {
-          if (value) pagination.update({ u: value, s: '20' }, true);
-          else pagination.reset();
-        }}
+        onSearch={(value) => pagination.setFilter('u', value)}
       />
       {username.length > 20 && (
         <ErrorPanel
