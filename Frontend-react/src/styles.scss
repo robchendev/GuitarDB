@@ -511,6 +511,63 @@ button {
       padding: 20px;
     }
   }
+
+  .directory-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+    max-width: 600px;
+    margin: 12px 0;
+  }
+  .directory-search .control {
+    flex: 1;
+    min-width: 160px;
+  }
+  .search-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .search-buttons button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    min-height: 40px;
+  }
+  .user-table {
+    border: 1px solid black;
+    text-align: left;
+  }
+  .user-table th,
+  .user-table td {
+    padding: 4px 8px;
+  }
+  .status-filters {
+    margin: 12px 0;
+  }
+  .status-filters fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .status-filters label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .heading-edit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 8px;
+  }
+  .settings-form {
+    width: 300px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
   .auth-form {
     padding: 24px;
   }

@@ -21,5 +21,6 @@ export function usePagination(defaultPageSize = 20) {
     update,
     setPage: (value: number) => update({ p: String(value) }),
     setPageSize: (value: number) => update({ s: String(value) }, true),
+    reset: () => setSearch(new URLSearchParams()),
   };
 }

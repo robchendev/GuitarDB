@@ -81,18 +81,16 @@ export function Shell() {
               <summary className="user-handle">@{user.username}</summary>
               <ul>
                 <li>
-                  <LegacyLink
-                    to={`/users/${encodeURIComponent(user.username)}`}
-                  >
+                  <Link to={`/users/${encodeURIComponent(user.username)}`}>
                     <MdOutlinePerson2 aria-hidden="true" />
                     Profile
-                  </LegacyLink>
+                  </Link>
                 </li>
                 <li>
-                  <LegacyLink to="/settings">
+                  <Link to="/settings">
                     <MdOutlineSettings aria-hidden="true" />
                     Settings
-                  </LegacyLink>
+                  </Link>
                 </li>
                 <li>
                   <button
@@ -147,10 +145,10 @@ export function Shell() {
               </NavLink>
             </li>
             <li>
-              <LegacyLink to="/users">
+              <NavLink to="/users">
                 <MdOutlineSupervisorAccount aria-hidden="true" />
                 Users
-              </LegacyLink>
+              </NavLink>
             </li>
             <li>
               <NavLink to="/guitars">
