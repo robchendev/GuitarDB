@@ -31,7 +31,7 @@ export function Shell() {
   useEffect(() => {
     main.current?.focus();
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+  }, [location.pathname, user?.id]);
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
       if (
@@ -183,7 +183,7 @@ export function Shell() {
         </nav>
       </dialog>
       <main className="mainframe" id="main-content" tabIndex={-1} ref={main}>
-        <Outlet />
+        <Outlet key={user?.id ?? 'anonymous'} />
       </main>
     </>
   );

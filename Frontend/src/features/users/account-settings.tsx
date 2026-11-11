@@ -7,8 +7,14 @@ import { ErrorPanel } from '../../components/feedback';
 import { TextInput } from '../../components/text-input';
 import { request } from '../../lib/api';
 import { notify } from '../../lib/notifications';
-import { getSession, setCurrentUser, userSchema } from '../auth/session';
+import {
+  assertCurrentSession,
+  getSession,
+  setCurrentUser,
+  userSchema,
+} from '../auth/session';
 import { useAuth } from '../auth/use-auth';
+import { passwordSchema, usernameSchema } from '../auth/validation';
 
 type UsernameInput = { newUsername: string; password: string };
 type PasswordInput = {
@@ -26,10 +32,7 @@ function useChangeAccount<T extends UsernameInput | PasswordInput>(
         method: 'POST',
         body: JSON.stringify(input),
       });
-      if (!token || getSession().user?.token !== token)
-        throw new Error(
-          'Your session changed. Please sign in again before continuing.',
-        );
+      assertCurrentSession(token);
       setCurrentUser(data);
     },
   });
@@ -37,18 +40,10 @@ function useChangeAccount<T extends UsernameInput | PasswordInput>(
 function UsernameForm({ close }: { close: () => void }) {
   const { user } = useAuth();
   const schema = z.object({
-    newUsername: z
-      .string()
-      .min(3, 'Username must be at least 3 characters')
-      .max(20, 'Username must be at most 20 characters')
-      .regex(
-        /^[a-zA-Z0-9-]+$/,
-        'Username can only contain letters, numbers and hyphens (-)',
-      )
-      .refine(
-        (value) => value !== user?.username,
-        'New username must be different than your current username',
-      ),
+    newUsername: usernameSchema.refine(
+      (value) => value !== user?.username,
+      'New username must be different than your current username',
+    ),
     password: z.string().min(1, 'Please enter your password'),
   });
   const {
@@ -103,10 +98,7 @@ function PasswordForm({ close }: { close: () => void }) {
   const schema = z
     .object({
       currentPassword: z.string().min(1, 'Please enter your current password'),
-      newPassword: z
-        .string()
-        .min(8, 'Password must be at least 8 characters')
-        .max(64, 'Password must be at most 64 characters'),
+      newPassword: passwordSchema,
       confirmNewPassword: z.string().min(1, 'Please confirm your new password'),
     })
     .refine((value) => value.currentPassword !== value.newPassword, {

@@ -23,14 +23,7 @@ export function RequireAuth() {
 
 export function RequireAdmin() {
   const { user, roles } = useAuth();
-  const location = useLocation();
-  if (!user)
-    return (
-      <Navigate
-        replace
-        to={`/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search + location.hash })}`}
-      />
-    );
+  if (!user) return <RequireAuth />;
   return roles.includes('Admin') ? (
     <Outlet />
   ) : (

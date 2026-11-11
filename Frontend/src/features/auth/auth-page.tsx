@@ -6,6 +6,7 @@ import { ErrorPanel } from '../../components/feedback';
 import { TextInput } from '../../components/text-input';
 import { safeRedirect } from '../../lib/config';
 import { useAccount } from './use-auth';
+import { passwordSchema, usernameSchema } from './validation';
 
 const signInSchema = z.object({
   username: z.string().min(1, 'Please enter a username'),
@@ -14,18 +15,8 @@ const signInSchema = z.object({
 });
 const registerSchema = signInSchema
   .extend({
-    username: z
-      .string()
-      .min(3, 'Username must be at least 3 characters')
-      .max(20, 'Username must be at most 20 characters')
-      .regex(
-        /^[a-zA-Z0-9-]+$/,
-        'Username can only contain letters, numbers and hyphens (-)',
-      ),
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .max(64, 'Password must be at most 64 characters'),
+    username: usernameSchema,
+    password: passwordSchema,
     confirmPassword: z.string().min(1, 'Please enter a confirm password'),
   })
   .refine((value) => value.password === value.confirmPassword, {

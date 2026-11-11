@@ -4,7 +4,8 @@ import { request } from '../../lib/api';
 import { requestPage } from '../../lib/pagination';
 import type { PageParams } from '../../lib/pagination';
 import { queryClient } from '../../lib/query-client';
-import { getSession } from '../auth/session';
+import { assertCurrentSession, getSession } from '../auth/session';
+import { invalidateGuitarQueries } from '../catalog/use-guitars';
 import { memberSchema } from '../users/queries';
 
 export const availableRoles = ['Admin', 'Moderator'] as const;
@@ -26,10 +27,6 @@ export function adminUsersOptions(params: PageParams, username: string) {
       ),
   });
 }
-function sameSession(token: string | undefined) {
-  if (!token || getSession().user?.token !== token)
-    throw new Error('Your session changed. Reload before continuing.');
-}
 export function useEditRoles() {
   return useMutation({
     mutationFn: async ({
@@ -45,7 +42,7 @@ export function useEditRoles() {
         z.array(z.string()),
         { method: 'POST', body: '{}' },
       );
-      sameSession(token);
+      assertCurrentSession(token);
       return result.data;
     },
     onSuccess: async () => {
@@ -60,13 +57,8 @@ export function useDeleteGuitar() {
       await request(`guitars/${id}`, z.union([z.null(), z.undefined()]), {
         method: 'DELETE',
       });
-      sameSession(token);
+      assertCurrentSession(token);
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['guitars'] }),
-        queryClient.invalidateQueries({ queryKey: ['revisions'] }),
-      ]);
-    },
+    onSuccess: invalidateGuitarQueries,
   });
 }
