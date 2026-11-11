@@ -10,7 +10,7 @@ export const memberSchema = z.object({
   username: z.string().nullable(),
 });
 export type Member = z.infer<typeof memberSchema>;
-export const userRevisionSchema = revisionMetadataSchema.extend({
+const userRevisionSchema = revisionMetadataSchema.extend({
   rowVersion: z.number().int().nonnegative(),
   entityType: z.string(),
   entityName: z.string(),

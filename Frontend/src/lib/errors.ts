@@ -12,7 +12,7 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
-export type ServerDiagnostic = {
+type ServerDiagnostic = {
   statusCode: number;
   message: string;
   details: string | null;

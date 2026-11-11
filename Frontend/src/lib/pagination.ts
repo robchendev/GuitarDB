@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { request } from './api';
 import { ApiError } from './errors';
 
-export const paginationSchema = z.object({
+const paginationSchema = z.object({
   currentPage: z.number().int().positive(),
   itemsPerPage: z.number().int().positive(),
   totalItems: z.number().int().nonnegative(),

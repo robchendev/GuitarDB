@@ -25,7 +25,7 @@ const registerSchema = signInSchema
   });
 type AuthValues = z.infer<typeof signInSchema>;
 
-export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register';
   const [params] = useSearchParams();
   const redirectUrl = safeRedirect(params.get('redirectUrl'));
