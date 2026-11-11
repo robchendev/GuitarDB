@@ -10,7 +10,7 @@ export function ErrorPanel({
 }) {
   return (
     <div role="alert" className="error-panel">
-      <p>{errorMessage(error)}</p>
+      <p>Error: {errorMessage(error)}</p>
       {retry && (
         <button type="button" onClick={retry}>
           Try again

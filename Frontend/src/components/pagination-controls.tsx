@@ -23,32 +23,22 @@ export function PaginationControls({
     /^\d+$/.test(size) && Number(size) >= 5 && Number(size) <= 50;
   return (
     <div className="pagination-controls" aria-label="Pagination">
-      <button
-        type="button"
-        disabled={page <= 1 || loading}
-        onClick={() => onPage(page - 1)}
-      >
-        <MdArrowBack aria-hidden="true" /> Prev
-      </button>
-      <button
-        type="button"
-        disabled={!pagination || page >= pagination.totalPages || loading}
-        onClick={() => onPage(page + 1)}
-      >
-        Next <MdArrowForward aria-hidden="true" />
-      </button>
-      {pagination && (
-        <span>
-          {pagination.totalItems && page <= pagination.totalPages
-            ? (page - 1) * pageSize + 1
-            : 0}
-          -
-          {page <= pagination.totalPages
-            ? Math.min(page * pageSize, pagination.totalItems)
-            : 0}{' '}
-          of {pagination.totalItems}
-        </span>
-      )}
+      <div className="pagination-buttons">
+        <button
+          type="button"
+          disabled={page <= 1 || loading}
+          onClick={() => onPage(page - 1)}
+        >
+          <MdArrowBack aria-hidden="true" /> Prev
+        </button>
+        <button
+          type="button"
+          disabled={!pagination || page >= pagination.totalPages || loading}
+          onClick={() => onPage(page + 1)}
+        >
+          Next <MdArrowForward aria-hidden="true" />
+        </button>
+      </div>
       {onPageSize && (
         <form
           onSubmit={(event) => {
@@ -56,9 +46,10 @@ export function PaginationControls({
             if (sizeValid) onPageSize(Number(size));
           }}
         >
-          <label>
-            Items per page{' '}
+          <p>current page size: {pageSize}</p>
+          <div className="page-size-actions">
             <input
+              aria-label="Page size"
               type="number"
               min={5}
               max={50}
@@ -67,10 +58,10 @@ export function PaginationControls({
               disabled={loading}
               onChange={(event) => setSize(event.target.value)}
             />
-          </label>
-          <button type="submit" disabled={loading || !sizeValid}>
-            Apply page size
-          </button>
+            <button type="submit" disabled={loading || !sizeValid}>
+              Execute change page size
+            </button>
+          </div>
           {!sizeValid && (
             <p role="alert">
               Page size must be a whole number between 5 and 50.

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { MdSearch, MdRestartAlt } from 'react-icons/md';
 import { z } from 'zod';
@@ -9,13 +10,16 @@ type Props = {
   initial: string;
   maxLength: number;
   onSearch: (value: string) => void;
+  inline?: boolean;
 };
 export function DirectorySearch({
   label,
   initial,
   maxLength,
   onSearch,
+  inline = false,
 }: Props) {
+  const inputId = useId();
   const schema = z.object({
     query: z
       .string()
@@ -30,33 +34,53 @@ export function DirectorySearch({
     resolver: zodResolver(schema),
     defaultValues: { query: initial },
   });
+  const input = (
+    <TextInput
+      id={inputId}
+      label={inline ? '' : label}
+      placeholder={inline ? '' : label}
+      {...register('query')}
+      error={errors.query?.message}
+    />
+  );
+  const buttons = (
+    <div className="search-buttons">
+      <button type="submit">
+        Search {inline && <MdSearch aria-hidden="true" />}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          reset({ query: '' });
+          onSearch('');
+        }}
+      >
+        Reset {inline && <MdRestartAlt aria-hidden="true" />}
+      </button>
+    </div>
+  );
   return (
     <form
-      className="directory-search"
+      className={`directory-search${inline ? ' inline' : ''}`}
       noValidate
       onSubmit={(event) => {
         void handleSubmit(({ query }) => onSearch(query))(event);
       }}
     >
-      <TextInput
-        label={label}
-        {...register('query')}
-        error={errors.query?.message}
-      />
-      <div className="search-buttons">
-        <button type="submit">
-          Search <MdSearch aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            reset({ query: '' });
-            onSearch('');
-          }}
-        >
-          Reset <MdRestartAlt aria-hidden="true" />
-        </button>
-      </div>
+      {inline ? (
+        <>
+          <label htmlFor={inputId}>{label}</label>
+          <div className="search-bar">
+            {input}
+            {buttons}
+          </div>
+        </>
+      ) : (
+        <>
+          {input}
+          {buttons}
+        </>
+      )}
     </form>
   );
 }

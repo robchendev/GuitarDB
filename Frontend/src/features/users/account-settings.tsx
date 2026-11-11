@@ -87,7 +87,7 @@ function UsernameForm({ close }: { close: () => void }) {
         {...register('password')}
         error={errors.password?.message}
       />
-      {mutation.isError && <ErrorPanel error={mutation.error} />}
+      <div>{mutation.isError && <ErrorPanel error={mutation.error} />}</div>
       <button className="primary" type="submit" disabled={mutation.isPending}>
         {mutation.isPending ? 'Updating...' : 'Change username'}
       </button>
@@ -163,7 +163,7 @@ function PasswordForm({ close }: { close: () => void }) {
         {...register('confirmNewPassword')}
         error={errors.confirmNewPassword?.message}
       />
-      {mutation.isError && <ErrorPanel error={mutation.error} />}
+      <div>{mutation.isError && <ErrorPanel error={mutation.error} />}</div>
       <button className="primary" type="submit" disabled={mutation.isPending}>
         {mutation.isPending ? 'Updating...' : 'Change password'}
       </button>
@@ -180,30 +180,44 @@ export function AccountSettings() {
         <h3>Username</h3>
         <button
           type="button"
+          aria-label={usernameOpen ? 'Cancel username edit' : 'Edit username'}
           aria-expanded={usernameOpen}
           onClick={() => setUsernameOpen(!usernameOpen)}
         >
-          {usernameOpen ? 'Cancel' : 'Edit username'}
+          {usernameOpen ? 'Cancel' : 'Edit'}
         </button>
       </div>
       {usernameOpen && (
         <>
           <UsernameForm close={() => setUsernameOpen(false)} />
-          <p>
-            Use 3-20 letters, numbers or hyphens. Username changes have a
-            one-week cooldown, including casing changes. Your old username
-            becomes available to others and can no longer be used to sign in.
-          </p>
+          <p>Username requirements:</p>
+          <ul>
+            <li>Between 3 and 20 characters long.</li>
+            <li>Must only contain alphanumeric characters or hyphens (-).</li>
+          </ul>
+          <p>Keep in mind:</p>
+          <ul>
+            <li>Changing usernames have a cooldown of one week.</li>
+            <li>
+              Changing the casing of your username (eg. from 'john' to 'joHN')
+              still activates the cooldown.
+            </li>
+            <li>
+              Your old username will be available for other people to claim.
+            </li>
+            <li>You will not be able to login with your old username.</li>
+          </ul>
         </>
       )}
       <div className="heading-edit">
         <h3>Password</h3>
         <button
           type="button"
+          aria-label={passwordOpen ? 'Cancel password edit' : 'Edit password'}
           aria-expanded={passwordOpen}
           onClick={() => setPasswordOpen(!passwordOpen)}
         >
-          {passwordOpen ? 'Cancel' : 'Edit password'}
+          {passwordOpen ? 'Cancel' : 'Edit'}
         </button>
       </div>
       {passwordOpen && <PasswordForm close={() => setPasswordOpen(false)} />}

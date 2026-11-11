@@ -7,13 +7,13 @@ import { readableDate } from '../../lib/dates';
 import { routeId } from '../../lib/pagination';
 import { usePagination } from '../../lib/use-pagination';
 import { useAuth } from '../auth/use-auth';
+import { GuitarTabs } from '../catalog/guitar-tabs';
 import {
   guitarDiffOptions,
   guitarHistoryOptions,
   guitarRevisionOptions,
 } from './queries';
 import { revisionPath } from './models';
-import type { GuitarRevision } from './models';
 
 function DiffText({
   before,
@@ -61,25 +61,16 @@ function DiffText({
   );
 }
 
-function Snapshot({ snapshot }: { snapshot: GuitarRevision }) {
+function Paragraphs({ value }: { value: string | null | undefined }) {
   return (
-    <section className="revision-snapshot">
-      <h2>
-        Snapshot r{snapshot.id}: {snapshot.name}
-      </h2>
-      <p>
-        Status: {snapshot.status} · Version: {snapshot.version ?? 'pending'} ·
-        Parent:{' '}
-        {snapshot.parentRevisionId ? `r${snapshot.parentRevisionId}` : 'None'}
-      </p>
-      <p>Luthier: {snapshot.luthier?.name ?? 'None'}</p>
-      <p>Country: {snapshot.country?.name ?? 'None'}</p>
-      <div className="description">
-        {snapshot.description?.split(/\r?\n/).map((text, index) => (
+    <div className="multiline">
+      {value
+        ?.split(/\r?\n/)
+        .filter((text) => text.trim())
+        .map((text, index) => (
           <p key={index}>{text}</p>
         ))}
-      </div>
-    </section>
+    </div>
   );
 }
 
@@ -166,28 +157,11 @@ export function GuitarRevisionPage() {
       after: newer?.luthier?.name ?? null,
       changed: Boolean(changes?.luthier),
     },
-    {
-      label: 'Country',
-      before: oldValue?.country?.name ?? null,
-      after: newer?.country?.name ?? null,
-      changed: Boolean(changes?.country),
-    },
   ];
   return (
     <>
-      <nav className="tabs" aria-label="Guitar">
-        <Link to="/guitars">All Guitars</Link>
-        {snapshot.guitarId !== null && (
-          <>
-            <Link to={`/guitars/${snapshot.guitarId}`}>Details</Link>
-            <Link to={`/guitars/${snapshot.guitarId}/revisions`}>History</Link>
-          </>
-        )}
-      </nav>
-      <h1>Guitar Revision r{snapshot.id}</h1>
-      {editable && newer && (
-        <Link to={`${revisionPath(newer)}/edit`}>Edit This Revision</Link>
-      )}
+      <GuitarTabs id={snapshot.guitarId} />
+      <h2>Guitar Revision (ID: {snapshot.guitarId ?? 'pending'})</h2>
       {compared && (diff.isPending || second.isPending) && (
         <p role="status">Loading comparison...</p>
       )}
@@ -209,21 +183,26 @@ export function GuitarRevisionPage() {
       )}
       {(!compared || (diff.isSuccess && second.isSuccess)) && (
         <div className="table-scroll">
-          <table className="revision-diff">
-            <caption>
-              {compared
-                ? `Comparison r${older?.id} → r${newer?.id}`
-                : 'Initial revision'}
-            </caption>
+          <table className="revision-diff" aria-label="Guitar revision">
             <thead>
               <tr>
-                <th scope="col">Attribute</th>
+                <th scope="col">Guitar ID: {snapshot.guitarId ?? 'pending'}</th>
                 <th scope="col">
                   {older
                     ? `Old (Version ${older.version ?? 'pending'})`
                     : "Old (Doesn't exist)"}
                 </th>
-                <th scope="col">New (Version {newer?.version ?? 'pending'})</th>
+                <th scope="col">
+                  New (Version {newer?.version ?? 'pending'})
+                  {editable && newer && (
+                    <>
+                      {' '}
+                      <Link to={`${revisionPath(newer)}/edit`}>
+                        Edit This Revision
+                      </Link>
+                    </>
+                  )}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -233,9 +212,9 @@ export function GuitarRevisionPage() {
                 <td>{newer?.id}</td>
               </tr>
               <tr>
-                <th scope="row">Status</th>
-                <td>{older?.status}</td>
-                <td>{newer?.status}</td>
+                <th scope="row">Version</th>
+                <td>{older ? (older.version ?? 'pending') : ''}</td>
+                <td>{newer?.version ?? 'pending'}</td>
               </tr>
               <tr>
                 <th scope="row">Author</th>
@@ -261,11 +240,15 @@ export function GuitarRevisionPage() {
               </tr>
               <tr>
                 <th scope="row">Comment</th>
-                <td className="preserve-lines">{older?.comment}</td>
-                <td className="preserve-lines">{newer?.comment}</td>
+                <td>
+                  <Paragraphs value={older?.comment} />
+                </td>
+                <td>
+                  <Paragraphs value={newer?.comment} />
+                </td>
               </tr>
               {textRows
-                .filter((row) => !compared || row.changed)
+                .filter((row) => (compared ? row.changed : row.after !== null))
                 .map((row) => (
                   <tr key={row.label}>
                     <th scope="row">{row.label}</th>
@@ -291,7 +274,6 @@ export function GuitarRevisionPage() {
           </table>
         </div>
       )}
-      <Snapshot snapshot={snapshot} />
     </>
   );
 }
@@ -310,11 +292,7 @@ export function GuitarHistory() {
     return <ErrorPanel error={new Error('Invalid guitar ID.')} />;
   return (
     <>
-      <nav className="tabs" aria-label="Guitar">
-        <Link to="/guitars">All Guitars</Link>
-        <Link to={`/guitars/${guitarId}`}>Details</Link>
-        <Link to={`/guitars/${guitarId}/edit`}>Edit</Link>
-      </nav>
+      <GuitarTabs id={guitarId} />
       <h2>
         Revision History{result.data ? ` for Guitar "${result.data.name}"` : ''}
       </h2>
@@ -336,7 +314,7 @@ export function GuitarHistory() {
       )}
       {result.data && (
         <div className="table-scroll">
-          <table className="history-table">
+          <table className="history-table guitar-history">
             <thead>
               <tr>
                 <th scope="col">Version</th>

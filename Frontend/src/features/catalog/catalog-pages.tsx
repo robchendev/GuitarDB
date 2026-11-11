@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 import { DirectorySearch } from '../../components/directory-search';
 import { ErrorPanel } from '../../components/feedback';
@@ -9,9 +9,11 @@ import { routeId } from '../../lib/pagination';
 import { usePagination } from '../../lib/use-pagination';
 import { useAuth } from '../auth/use-auth';
 import { guitarOptions, useGuitars } from './use-guitars';
+import { GuitarTabs } from './guitar-tabs';
 
 export function GuitarDirectory() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const pagination = usePagination();
   const params = {
     page: pagination.page,
@@ -24,7 +26,11 @@ export function GuitarDirectory() {
   return (
     <>
       <h2>Guitars</h2>
-      {user && <Link to="/guitars/create">Add Guitar</Link>}
+      {user && (
+        <button type="button" onClick={() => void navigate('/guitars/create')}>
+          Add Guitar
+        </button>
+      )}
       <PaginationControls
         page={params.page}
         pageSize={params.pageSize}
@@ -126,14 +132,7 @@ export function GuitarDetails() {
   }
   return (
     <>
-      <nav className="tabs" aria-label="Guitar">
-        <Link to={directory}>All Guitars</Link>
-        <Link to={`/guitars/${id}`} aria-current="page" className="active">
-          Details
-        </Link>
-        <Link to={`/guitars/${id}/edit`}>Edit</Link>
-        <Link to={`/guitars/${id}/revisions`}>History</Link>
-      </nav>
+      <GuitarTabs id={id} directory={directory} />
       {result.isFetching && <p role="status">Loading guitar...</p>}
       {result.isError && (
         <ErrorPanel

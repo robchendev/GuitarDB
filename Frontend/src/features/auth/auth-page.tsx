@@ -92,30 +92,22 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             error={errors.confirmPassword?.message}
           />
         )}
-        {registering && (
-          <p className="field-hint">
-            Use 8-64 characters, including uppercase and lowercase letters and a
-            number.
-          </p>
-        )}
-        {account.isError && <ErrorPanel error={account.error} />}
+        <div>{account.isError && <ErrorPanel error={account.error} />}</div>
         <div className="bottom-row">
-          <Link
-            className="ephemeral"
-            to={`${registering ? '/signin' : '/register'}?${new URLSearchParams({ redirectUrl })}`}
-          >
-            {registering ? 'Sign in' : 'Create account'}
-          </Link>
+          {!registering && (
+            <Link
+              className="ephemeral"
+              to={`/register?${new URLSearchParams({ redirectUrl })}`}
+            >
+              Create account
+            </Link>
+          )}
           <button
             className="primary"
             type="submit"
             disabled={account.isPending}
           >
-            {account.isPending
-              ? 'Please wait...'
-              : registering
-                ? 'Create account'
-                : 'Sign in'}
+            {registering ? 'Create account' : 'Sign in'}
           </button>
         </div>
       </form>

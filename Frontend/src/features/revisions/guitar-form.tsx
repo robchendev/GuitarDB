@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { ErrorPanel } from '../../components/feedback';
@@ -13,6 +13,7 @@ import { routeId } from '../../lib/pagination';
 import { useAuth } from '../auth/use-auth';
 import type { Guitar } from '../catalog/models';
 import { guitarOptions } from '../catalog/use-guitars';
+import { GuitarTabs } from '../catalog/guitar-tabs';
 import { revisionPath } from './models';
 import type { GuitarRevision } from './models';
 import {
@@ -134,12 +135,17 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
         void submit(event);
       }}
     >
-      <h2>{title}</h2>
-      <p>
-        {mode === 'revision'
-          ? 'You can modify your pending or draft revision before it is committed.'
-          : 'A moderator will review this submission before changes are committed.'}
-      </p>
+      <div>
+        <h1>GuitarDB</h1>
+        <h2>{title}</h2>
+        {mode !== 'create' && (
+          <p>
+            {mode === 'revision'
+              ? "You can modify your guitar revision while it hasn't been committed, a moderator will review your changes and approve or reject it before the change is fully committed."
+              : 'Upon submitting this edit, a moderator will review your changes and approve or reject it before the change is fully committed.'}
+          </p>
+        )}
+      </div>
       <TextInput
         label="Name"
         required
@@ -155,7 +161,7 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
       {mode !== 'create' && (
         <>
           <TextInput
-            label="Luthier"
+            label="Luthier (TODO Search)"
             {...register('luthierSearch')}
             error={errors.luthierSearch?.message}
           />
@@ -204,8 +210,10 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
           )}
         </>
       )}
+      {mode === 'edit' && (
+        <div>Can't find your luthier? Add them (link to New Luthier page)</div>
+      )}
       <p>Description Length: {values.description?.length ?? 0}/2000</p>
-      {loaded?.country && <p>Country: {loaded.country.name}</p>}
       <TextArea
         label="Comment (briefly describe why this change is needed)"
         rows={4}
@@ -214,8 +222,7 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
         error={errors.comment?.message}
       />
       <p>Comment Length: {values.comment?.length ?? 0}/300</p>
-      {unchanged && <p role="status">No changes have been made.</p>}
-      {mutation.isError && <ErrorPanel error={mutation.error} />}
+      <div>{mutation.isError && <ErrorPanel error={mutation.error} />}</div>
       {conflict && (
         <div role="alert">
           <p>
@@ -228,29 +235,16 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
         </div>
       )}
       <div className="bottom-row">
-        <Link
-          to={
-            loaded && 'guitarId' in loaded
-              ? revisionPath(loaded)
-              : mode === 'edit'
-                ? `/guitars/${id}`
-                : '/guitars'
-          }
-        >
-          Cancel
-        </Link>
         <button
           className="primary"
           type="submit"
           disabled={mutation.isPending || conflict || unchanged}
         >
-          {mutation.isPending
-            ? 'Submitting...'
-            : mode === 'create'
-              ? 'Create guitar'
-              : mode === 'edit'
-                ? 'Submit guitar edit'
-                : 'Update revision'}
+          {mode === 'create'
+            ? 'Create guitar'
+            : mode === 'edit'
+              ? 'Edit guitar'
+              : 'Edit guitar revision'}
         </button>
       </div>
     </form>
@@ -317,18 +311,29 @@ function GuitarEditor({ mode }: { mode: Mode }) {
     }
   }
   return (
-    <GuitarForm
-      key={`${mode}-${id}-${generation}`}
-      mode={mode}
-      id={id}
-      initial={initial ?? null}
-      reloading={query.isFetching}
-      reload={() => {
-        void query.refetch().then((result) => {
-          if (result.isSuccess) setGeneration((current) => current + 1);
-        });
-      }}
-    />
+    <>
+      <GuitarTabs
+        id={
+          mode === 'create'
+            ? null
+            : mode === 'revision'
+              ? (revision.data?.guitarId ?? null)
+              : id
+        }
+      />
+      <GuitarForm
+        key={`${mode}-${id}-${generation}`}
+        mode={mode}
+        id={id}
+        initial={initial ?? null}
+        reloading={query.isFetching}
+        reload={() => {
+          void query.refetch().then((result) => {
+            if (result.isSuccess) setGeneration((current) => current + 1);
+          });
+        }}
+      />
+    </>
   );
 }
 export function CreateGuitar() {
