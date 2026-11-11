@@ -43,6 +43,13 @@ export const router = createBrowserRouter([
             children: [
               { path: 'restricted', element: <Restricted /> },
               {
+                path: 'settings',
+                lazy: async () => ({
+                  Component: (await import('./features/users/account-settings'))
+                    .AccountSettings,
+                }),
+              },
+              {
                 path: 'guitars/create',
                 lazy: async () => ({
                   Component: (await import('./features/revisions/guitar-form'))
@@ -86,12 +93,44 @@ export const router = createBrowserRouter([
                 .GuitarRevisionPage,
             }),
           },
+          {
+            path: 'users',
+            lazy: async () => ({
+              Component: (await import('./features/users/user-pages'))
+                .UserDirectory,
+            }),
+          },
+          {
+            path: 'users/:username',
+            lazy: async () => ({
+              Component: (await import('./features/users/user-pages'))
+                .UserFrame,
+            }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('./features/users/user-pages'))
+                    .UserProfile,
+                }),
+              },
+              {
+                path: 'contributions',
+                lazy: async () => ({
+                  Component: (await import('./features/users/user-pages'))
+                    .UserContributions,
+                }),
+              },
+              {
+                path: 'revisions',
+                lazy: async () => ({
+                  Component: (await import('./features/users/user-pages'))
+                    .MyRevisions,
+                }),
+              },
+            ],
+          },
           ...[
-            'users',
-            'users/:username',
-            'users/:username/revisions',
-            'users/:username/contributions',
-            'settings',
             'admin/users',
             'admin/guitars',
             'admin/server-error',

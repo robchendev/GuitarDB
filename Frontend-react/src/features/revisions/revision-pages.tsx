@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router';
 import { diffWords } from 'diff';
 import { ErrorPanel } from '../../components/feedback';
-import { LegacyLink } from '../../components/legacy-link';
 import { PaginationControls } from '../../components/pagination-controls';
 import { readableDate } from '../../lib/dates';
 import { routeId } from '../../lib/pagination';
@@ -242,20 +241,16 @@ export function GuitarRevisionPage() {
                 <th scope="row">Author</th>
                 <td>
                   {older?.createdBy && (
-                    <LegacyLink
-                      to={`/users/${encodeURIComponent(older.createdBy)}`}
-                    >
+                    <Link to={`/users/${encodeURIComponent(older.createdBy)}`}>
                       @{older.createdBy}
-                    </LegacyLink>
+                    </Link>
                   )}
                 </td>
                 <td>
                   {newer?.createdBy && (
-                    <LegacyLink
-                      to={`/users/${encodeURIComponent(newer.createdBy)}`}
-                    >
+                    <Link to={`/users/${encodeURIComponent(newer.createdBy)}`}>
                       @{newer.createdBy}
-                    </LegacyLink>
+                    </Link>
                   )}
                 </td>
               </tr>
@@ -369,11 +364,11 @@ export function GuitarHistory() {
                   </td>
                   <td>
                     {revision.createdBy ? (
-                      <LegacyLink
+                      <Link
                         to={`/users/${encodeURIComponent(revision.createdBy)}`}
                       >
                         @{revision.createdBy}
-                      </LegacyLink>
+                      </Link>
                     ) : (
                       'anonymous'
                     )}

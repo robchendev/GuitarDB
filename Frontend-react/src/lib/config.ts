@@ -27,11 +27,15 @@ export const legacyAppUrl = legacyUrl
 export function safeRedirect(value: string | null) {
   if (!value || !/^\/(?!\/)/.test(value) || /[\\\s]/.test(value)) return '/';
   const url = new URL(value, window.location.origin);
+  const routes = [
+    /^\/$/,
+    /^\/guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
+    /^\/(?:restricted|settings)\/?$/,
+  ];
   if (
     url.origin !== window.location.origin ||
-    !/^\/(?:guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?|restricted\/?)?$/.test(
-      url.pathname,
-    )
+    !routes.some((route) => route.test(url.pathname))
   ) {
     return '/';
   }
