@@ -4,46 +4,25 @@ View [Planned Features](https://github.com/users/robchendev/projects/1/views/2)
 
 # Initial Setup
 
-## Front End (React migration)
+## Front End (React)
 
 Use Node.js 22.23.4. Run `npm ci` at the repository root for shared formatting,
-then `npm ci` in `Frontend-react`. Copy `Frontend-react/.env.example` to
-`Frontend-react/.env.local`, then run `npm run dev` in `Frontend-react`.
+then `npm ci` in `Frontend`. Copy `Frontend/.env.example` to
+`Frontend/.env.local`, then run `npm run dev` in `Frontend` (http://localhost:5173).
 The Vite server proxies `/api` to `http://localhost:5000`; set `API_PROXY_TARGET`
 to change it. Production hosting must serve `index.html` for SPA routes and
-reverse-proxy `/api` to the backend. `npm run build` produces `Frontend-react/dist`;
+reverse-proxy `/api` to the backend. `npm run build` produces `Frontend/dist`;
 the Vite proxy runs only in dev/preview, not in deployed files. A separate
 `VITE_API_URL` origin also requires the backend to allow that origin.
 
 React supports authentication, guitar browsing, creation/editing, revision
 history/comparisons, author revision editing, users/contributions, account
-settings and existing admin workflows. Angular is retained until the repo-local
-cutover. Set `VITE_LEGACY_APP_URL` to its absolute base URL for developer/demo links;
-sessions are separate when the apps use different origins. No token is passed
-between them. Without that setting, deferred links are labelled unavailable.
+settings and existing admin workflows.
 
-In `Frontend-react`, run `npm run lint`, `npm run typecheck`, and `npm run build`.
+In `Frontend`, run `npm run lint`, `npm run typecheck`, and `npm run build`.
 React test tooling and test ports are deferred.
 No deployment host is configured in this repository. Live deployment is separate
 from the repo-local migration.
-
-## Front End (Angular)
-
-[Install Node.js](https://nodejs.org/en)
-In the `/Frontend` directory
-
-Initial install
-
-```
-npm install -g @angular/cli
-npm install
-```
-
-Run development build
-
-```
-ng serve
-```
 
 ## Database (PostgreSQL)
 
@@ -93,11 +72,11 @@ Run development build
 dotnet run
 ```
 
-## Testing (Jest, xUnit)
+## Validation
 
 Before every PR, make sure the tests work.
 
-- **Frontend (Jest):** in the `/Frontend` directory, run `npm run tests` for a single pass-through of tests, or `npm run tests:watch` to keep it running as you work. In watch mode, Jest will automatically detect changed files through git and run tests for them if they exist.
+- **Frontend:** in `/Frontend`, run `npm run lint` and `npm run build`. Automated frontend tests remain deferred.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
 
 ## Revision workflow

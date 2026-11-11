@@ -39,15 +39,10 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             Frontend/package-lock.json
-            Frontend-react/package-lock.json
 
       - name: Install shared formatter
         run: npm ci
 
       - name: Install frontend dependencies
         working-directory: Frontend
-        run: npm ci
-
-      - name: Install React dependencies
-        working-directory: Frontend-react
         run: npm ci

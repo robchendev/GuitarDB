@@ -2,7 +2,7 @@
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "prettier.prettierPath": "./node_modules/prettier",
-  "eslint.workingDirectories": ["./Frontend-react"],
+  "eslint.workingDirectories": ["./Frontend"],
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
@@ -10,7 +10,6 @@
   "eslint.validate": [
     "javascript",
     "javascriptreact",
-    "html",
     "typescript",
     "typescriptreact"
   ],
@@ -25,7 +24,7 @@
   "eslint.enable": true,
   "eslint.debug": true,
   "eslint.run": "onType",
-  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.tsdk": "Frontend/node_modules/typescript/lib",
   "editor.tokenColorCustomizations": {
     "[Atom One Dark]": {
       "textMateRules": [

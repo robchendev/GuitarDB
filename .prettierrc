@@ -1,12 +1,4 @@
 {
   "proseWrap": "preserve",
-  "overrides": [
-    {
-      "files": "Frontend/**/*.html",
-      "options": {
-        "parser": "angular"
-      }
-    }
-  ],
   "htmlWhitespaceSensitivity": "ignore"
 }
