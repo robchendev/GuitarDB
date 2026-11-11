@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { guitarSchema } from '../catalog/models';
 
-export const revisionStatusSchema = z.enum([
+const revisionStatusSchema = z.enum([
   'Draft',
   'Pending',
   'Rejected',

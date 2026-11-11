@@ -5,7 +5,7 @@ import { queryClient } from '../../lib/query-client';
 import { guitarSchema } from './models';
 import type { GuitarSearchParams } from './models';
 
-export const guitarKeys = {
+const guitarKeys = {
   all: ['guitars'] as const,
   list: (params: GuitarSearchParams) => ['guitars', 'list', params] as const,
   detail: (id: number) => ['guitars', 'detail', id] as const,

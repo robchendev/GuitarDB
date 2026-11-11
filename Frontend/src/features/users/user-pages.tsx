@@ -158,7 +158,7 @@ function RevisionLink({ revision }: { revision: UserRevision }) {
   if (revision.entityType !== 'Guitar')
     return (
       <span>
-        r{revision.id} (no migrated {revision.entityType} page)
+        r{revision.id} ({revision.entityType} page unavailable)
       </span>
     );
   if (

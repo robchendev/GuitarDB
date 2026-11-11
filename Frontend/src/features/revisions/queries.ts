@@ -77,7 +77,7 @@ export function luthierSearchOptions(name: string) {
       ).data,
   });
 }
-export type GuitarInput = {
+type GuitarInput = {
   name: string;
   description: string;
   comment: string;
