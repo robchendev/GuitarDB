@@ -40,15 +40,53 @@ export const router = createBrowserRouter([
           },
           {
             element: <RequireAuth />,
-            children: [{ path: 'restricted', element: <Restricted /> }],
+            children: [
+              { path: 'restricted', element: <Restricted /> },
+              {
+                path: 'guitars/create',
+                lazy: async () => ({
+                  Component: (await import('./features/revisions/guitar-form'))
+                    .CreateGuitar,
+                }),
+              },
+              {
+                path: 'guitars/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./features/revisions/guitar-form'))
+                    .EditGuitar,
+                }),
+              },
+              {
+                path: 'guitars/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (await import('./features/revisions/guitar-form'))
+                    .EditGuitarRevision,
+                }),
+              },
+            ],
+          },
+          {
+            path: 'guitars/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./features/revisions/revision-pages'))
+                .GuitarHistory,
+            }),
+          },
+          {
+            path: 'guitars/:id/revisions/:revisionId1',
+            lazy: async () => ({
+              Component: (await import('./features/revisions/revision-pages'))
+                .GuitarRevisionPage,
+            }),
+          },
+          {
+            path: 'guitars/:id/revisions/:revisionId1/:revisionId2',
+            lazy: async () => ({
+              Component: (await import('./features/revisions/revision-pages'))
+                .GuitarRevisionPage,
+            }),
           },
           ...[
-            'guitars/create',
-            'guitars/:id/edit',
-            'guitars/:id/revisions',
-            'guitars/:id/revisions/:revisionId',
-            'guitars/:id/revisions/:revisionId/edit',
-            'guitars/:id/revisions/:revisionId1/:revisionId2',
             'users',
             'users/:username',
             'users/:username/revisions',

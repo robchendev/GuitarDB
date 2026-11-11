@@ -13,9 +13,9 @@ The Vite server proxies `/api` to `http://localhost:5000`; set `API_PROXY_TARGET
 to change it. Production hosting must serve `index.html` for SPA routes and
 reverse-proxy `/api` to the backend (or set `VITE_API_URL` at build time).
 
-React currently supports `/signin`, `/register`, `/guitars`, `/guitars/:id`
-and the `/restricted` auth guard. Angular remains the application for other
-features. Set `VITE_LEGACY_APP_URL` to its absolute base URL for explicit links;
+React supports authentication, guitar browsing, creation/editing, revision
+history/comparisons and author revision editing. Angular still handles users,
+settings and admin features. Set `VITE_LEGACY_APP_URL` to its absolute base URL for explicit links;
 sessions are separate when the apps use different origins. No token is passed
 between them. Without that setting, deferred links are labelled unavailable.
 
