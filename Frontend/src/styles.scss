@@ -91,8 +91,9 @@ button {
   background: transparent;
   border: none;
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
+  margin-left: 5px;
   flex-shrink: 0;
   svg {
     font-size: 26px;
@@ -114,6 +115,10 @@ button {
   color: black;
   text-decoration: none;
   white-space: nowrap;
+  svg {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
   &:hover {
     background: #fee;
     border-color: #fee;
@@ -127,6 +132,10 @@ button {
     text-decoration: underline;
     font-weight: 600;
     cursor: pointer;
+    text-underline-offset: 2px;
+    &:hover {
+      color: blue;
+    }
     overflow-wrap: anywhere;
     &::-webkit-details-marker {
       display: none;
@@ -138,6 +147,7 @@ button {
     top: 100%;
     padding: 8px 0;
     min-width: 200px;
+    width: 200px;
     background: white;
     border-radius: 8px;
     box-shadow: 0 1px 4px #0003;
@@ -149,6 +159,7 @@ button {
       gap: 10px;
       padding: 10px 16px;
       color: black;
+      text-decoration: none;
       &:hover {
         background: #f2f2f2;
       }
@@ -194,7 +205,7 @@ button {
   li > a {
     color: black;
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: 0 10px;
     min-height: 40px;
     display: flex;
     gap: 8px;
@@ -205,6 +216,9 @@ button {
     &:hover {
       background: #ddd;
     }
+    &.active {
+      font-weight: 500;
+    }
     svg {
       font-size: 26px;
       flex-shrink: 0;
@@ -214,11 +228,13 @@ button {
     margin: 10px 0;
     border-color: #eee;
   }
+  h4 {
+    padding: 6px 10px 4px;
+  }
 }
 .mainframe {
   background: #eee;
   padding: 24px 32px;
-  min-height: calc(100dvh - 60px);
 }
 .mainframe:focus,
 .auth-container:focus {
@@ -228,7 +244,6 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
   .active {
     background: lightblue;
   }
@@ -240,21 +255,22 @@ button {
   gap: 8px;
 }
 .guitar-table {
-  width: 100%;
   th {
     text-align: left;
   }
   th:first-child {
     width: 10%;
-    min-width: 3rem;
+  }
+  th:last-child {
+    width: 30%;
   }
 }
 .pagination-controls {
+  margin: 0;
+}
+.pagination-buttons {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0;
+  gap: 2px;
   button {
     display: inline-flex;
     gap: 4px;
@@ -295,6 +311,9 @@ button {
     resize: vertical;
   }
   button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background: transparent;
     border: 0;
     padding: 0;
@@ -307,7 +326,7 @@ button {
   }
 }
 .invalid-feedback {
-  color: #b00020;
+  color: red;
 }
 .auth-container {
   display: flex;
@@ -338,6 +357,7 @@ button {
 }
 .bottom-row {
   display: flex;
+  align-items: center;
   justify-content: end;
   flex-wrap: wrap;
   gap: 12px;
@@ -367,10 +387,9 @@ button {
     background: white;
   }
 }
-.field-hint {
-  font-size: 14px;
+.error-panel {
+  overflow-wrap: anywhere;
 }
-.error-panel,
 .session-notice {
   color: #8b0000;
   background: #fee;
@@ -413,7 +432,6 @@ button {
 }
 .table-scroll {
   overflow-x: auto;
-  margin: 12px 0;
 }
 .revision-diff {
   width: 100%;
@@ -425,11 +443,14 @@ button {
 .revision-diff td {
   border: 1px solid black;
   vertical-align: top;
-  padding: 4px;
   overflow-wrap: anywhere;
 }
 .revision-diff th:first-child {
   width: 150px;
+  font-weight: 600;
+}
+.revision-diff th[scope="row"] {
+  font-weight: 600;
 }
 .revision-diff th {
   text-align: left;
@@ -445,63 +466,122 @@ button {
 .removed {
   background: #fbb6b6;
 }
-.preserve-lines {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .history-table {
   width: 100%;
   min-width: 600px;
   text-align: left;
 }
-.history-table th,
-.history-table td {
-  vertical-align: top;
-  padding: 4px 8px;
+.guitar-history th:nth-child(-n + 2) {
+  min-width: 90px;
+  width: 5%;
 }
-.revision-snapshot {
-  margin-top: 20px;
+.guitar-history th:nth-child(3) {
+  min-width: 200px;
+  width: 10%;
+}
+.guitar-history th:nth-child(4) {
+  min-width: 150px;
+  width: 10%;
+}
+.user-history {
+  table-layout: fixed;
+  min-width: 900px;
+  td {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  th:nth-child(1) {
+    width: 6%;
+    min-width: 100px;
+  }
+  th:nth-child(2) {
+    width: 8%;
+    min-width: 120px;
+  }
+  th:nth-child(3) {
+    width: 15%;
+    min-width: 200px;
+  }
+  th:nth-child(4) {
+    width: 10%;
+    min-width: 150px;
+  }
+  th:nth-child(5) {
+    width: 20%;
+    min-width: 150px;
+  }
+}
+.admin-table {
+  text-align: left;
+  th,
+  td {
+    vertical-align: middle;
+  }
+  th:first-child {
+    width: 10%;
+  }
+}
+.admin-users th:nth-child(2) {
+  width: 30%;
+}
+.admin-users th:nth-child(3) {
+  width: 40%;
+}
+.admin-guitars th:nth-child(2) {
+  width: 20%;
 }
 .directory-search {
   display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
-  max-width: 600px;
-  margin: 12px 0;
+  flex-direction: column;
 }
-.directory-search .control {
-  flex: 1;
-  min-width: 160px;
+.directory-search.inline {
+  align-items: flex-start;
+  .search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 100%;
+  }
+  .control {
+    width: 205px;
+    max-width: 100%;
+  }
 }
 .search-buttons {
   display: flex;
-  gap: 8px;
+  align-items: center;
 }
-.search-buttons button {
+.directory-search.inline .search-buttons {
+  gap: 8px;
+  align-items: stretch;
+}
+.directory-search.inline .search-buttons button {
   display: inline-flex;
   gap: 4px;
   align-items: center;
-  min-height: 40px;
 }
 .user-table {
   border: 1px solid black;
   text-align: left;
 }
-.user-table th,
-.user-table td {
-  padding: 4px 8px;
+.user-directory-results {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 5px;
 }
 .status-filters {
-  margin: 12px 0;
+  margin: 0;
 }
 .status-filters fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  border: 0;
+  padding: 0;
+  legend {
+    padding: 0;
+  }
 }
 .status-filters label {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 4px;
 }
@@ -509,7 +589,6 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 16px 0 8px;
 }
 .settings-form {
   width: 300px;
@@ -536,38 +615,55 @@ button {
   background: #0008;
 }
 .modal-content h2 {
-  margin: 8px 0 16px;
+  margin: 0;
 }
 .modal-content form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 0;
+  fieldset {
+    border: 0;
+    padding: 0;
+  }
 }
 .role-checkbox {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
+  justify-content: center;
+  gap: 4px;
 }
 .badge {
   background: #fdd;
   border-radius: 999px;
-  padding: 4px 16px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
 }
 .server-diagnostic {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: pink;
-  padding: 12px;
 }
-.pagination-controls form {
+.page-size-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.pagination-controls input[type="number"] {
-  width: 5rem;
+.pagination-controls form {
+  margin: 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 @media (max-width: 480px) {
   .mainframe {

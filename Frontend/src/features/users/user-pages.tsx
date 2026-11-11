@@ -46,6 +46,7 @@ export function UserDirectory() {
         label="Username"
         initial={username}
         maxLength={20}
+        inline
         onSearch={(value) => pagination.setFilter('u', value)}
       />
       {username.length > 20 && (
@@ -53,13 +54,6 @@ export function UserDirectory() {
           error={new Error('Usernames are at most 20 characters long.')}
         />
       )}
-      <PaginationControls
-        page={pagination.page}
-        pageSize={pagination.pageSize}
-        pagination={result.data?.pagination}
-        loading={result.isFetching}
-        onPage={pagination.setPage}
-      />
       {result.isFetching && <p role="status">Loading users...</p>}
       {result.isError && (
         <ErrorPanel
@@ -70,7 +64,7 @@ export function UserDirectory() {
         />
       )}
       {result.data && (
-        <div className="table-scroll">
+        <div className="table-scroll user-directory-results">
           <table className="user-table">
             <thead>
               <tr>
@@ -85,7 +79,7 @@ export function UserDirectory() {
                       <Link
                         to={`/users/${encodeURIComponent(member.username)}`}
                       >
-                        @{member.username}
+                        {member.username}
                       </Link>
                     ) : (
                       `Username unavailable (ID: ${member.id})`
@@ -96,6 +90,26 @@ export function UserDirectory() {
             </tbody>
           </table>
           {!result.data.items.length && <p>No users found for your search!</p>}
+          <p>
+            {result.data.items.length
+              ? (pagination.page - 1) * pagination.pageSize + 1
+              : 0}
+            -
+            {result.data.items.length
+              ? Math.min(
+                  pagination.page * pagination.pageSize,
+                  result.data.pagination.totalItems,
+                )
+              : 0}{' '}
+            of {result.data.pagination.totalItems} users.
+          </p>
+          <PaginationControls
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            pagination={result.data.pagination}
+            loading={result.isFetching}
+            onPage={pagination.setPage}
+          />
         </div>
       )}
     </>
@@ -131,7 +145,7 @@ export function UserFrame() {
   return (
     <>
       <nav className="tabs" aria-label="User">
-        {member.id !== user?.id && <Link to="/users">All Users</Link>}
+        {member.id !== user?.id && <Link to="/users">&lt;&lt; All Users</Link>}
         <NavLink to={base} end>
           Details
         </NavLink>
@@ -197,7 +211,7 @@ function StatusFilters({
       }}
     >
       <fieldset>
-        <legend>Statuses (none selected means all)</legend>
+        <legend>statuses</legend>
         {statuses.map((status) => (
           <label key={status.value}>
             <input
@@ -251,9 +265,17 @@ function UserHistory({ contributions }: { contributions: boolean }) {
   return (
     <>
       <h2>
-        {contributions ? 'Contribution History' : 'My Revisions'}:{' '}
-        {member.username}
+        {contributions
+          ? `Contribution History: ${member.username}`
+          : `Pending Revisions for ${member.username}`}
       </h2>
+      <PaginationControls
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        pagination={result.data?.pagination}
+        loading={result.isFetching}
+        onPage={pagination.setPage}
+      />
       {!contributions && (
         <StatusFilters
           key={rawStatus}
@@ -275,13 +297,6 @@ function UserHistory({ contributions }: { contributions: boolean }) {
           }
         />
       )}
-      <PaginationControls
-        page={pagination.page}
-        pageSize={pagination.pageSize}
-        pagination={result.data?.pagination}
-        loading={result.isFetching}
-        onPage={pagination.setPage}
-      />
       {result.isFetching && <p role="status">Loading revisions...</p>}
       {result.isError && (
         <ErrorPanel
@@ -293,13 +308,12 @@ function UserHistory({ contributions }: { contributions: boolean }) {
       )}
       {result.data && (
         <div className="table-scroll">
-          <table className="history-table">
+          <table className="history-table user-history">
             <thead>
               <tr>
                 {[
                   'Version',
-                  'Metadata ID',
-                  'Status',
+                  'MetadataID',
                   'Date',
                   'Type',
                   'Name',
@@ -320,7 +334,6 @@ function UserHistory({ contributions }: { contributions: boolean }) {
                   <td>
                     <RevisionLink revision={revision} />
                   </td>
-                  <td>{revision.status}</td>
                   <td>
                     {readableDate(revision.updatedAt ?? revision.createdAt)}
                   </td>

@@ -84,7 +84,7 @@ function RoleDialog({
         }}
       >
         <fieldset disabled={mutation.isPending || !initial.success}>
-          <legend>Active Roles</legend>
+          <legend className="sr-only">Active Roles</legend>
           {availableRoles.map((role) => (
             <label key={role} className="role-checkbox">
               <input
@@ -97,7 +97,6 @@ function RoleDialog({
             </label>
           ))}
         </fieldset>
-        {self && <p>You cannot remove your own Admin role.</p>}
         {errors.roles && (
           <ErrorPanel
             error={new Error(errors.roles.message ?? 'Choose valid roles.')}
@@ -110,7 +109,7 @@ function RoleDialog({
             mutation.isPending || !initial.success || member.username === null
           }
         >
-          {mutation.isPending ? 'Saving...' : 'Submit roles'}
+          Submit
         </button>
       </form>
     </Modal>
@@ -163,11 +162,15 @@ export function UserManager() {
       )}
       {result.data && (
         <div className="table-scroll">
-          <table className="history-table">
+          <table className="admin-table admin-users">
             <thead>
               <tr>
-                {['ID', 'Username', 'Active Roles', 'Actions'].map((title) => (
-                  <th key={title} scope="col">
+                {['ID', 'Username', 'Active Roles', ''].map((title) => (
+                  <th
+                    key={title}
+                    scope="col"
+                    aria-label={title ? undefined : 'Actions'}
+                  >
                     {title}
                   </th>
                 ))}
@@ -182,11 +185,11 @@ export function UserManager() {
                   <td>
                     <button
                       type="button"
+                      aria-label={`Edit roles for ${member.username ?? `user ${member.id}`}`}
                       disabled={member.username === null}
                       onClick={() => setSelected(member)}
                     >
                       Edit Roles
-                      {member.username ? ` for ${member.username}` : ''}
                     </button>
                   </td>
                 </tr>
@@ -218,14 +221,13 @@ function DeleteDialog({
       onClose={close}
     >
       <p>
-        Are you sure you want to delete this Guitar? Existing references to this
-        guitar will be cleared.
+        Are you sure you want to delete this Guitar? For every existing entity
+        that references this guitar, their foreign key ID to the guitar will be
+        set to NULL.
       </p>
       {mutation.isError && <ErrorPanel error={mutation.error} />}
-      <div className="bottom-row">
-        <button type="button" disabled={mutation.isPending} onClick={close}>
-          Cancel
-        </button>
+      <p>TODO add a better cancel button</p>
+      <div>
         <button
           type="button"
           disabled={mutation.isPending}
@@ -238,7 +240,7 @@ function DeleteDialog({
             })
           }
         >
-          {mutation.isPending ? 'Deleting...' : 'Delete guitar'}
+          Submit
         </button>
       </div>
     </Modal>
@@ -288,12 +290,12 @@ export function GuitarManager() {
       )}
       {result.data && (
         <div className="table-scroll">
-          <table className="history-table">
+          <table className="admin-table admin-guitars">
             <thead>
               <tr>
                 <th scope="col">ID</th>
                 <th scope="col">Name</th>
-                <th scope="col">Actions</th>
+                <th scope="col" aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -304,8 +306,12 @@ export function GuitarManager() {
                     <Link to={`/guitars/${guitar.id}`}>{guitar.name}</Link>
                   </td>
                   <td>
-                    <button type="button" onClick={() => setSelected(guitar)}>
-                      Delete {guitar.name}
+                    <button
+                      type="button"
+                      aria-label={`Delete ${guitar.name}`}
+                      onClick={() => setSelected(guitar)}
+                    >
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -330,18 +336,25 @@ export function ServerError() {
   );
   return (
     <>
-      <h1>Internal Server Error</h1>
+      <h4>Internal Server Error</h4>
       {error ? (
         <>
-          <h2>Server Side Error: {error.message}</h2>
+          <h5>Server Side Error: {error.message}</h5>
+          <ol>
+            <li>Open chrome dev tools and check the failing network request</li>
+            <li>Examine the URL of the failing request</li>
+            <li>
+              Reproduce the error in postman - if you can, then the frontend is
+              not to blame
+            </li>
+          </ol>
           <p>
-            HTTP {error.statusCode}. Inspect the failed network request and
-            reproduce it against the API.
+            Stack trace: Check the first two lines - this tells you exactly
+            which line of code caused the problem
           </p>
-          <h3>Stack trace</h3>
-          <pre className="server-diagnostic">
+          <code className="server-diagnostic">
             {error.details ?? 'No stack trace was supplied by the server.'}
-          </pre>
+          </code>
         </>
       ) : (
         <p>

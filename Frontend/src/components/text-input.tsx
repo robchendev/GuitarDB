@@ -7,11 +7,12 @@ type Props = ComponentProps<'input'> & {
   error?: string | undefined;
 };
 export function TextInput({ label, error, type = 'text', ...props }: Props) {
-  const id = useId();
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
   const [visible, setVisible] = useState(false);
   return (
     <div className="control">
-      <label htmlFor={id}>{label}</label>
+      {label && <label htmlFor={id}>{label}</label>}
       <div className={`input-group${error ? ' is-invalid' : ''}`}>
         <input
           {...props}
@@ -29,9 +30,9 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
             onClick={() => setVisible(!visible)}
           >
             {visible ? (
-              <FaRegEyeSlash aria-hidden="true" />
-            ) : (
               <FaRegEye aria-hidden="true" />
+            ) : (
+              <FaRegEyeSlash aria-hidden="true" />
             )}
           </button>
         )}
