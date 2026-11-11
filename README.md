@@ -15,14 +15,7 @@ reverse-proxy `/api` to the backend. `npm run build` produces `Frontend/dist`;
 the Vite proxy runs only in dev/preview, not in deployed files. A separate
 `VITE_API_URL` origin also requires the backend to allow that origin.
 
-React supports authentication, guitar browsing, creation/editing, revision
-history/comparisons, author revision editing, users/contributions, account
-settings and existing admin workflows.
-
-In `Frontend`, run `npm run lint`, `npm run typecheck`, and `npm run build`.
-React test tooling and test ports are deferred.
-No deployment host is configured in this repository. Live deployment is separate
-from the repo-local migration.
+Production hosting is not configured.
 
 ## Database (PostgreSQL)
 
