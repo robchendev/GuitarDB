@@ -119,10 +119,3 @@ https://drive.google.com/drive/folders/1DwAAinVfh1acoeLnDJgPP51gNhoecVis?usp=sha
 **If you are on MacOS, there are some issues you may run into, documented here.**
 
 Disable AirPlay Receiver, otherwise you will randomly get 403 Forbidden errors on every request. It was a massive pain to figure out what was wrong. https://stackoverflow.com/a/70562478
-
-If you encounter issues running `npm run test:watch`, you can fix it by installing watchman and tweaking file descriptor sizes:
-
-```
-brew install watchman
-sudo launchctl limit maxfiles 16384 16384 && ulimit -n 16384
-```
