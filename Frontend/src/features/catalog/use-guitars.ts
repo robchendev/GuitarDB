@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { request } from '../../lib/api';
 import { requestPage } from '../../lib/pagination';
+import { queryClient } from '../../lib/query-client';
 import { guitarSchema } from './models';
 import type { GuitarSearchParams } from './models';
 
@@ -9,6 +10,13 @@ export const guitarKeys = {
   list: (params: GuitarSearchParams) => ['guitars', 'list', params] as const,
   detail: (id: number) => ['guitars', 'detail', id] as const,
 };
+
+export function invalidateGuitarQueries() {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: guitarKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ['revisions'] }),
+  ]);
+}
 
 export function useGuitars(params: GuitarSearchParams, enabled: boolean) {
   return useQuery({

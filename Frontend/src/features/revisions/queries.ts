@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { request } from '../../lib/api';
 import { requestPage } from '../../lib/pagination';
 import type { PageParams } from '../../lib/pagination';
-import { queryClient } from '../../lib/query-client';
-import { getSession } from '../auth/session';
+import { assertCurrentSession, getSession } from '../auth/session';
+import { invalidateGuitarQueries } from '../catalog/use-guitars';
 import {
   guitarDiffSchema,
   guitarRevisionSchema,
@@ -106,15 +106,9 @@ export function useSaveGuitar(
           mode === 'revision' ? { ...input, rowVersion } : input,
         ),
       });
-      if (!token || getSession().user?.token !== token)
-        throw new Error('Your session changed. Reload before continuing.');
+      assertCurrentSession(token);
       return result.data;
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['guitars'] }),
-        queryClient.invalidateQueries({ queryKey: ['revisions'] }),
-      ]);
-    },
+    onSuccess: invalidateGuitarQueries,
   });
 }

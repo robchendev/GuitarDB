@@ -85,6 +85,10 @@ const listeners = new Set<() => void>();
 export function getSession() {
   return session;
 }
+export function assertCurrentSession(token: string | undefined) {
+  if (!token || session.user?.token !== token)
+    throw new Error('Your session changed. Reload before continuing.');
+}
 export function subscribeSession(listener: () => void) {
   listeners.add(listener);
   return () => {
