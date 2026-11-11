@@ -1,10 +1,10 @@
 import { useSearchParams } from 'react-router';
 import { boundedInteger } from './pagination';
 
-export function usePagination(defaultPageSize = 20) {
+export function usePagination() {
   const [search, setSearch] = useSearchParams();
   const page = boundedInteger(search.get('p'), 1, 1, 2_147_483_647);
-  const pageSize = boundedInteger(search.get('s'), defaultPageSize, 5, 50);
+  const pageSize = boundedInteger(search.get('s'), 20, 5, 50);
   function update(values: Record<string, string>, resetPage = false) {
     const next = new URLSearchParams(search);
     for (const [key, value] of Object.entries(values)) {
@@ -14,6 +14,9 @@ export function usePagination(defaultPageSize = 20) {
     if (resetPage) next.set('p', '1');
     setSearch(next);
   }
+  function reset() {
+    setSearch(new URLSearchParams());
+  }
   return {
     page,
     pageSize,
@@ -21,6 +24,7 @@ export function usePagination(defaultPageSize = 20) {
     update,
     setPage: (value: number) => update({ p: String(value) }),
     setPageSize: (value: number) => update({ s: String(value) }, true),
-    reset: () => setSearch(new URLSearchParams()),
+    setFilter: (key: string, value: string) =>
+      value ? update({ [key]: value, s: '20' }, true) : reset(),
   };
 }
