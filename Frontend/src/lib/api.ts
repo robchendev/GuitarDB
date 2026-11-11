@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import toast from 'react-hot-toast';
 import { apiUrl } from './config';
 import { ApiError, reportServerDiagnostic } from './errors';
 import { expireSession, getSession, signOut } from '../features/auth/session';
@@ -69,6 +70,29 @@ async function responseError(
 
 type RequestOptions = RequestInit & { anonymous?: boolean };
 export async function request<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  options: RequestOptions = {},
+): Promise<{ data: T; headers: Headers }> {
+  const identity = getSession().user?.token;
+  try {
+    return await performRequest(path, schema, options);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status !== 404 &&
+      !options.signal?.aborted &&
+      (getSession().user?.token === identity ||
+        (error.status === 401 && !getSession().user)) &&
+      !(error.status === 500 && getSession().roles.includes('Admin'))
+    ) {
+      toast.error(error.message, { id: error.message });
+    }
+    throw error;
+  }
+}
+
+async function performRequest<T>(
   path: string,
   schema: z.ZodType<T>,
   { anonymous = false, ...options }: RequestOptions = {},

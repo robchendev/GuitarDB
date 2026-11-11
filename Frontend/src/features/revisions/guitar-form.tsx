@@ -4,12 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
+import toast from 'react-hot-toast';
 import { ErrorPanel } from '../../components/feedback';
 import { TextInput } from '../../components/text-input';
 import { TextArea } from '../../components/text-area';
 import { ApiError } from '../../lib/errors';
 import { routeId } from '../../lib/pagination';
-import { notify } from '../../lib/notifications';
 import { useAuth } from '../auth/use-auth';
 import type { Guitar } from '../catalog/models';
 import { guitarOptions } from '../catalog/use-guitars';
@@ -115,10 +115,10 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
       },
       {
         onSuccess: (snapshot) => {
-          notify(
+          toast.success(
             mode === 'revision'
-              ? `Revision r${snapshot.id} updated. It will be reviewed shortly.`
-              : `Revision r${snapshot.id} submitted for review.`,
+              ? `Guitar revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+              : `Guitar revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitar ${mode === 'create' ? 'Creation' : 'Update'}.`,
           );
           void navigate(revisionPath(snapshot));
         },

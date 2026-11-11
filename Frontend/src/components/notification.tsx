@@ -1,32 +1,21 @@
-import { useEffect, useSyncExternalStore } from 'react';
-import {
-  clearNotification,
-  getNotification,
-  subscribeNotifications,
-} from '../lib/notifications';
+import { useEffect } from 'react';
+import toast, { Toaster, useToasterStore } from 'react-hot-toast';
 
 export function Notification() {
-  const notice = useSyncExternalStore(subscribeNotifications, getNotification);
+  const { toasts } = useToasterStore();
   useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(clearNotification, 8000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+    toasts
+      .filter((item) => item.visible)
+      .slice(5)
+      .forEach((item) => toast.dismiss(item.id));
+  }, [toasts]);
   return (
-    notice && (
-      <div
-        className={`notification ${notice.kind}`}
-        role={notice.kind === 'error' ? 'alert' : 'status'}
-      >
-        <p>{notice.message}</p>
-        <button
-          type="button"
-          onClick={clearNotification}
-          aria-label="Dismiss notification"
-        >
-          Close
-        </button>
-      </div>
-    )
+    <Toaster
+      position="top-center"
+      toastOptions={{
+        duration: 4000,
+        style: { borderRadius: '4px', maxWidth: '350px' },
+      }}
+    />
   );
 }
