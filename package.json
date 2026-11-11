@@ -7,8 +7,8 @@
   "scripts": {
     "format": "npm run format:prettier && npm run format:backend",
     "format:check": "npm run format:prettier:check && npm run format:backend:check",
-    "format:prettier": "prettier --write Frontend Frontend-react package.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json \"**/*.md\"",
-    "format:prettier:check": "prettier --check Frontend Frontend-react package.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json \"**/*.md\"",
+    "format:prettier": "prettier --write Frontend package.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
+    "format:prettier:check": "prettier --check Frontend package.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
     "format:backend": "dotnet format whitespace guitardb.sln --no-restore --exclude Backend/Migrations",
     "format:backend:check": "dotnet format whitespace guitardb.sln --no-restore --verify-no-changes --exclude Backend/Migrations"
   }
