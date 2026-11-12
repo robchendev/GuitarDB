@@ -3,7 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getSession } from '@/stores/session';
-import { deferred, json, sessionUser } from '@/testing/fixtures';
+import {
+  deferred,
+  json,
+  requestBody,
+  requestUrl,
+  sessionUser,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import { AuthForm } from './auth-form';
@@ -52,10 +58,11 @@ describe('account forms', () => {
     await user.click(submit);
     expect(fetch).toHaveBeenCalledTimes(1);
     const request = vi.mocked(fetch).mock.calls[0];
-    expect(request?.[0]).toMatchObject({ pathname: '/api/account/register' });
+    expect(new URL(requestUrl(request?.[0])).pathname).toBe(
+      '/api/account/register',
+    );
     expect(request?.[1]?.method).toBe('POST');
-    const body: unknown = await new Response(request?.[1]?.body).json();
-    expect(body).toEqual({
+    expect(requestBody(request?.[1])).toEqual({
       username: 'New-member',
       password: 'Valid-password-42',
       confirmPassword: 'Valid-password-42',
@@ -101,7 +108,9 @@ describe('account forms', () => {
     await waitFor(() => expect(getSession().user?.username).toBe('Author'));
     expect(fetch).toHaveBeenCalledTimes(2);
     const request = vi.mocked(fetch).mock.calls[1];
-    const body: unknown = await new Response(request?.[1]?.body).json();
-    expect(body).toEqual({ username: 'Author', password: 'Valid-password-42' });
+    expect(requestBody(request?.[1])).toEqual({
+      username: 'Author',
+      password: 'Valid-password-42',
+    });
   });
 });

@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { queryClient } from '@/lib/react-query';
 import { getSession, setCurrentUser } from '@/stores/session';
-import { deferred, json, sessionUser } from '@/testing/fixtures';
+import {
+  deferred,
+  json,
+  requestBody,
+  requestUrl,
+  sessionUser,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import { UsernameForm } from './username-form';
@@ -70,11 +76,10 @@ describe('username changes', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(getSession().user).toEqual(account);
     const request = vi.mocked(fetch).mock.calls[0];
-    expect(request?.[0]).toMatchObject({
-      pathname: '/api/account/change-username',
-    });
-    const body: unknown = await new Response(request?.[1]?.body).json();
-    expect(body).toEqual({
+    expect(new URL(requestUrl(request?.[0])).pathname).toBe(
+      '/api/account/change-username',
+    );
+    expect(requestBody(request?.[1])).toEqual({
       newUsername: 'Renamed',
       password: 'Current-password-42',
     });

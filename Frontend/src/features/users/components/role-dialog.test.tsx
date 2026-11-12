@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { setCurrentUser } from '@/stores/session';
-import { deferred, json, sessionUser } from '@/testing/fixtures';
+import { deferred, json, requestUrl, sessionUser } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import type { AdminUser } from '../types/roles';
@@ -87,8 +87,7 @@ describe('role editing', () => {
       await user.click(submit);
       expect(fetch).toHaveBeenCalledTimes(1);
       const request = vi.mocked(fetch).mock.calls[0];
-      const url = request?.[0];
-      if (!(url instanceof URL)) throw new Error('Expected a request URL.');
+      const url = new URL(requestUrl(request?.[0]));
       expect(url.pathname).toBe('/api/admin/edit-roles/Target');
       expect(url.searchParams.get('roles')).toBe(parameter);
       expect(request?.[1]?.method).toBe('POST');

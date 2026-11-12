@@ -8,6 +8,7 @@ import {
   deferred,
   json,
   page,
+  requestUrl,
   revision,
   sessionUser,
 } from '@/testing/fixtures';
@@ -79,9 +80,9 @@ describe('user revision histories', () => {
       screen.queryByRole('group', { name: 'statuses' }),
     ).not.toBeInTheDocument();
     const request = vi.mocked(fetch).mock.calls[0];
-    expect(request?.[0]).toMatchObject({
-      pathname: '/api/revisions/committed/2',
-    });
+    expect(new URL(requestUrl(request?.[0])).pathname).toBe(
+      '/api/revisions/committed/2',
+    );
   });
 
   it('lets the user correct an invalid status URL and requery only valid selected statuses', async () => {
@@ -102,8 +103,7 @@ describe('user revision histories', () => {
     expect(applied.get('status')).toBe('2');
     expect(applied.get('p')).toBe('1');
     const request = vi.mocked(fetch).mock.calls[0];
-    const url = request?.[0];
-    if (!(url instanceof URL)) throw new Error('Expected a request URL.');
+    const url = new URL(requestUrl(request?.[0]));
     expect(url.searchParams.get('status')).toBe('2');
     expect(
       screen.queryByText(/Invalid revision status in the URL/),
