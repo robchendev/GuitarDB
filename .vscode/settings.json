@@ -23,36 +23,10 @@
   "eslint.format.enable": true,
   "eslint.lintTask.enable": true,
   "eslint.quiet": false,
-  "[prisma]": {
-    "editor.defaultFormatter": "Prisma.prisma"
-  },
   "git.autorefresh": true,
   "eslint.enable": true,
-  "eslint.debug": true,
   "eslint.run": "onType",
   "typescript.tsdk": "Frontend/node_modules/typescript/lib",
-  "editor.tokenColorCustomizations": {
-    "[Atom One Dark]": {
-      "textMateRules": [
-        {
-          "scope": "markup.inline.raw.string.markdown",
-          "settings": {
-            "foreground": "#c1db16" // Markdown `code` color
-          }
-        }
-      ]
-    },
-    "[Visual Studio Dark]": {
-      "textMateRules": [
-        {
-          "scope": "markup.inline.raw.string.markdown",
-          "settings": {
-            "foreground": "#c1db16" // Markdown `code` color
-          }
-        }
-      ]
-    }
-  },
   "[csharp]": {
     "editor.defaultFormatter": "ms-dotnettools.csharp"
   }

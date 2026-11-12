@@ -7,6 +7,7 @@ using Backend.Entities.Abstract;
 using Backend.Entities.Revision;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services.RevisionContent;
 
@@ -28,19 +29,30 @@ public class GuitarRevisionContent(
 
   public int? GetEntityId(GuitarRevision revision) => revision.GuitarId;
 
-  public Task<string?> ValidateAsync(GuitarCreateRevisionDto input, int? entityId)
-    => ValidateContentAsync(input.Name, input.CountryId, input.LuthierId, entityId);
+  public Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
+    => ValidateContentAsync(input.Name, input.CountryId, entity?.BrandId, input.LuthierId, entity?.Id);
 
-  public Task<string?> ValidateApprovalAsync(GuitarRevision revision)
-    => ValidateContentAsync(revision.Name, revision.CountryId, revision.LuthierId, revision.GuitarId);
+  public async Task<string?> ValidateApprovalAsync(GuitarRevision revision)
+  {
+    var brandId = revision.GuitarId == null
+      ? revision.BrandId
+      : await context.Guitars.Where(g => g.Id == revision.GuitarId).Select(g => g.BrandId).SingleOrDefaultAsync();
+    return await ValidateContentAsync(revision.Name, revision.CountryId, brandId, revision.LuthierId, revision.GuitarId);
+  }
 
-  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? luthierId, int? entityId)
+  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId)
   {
     if (string.IsNullOrWhiteSpace(name))
       return "Name must be provided";
     if (countryId != null && await countries.GetByIdAsync(countryId) == null)
       return $"Country ID {countryId} does not exist.";
-    if (await guitars.ExistsAsync(new GuitarExistsParams { Name = name, ExcludeId = entityId }))
+    if (await guitars.ExistsAsync(new GuitarExistsParams
+    {
+      Name = name,
+      BrandId = brandId,
+      LuthierId = luthierId,
+      ExcludeId = entityId
+    }))
       return $"Guitar '{name}' already exists.";
     if (luthierId != null && !await luthiers.ExistsByIdAsync(luthierId.Value))
       return $"Luthier ID {luthierId} does not exist.";
@@ -54,15 +66,17 @@ public class GuitarRevisionContent(
     => HasContentChanges(revision, input);
 
   private static bool HasContentChanges(BaseGuitarEntity content, GuitarCreateRevisionDto input)
-    => content.Name != input.Name || content.Description != input.Description
+    => content.Name != input.Name
+      || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description)
       || content.CountryId != input.CountryId || content.LuthierId != input.LuthierId;
 
-  public GuitarRevision CreateSnapshot(int metadataId, int? entityId, GuitarCreateRevisionDto input)
+  public GuitarRevision CreateSnapshot(int metadataId, Guitar? entity, GuitarCreateRevisionDto input)
     => new(metadataId)
     {
-      GuitarId = entityId,
+      GuitarId = entity?.Id,
+      BrandId = entity?.BrandId,
       Name = input.Name,
-      Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description,
+      Description = RevisionText.NormalizeDescription(input.Description),
       CountryId = input.CountryId,
       LuthierId = input.LuthierId
     };
@@ -70,14 +84,14 @@ public class GuitarRevisionContent(
   public void UpdateSnapshot(GuitarRevision revision, GuitarCreateRevisionDto input)
   {
     revision.Name = input.Name;
-    revision.Description = input.Description;
+    revision.Description = RevisionText.NormalizeDescription(input.Description);
     revision.CountryId = input.CountryId;
     revision.LuthierId = input.LuthierId;
   }
 
   public Guitar CreateEntity(GuitarRevision revision)
   {
-    var entity = new Guitar();
+    var entity = new Guitar { BrandId = revision.BrandId };
     Apply(revision, entity);
     return entity;
   }
@@ -85,7 +99,7 @@ public class GuitarRevisionContent(
   public void Apply(GuitarRevision revision, Guitar entity)
   {
     entity.Name = revision.Name;
-    entity.Description = revision.Description;
+    entity.Description = RevisionText.NormalizeDescription(revision.Description);
     entity.CountryId = revision.CountryId;
     entity.LuthierId = revision.LuthierId;
   }

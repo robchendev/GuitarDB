@@ -44,6 +44,7 @@ public class BrandsController(IBrandService brandsService) : BaseApiController
   [HttpDelete("{id:int}")]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
+  [ProducesResponseType(409)]
   [ProducesResponseType(500)]
   public async Task<IActionResult> Delete(int id)
     => (await brandsService.DeleteAsync(id)).ToActionResult();

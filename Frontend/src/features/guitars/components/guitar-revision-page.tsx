@@ -11,6 +11,7 @@ import { routeId } from '@/utils/pagination';
 
 import { getGuitarRevisionQueryOptions } from '../api/get-revision';
 import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
+import { alignParagraphs } from '../utils/align-paragraphs';
 
 import { GuitarTabs } from './guitar-tabs';
 import styles from './guitar-revision-page.module.css';
@@ -26,37 +27,32 @@ function DiffText({
   newer: boolean;
   multiline?: boolean;
 }) {
-  const oldLines = multiline ? (before ?? '').split(/\r?\n/) : [before ?? ''];
-  const newLines = multiline ? (after ?? '').split(/\r?\n/) : [after ?? ''];
+  const lines = multiline
+    ? alignParagraphs(before ?? '', after ?? '')
+    : [[before ?? '', after ?? '']];
   return (
     <div className={styles.multiline}>
-      {Array.from(
-        { length: Math.max(oldLines.length, newLines.length) },
-        (_, line) => (
-          <p key={line}>
-            {diffWords(oldLines[line] ?? '', newLines[line] ?? '').map(
-              (part, index) => {
-                if ((newer && part.removed) || (!newer && part.added))
-                  return null;
-                return (
-                  <span
-                    key={index}
-                    className={
-                      part.added
-                        ? styles.added
-                        : part.removed
-                          ? styles.removed
-                          : undefined
-                    }
-                  >
-                    {part.value}
-                  </span>
-                );
-              },
-            )}
-          </p>
-        ),
-      )}
+      {lines.map(([oldLine, newLine], line) => (
+        <p key={line}>
+          {diffWords(oldLine ?? '', newLine ?? '').map((part, index) => {
+            if ((newer && part.removed) || (!newer && part.added)) return null;
+            return (
+              <span
+                key={index}
+                className={
+                  part.added
+                    ? styles.added
+                    : part.removed
+                      ? styles.removed
+                      : undefined
+                }
+              >
+                {part.value}
+              </span>
+            );
+          })}
+        </p>
+      ))}
     </div>
   );
 }
@@ -161,6 +157,12 @@ export function GuitarRevisionPage() {
       after: newer?.luthier?.name ?? null,
       changed: Boolean(changes?.luthier),
     },
+    {
+      label: 'Country',
+      before: oldValue?.country?.name ?? null,
+      after: newer?.country?.name ?? null,
+      changed: Boolean(changes?.country),
+    },
   ];
   return (
     <>
@@ -252,11 +254,7 @@ export function GuitarRevisionPage() {
                 </td>
               </tr>
               {textRows
-                .filter((row) =>
-                  compared
-                    ? row.changed
-                    : row.label !== 'Luthier' && row.after !== null,
-                )
+                .filter((row) => (compared ? row.changed : row.after !== null))
                 .map((row) => (
                   <tr key={row.label}>
                     <th scope="row">{row.label}</th>

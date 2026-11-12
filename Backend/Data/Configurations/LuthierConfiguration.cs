@@ -8,11 +8,10 @@ public class LuthierConfiguration : IEntityTypeConfiguration<Luthier>
 {
   public void Configure(EntityTypeBuilder<Luthier> builder)
   {
-    // Luthier (composite unique on name, country)
-    // TODO: Ensure this is handled in the service/repo layers
-    builder
-      .HasIndex(r => new { r.Name, r.CountryId })
-      .IsUnique();
+    builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
+    builder.HasIndex("NormalizedName", nameof(Luthier.CountryId))
+      .IsUnique()
+      .AreNullsDistinct(false);
 
     builder.Property(b => b.Name).HasMaxLength(100);
     builder.Property(b => b.Description).HasMaxLength(2000);

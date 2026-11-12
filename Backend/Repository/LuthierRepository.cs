@@ -60,8 +60,9 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
 
   public async Task<bool> ExistsAsync(LuthierExistsParams @params)
   {
-    string normalizedName = @params.Name.ToLower();
-    var query = context.Luthiers.Where(l => l.Name.ToLower() == normalizedName);
+    string normalizedName = @params.Name.ToLowerInvariant();
+    var query = context.Luthiers.Where(l =>
+      EF.Property<string>(l, "NormalizedName") == normalizedName && l.CountryId == @params.CountryId);
     if (@params.ExcludeId.HasValue)
       query = query.Where(l => l.Id != @params.ExcludeId.Value);
     return await query.AnyAsync();

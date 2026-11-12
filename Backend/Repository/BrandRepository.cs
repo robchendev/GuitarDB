@@ -60,8 +60,9 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
   public async Task<bool> ExistsAsync(BrandExistsParams @params)
   {
-    string normalizedName = @params.Name.ToLower();
-    var query = context.Brands.Where(g => g.Name.ToLower() == normalizedName && @params.CountryId == g.CountryId);
+    string normalizedName = @params.Name.ToLowerInvariant();
+    var query = context.Brands.Where(g =>
+      EF.Property<string>(g, "NormalizedName") == normalizedName && @params.CountryId == g.CountryId);
     if (@params.ExcludeId.HasValue)
       query = query.Where(g => g.Id != @params.ExcludeId.Value);
     return await query.AnyAsync();

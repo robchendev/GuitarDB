@@ -10,20 +10,41 @@ namespace Backend.Extensions;
 
 public static class HostExtensions
 {
-  public static async Task ApplyMigrationsAndSeedDatabase(this IHost host)
+  public static async Task RequireInitializedDatabaseAsync(this IHost host)
   {
     using var scope = host.Services.CreateScope();
-    var services = scope.ServiceProvider;
-    try
+    var context = scope.ServiceProvider.GetRequiredService<DataContext>();
+    if ((await context.Database.GetPendingMigrationsAsync()).Any())
+      throw new InvalidOperationException("Database migrations are pending. Run with --InitializeDatabase=true before starting the API.");
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
+    foreach (var role in Seed.RequiredRoles)
     {
-      var context = services.GetRequiredService<DataContext>();
-      var userManager = services.GetRequiredService<UserManager<User>>();
-      var roleManager = services.GetRequiredService<RoleManager<Role>>();
-      await context.Database.MigrateAsync(); // apply pending migration to DB, create DB if it doesnt exist
+      if (!await roleManager.RoleExistsAsync(role))
+        throw new InvalidOperationException("Required roles are missing. Run with --InitializeDatabase=true before starting the API.");
+    }
+  }
 
-      // seed mock data into tables
+  public static async Task InitializeDatabaseAsync(this IHost host, bool seedDevelopmentData)
+  {
+    if (seedDevelopmentData && !host.Services.GetRequiredService<IHostEnvironment>().IsDevelopment())
+      throw new InvalidOperationException("Development data may only be seeded in Development.");
+
+    using var scope = host.Services.CreateScope();
+    var services = scope.ServiceProvider;
+    var context = services.GetRequiredService<DataContext>();
+    await context.Database.MigrateAsync();
+    await using var transaction = await context.Database.BeginTransactionAsync();
+    await Seed.SeedRoles(services.GetRequiredService<RoleManager<Role>>());
+    if (seedDevelopmentData)
+    {
+      if (await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
+        || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync())
+        throw new InvalidOperationException("Development seeding requires an empty catalog and user database. Existing data was not changed.");
+
+      var password = services.GetRequiredService<IConfiguration>()["DevelopmentSeedPassword"]
+        ?? throw new InvalidOperationException("Set DevelopmentSeedPassword privately before seeding development users.");
+      await Seed.SeedUsers(services.GetRequiredService<UserManager<User>>(), password);
       await Seed.SeedTable<RevisionMetadata>(context, "RevisionMetadatas.json");
-      await Seed.SeedUsers(userManager, roleManager);
       await Seed.SeedTable<Country>(context, "Countries.json");
       await Seed.SeedTable<Brand>(context, "Brands.json");
       await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");
@@ -32,10 +53,6 @@ public static class HostExtensions
       await Seed.SeedTable<Guitar>(context, "Guitars.json");
       await Seed.SeedTable<GuitarRevision>(context, "GuitarRevisions.json");
     }
-    catch (Exception ex)
-    {
-      var logger = services.GetRequiredService<ILogger<Program>>();
-      logger.LogError(ex, "An error occurred during migration");
-    }
+    await transaction.CommitAsync();
   }
 }

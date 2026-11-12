@@ -44,6 +44,7 @@ public class GuitarsController(IGuitarService guitarsService) : BaseApiControlle
   [HttpDelete("{id:int}")]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
+  [ProducesResponseType(409)]
   [ProducesResponseType(500)]
   public async Task<IActionResult> Delete(int id)
     => (await guitarsService.DeleteAsync(id)).ToActionResult();
