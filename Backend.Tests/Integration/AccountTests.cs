@@ -145,6 +145,7 @@ public sealed class AccountTests : ApiTest
   [InlineData("missing-stamp")]
   [InlineData("unknown-user")]
   [InlineData("forged-role")]
+  [InlineData("wrong-key")]
   public async Task Invalid_sessions_are_refused_by_real_bearer_authentication(string kind)
   {
     var user = await Register();
@@ -162,11 +163,12 @@ public sealed class AccountTests : ApiTest
       claims.Add(new Claim("nameid", int.MaxValue.ToString()));
     }
     if (kind == "forged-role") claims.Add(new Claim("role", "Admin"));
+    var signingKey = kind == "wrong-key" ? new string('x', 96) : ApiFactory.SigningKey;
     var token = new JwtSecurityToken(claims: claims,
       notBefore: DateTime.UtcNow.AddDays(-2),
       expires: kind == "expired" ? DateTime.UtcNow.AddDays(-1) : DateTime.UtcNow.AddDays(1),
       signingCredentials: kind == "unsigned" ? null : new SigningCredentials(
-        new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiFactory.SigningKey)), SecurityAlgorithms.HmacSha512));
+        new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), SecurityAlgorithms.HmacSha512));
     using var client = Client(kind == "bad-token" ? "bad-token" : handler.WriteToken(token));
     await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
   }
