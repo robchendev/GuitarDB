@@ -10,27 +10,47 @@ import { GuitarDirectory } from './guitar-directory';
 
 describe('catalog directory navigation', () => {
   it('applies filters, resets paging and retains applied URL state through details and back/forward', async () => {
+    const original = { ...guitar, name: 'Original guitar' };
+    const filtered = { ...guitar, id: 8, name: 'Applied guitar' };
+    const catalog = [
+      ...Array.from({ length: 5 }, (_, index) => ({
+        ...guitar,
+        id: index + 1,
+        name: `Original guitar ${index + 1}`,
+      })),
+      original,
+      filtered,
+    ];
     const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
       const url = new URL(requestUrl(input));
-      if (url.pathname === '/api/guitars/7')
-        return Promise.resolve(json(guitar));
+      if (url.pathname === '/api/guitars/8')
+        return Promise.resolve(json(filtered));
+      if (url.pathname.replace(/\/$/, '') !== '/api/guitars')
+        throw new Error(`Unexpected request: ${url.pathname}`);
+      const name = url.searchParams.get('name') ?? '';
+      const matches = catalog.filter((item) => item.name.includes(name));
+      const currentPage = Number(url.searchParams.get('page'));
+      const pageSize = Number(url.searchParams.get('pageSize'));
       return Promise.resolve(
         page(
-          [guitar],
-          Number(url.searchParams.get('page')),
-          Number(url.searchParams.get('pageSize')),
-          100,
+          matches.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+          currentPage,
+          pageSize,
+          matches.length,
         ),
       );
     });
     const user = userEvent.setup();
     const { router } = renderRoute(
       <GuitarDirectory />,
-      '/guitars?p=3&s=5&n=Original',
+      '/guitars?p=2&s=5&n=Original',
       '/guitars',
       [{ path: '/guitars/:id', element: <GuitarDetails /> }],
     );
-    await screen.findByRole('link', { name: 'Test guitar' });
+    await screen.findByRole('link', { name: 'Original guitar' });
+    expect(
+      new URL(requestUrl(fetch.mock.calls[0]?.[0])).searchParams.get('name'),
+    ).toBe('Original');
     const search = screen.getByRole('textbox', { name: 'Name' });
     await user.clear(search);
     await user.type(search, 'Applied');
@@ -51,9 +71,17 @@ describe('catalog directory navigation', () => {
     await waitFor(() =>
       expect(screen.queryByRole('status')).not.toBeInTheDocument(),
     );
-    const link = await screen.findByRole('link', { name: 'Test guitar' });
+    const link = await screen.findByRole('link', { name: 'Applied guitar' });
+    expect(
+      screen.queryByRole('link', { name: 'Original guitar' }),
+    ).not.toBeInTheDocument();
+    expect(
+      new URL(requestUrl(fetch.mock.calls.at(-1)?.[0])).searchParams.get(
+        'name',
+      ),
+    ).toBe('Applied');
     await user.click(link);
-    await screen.findByRole('heading', { name: 'Test guitar' });
+    await screen.findByRole('heading', { name: 'Applied guitar' });
     expect(screen.getByRole('link', { name: 'All Guitars' })).toHaveAttribute(
       'href',
       applied,
@@ -63,7 +91,7 @@ describe('catalog directory navigation', () => {
       'Applied',
     );
     await act(() => router.navigate(-1));
-    await screen.findByRole('heading', { name: 'Test guitar' });
+    await screen.findByRole('heading', { name: 'Applied guitar' });
     await act(() => router.navigate(-1));
     expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
       'Applied',

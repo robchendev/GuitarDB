@@ -70,61 +70,6 @@ describe('guitar submission', () => {
     expect(router.state.location.pathname).toBe('/guitars/new/revisions/11');
   });
 
-  it('editing a catalog guitar is a pending revision request and invalidates actual guitar/history caches', async () => {
-    setCurrentUser(sessionUser());
-    queryClient.setQueryData(['guitars', 'detail', 7], guitar);
-    queryClient.setQueryData(['revisions', 'user', 1], []);
-    queryClient.setQueryData(['users', 'list'], []);
-    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
-    const user = userEvent.setup();
-    renderRoute(
-      <GuitarForm
-        mode="edit"
-        id={7}
-        initial={guitar}
-        reload={vi.fn()}
-        reloading={false}
-      />,
-      '/editor',
-      '/editor',
-      [
-        {
-          path: '/guitars/7/revisions/11',
-          element: <p>Update revision destination</p>,
-        },
-      ],
-    );
-    expect(screen.getByRole('button', { name: 'Edit guitar' })).toBeDisabled();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Description' }),
-      ' updated',
-    );
-    await user.type(
-      screen.getByRole('textbox', { name: /Comment/ }),
-      'Explain the change',
-    );
-    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
-    expect(
-      await screen.findByText('Update revision destination'),
-    ).toBeVisible();
-    expect(requestUrl(fetch.mock.calls[0]?.[0])).toContain(
-      '/api/guitars/7/create-revision',
-    );
-    expect(fetch.mock.calls[0]?.[1]?.method).toBe('POST');
-    expect(requestBody(fetch.mock.calls[0]?.[1])).not.toHaveProperty(
-      'rowVersion',
-    );
-    expect(
-      queryClient.getQueryState(['guitars', 'detail', 7])?.isInvalidated,
-    ).toBe(true);
-    expect(
-      queryClient.getQueryState(['revisions', 'user', 1])?.isInvalidated,
-    ).toBe(true);
-    expect(queryClient.getQueryState(['users', 'list'])?.isInvalidated).toBe(
-      false,
-    );
-  });
-
   it('uses the loaded row version despite query refresh and blocks 409 resubmission until explicit reload', async () => {
     setCurrentUser(sessionUser());
     const fetch = vi

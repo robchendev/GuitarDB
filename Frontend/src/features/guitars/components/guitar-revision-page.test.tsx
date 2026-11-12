@@ -66,8 +66,10 @@ describe('revision comparison views', () => {
         ),
       });
       const cells = within(country).getAllByRole('cell');
-      expect(cells[0]).toHaveTextContent(beforeCountry?.name ?? '');
-      expect(cells[1]).toHaveTextContent(afterCountry?.name ?? '');
+      expect(cells.map((cell) => cell.textContent)).toEqual([
+        beforeCountry?.name ?? '',
+        afterCountry?.name ?? '',
+      ]);
       expect(
         screen.getByRole('link', { name: 'Edit This Revision' }),
       ).toHaveAttribute('href', '/guitars/7/revisions/11/edit');
@@ -128,11 +130,17 @@ describe('revision comparison views', () => {
     const table = await screen.findByRole('table', { name: 'Guitar revision' });
     const description = within(table).getByRole('row', { name: /Description/ });
     const cells = within(description).getAllByRole('cell');
-    expect(cells[0]).toHaveTextContent('old paragraph');
-    expect(cells[1]).toHaveTextContent('new paragraph');
-    expect(cells[1]).toHaveTextContent('inserted');
-    expect(cells[0]).toHaveTextContent('unchanged');
-    expect(cells[1]).toHaveTextContent('unchanged');
+    expect(
+      cells.map((cell) =>
+        Array.from(
+          cell.querySelectorAll('p'),
+          (paragraph) => paragraph.textContent,
+        ),
+      ),
+    ).toEqual([
+      ['old paragraph', '', 'unchanged'],
+      ['new paragraph', 'inserted', 'unchanged'],
+    ]);
     expect(
       vi
         .mocked(fetch)
