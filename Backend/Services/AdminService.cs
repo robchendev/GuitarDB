@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Backend.Common;
 using Backend.Common.Params;
+using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Extensions;
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Backend.Services;
 
-public class AdminService(UserManager<User> userManager) : IAdminService
+public class AdminService(UserManager<User> userManager, DataContext context) : IAdminService
 {
   // TODO: much of this should be in a Repository layer
   public async Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(UserParams userParams, HttpResponse response)
@@ -50,6 +51,7 @@ public class AdminService(UserManager<User> userManager) : IAdminService
       if (!allowedRoles.Contains(role)) return ServiceResult<List<string>>.Failure(400, $"Role {role} is not allowed");
     }
 
+    await using var transaction = await context.Database.BeginTransactionAsync();
     var user = await userManager.FindByNameAsync(username);
     if (user == null) return ServiceResult<List<string>>.Failure(400, "User not found");
 
@@ -72,9 +74,12 @@ public class AdminService(UserManager<User> userManager) : IAdminService
 
     user.UpdatedById = currentUser.Id;
     user.UpdatedAt = DateTime.UtcNow;
-    await userManager.UpdateAsync(user);
+    result = await userManager.UpdateSecurityStampAsync(user);
+    if (!result.Succeeded)
+      return ServiceResult<List<string>>.Failure(409, "The user changed while updating roles. Reload before trying again.");
 
     var updatedRoles = await userManager.GetRolesAsync(user);
+    await transaction.CommitAsync();
     return ServiceResult<List<string>>.Success(200, [.. updatedRoles]);
   }
 }

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Backend.Common;
+using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Services;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services;
 
-public class AccountService(UserManager<User> userManager, ITokenService tokenService) : IAccountService
+public class AccountService(UserManager<User> userManager, ITokenService tokenService, DataContext context) : IAccountService
 {
   public async Task<ServiceResult<UserDto>> RegisterAsync(RegisterDto registerDto)
   {
@@ -114,6 +115,7 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     if (!await userManager.CheckPasswordAsync(user, changeUsernameDto.Password))
       return ServiceResult<UserDto>.Failure(400, "Invalid password.");
 
+    await using var transaction = await context.Database.BeginTransactionAsync();
     var result = await userManager.SetUserNameAsync(user, changeUsernameDto.NewUsername);
     if (!result.Succeeded)
       return ServiceResult<UserDto>.Failure(400, result.Errors.First().Description);
@@ -121,8 +123,11 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     user.UsernameUpdatedAt = DateTime.UtcNow;
     user.UpdatedById = user.Id;
     user.UpdatedAt = DateTime.UtcNow;
-    await userManager.UpdateAsync(user);
+    result = await userManager.UpdateSecurityStampAsync(user);
+    if (!result.Succeeded)
+      return ServiceResult<UserDto>.Failure(409, "The account changed while saving. Reload before trying again.");
 
+    await transaction.CommitAsync();
     var userDto = new UserDto
     {
       Id = user.Id,
@@ -138,8 +143,6 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     if (user == null)
       return ServiceResult<UserDto>.Failure(401, "Unauthorized, user not found");
 
-    // not needed, this is already handled by ChangePasswordAsync,
-    // but keep this before the other checks for more sensical error flow returned to client
     if (!await userManager.CheckPasswordAsync(user, changePasswordDto.CurrentPassword))
       return ServiceResult<UserDto>.Failure(400, "Invalid current password.");
 
@@ -149,6 +152,7 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     if (changePasswordDto.ConfirmNewPassword != changePasswordDto.NewPassword)
       return ServiceResult<UserDto>.Failure(400, "Confirm new password must match new password.");
 
+    await using var transaction = await context.Database.BeginTransactionAsync();
     var changePasswordResult = await userManager.ChangePasswordAsync(user, changePasswordDto.CurrentPassword, changePasswordDto.NewPassword);
     if (!changePasswordResult.Succeeded)
     {
@@ -158,8 +162,11 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
 
     user.UpdatedById = user.Id;
     user.UpdatedAt = DateTime.UtcNow;
-    await userManager.UpdateAsync(user);
+    var updateResult = await userManager.UpdateAsync(user);
+    if (!updateResult.Succeeded)
+      return ServiceResult<UserDto>.Failure(409, "The account changed while saving. Sign in again before trying again.");
 
+    await transaction.CommitAsync();
     var userDto = new UserDto
     {
       Id = user.Id,

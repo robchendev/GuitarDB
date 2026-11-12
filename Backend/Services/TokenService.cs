@@ -12,32 +12,33 @@ public class TokenService(IConfiguration config, UserManager<User> userManager) 
 {
   public async Task<string> CreateToken(User user)
   {
-    var tokenKey = config["TokenKey"] ?? throw new Exception("Cannot access token key from appsettings");
-    if (tokenKey.Length < 64) throw new Exception("TokenKey needs to be longer");
+    var tokenKey = config["TokenKey"] ?? throw new InvalidOperationException("TokenKey is required.");
+    if (tokenKey.Length < 64) throw new InvalidOperationException("TokenKey must contain at least 64 characters.");
 
     var tokenKeyByteArray = Encoding.UTF8.GetBytes(tokenKey);
     var key = new SymmetricSecurityKey(tokenKeyByteArray);
 
     if (user.UserName == null)
     {
-      throw new Exception("No username for user"); // shouldnt get here, this check is for compiler
+      throw new InvalidOperationException("Cannot issue a token without a username.");
     }
 
     var claims = new List<Claim>
     {
       new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-      new(ClaimTypes.Name, user.UserName)
+      new(ClaimTypes.Name, user.UserName),
+      new("security_stamp", await userManager.GetSecurityStampAsync(user))
     };
 
     var roles = await userManager.GetRolesAsync(user);
     claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
-    var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha512Signature); // needs token length >= 64
+    var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha512Signature);
 
     var tokenDescriptor = new SecurityTokenDescriptor
     {
       Subject = new ClaimsIdentity(claims),
-      Expires = DateTime.UtcNow.AddDays(7), // TODO: need to strengthen security later
+      Expires = DateTime.UtcNow.AddDays(7),
       SigningCredentials = credentials
     };
 
