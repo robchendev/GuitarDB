@@ -171,7 +171,7 @@ describe('revision comparison views', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('reports the wrong guitar and inaccessible snapshots without showing comparison data', async () => {
+  it('rejects a snapshot belonging to another guitar', async () => {
     vi.mocked(fetch).mockResolvedValue(json(revision));
     renderRoute(
       <GuitarRevisionPage />,

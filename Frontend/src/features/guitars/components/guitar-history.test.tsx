@@ -44,7 +44,7 @@ describe('public guitar history', () => {
     );
   });
 
-  it('rejects invalid IDs locally and server failures explicitly', async () => {
+  it('surfaces server failures without rendering history', async () => {
     vi.mocked(fetch).mockResolvedValue(json('Guitar ID does not exist', 400));
     renderRoute(
       <GuitarHistory />,

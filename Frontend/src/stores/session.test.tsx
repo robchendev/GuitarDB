@@ -66,7 +66,7 @@ describe('application session lifecycle', () => {
     hook.unmount();
   });
 
-  it('rejects expired saved data and expired in-memory sessions before a request', () => {
+  it('expires in-memory sessions and removes expired saved data', () => {
     vi.useFakeTimers();
     const user = sessionUser();
     setCurrentUser(user);
