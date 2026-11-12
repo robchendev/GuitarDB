@@ -1,12 +1,22 @@
 ## Planning
 
-View [Planned Features](https://github.com/users/robchendev/projects/1/views/2)
+View [Planned Features](https://github.com/users/robchendev/projects/4)
 
 # Initial Setup
 
+Install Node.js 22.23.4, the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) version in `global.json`, and PostgreSQL 15+. Run `npm run setup`.
+
+Set `ConnectionStrings__DefaultConnection` and `TokenKey` privately, then run:
+
+```sh
+dotnet run --project Backend --no-launch-profile -- --InitializeDatabase=true
+dotnet run --project Backend --no-launch-profile --urls http://localhost:5000
+npm --prefix Frontend run dev
+```
+
 ## Front End (React)
 
-Use Node.js 22.23.4. Run `npm ci` at the repository root for shared formatting, then `npm ci` in `Frontend`. Copy `Frontend/.env.example` to `Frontend/.env.local`, then run `npm run dev` in `Frontend` (http://localhost:5173). The Vite server proxies `/api` to `http://localhost:5000`; set `API_PROXY_TARGET` to change it. Production hosting must serve `index.html` for SPA routes and reverse-proxy `/api` to the backend. `npm run build` produces `Frontend/dist`; the Vite proxy runs only in dev/preview, not in deployed files. A separate `VITE_API_URL` origin also requires the backend to allow that origin.
+The Vite server proxies `/api` to `http://localhost:5000`; set `API_PROXY_TARGET` to change it. Production hosting must serve `index.html` for SPA routes and reverse-proxy `/api` to the backend. `npm run build` produces `Frontend/dist`; the Vite proxy runs only in dev/preview, not in deployed files. A separate `VITE_API_URL` origin also requires the backend to allow that origin.
 
 Production hosting is not configured.
 
@@ -19,17 +29,9 @@ Install PostgreSQL:
 - [MacOS](https://postgresapp.com/)
 - [Windows/Linux](https://www.postgresql.org/download/)
 
-Choose an authorized development database or explicitly provision a disposable one. Set `ConnectionStrings__DefaultConnection` privately in the API process environment with its host, port, database, role and existing password. Do not use the checked-in connection example implicitly or change existing passwords.
-
-**Starting the API applies migrations and seeds empty tables.** Confirm the development database target before launch.
-
 ## Back End (.NET)
 
-[Install the .NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Use the SDK version in `global.json`; CI and the cloud agent use the same pin. From the repository root, run `dotnet restore guitardb.sln` and `dotnet tool restore`. The repository-local EF CLI is pinned to the existing EF Core 10.0.15 packages; verify with `dotnet tool run dotnet-ef --version`. Do not install or update a global EF tool for this project.
-
-Set `TokenKey` privately to a signing key of at least 64 characters, and set `ASPNETCORE_ENVIRONMENT` to `Development` in the API process environment. In `Backend`, run `dotnet run --no-launch-profile --urls http://localhost:5000`. Keep `Backend` as the working directory for seed-file paths. Environment variables use `$env:NAME = ...` in PowerShell and `export NAME=...` in POSIX shells; keep secret values out of shell history, screenshots and commits.
-
-Start Vite, open http://localhost:5173/guitars and sign in with an existing development account. Confirm the catalog and `/settings` load; check migration/seed errors even if the API listens.
+Set `TokenKey` privately to a signing key of at least 64 characters, and set `ASPNETCORE_ENVIRONMENT` to `Development` in the API process environment. Environment variables use `$env:NAME = ...` in PowerShell and `export NAME=...` in POSIX shells; keep secret values out of shell history, screenshots and commits.
 
 ## Validation
 
@@ -66,7 +68,7 @@ Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identi
 
 # Contributing
 
-Run `npm run format` to format the repo, or `npm run format:check` to check it. Install the shared tools first with `npm ci` at the repository root. Use the recommended VS Code extensions for formatting on save. Frontend conventions are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
+Run `npm run format` to format the repo, or `npm run format:check` to check it. Use the recommended VS Code extensions for formatting on save. Frontend conventions are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
 
 ## Commits
 

@@ -11,12 +11,6 @@
   }
 }
 
-.footer {
-  margin-top: 16px;
-  display: flex;
-  gap: 12px;
-}
-
 .form {
   background: var(--color-panel);
   padding: 40px;

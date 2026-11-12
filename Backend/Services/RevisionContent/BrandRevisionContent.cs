@@ -27,8 +27,8 @@ public class BrandRevisionContent(
 
   public int? GetEntityId(BrandRevision revision) => revision.BrandId;
 
-  public Task<string?> ValidateAsync(BrandCreateRevisionDto input, int? entityId)
-    => ValidateContentAsync(input.Name, input.CountryId, entityId);
+  public Task<string?> ValidateAsync(BrandCreateRevisionDto input, Brand? entity)
+    => ValidateContentAsync(input.Name, input.CountryId, entity?.Id);
 
   public Task<string?> ValidateApprovalAsync(BrandRevision revision)
     => ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId);
@@ -48,21 +48,23 @@ public class BrandRevisionContent(
   public bool HasChanges(BrandRevision revision, BrandCreateRevisionDto input) => HasContentChanges(revision, input);
 
   private static bool HasContentChanges(BaseBrandEntity content, BrandCreateRevisionDto input)
-    => content.Name != input.Name || content.Description != input.Description || content.CountryId != input.CountryId;
+    => content.Name != input.Name
+      || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description)
+      || content.CountryId != input.CountryId;
 
-  public BrandRevision CreateSnapshot(int metadataId, int? entityId, BrandCreateRevisionDto input)
+  public BrandRevision CreateSnapshot(int metadataId, Brand? entity, BrandCreateRevisionDto input)
     => new(metadataId)
     {
-      BrandId = entityId,
+      BrandId = entity?.Id,
       Name = input.Name,
-      Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description,
+      Description = RevisionText.NormalizeDescription(input.Description),
       CountryId = input.CountryId
     };
 
   public void UpdateSnapshot(BrandRevision revision, BrandCreateRevisionDto input)
   {
     revision.Name = input.Name;
-    revision.Description = input.Description;
+    revision.Description = RevisionText.NormalizeDescription(input.Description);
     revision.CountryId = input.CountryId;
   }
 
@@ -76,7 +78,7 @@ public class BrandRevisionContent(
   public void Apply(BrandRevision revision, Brand entity)
   {
     entity.Name = revision.Name;
-    entity.Description = revision.Description;
+    entity.Description = RevisionText.NormalizeDescription(revision.Description);
     entity.CountryId = revision.CountryId;
   }
 

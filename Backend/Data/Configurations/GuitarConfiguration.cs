@@ -12,11 +12,14 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
     GuitarRelationshipConfiguration.ApplyCommonRelationships(builder);
 
-    // Guitar (composite unique on name, brand)
-    // TODO: Ensure this is handled in the service/repo layers
-    builder
-      .HasIndex(r => new { r.Name, r.BrandId })
-      .IsUnique();
+    builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
+    builder.HasIndex("NormalizedName", nameof(Guitar.BrandId))
+      .IsUnique()
+      .HasFilter("brand_id IS NOT NULL");
+    builder.HasIndex("NormalizedName", nameof(Guitar.LuthierId))
+      .IsUnique()
+      .AreNullsDistinct(false)
+      .HasFilter("brand_id IS NULL");
 
     // Guitars > Luthier
     builder

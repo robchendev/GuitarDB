@@ -22,7 +22,7 @@ internal static class CatalogDeletion
     catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
     {
       logger.LogWarning(ex, "{EntityType} {Id} could not be deleted because it is referenced.", entityType, id);
-      return ServiceResult<object>.Failure(500, failure);
+      return ServiceResult<object>.Failure(409, failure);
     }
 
     return ServiceResult<object>.Success(200, null);
