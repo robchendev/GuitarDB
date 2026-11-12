@@ -4,23 +4,18 @@ View [Planned Features](https://github.com/users/robchendev/projects/1/views/2)
 
 # Initial Setup
 
-## Front End (Angular)
+## Front End (React)
 
-[Install Node.js](https://nodejs.org/en)
-In the `/Frontend` directory
+Use Node.js 22.23.4. Run `npm ci` at the repository root for shared formatting,
+then `npm ci` in `Frontend`. Copy `Frontend/.env.example` to
+`Frontend/.env.local`, then run `npm run dev` in `Frontend` (http://localhost:5173).
+The Vite server proxies `/api` to `http://localhost:5000`; set `API_PROXY_TARGET`
+to change it. Production hosting must serve `index.html` for SPA routes and
+reverse-proxy `/api` to the backend. `npm run build` produces `Frontend/dist`;
+the Vite proxy runs only in dev/preview, not in deployed files. A separate
+`VITE_API_URL` origin also requires the backend to allow that origin.
 
-Initial install
-
-```
-npm install -g @angular/cli
-npm install
-```
-
-Run development build
-
-```
-ng serve
-```
+Production hosting is not configured.
 
 ## Database (PostgreSQL)
 
@@ -70,11 +65,12 @@ Run development build
 dotnet run
 ```
 
-## Testing (Jest, xUnit)
+## Validation
 
 Before every PR, make sure the tests work.
 
-- **Frontend (Jest):** in the `/Frontend` directory, run `npm run tests` for a single pass-through of tests, or `npm run tests:watch` to keep it running as you work. In watch mode, Jest will automatically detect changed files through git and run tests for them if they exist.
+- Follow the [`create-pr` procedure](.github/skills/create-pr/SKILL.md), including root formatting and reviewing any formatter changes before committing.
+- **Frontend:** in `/Frontend`, run `npm run lint` and `npm run build`. Automated frontend tests remain deferred.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
 
 ## Revision workflow
@@ -92,6 +88,8 @@ For now, non-secret information will go inside `appsettings.Development.json`. E
 # Contributing
 
 Run `npm run format` to format the repo, or `npm run format:check` to check it.
+Install the shared formatter first with `npm ci` at the repository root.
+Bulletproof React naming, structure and dependency boundaries are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
 
 ## Commits
 
@@ -116,10 +114,3 @@ https://drive.google.com/drive/folders/1DwAAinVfh1acoeLnDJgPP51gNhoecVis?usp=sha
 **If you are on MacOS, there are some issues you may run into, documented here.**
 
 Disable AirPlay Receiver, otherwise you will randomly get 403 Forbidden errors on every request. It was a massive pain to figure out what was wrong. https://stackoverflow.com/a/70562478
-
-If you encounter issues running `npm run test:watch`, you can fix it by installing watchman and tweaking file descriptor sizes:
-
-```
-brew install watchman
-sudo launchctl limit maxfiles 16384 16384 && ulimit -n 16384
-```
