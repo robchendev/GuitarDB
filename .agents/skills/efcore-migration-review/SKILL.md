@@ -20,7 +20,7 @@ Migrations live in `Backend/Migrations/`. Use the .NET SDK matching `Backend/Bac
 
 3. Generate and inspect forward and downgrade SQL with `dotnet ef migrations script --project Backend` and `dotnet ef migrations script <NewMigration> <PreviousMigration> --project Backend`.
 
-4. Apply only to a verified disposable/development PostgreSQL database. Check fresh migrations, upgrades, rollbacks, startup, and seeds. Startup applies migrations and seeds automatically; never run it against an unverified connection.
+4. Apply only to a verified disposable/development PostgreSQL database. Check fresh migrations, upgrades, rollbacks, startup, and seeds.
 
 5. Run `dotnet ef migrations has-pending-model-changes --project Backend` to verify the model and snapshot agree.
 
