@@ -36,7 +36,7 @@ public class RevisionService(
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
       }
 
-      var error = await content.ValidateAsync(input, entityId);
+      var error = await content.ValidateAsync(input, entity);
       if (error != null)
         return ServiceResult<int>.Failure(400, error);
 
@@ -60,7 +60,7 @@ public class RevisionService(
 
       // Persist the shared key before constructing the snapshot.
       await context.SaveChangesAsync();
-      var revision = content.CreateSnapshot(metadata.Id, entityId, input);
+      var revision = content.CreateSnapshot(metadata.Id, entity, input);
       revision.RevisionMetadata = metadata;
       context.Set<TRevision>().Add(revision);
       return ServiceResult<int>.Success(200, metadata.Id);
@@ -100,7 +100,7 @@ public class RevisionService(
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
       }
 
-      var error = await content.ValidateAsync(input, entityId);
+      var error = await content.ValidateAsync(input, entity);
       if (error != null)
         return ServiceResult<int>.Failure(400, error);
       if (entity != null && !content.HasChanges(entity, input))

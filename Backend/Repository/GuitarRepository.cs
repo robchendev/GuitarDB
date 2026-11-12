@@ -67,10 +67,12 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
 
   public async Task<bool> ExistsAsync(GuitarExistsParams @params)
   {
-    string normalizedName = @params.Name.ToLower();
+    string normalizedName = @params.Name.ToLowerInvariant();
     var query = context.Guitars.Where(g =>
-      g.Name.ToLower() == normalizedName &&
-      (@params.BrandId == g.BrandId || @params.LuthierId == g.LuthierId));
+      EF.Property<string>(g, "NormalizedName") == normalizedName &&
+      (@params.BrandId != null
+        ? g.BrandId == @params.BrandId
+        : g.BrandId == null && g.LuthierId == @params.LuthierId));
     if (@params.ExcludeId.HasValue)
       query = query.Where(g => g.Id != @params.ExcludeId.Value);
     return await query.AnyAsync();

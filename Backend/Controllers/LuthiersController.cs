@@ -44,6 +44,7 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   [HttpDelete("{id:int}")]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
+  [ProducesResponseType(409)]
   [ProducesResponseType(500)]
   public async Task<IActionResult> Delete(int id)
     => (await luthiersService.DeleteAsync(id)).ToActionResult();

@@ -18,7 +18,4 @@ public class GuitarCreateRevisionDto : BaseRevisionDto
   [MinLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   [MaxLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   public string? CountryId { get; set; }
-
-  // Can add more constraints later as we start handling more data to edit
-  // TODO: Once add BrandId, LuthierId into this DTO, edit all uses of GuitarExistsAsync to include those checks
 }

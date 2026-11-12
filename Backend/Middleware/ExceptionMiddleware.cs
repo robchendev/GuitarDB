@@ -6,7 +6,6 @@ namespace Backend.Middleware;
 
 public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger, IHostEnvironment env)
 {
-  // have to call InvokeAsync since its expected when we call the next method
   public async Task InvokeAsync(HttpContext context)
   {
     try
@@ -15,13 +14,13 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
     }
     catch (Exception ex)
     {
-      logger.LogError(ex, ex.Message);
+      logger.LogError(ex, "Unhandled request failure.");
       context.Response.ContentType = "application/json";
       context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
 
       var response = env.IsDevelopment()
         ? new ApiException(context.Response.StatusCode, ex.Message, ex.StackTrace)
-        : new ApiException(context.Response.StatusCode, ex.Message, "Internal server error");
+        : new ApiException(context.Response.StatusCode, "An unexpected server error occurred.", null);
 
       var options = new JsonSerializerOptions
       {

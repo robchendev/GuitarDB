@@ -17,11 +17,11 @@ public interface IRevisionContent<TEntity, TRevision, in TInput> : IRevisionIden
   where TInput : BaseRevisionDto
 {
   int? GetEntityId(TRevision revision);
-  Task<string?> ValidateAsync(TInput input, int? entityId);
+  Task<string?> ValidateAsync(TInput input, TEntity? entity);
   Task<string?> ValidateApprovalAsync(TRevision revision);
   bool HasChanges(TEntity entity, TInput input);
   bool HasChanges(TRevision revision, TInput input);
-  TRevision CreateSnapshot(int metadataId, int? entityId, TInput input);
+  TRevision CreateSnapshot(int metadataId, TEntity? entity, TInput input);
   void UpdateSnapshot(TRevision revision, TInput input);
   TEntity CreateEntity(TRevision revision);
   void Apply(TRevision revision, TEntity entity);
