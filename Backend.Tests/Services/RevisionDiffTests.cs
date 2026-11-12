@@ -191,7 +191,10 @@ public sealed class RevisionDiffTests : IDisposable
     var result = await Service(older, newer).GetRevisionDiffAsync(10, 20, 7, Actor);
 
     Assert.True(result.IsSuccess, result.Message);
-    Assert.DoesNotContain("country", Assert.IsType<RevisionDiffDto>(result.Data).Changes.Keys);
+    var diff = Assert.IsType<RevisionDiffDto>(result.Data);
+    Assert.Equal(10, diff.Changes["id"].Old);
+    Assert.Equal(20, diff.Changes["id"].New);
+    Assert.DoesNotContain("country", diff.Changes.Keys);
   }
 
   [Theory]

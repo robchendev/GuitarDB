@@ -90,7 +90,7 @@ public abstract class ApiTest : IAsyncLifetime
 
   protected async Task<UserDto> Register(string username = "Author")
     => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/register",
-      new { username, password = Password, confirmPassword = Password }), HttpStatusCode.Created);
+      new { username, password = Password, confirmPassword = Password }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Created);
 
   protected async Task<HttpClient> Member(string username = "Author", params string[] roles)
   {
@@ -115,11 +115,11 @@ public abstract class ApiTest : IAsyncLifetime
   }
 
   protected async Task<UserDto> Login(string username, string password = Password)
-    => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/login", new { username, password }));
+    => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/login", new { username, password }, cancellationToken: TestContext.Current.CancellationToken));
 
   protected static async Task<T> Read<T>(HttpResponseMessage response, HttpStatusCode status = HttpStatusCode.OK)
   {
-    var text = await response.Content.ReadAsStringAsync();
+    var text = await response.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken);
     Assert.True(response.StatusCode == status, $"Expected {(int)status}, got {(int)response.StatusCode}: {text}");
     return JsonSerializer.Deserialize<T>(text, new JsonSerializerOptions(JsonSerializerDefaults.Web))
       ?? throw new Xunit.Sdk.XunitException($"Missing {typeof(T).Name} response: {text}");
@@ -127,7 +127,7 @@ public abstract class ApiTest : IAsyncLifetime
 
   protected static async Task Status(HttpResponseMessage response, HttpStatusCode status)
     => Assert.True(response.StatusCode == status,
-      $"Expected {(int)status}, got {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+      $"Expected {(int)status}, got {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken)}");
 
   protected async Task InDatabase(Func<DataContext, Task> action)
   {
@@ -141,11 +141,11 @@ public abstract class ApiTest : IAsyncLifetime
 
   protected static async Task<JsonElement> Submit(HttpClient author, string type, object? content = null, int? entityId = null)
     => await Read<JsonElement>(await author.PostAsJsonAsync(
-      entityId == null ? $"/api/{type}/create" : $"/api/{type}/{entityId}/create-revision", content ?? Content()));
+      entityId == null ? $"/api/{type}/create" : $"/api/{type}/{entityId}/create-revision", content ?? Content(), cancellationToken: TestContext.Current.CancellationToken));
 
   protected static async Task<JsonElement> Approve(HttpClient moderator, string type, JsonElement snapshot, int? entityId = null)
     => await Read<JsonElement>(await moderator.PostAsJsonAsync(
       entityId == null ? $"/api/{type}/revisions/{snapshot.GetProperty("id").GetInt32()}/approve"
         : $"/api/{type}/{entityId}/revisions/{snapshot.GetProperty("id").GetInt32()}/approve",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }));
+      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken));
 }

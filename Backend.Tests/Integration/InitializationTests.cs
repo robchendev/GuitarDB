@@ -105,11 +105,11 @@ public sealed class InitializationTests
       start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
       start.Environment["SeedDevelopmentData"] = "false";
       using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not launch initialization process.");
-      var stdout = process.StandardOutput.ReadToEndAsync();
-      var stderr = process.StandardError.ReadToEndAsync();
+      var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken: TestContext.Current.CancellationToken);
+      var stderr = process.StandardError.ReadToEndAsync(cancellationToken: TestContext.Current.CancellationToken);
       try
       {
-        await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30));
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken: TestContext.Current.CancellationToken);
       }
       finally
       {
@@ -124,9 +124,9 @@ public sealed class InitializationTests
       Assert.True(initialized.ExitCode == 0, initialized.Error);
     }
     await using var context = database.CreateContext();
-    Assert.Empty(await context.Database.GetPendingMigrationsAsync());
-    Assert.Equal(2, await context.Roles.CountAsync());
-    Assert.Empty(await context.Users.ToListAsync());
+    Assert.Empty(await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(2, await context.Roles.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     var invalid = await Run("--SeedDevelopmentData=true", "--InitializeDatabase=false");
     Assert.NotEqual(0, invalid.ExitCode);
     Assert.Contains("SeedDevelopmentData requires InitializeDatabase", invalid.Error);
@@ -140,20 +140,20 @@ public sealed class InitializationTests
     await using (var context = database.CreateContext())
     {
       context.Users.Add(new User { UserName = "Existing", NormalizedUserName = "EXISTING" });
-      await context.Roles.ExecuteDeleteAsync();
-      await context.SaveChangesAsync();
+      await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
+      await context.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
     using var host = Host(database);
     var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.RequireInitializedDatabaseAsync());
     Assert.Contains("roles are missing", error.Message);
-    await using (var before = database.CreateContext()) Assert.Empty(await before.Roles.ToListAsync());
+    await using (var before = database.CreateContext()) Assert.Empty(await before.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     await host.InitializeDatabaseAsync(seedDevelopmentData: false);
     await host.InitializeDatabaseAsync(seedDevelopmentData: false);
     await host.RequireInitializedDatabaseAsync();
     await using var after = database.CreateContext();
-    Assert.Equal(new[] { "Admin", "Moderator" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync());
-    Assert.Equal("Existing", (await after.Users.SingleAsync()).UserName);
-    Assert.Empty(await after.RevisionMetadatas.ToListAsync());
+    Assert.Equal(new[] { "Admin", "Moderator" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal("Existing", (await after.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName);
+    Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 
   [Fact]
@@ -165,10 +165,10 @@ public sealed class InitializationTests
     await host.InitializeDatabaseAsync(seedDevelopmentData: false);
     await host.RequireInitializedDatabaseAsync();
     await using var context = database.CreateContext();
-    Assert.Empty(await context.Database.GetPendingMigrationsAsync());
-    Assert.Equal(2, await context.Roles.CountAsync());
-    Assert.Empty(await context.Users.ToListAsync());
-    Assert.Empty(await context.Guitars.ToListAsync());
+    Assert.Empty(await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(2, await context.Roles.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await context.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 
   [Fact]
@@ -197,21 +197,21 @@ public sealed class InitializationTests
     Assert.True(await users.CheckPasswordAsync(admin, "Disposable-seed-password-42"));
     Assert.Equal(new[] { "Admin", "Moderator" }, (await users.GetRolesAsync(admin)).Order());
     await using var context = database.CreateContext();
-    Assert.True(await context.Users.AnyAsync(user => user.Id != admin.Id));
+    Assert.True(await context.Users.AnyAsync(user => user.Id != admin.Id, cancellationToken: TestContext.Current.CancellationToken));
     var guitar = await context.Guitars.Include(g => g.Brand).ThenInclude(b => b!.Country)
-      .Include(g => g.Luthier).FirstAsync(g => g.BrandId != null && g.LuthierId != null);
+      .Include(g => g.Luthier).FirstAsync(g => g.BrandId != null && g.LuthierId != null, cancellationToken: TestContext.Current.CancellationToken);
     Assert.NotNull(guitar.Brand);
     Assert.NotNull(guitar.Brand.Country);
     Assert.NotNull(guitar.Luthier);
     var snapshot = await context.GuitarRevisions.Include(r => r.RevisionMetadata)
       .Where(r => r.GuitarId == guitar.Id && r.RevisionMetadata.Status == RevisionStatus.Committed)
-      .OrderByDescending(r => r.RevisionMetadata.Version).FirstAsync();
+      .OrderByDescending(r => r.RevisionMetadata.Version).FirstAsync(cancellationToken: TestContext.Current.CancellationToken);
     Assert.Equal(guitar.Name, snapshot.Name);
     Assert.Equal(guitar.Description, snapshot.Description);
     Assert.Equal(guitar.BrandId, snapshot.BrandId);
     Assert.Equal(guitar.LuthierId, snapshot.LuthierId);
     var metadata = await context.RevisionMetadatas.Include(m => m.GuitarRevision)
-      .Include(m => m.BrandRevision).Include(m => m.LuthierRevision).ToListAsync();
+      .Include(m => m.BrandRevision).Include(m => m.LuthierRevision).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
     Assert.NotEmpty(metadata);
     Assert.All(metadata, row =>
       Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision }.OfType<object>()));
@@ -224,17 +224,17 @@ public sealed class InitializationTests
     await database.CreateAsync();
     await using (var context = database.CreateContext())
     {
-      await context.Roles.ExecuteDeleteAsync();
+      await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
       context.Guitars.Add(new Guitar { Name = "Existing catalog data" });
-      await context.SaveChangesAsync();
+      await context.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
     using var host = Host(database, "Development", "Valid-test-password-42");
     var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
     Assert.Contains("requires an empty", error.Message);
     await using var after = database.CreateContext();
-    Assert.Equal("Existing catalog data", (await after.Guitars.SingleAsync()).Name);
-    Assert.Empty(await after.Roles.ToListAsync());
-    Assert.Empty(await after.Users.ToListAsync());
+    Assert.Equal("Existing catalog data", (await after.Guitars.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Name);
+    Assert.Empty(await after.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 
   [Theory]
@@ -244,14 +244,14 @@ public sealed class InitializationTests
   {
     await using var database = new TestDatabase();
     await database.CreateAsync();
-    await using (var context = database.CreateContext()) await context.Roles.ExecuteDeleteAsync();
+    await using (var context = database.CreateContext()) await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
     using var host = Host(database, "Development", password);
     var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
     Assert.Contains(password == null ? "DevelopmentSeedPassword" : "Identity initialization failed", error.Message);
     await using var after = database.CreateContext();
-    Assert.Empty(await after.Users.ToListAsync());
-    Assert.Empty(await after.Roles.ToListAsync());
-    Assert.Empty(await after.RevisionMetadatas.ToListAsync());
+    Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await after.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 
   [Fact]
@@ -261,21 +261,21 @@ public sealed class InitializationTests
     await database.CreateAsync(migrate: false);
     await using var context = database.CreateContext();
     var migrator = context.GetService<IMigrator>();
-    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis");
-    await context.Database.ExecuteSqlRawAsync("INSERT INTO brands (name) VALUES ('Existing brand')");
-    await migrator.MigrateAsync();
-    var existing = await context.Brands.SingleAsync();
+    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis", cancellationToken: TestContext.Current.CancellationToken);
+    await context.Database.ExecuteSqlRawAsync("INSERT INTO brands (name) VALUES ('Existing brand')", cancellationToken: TestContext.Current.CancellationToken);
+    await migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+    var existing = await context.Brands.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
     Assert.Equal("Existing brand", existing.Name);
     var id = existing.Id;
-    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis");
+    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis", cancellationToken: TestContext.Current.CancellationToken);
     await using var connection = new NpgsqlConnection(database.ConnectionString);
-    await connection.OpenAsync();
+    await connection.OpenAsync(cancellationToken: TestContext.Current.CancellationToken);
     await using var query = new NpgsqlCommand("SELECT name FROM brands WHERE id = @id", connection);
     query.Parameters.AddWithValue("id", id);
-    Assert.Equal("Existing brand", await query.ExecuteScalarAsync());
-    await migrator.MigrateAsync();
+    Assert.Equal("Existing brand", await query.ExecuteScalarAsync(cancellationToken: TestContext.Current.CancellationToken));
+    await migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
     context.ChangeTracker.Clear();
-    Assert.Equal(id, (await context.Brands.SingleAsync()).Id);
+    Assert.Equal(id, (await context.Brands.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Id);
   }
 
   [Fact]
@@ -285,17 +285,17 @@ public sealed class InitializationTests
     await database.CreateAsync(migrate: false);
     await using var context = database.CreateContext();
     var migrator = context.GetService<IMigrator>();
-    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis");
-    await context.Database.ExecuteSqlRawAsync("INSERT INTO brands (name) VALUES ('Conflict'), ('CONFLICT')");
-    var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync());
+    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis", cancellationToken: TestContext.Current.CancellationToken);
+    await context.Database.ExecuteSqlRawAsync("INSERT INTO brands (name) VALUES ('Conflict'), ('CONFLICT')", cancellationToken: TestContext.Current.CancellationToken);
+    var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(PostgresErrorCodes.UniqueViolation, error.SqlState);
     await using var connection = new NpgsqlConnection(database.ConnectionString);
-    await connection.OpenAsync();
+    await connection.OpenAsync(cancellationToken: TestContext.Current.CancellationToken);
     await using var command = new NpgsqlCommand("SELECT name FROM brands ORDER BY id", connection);
-    await using var reader = await command.ExecuteReaderAsync();
+    await using var reader = await command.ExecuteReaderAsync(cancellationToken: TestContext.Current.CancellationToken);
     var names = new List<string>();
-    while (await reader.ReadAsync()) names.Add(reader.GetString(0));
+    while (await reader.ReadAsync(cancellationToken: TestContext.Current.CancellationToken)) names.Add(reader.GetString(0));
     Assert.Equal(new[] { "Conflict", "CONFLICT" }, names);
-    Assert.Contains("20261112183213_AlignCatalogIdentity", await context.Database.GetPendingMigrationsAsync());
+    Assert.Contains("20261112183213_AlignCatalogIdentity", await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 }

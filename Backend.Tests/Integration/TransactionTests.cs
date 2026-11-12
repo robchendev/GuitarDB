@@ -17,18 +17,28 @@ public sealed class TransactionTests : ApiTest
     => services.AddDbContext<DataContext>(options => options.AddInterceptors(barrier));
 
   [Theory]
-  [InlineData("guitars", "guitar_revisions")]
-  [InlineData("brands", "brand_revisions")]
-  [InlineData("luthiers", "luthier_revisions")]
-  public async Task Snapshot_write_failure_rolls_back_metadata_and_returns_logged_generic_production_error(string type, string table)
+  [InlineData("guitars")]
+  [InlineData("brands")]
+  [InlineData("luthiers")]
+  public async Task Snapshot_write_failure_rolls_back_metadata_and_returns_logged_generic_production_error(string type)
   {
     using var author = await Member();
-    await InDatabase(db => db.Database.ExecuteSqlRawAsync($"""
-      CREATE FUNCTION fail_snapshot() RETURNS trigger LANGUAGE plpgsql AS
-      $$ BEGIN RAISE EXCEPTION 'injected private snapshot failure'; END $$;
-      CREATE TRIGGER fail_snapshot BEFORE INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION fail_snapshot();
-      """));
-    var response = await author.PostAsJsonAsync($"/api/{type}/create", Content());
+    var trigger = type switch
+    {
+      "guitars" => "CREATE TRIGGER fail_snapshot BEFORE INSERT ON guitar_revisions FOR EACH ROW EXECUTE FUNCTION fail_snapshot();",
+      "brands" => "CREATE TRIGGER fail_snapshot BEFORE INSERT ON brand_revisions FOR EACH ROW EXECUTE FUNCTION fail_snapshot();",
+      "luthiers" => "CREATE TRIGGER fail_snapshot BEFORE INSERT ON luthier_revisions FOR EACH ROW EXECUTE FUNCTION fail_snapshot();",
+      _ => throw new ArgumentOutOfRangeException(nameof(type))
+    };
+    await InDatabase(async db =>
+    {
+      await db.Database.ExecuteSqlRawAsync("""
+        CREATE FUNCTION fail_snapshot() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN RAISE EXCEPTION 'injected private snapshot failure'; END $$;
+        """, TestContext.Current.CancellationToken);
+      await db.Database.ExecuteSqlRawAsync(trigger, TestContext.Current.CancellationToken);
+    });
+    var response = await author.PostAsJsonAsync($"/api/{type}/create", Content(), cancellationToken: TestContext.Current.CancellationToken);
     await Status(response, HttpStatusCode.InternalServerError);
     var body = await Read<JsonElement>(response, HttpStatusCode.InternalServerError);
     Assert.Equal("An unexpected server error occurred.", body.GetProperty("message").GetString());
@@ -37,11 +47,11 @@ public sealed class TransactionTests : ApiTest
     Assert.Contains(Factory.Logs.Exceptions, error => error.ToString().Contains("injected private snapshot failure"));
     await InDatabase(async db =>
     {
-      Assert.Empty(await db.RevisionMetadatas.ToListAsync());
-      Assert.Empty(await db.GuitarRevisions.ToListAsync());
-      Assert.Empty(await db.BrandRevisions.ToListAsync());
-      Assert.Empty(await db.LuthierRevisions.ToListAsync());
-      Assert.Empty(await db.Guitars.ToListAsync());
+      Assert.Empty(await db.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await db.GuitarRevisions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await db.BrandRevisions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await db.LuthierRevisions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await db.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     });
   }
 
@@ -55,14 +65,14 @@ public sealed class TransactionTests : ApiTest
       CREATE FUNCTION fail_commit() RETURNS trigger LANGUAGE plpgsql AS
       $$ BEGIN IF NEW.status = {(int)RevisionStatus.Committed} THEN RAISE EXCEPTION 'injected approval failure'; END IF; RETURN NEW; END $$;
       CREATE TRIGGER fail_commit BEFORE UPDATE ON revision_metadatas FOR EACH ROW EXECUTE FUNCTION fail_commit();
-      """));
+      """, cancellationToken: TestContext.Current.CancellationToken));
     await Status(await moderator.PostAsJsonAsync($"/api/guitars/revisions/{snapshot.GetProperty("id")}/approve",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }), HttpStatusCode.InternalServerError);
+      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.InternalServerError);
     await InDatabase(async db =>
     {
-      Assert.Empty(await db.Guitars.ToListAsync());
-      Assert.Null((await db.GuitarRevisions.SingleAsync()).GuitarId);
-      var metadata = await db.RevisionMetadatas.SingleAsync();
+      Assert.Empty(await db.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Null((await db.GuitarRevisions.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).GuitarId);
+      var metadata = await db.RevisionMetadatas.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
       Assert.Equal(RevisionStatus.Pending, metadata.Status);
       Assert.Null(metadata.Version);
       Assert.Null(metadata.UpdatedById);
@@ -80,33 +90,33 @@ public sealed class TransactionTests : ApiTest
     string? hash = null, stamp = null;
     await InDatabase(async db =>
     {
-      var user = await db.Users.SingleAsync(u => u.UserName == "Target");
+      var user = await db.Users.SingleAsync(u => u.UserName == "Target", cancellationToken: TestContext.Current.CancellationToken);
       hash = user.PasswordHash; stamp = user.SecurityStamp;
       await db.Database.ExecuteSqlRawAsync("""
         CREATE FUNCTION fail_identity_update() RETURNS trigger LANGUAGE plpgsql AS
         $$ BEGIN IF NEW.updated_by_id IS NOT NULL THEN RAISE EXCEPTION 'injected identity update failure'; END IF; RETURN NEW; END $$;
         CREATE TRIGGER fail_identity_update BEFORE UPDATE ON "AspNetUsers"
         FOR EACH ROW EXECUTE FUNCTION fail_identity_update();
-        """);
+        """, cancellationToken: TestContext.Current.CancellationToken);
     });
     var response = action switch
     {
       "password" => await target.PostAsJsonAsync("/api/account/change-password",
-        new { currentPassword = Password, newPassword = "Replacement-password-42", confirmNewPassword = "Replacement-password-42" }),
-      "username" => await target.PostAsJsonAsync("/api/account/change-username", new { newUsername = "Renamed", password = Password }),
-      _ => await admin.PostAsync("/api/admin/edit-roles/Target?roles=Moderator", null)
+        new { currentPassword = Password, newPassword = "Replacement-password-42", confirmNewPassword = "Replacement-password-42" }, cancellationToken: TestContext.Current.CancellationToken),
+      "username" => await target.PostAsJsonAsync("/api/account/change-username", new { newUsername = "Renamed", password = Password }, cancellationToken: TestContext.Current.CancellationToken),
+      _ => await admin.PostAsync("/api/admin/edit-roles/Target?roles=Moderator", null, cancellationToken: TestContext.Current.CancellationToken)
     };
     await Status(response, HttpStatusCode.InternalServerError);
     await InDatabase(async db =>
     {
-      var user = await db.Users.SingleAsync(u => u.UserName == "Target");
+      var user = await db.Users.SingleAsync(u => u.UserName == "Target", cancellationToken: TestContext.Current.CancellationToken);
       Assert.Equal(hash, user.PasswordHash);
       Assert.Equal(stamp, user.SecurityStamp);
       Assert.Null(user.UsernameUpdatedAt);
-      Assert.Empty(await db.UserRoles.Where(r => r.UserId == user.Id).ToListAsync());
+      Assert.Empty(await db.UserRoles.Where(r => r.UserId == user.Id).ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     });
     await Login("Target");
-    await Status(await target.GetAsync("/api/account/checkAuth"), HttpStatusCode.OK);
+    await Status(await target.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
   }
 
   [Theory]
@@ -123,22 +133,22 @@ public sealed class TransactionTests : ApiTest
     barrier.Enable();
     Task<HttpResponseMessage> Send(JsonElement snapshot) => moderator.PostAsJsonAsync(
       $"/api/guitars/{id}/revisions/{snapshot.GetProperty("id")}/approve",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() });
-    var responses = await Task.WhenAll(Send(first), Send(second)).WaitAsync(TimeSpan.FromSeconds(30));
+      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken);
+    var responses = await Task.WhenAll(Send(first), Send(second)).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
     Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
     await InDatabase(async db =>
     {
-      Assert.Single(await db.Guitars.ToListAsync());
-      Assert.Equal(2, await db.RevisionMetadatas.CountAsync(m => m.Status == RevisionStatus.Committed));
+      Assert.Single(await db.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Equal(2, await db.RevisionMetadatas.CountAsync(m => m.Status == RevisionStatus.Committed, cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(new int?[] { 1, 2 }, await db.RevisionMetadatas.Where(m => m.Status == RevisionStatus.Committed)
-        .OrderBy(m => m.Version).Select(m => m.Version).ToArrayAsync());
-      var current = await db.Guitars.SingleAsync();
+        .OrderBy(m => m.Version).Select(m => m.Version).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
+      var current = await db.Guitars.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
       Assert.Contains(current.Description, new[] { "First concurrent update", "Second concurrent update" });
       if (!sameRevision)
       {
-        var pending = await db.RevisionMetadatas.SingleAsync(m => m.Status == RevisionStatus.Pending);
-        Assert.Equal((await db.RevisionMetadatas.SingleAsync(m => m.Version == 2)).Id, pending.ParentRevisionId);
+        var pending = await db.RevisionMetadatas.SingleAsync(m => m.Status == RevisionStatus.Pending, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal((await db.RevisionMetadatas.SingleAsync(m => m.Version == 2, cancellationToken: TestContext.Current.CancellationToken)).Id, pending.ParentRevisionId);
       }
     });
   }
