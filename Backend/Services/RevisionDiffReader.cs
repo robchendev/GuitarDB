@@ -39,6 +39,7 @@ internal static class RevisionDiffReader
       && first.Version is int firstVersion && second.Version is int secondVersion && firstVersion != secondVersion)
       return firstVersion < secondVersion;
 
-    return first.CreatedAt <= second.CreatedAt;
+    var dateOrder = Nullable.Compare(first.CreatedAt, second.CreatedAt);
+    return dateOrder != 0 ? dateOrder < 0 : first.Id < second.Id;
   }
 }
