@@ -245,7 +245,7 @@ public class RevisionService(
     {
       foreach (var status in parameters.Status.Split(',', StringSplitOptions.RemoveEmptyEntries))
       {
-        if (!Enum.TryParse<RevisionStatus>(status, out var parsed))
+        if (!Enum.TryParse<RevisionStatus>(status, out var parsed) || !Enum.IsDefined(parsed))
           return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(400, $"{status} is not a valid Revision Status");
         statuses.Add(parsed);
       }
