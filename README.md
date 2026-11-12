@@ -36,8 +36,8 @@ Set `TokenKey` privately to a signing key of at least 64 characters, and set `AS
 ## Validation
 
 - Follow the [`create-pr` procedure](.agents/skills/create-pr/SKILL.md), including root formatting and reviewing any formatter changes before committing.
-- **Frontend:** in `/Frontend`, run `npm run lint` and `npm run build`. Automated frontend tests remain deferred.
-- **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`.
+- **Frontend:** `npm -C Frontend test`, `npm -C Frontend run lint`, `npm -C Frontend run build`.
+- **Backend:** Set `GUITARDB_TEST_POSTGRES` to a test PostgreSQL connection using `Database=postgres` and a role with create-database permission. In `Backend.Tests`, run `dotnet test`.
 
 ## Optional agent tools
 
