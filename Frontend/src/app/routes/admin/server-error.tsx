@@ -5,6 +5,8 @@ import {
   subscribeServerDiagnostics,
 } from '@/stores/server-diagnostics';
 
+import styles from './server-error.module.css';
+
 export default function ServerError() {
   const error = useSyncExternalStore(
     subscribeServerDiagnostics,
@@ -28,7 +30,7 @@ export default function ServerError() {
             Stack trace: Check the first two lines - this tells you exactly
             which line of code caused the problem
           </p>
-          <code className="server-diagnostic">
+          <code className={styles.diagnostic}>
             {error.details ?? 'No stack trace was supplied by the server.'}
           </code>
         </>

@@ -5,8 +5,11 @@ import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { TextInput } from '@/components/ui/form/text-input';
+import actions from '@/components/ui/actions.module.css';
 import { safeRedirect } from '@/config/paths';
 import { passwordSchema, useAccount, usernameSchema } from '@/lib/auth';
+
+import styles from './auth-form.module.css';
 
 const signInSchema = z.object({
   username: z.string().min(1, 'Please enter a username'),
@@ -54,9 +57,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     );
   });
   return (
-    <main className="auth-container" id="main-content" tabIndex={-1}>
+    <main className={styles.container} id="main-content" tabIndex={-1}>
       <form
-        className="auth-form"
+        className={styles.form}
         onSubmit={(event) => {
           void submit(event);
         }}
@@ -95,17 +98,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           />
         )}
         <div>{account.isError && <ErrorPanel error={account.error} />}</div>
-        <div className="bottom-row">
+        <div className={actions.bottomRow}>
           {!registering && (
             <Link
-              className="ephemeral"
+              className={actions.ephemeral}
               to={`/register?${new URLSearchParams({ redirectUrl })}`}
             >
               Create account
             </Link>
           )}
           <button
-            className="primary"
+            className={actions.primary}
             type="submit"
             disabled={account.isPending}
           >
@@ -114,7 +117,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         </div>
       </form>
       {!registering && (
-        <footer className="auth-footer">
+        <footer className={styles.footer}>
           <p>Help</p>
           <p>Privacy</p>
           <p>Terms</p>

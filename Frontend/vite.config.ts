@@ -16,6 +16,17 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
+    css: {
+      transformer: 'lightningcss',
+      lightningcss: {
+        targets: {
+          chrome: 111 << 16,
+          firefox: 114 << 16,
+          safari: (16 << 16) | (4 << 8),
+        },
+      },
+    },
+    build: { cssTarget: ['chrome111', 'firefox114', 'safari16.4'] },
     server: { host: 'localhost', port: 5173, strictPort: true, proxy },
     preview: { host: 'localhost', port: 4173, strictPort: true, proxy },
   };

@@ -1,0 +1,22 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.history {
+  width: 100%;
+  min-width: 600px;
+  text-align: left;
+}
+
+.admin {
+  text-align: left;
+
+  th,
+  td {
+    vertical-align: middle;
+  }
+
+  th:first-child {
+    width: 10%;
+  }
+}

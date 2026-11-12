@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import styles from '@/components/ui/tabs.module.css';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/utils/errors';
 
@@ -35,7 +36,7 @@ export function UserFrame() {
   const base = `/users/${encodeURIComponent(member.username ?? username)}`;
   return (
     <>
-      <nav className="tabs" aria-label="User">
+      <nav className={styles.tabs} aria-label="User">
         {member.id !== user?.id && <Link to="/users">&lt;&lt; All Users</Link>}
         <NavLink to={base} end>
           Details

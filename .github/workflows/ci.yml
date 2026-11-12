@@ -20,7 +20,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci
-      - run: npm run format:prettier:check
+      - run: npm run format:frontend:check
 
   frontend:
     runs-on: ubuntu-latest
@@ -39,6 +39,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      - run: npm run build-storybook
 
   backend:
     runs-on: ubuntu-latest

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
+import table from '@/components/ui/table/table.module.css';
 import { revisionPath } from '@/config/paths';
 import { usePagination } from '@/hooks/use-pagination';
 import { readableDate } from '@/utils/dates';
@@ -11,6 +12,7 @@ import { routeId } from '@/utils/pagination';
 import { getGuitarHistoryQueryOptions } from '../api/get-revision-history';
 
 import { GuitarTabs } from './guitar-tabs';
+import styles from './guitar-history.module.css';
 
 export function GuitarHistory() {
   const { id } = useParams();
@@ -47,8 +49,8 @@ export function GuitarHistory() {
         />
       )}
       {result.data && (
-        <div className="table-scroll">
-          <table className="history-table guitar-history">
+        <div className={table.scroll}>
+          <table className={`${table.history} ${styles.table}`}>
             <thead>
               <tr>
                 <th scope="col">Version</th>

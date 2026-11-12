@@ -1,5 +1,7 @@
 import { Link, NavLink } from 'react-router';
 
+import styles from '@/components/ui/tabs.module.css';
+
 export function GuitarTabs({
   id,
   directory = '/guitars',
@@ -8,7 +10,7 @@ export function GuitarTabs({
   directory?: string;
 }) {
   return (
-    <nav className="tabs" aria-label="Guitar">
+    <nav className={styles.tabs} aria-label="Guitar">
       <Link to={directory}>All Guitars</Link>
       {id !== null && (
         <>

@@ -3,6 +3,8 @@ import { MdArrowBack, MdArrowForward } from 'react-icons/md';
 
 import type { Pagination } from '@/types/pagination';
 
+import styles from './pagination-controls.module.css';
+
 type Props = {
   page: number;
   pageSize: number;
@@ -24,8 +26,8 @@ export function PaginationControls({
   const sizeValid =
     /^\d+$/.test(size) && Number(size) >= 5 && Number(size) <= 50;
   return (
-    <div className="pagination-controls" aria-label="Pagination">
-      <div className="pagination-buttons">
+    <div className={styles.controls} aria-label="Pagination">
+      <div className={styles.buttons}>
         <button
           type="button"
           disabled={page <= 1 || loading}
@@ -49,7 +51,7 @@ export function PaginationControls({
           }}
         >
           <p>current page size: {pageSize}</p>
-          <div className="page-size-actions">
+          <div className={styles.pageSizeActions}>
             <input
               aria-label="Page size"
               type="number"

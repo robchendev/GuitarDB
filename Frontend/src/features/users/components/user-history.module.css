@@ -1,0 +1,54 @@
+.table {
+  table-layout: fixed;
+  min-width: 900px;
+
+  td {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  th:nth-child(1) {
+    width: 6%;
+    min-width: 100px;
+  }
+
+  th:nth-child(2) {
+    width: 8%;
+    min-width: 120px;
+  }
+
+  th:nth-child(3) {
+    width: 15%;
+    min-width: 200px;
+  }
+
+  th:nth-child(4) {
+    width: 10%;
+    min-width: 150px;
+  }
+
+  th:nth-child(5) {
+    width: 20%;
+    min-width: 150px;
+  }
+}
+
+.filters {
+  margin: 0;
+
+  fieldset {
+    border: 0;
+    padding: 0;
+
+    legend {
+      padding: 0;
+    }
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+}

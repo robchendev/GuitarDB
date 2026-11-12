@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { PasswordForm } from './password-form';
 import { UsernameForm } from './username-form';
+import styles from './account-settings.module.css';
 
 export function AccountSettings() {
   const [usernameOpen, setUsernameOpen] = useState(false);
@@ -9,7 +10,7 @@ export function AccountSettings() {
   return (
     <>
       <h2>User Settings</h2>
-      <div className="heading-edit">
+      <div className={styles.heading}>
         <h3>Username</h3>
         <button
           type="button"
@@ -42,7 +43,7 @@ export function AccountSettings() {
           </ul>
         </>
       )}
-      <div className="heading-edit">
+      <div className={styles.heading}>
         <h3>Password</h3>
         <button
           type="button"

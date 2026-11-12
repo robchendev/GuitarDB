@@ -1,0 +1,16 @@
+.table {
+  th:nth-child(-n + 2) {
+    min-width: 90px;
+    width: 5%;
+  }
+
+  th:nth-child(3) {
+    min-width: 200px;
+    width: 10%;
+  }
+
+  th:nth-child(4) {
+    min-width: 150px;
+    width: 10%;
+  }
+}
