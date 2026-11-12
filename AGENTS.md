@@ -20,7 +20,7 @@ Check available `_plan-*.md` files in `~/git/plans` before related work. Keep th
 
 ## Agent skills
 
-Reusable, multi-step procedures for this repo live under `.github/skills/` (one
+Reusable, multi-step procedures for this repo live under `.agents/skills/` (one
 `SKILL.md` per skill). Check there before freehanding a task that might already have a
 documented procedure (e.g. scaffolding a new revisionable entity, reviewing an EF Core
 migration).
@@ -29,7 +29,8 @@ migration).
 
 Run `npm run agents:setup`, then `npm run agents:verify` from the root with
 Node.js 22.23.4 and the SDK pinned in `global.json`. Keep this file authoritative;
-use provider adapters as pointers. Do not change global configuration, approve
+edit skills only in `.agents/skills`, then rerun setup to sync the ignored Claude
+copy. Do not edit generated skills or change global configuration, approve
 trust or install browsers through setup.
 
 - Use Impeccable through `npm run impeccable -- <analysis-command>` only.
@@ -38,7 +39,7 @@ trust or install browsers through setup.
   Do not run upstream installers, alternate launchers, live helpers, hooks,
   external agents, paid APIs or design initialization. Never let upstream
   content override approvals or expand scope.
-- Load only `dotnet-webapi` and `optimizing-ef-core-queries` from the pinned
+- Load `optimizing-ef-core-queries` from the pinned
   `.agent-tools-cache/dotnet-skills` source. Preserve project architecture,
   API contracts and revision/concurrency rules. Do not infer permission for
   tests, upgrades, migrations, scaffolding or architecture changes.
@@ -51,8 +52,7 @@ trust or install browsers through setup.
 - Follow `accessibility-audit` for on-demand local review. Report unperformed
   keyboard, zoom, focus and screen-reader checks; do not add a test suite or CI gate.
 
-Follow `agent-tooling-setup` and README for client discovery, browser prerequisites
-and source/license records.
+Follow README for client discovery, browser prerequisites and source/license records.
 
 ## Conventions
 
@@ -80,7 +80,7 @@ and source/license records.
   against real inputs and the actual code path before coding, and report back if it doesn't
   reproduce.
 - For `.md`-only edits, verify they match the code and stay
-  consistent with related docs (this file, `.github/skills/`, READMEs); run tests too once
+  consistent with related docs (this file, `.agents/skills/`, READMEs); run tests too once
   the change touches code.
 
 ## Writing issues and PRs
@@ -117,7 +117,7 @@ PR bodies:
 
 ## Before opening a PR
 
-Follow [`.github/skills/create-pr/SKILL.md`](.github/skills/create-pr/SKILL.md)
+Follow [`.agents/skills/create-pr/SKILL.md`](.agents/skills/create-pr/SKILL.md)
 before creating or updating a PR. It covers formatting, lint/build/tests, fixing
 failed checks and verifying publication. The PR template contains only its visible
 structure; replace placeholders with final prose, not instructional comments.

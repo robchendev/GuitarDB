@@ -7,6 +7,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  rmdirSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -297,7 +298,85 @@ async function setup() {
     );
   }
   await setupDotnet();
+  claudeSkills(true);
   await verify();
+}
+
+function claudeSkills(sync = false) {
+  const canonical = join(root, ".agents", "skills");
+  const generated = join(root, ".claude", "skills");
+  const statePath = join(root, ".agent-tools-cache", "claude-skills.json");
+  const previous = existsSync(statePath)
+    ? JSON.parse(readFileSync(statePath))
+    : {};
+  const contents = Object.fromEntries(
+    files(canonical)
+      .sort()
+      .map((name) => [name, readFileSync(join(canonical, name))]),
+  );
+  const expected = Object.fromEntries(
+    Object.entries(contents).map(([name, data]) => [name, digest(data)]),
+  );
+  if (!sync && JSON.stringify(previous) !== JSON.stringify(expected)) {
+    throw new Error("Claude skills are stale. Run npm run agents:setup.");
+  }
+  const changes = [];
+  for (const name of new Set([
+    ...Object.keys(previous),
+    ...Object.keys(expected),
+  ])) {
+    const destination = resolve(generated, name);
+    if (
+      relative(generated, destination).startsWith("..") ||
+      name.includes("\\") ||
+      (previous[name] && !/^[a-f0-9]{64}$/.test(previous[name]))
+    ) {
+      throw new Error("Invalid generated Claude skill state.");
+    }
+    for (let path = destination; path !== root; path = dirname(path)) {
+      if (existsSync(path) && lstatSync(path).isSymbolicLink()) {
+        throw new Error(
+          `Generated Claude skill path must not be a symlink: ${name}`,
+        );
+      }
+    }
+    const actual = existsSync(destination)
+      ? digest(readFileSync(destination))
+      : undefined;
+    if (!sync && actual !== expected[name]) {
+      throw new Error(
+        `Claude skill differs: ${name}. Edit .agents/skills; move local generated edits aside and run npm run agents:setup.`,
+      );
+    }
+    if (
+      sync &&
+      actual &&
+      actual !== expected[name] &&
+      actual !== previous[name]
+    ) {
+      throw new Error(
+        `Refusing to overwrite modified or unmanaged Claude skill: ${name}. Move it aside, edit .agents/skills and run npm run agents:setup.`,
+      );
+    }
+    if (actual !== expected[name]) changes.push([name, destination]);
+  }
+  if (!sync) return;
+  for (const [name, destination] of changes) {
+    if (contents[name]) {
+      mkdirSync(dirname(destination), { recursive: true });
+      writeFileSync(destination, contents[name]);
+    } else {
+      rmSync(destination);
+      let directory = dirname(destination);
+      while (directory !== generated && readdirSync(directory).length === 0) {
+        rmdirSync(directory);
+        directory = dirname(directory);
+      }
+    }
+  }
+  mkdirSync(dirname(statePath), { recursive: true });
+  writeFileSync(statePath, JSON.stringify(expected, null, 2) + "\n");
+  console.log("Synced Claude skills from .agents/skills.");
 }
 
 function verifyDotnet() {
@@ -322,9 +401,26 @@ function verifyDotnet() {
 
 async function setupDotnet() {
   if (existsSync(dotnetSource)) {
+    const retired = join(dotnetSource, "dotnet-webapi");
+    if (existsSync(retired)) {
+      if (
+        lstatSync(retired).isSymbolicLink() ||
+        JSON.stringify(readdirSync(retired)) !== JSON.stringify(["SKILL.md"]) ||
+        lstatSync(join(retired, "SKILL.md")).isSymbolicLink() ||
+        digest(readFileSync(join(retired, "SKILL.md"))) !==
+          "70e10d74aa367ee63060b64edc397c5998c03da0fbdaf120f5aa8c94d373b77d"
+      ) {
+        throw new Error(
+          "Retired API skill cache was modified; move it aside before setup.",
+        );
+      }
+      rmSync(join(retired, "SKILL.md"));
+      rmdirSync(retired);
+      console.log("Removed unchanged retired API skill cache.");
+    }
     verifyDotnet();
     console.log(
-      "Selected official .NET skills are already installed; left unchanged.",
+      "Official EF query skill is already installed; left unchanged.",
     );
     return;
   }
@@ -348,9 +444,7 @@ async function setupDotnet() {
     rmSync(dotnetSource, { recursive: true, force: true });
     throw error;
   }
-  console.log(
-    "Installed only dotnet-webapi and optimizing-ef-core-queries, with their MIT license.",
-  );
+  console.log("Installed the official EF query skill and its MIT license.");
 }
 
 async function verify() {
@@ -365,28 +459,17 @@ async function verify() {
   if (config.telemetry !== false || config.hook?.enabled !== false) {
     throw new Error("Impeccable telemetry and hooks must remain disabled.");
   }
-  for (const directory of [".github", ".claude", ".agents"]) {
-    const skill = readFileSync(
-      join(root, directory, "skills", "impeccable", "SKILL.md"),
-      "utf8",
-    );
-    if (
-      !skill.includes(".impeccable/upstream/SKILL.md") ||
-      !skill.includes("IMPECCABLE_LIVE_COPY_AGENT=off")
-    ) {
-      throw new Error(`Missing guarded Impeccable adapter in ${directory}.`);
-    }
-    for (const name of [
-      "dotnet-webapi",
-      "optimizing-ef-core-queries",
-      "accessibility-audit",
-      "run-local-stack",
-    ]) {
-      if (!existsSync(join(root, directory, "skills", name, "SKILL.md"))) {
-        throw new Error(`Missing ${name} adapter in ${directory}.`);
-      }
-    }
+  const skill = readFileSync(
+    join(root, ".agents", "skills", "impeccable", "SKILL.md"),
+    "utf8",
+  );
+  if (
+    !skill.includes(".impeccable/upstream/SKILL.md") ||
+    !skill.includes("IMPECCABLE_LIVE_COPY_AGENT=off")
+  ) {
+    throw new Error("Missing guarded canonical Impeccable skill.");
   }
+  claudeSkills();
   const primary = JSON.parse(readFileSync(join(root, ".mcp.json"))).mcpServers;
   for (const configFile of [
     ".mcp.json",

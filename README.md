@@ -37,7 +37,7 @@ checked-in connection example implicitly or change existing passwords.
 
 **Starting the API applies migrations and seeds empty tables.** Confirm the
 database target before launch; never point local review at a real/shared database
-implicitly. The [`run-local-stack` skill](.github/skills/run-local-stack/SKILL.md)
+implicitly. The [`run-local-stack` skill](.agents/skills/run-local-stack/SKILL.md)
 covers isolated provisioning, readiness checks and owned-process cleanup.
 
 ## Back End (.NET)
@@ -67,7 +67,7 @@ even if the API listens.
 
 Before every PR, make sure the tests work.
 
-- Follow the [`create-pr` procedure](.github/skills/create-pr/SKILL.md), including root formatting and reviewing any formatter changes before committing.
+- Follow the [`create-pr` procedure](.agents/skills/create-pr/SKILL.md), including root formatting and reviewing any formatter changes before committing.
 - **Frontend:** in `/Frontend`, run `npm run lint` and `npm run build`. Automated frontend tests remain deferred.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
 
@@ -89,12 +89,16 @@ fall back to global tools.
 
 ### Shared source and client setup
 
-| Client              | Project MCP configuration                              | Skills           |
-| ------------------- | ------------------------------------------------------ | ---------------- |
-| Claude Code         | `.mcp.json`                                            | `.claude/skills` |
-| Codex               | `.codex/config.toml`, loaded only in trusted projects  | `.agents/skills` |
-| Current Copilot CLI | `.mcp.json`; `.github/mcp.json` is the shared fallback | `.github/skills` |
-| VS Code Copilot     | `.vscode/mcp.json`                                     | `.github/skills` |
+| Client              | Project MCP configuration                              | Skills                     |
+| ------------------- | ------------------------------------------------------ | -------------------------- |
+| Claude Code         | `.mcp.json`                                            | Generated `.claude/skills` |
+| Codex               | `.codex/config.toml`, loaded only in trusted projects  | `.agents/skills`           |
+| Current Copilot CLI | `.mcp.json`; `.github/mcp.json` is the shared fallback | `.agents/skills`           |
+| VS Code Copilot     | `.vscode/mcp.json`                                     | `.agents/skills`           |
+
+Edit skills only in `.agents/skills`, then run setup to sync complete folders to
+the ignored Claude copy. Verification detects stale copies; setup refuses to
+overwrite local edits. Move edited generated files aside before resyncing.
 
 Start the client inside this checkout, review trust/MCP prompts and reload
 discovery. Copilot CLI prioritizes `.mcp.json` over `.github/mcp.json`.
@@ -107,8 +111,8 @@ or edit global configuration. Follow `AGENTS.md` and the linked project skills.
   Keep local analysis only, `IMPECCABLE_LIVE_COPY_AGENT=off` and telemetry/update
   checks disabled. Do not run stock CLI/alternate launchers, hooks, live helpers,
   external agents, paid APIs or design initialization.
-- **Official .NET skills:** load only `dotnet-webapi` and
-  `optimizing-ef-core-queries` from `.agent-tools-cache/dotnet-skills`.
+- **Official EF query guidance:** load `optimizing-ef-core-queries` from
+  `.agent-tools-cache/dotnet-skills`.
   Preserve project architecture, API contracts and revision rules.
 - **Chrome DevTools MCP 1.12.0:** use the root-pinned isolated browser wrapper;
   keep usage statistics, CrUX reporting and update checks disabled.

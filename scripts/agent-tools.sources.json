@@ -14,10 +14,6 @@
         "path": "LICENSE",
         "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
       },
-      "dotnet-webapi/SKILL.md": {
-        "path": "plugins/dotnet-aspnetcore/skills/dotnet-webapi/SKILL.md",
-        "sha256": "70e10d74aa367ee63060b64edc397c5998c03da0fbdaf120f5aa8c94d373b77d"
-      },
       "optimizing-ef-core-queries/SKILL.md": {
         "path": "plugins/dotnet-data/skills/optimizing-ef-core-queries/SKILL.md",
         "sha256": "a4c0d87d624f3ac1e291db0e613026815ee3247f5414ece17fd3b45600943ff7"
