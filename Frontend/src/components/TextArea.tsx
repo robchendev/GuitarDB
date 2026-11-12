@@ -1,5 +1,5 @@
-import { useId } from 'react';
 import type { ComponentProps } from 'react';
+import { useId } from 'react';
 
 type Props = ComponentProps<'textarea'> & {
   label: string;

@@ -1,7 +1,7 @@
-import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { queryClient } from '../../lib/query-client';
-import { clearServerDiagnostic } from '../../lib/errors';
+import { z } from 'zod';
+import { clearServerDiagnostic } from './errors';
+import { queryClient } from './query-client';
 
 export const userSchema = z.object({
   id: z.number().int().positive(),

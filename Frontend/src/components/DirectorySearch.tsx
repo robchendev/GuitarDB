@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
-import { MdSearch, MdRestartAlt } from 'react-icons/md';
+import { MdRestartAlt, MdSearch } from 'react-icons/md';
 import { z } from 'zod';
-import { TextInput } from './text-input';
+import { TextInput } from './TextInput';
 
 type Props = {
   label: string;

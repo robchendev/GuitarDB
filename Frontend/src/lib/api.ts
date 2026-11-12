@@ -1,9 +1,9 @@
-import { z } from 'zod';
 import toast from 'react-hot-toast';
+import { z } from 'zod';
 import { apiUrl } from './config';
 import { ApiError, reportServerDiagnostic } from './errors';
 import { beginRequest } from './loading';
-import { expireSession, getSession, signOut } from '../features/auth/session';
+import { expireSession, getSession, signOut } from './session';
 
 const problemSchema = z.object({
   errors: z.record(z.string(), z.array(z.string())).optional(),

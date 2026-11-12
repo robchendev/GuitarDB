@@ -1,5 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useEffect, useSyncExternalStore } from 'react';
 import { request } from '../../lib/api';
 import {
   expireSession,
@@ -8,7 +8,7 @@ import {
   subscribeSession,
   syncSession,
   userSchema,
-} from './session';
+} from '../../lib/session';
 
 export function useAuth() {
   return useSyncExternalStore(subscribeSession, getSession);

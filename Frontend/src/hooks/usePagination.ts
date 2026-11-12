@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { boundedInteger } from './pagination';
+import { boundedInteger } from '../lib/pagination';
 
 export function usePagination() {
   const [search, setSearch] = useSearchParams();

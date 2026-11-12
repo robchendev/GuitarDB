@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
 import type { ComponentProps } from 'react';
+import { useId, useState } from 'react';
 import { FaRegEye, FaRegEyeSlash } from 'react-icons/fa';
 
 type Props = ComponentProps<'input'> & {

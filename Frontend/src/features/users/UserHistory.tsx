@@ -1,172 +1,16 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Link, Navigate, useLocation, useOutletContext } from 'react-router';
 import { z } from 'zod';
-import {
-  Link,
-  NavLink,
-  Navigate,
-  Outlet,
-  useLocation,
-  useOutletContext,
-  useParams,
-} from 'react-router';
-import { DirectorySearch } from '../../components/directory-search';
-import { ErrorPanel } from '../../components/feedback';
-import { PaginationControls } from '../../components/pagination-controls';
+import { ErrorPanel } from '../../components/ErrorPanel';
+import { PaginationControls } from '../../components/PaginationControls';
+import { usePagination } from '../../hooks/usePagination';
 import { readableDate } from '../../lib/dates';
-import { usePagination } from '../../lib/use-pagination';
-import { ApiError } from '../../lib/errors';
-import { useAuth } from '../auth/use-auth';
+import { useAuth } from '../auth/useAuth';
 import { revisionPath } from '../revisions/models';
-import {
-  statuses,
-  statusFilterSchema,
-  userOptions,
-  userRevisionsOptions,
-  usersOptions,
-} from './queries';
 import type { Member, UserRevision } from './queries';
-
-export function UserDirectory() {
-  const pagination = usePagination();
-  const username = pagination.search.get('u') ?? '';
-  const location = useLocation();
-  const result = useQuery(
-    usersOptions(
-      { page: pagination.page, pageSize: pagination.pageSize },
-      username,
-    ),
-  );
-  return (
-    <>
-      <h2>User Directory</h2>
-      <DirectorySearch
-        key={location.search}
-        label="Username"
-        initial={username}
-        maxLength={20}
-        inline
-        onSearch={(value) => pagination.setFilter('u', value)}
-      />
-      {username.length > 20 && (
-        <ErrorPanel
-          error={new Error('Usernames are at most 20 characters long.')}
-        />
-      )}
-      {result.isFetching && <p role="status">Loading users...</p>}
-      {result.isError && (
-        <ErrorPanel
-          error={result.error}
-          retry={() => {
-            void result.refetch();
-          }}
-        />
-      )}
-      {result.data && (
-        <div className="table-scroll user-directory-results">
-          <table className="user-table">
-            <thead>
-              <tr>
-                <th scope="col">Username</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.data.items.map((member) => (
-                <tr key={member.id}>
-                  <td>
-                    {member.username ? (
-                      <Link
-                        to={`/users/${encodeURIComponent(member.username)}`}
-                      >
-                        {member.username}
-                      </Link>
-                    ) : (
-                      `Username unavailable (ID: ${member.id})`
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!result.data.items.length && <p>No users found for your search!</p>}
-          <p>
-            {result.data.items.length
-              ? (pagination.page - 1) * pagination.pageSize + 1
-              : 0}
-            -
-            {result.data.items.length
-              ? Math.min(
-                  pagination.page * pagination.pageSize,
-                  result.data.pagination.totalItems,
-                )
-              : 0}{' '}
-            of {result.data.pagination.totalItems} users.
-          </p>
-          <PaginationControls
-            page={pagination.page}
-            pageSize={pagination.pageSize}
-            pagination={result.data.pagination}
-            loading={result.isFetching}
-            onPage={pagination.setPage}
-          />
-        </div>
-      )}
-    </>
-  );
-}
-
-export function UserFrame() {
-  const { username } = useParams();
-  const { user } = useAuth();
-  const result = useQuery(userOptions(username));
-  if (!username || username.length > 20)
-    return <ErrorPanel error={new Error('Invalid username.')} />;
-  if (result.isPending) return <p role="status">Loading user...</p>;
-  if (result.isError) {
-    if (result.error instanceof ApiError && result.error.status === 404)
-      return (
-        <>
-          <h1>Member Not Found</h1>
-          <Link to="/users">All Users</Link>
-        </>
-      );
-    return (
-      <ErrorPanel
-        error={result.error}
-        retry={() => {
-          void result.refetch();
-        }}
-      />
-    );
-  }
-  const member = result.data;
-  const base = `/users/${encodeURIComponent(member.username ?? username)}`;
-  return (
-    <>
-      <nav className="tabs" aria-label="User">
-        {member.id !== user?.id && <Link to="/users">&lt;&lt; All Users</Link>}
-        <NavLink to={base} end>
-          Details
-        </NavLink>
-        <NavLink to={`${base}/contributions`}>Contributions</NavLink>
-        {member.id === user?.id && (
-          <NavLink to={`${base}/revisions`}>My Revisions</NavLink>
-        )}
-      </nav>
-      <Outlet context={member} />
-    </>
-  );
-}
-export function UserProfile() {
-  const member = useOutletContext<Member>();
-  return (
-    <>
-      <h1>{member.username ?? 'Username unavailable'}</h1>
-      <p>ID: {member.id}</p>
-    </>
-  );
-}
+import { statuses, statusFilterSchema, userRevisionsOptions } from './queries';
 
 function RevisionLink({ revision }: { revision: UserRevision }) {
   if (revision.entityType !== 'Guitar')
@@ -188,6 +32,7 @@ function RevisionLink({ revision }: { revision: UserRevision }) {
     </Link>
   );
 }
+
 function StatusFilters({
   applied,
   apply,
@@ -230,7 +75,8 @@ function StatusFilters({
     </form>
   );
 }
-function UserHistory({ contributions }: { contributions: boolean }) {
+
+export function UserHistory({ contributions }: { contributions: boolean }) {
   const member = useOutletContext<Member>();
   const { user } = useAuth();
   const location = useLocation();
@@ -355,10 +201,4 @@ function UserHistory({ contributions }: { contributions: boolean }) {
       )}
     </>
   );
-}
-export function UserContributions() {
-  return <UserHistory contributions />;
-}
-export function MyRevisions() {
-  return <UserHistory contributions={false} />;
 }

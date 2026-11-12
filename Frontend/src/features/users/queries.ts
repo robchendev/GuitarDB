@@ -1,8 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import { request } from '../../lib/api';
-import { requestPage } from '../../lib/pagination';
 import type { PageParams } from '../../lib/pagination';
+import { requestPage } from '../../lib/pagination';
 import { revisionMetadataSchema } from '../revisions/models';
 
 export const memberSchema = z.object({

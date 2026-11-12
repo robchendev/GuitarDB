@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router';
 import { errorMessage } from '../lib/errors';
 
 export function ErrorPanel({
@@ -17,17 +16,5 @@ export function ErrorPanel({
         </button>
       )}
     </div>
-  );
-}
-
-export function NotFound() {
-  const navigate = useNavigate();
-  return (
-    <>
-      <h1>Not Found</h1>
-      <button type="button" onClick={() => void navigate('/')}>
-        Return to Homepage
-      </button>
-    </>
   );
 }
