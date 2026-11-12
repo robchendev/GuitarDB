@@ -69,6 +69,7 @@ dotnet run
 
 Before every PR, make sure the tests work.
 
+- Follow the [`create-pr` procedure](.github/skills/create-pr/SKILL.md), including root formatting and reviewing any formatter changes before committing.
 - **Frontend:** in `/Frontend`, run `npm run lint` and `npm run build`. Automated frontend tests remain deferred.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
 
@@ -88,6 +89,7 @@ For now, non-secret information will go inside `appsettings.Development.json`. E
 
 Run `npm run format` to format the repo, or `npm run format:check` to check it.
 Install the shared formatter first with `npm ci` at the repository root.
+React naming and feature boundaries are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
 
 ## Commits
 
