@@ -26,7 +26,7 @@ export function PaginationControls({
   const sizeValid =
     /^\d+$/.test(size) && Number(size) >= 5 && Number(size) <= 50;
   return (
-    <div className={styles.controls} aria-label="Pagination">
+    <div className={styles.controls} role="group" aria-label="Pagination">
       <div className={styles.buttons}>
         <button
           type="button"

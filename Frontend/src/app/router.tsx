@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
 import { RequireAdmin } from '@/components/auth/require-admin';
@@ -11,7 +11,6 @@ import {
 
 import RouteError from './routes/error';
 import NotFound from './routes/not-found';
-import Restricted from './routes/restricted';
 import Shell from './routes/root';
 
 const router = createBrowserRouter([
@@ -33,7 +32,7 @@ const router = createBrowserRouter([
       {
         element: <Shell />,
         children: [
-          { index: true, element: null },
+          { index: true, element: <Navigate replace to="/guitars" /> },
           {
             path: 'guitars',
             lazy: async () => ({
@@ -49,7 +48,6 @@ const router = createBrowserRouter([
           {
             element: <RequireAuth />,
             children: [
-              { path: 'restricted', element: <Restricted /> },
               {
                 path: 'settings',
                 lazy: async () => ({

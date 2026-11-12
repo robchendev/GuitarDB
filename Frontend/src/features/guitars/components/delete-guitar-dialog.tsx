@@ -21,12 +21,10 @@ export function DeleteGuitarDialog({
       onClose={close}
     >
       <p>
-        Are you sure you want to delete this Guitar? For every existing entity
-        that references this guitar, their foreign key ID to the guitar will be
-        set to NULL.
+        Delete this guitar? Its revision history will remain, but the guitar
+        will no longer be listed.
       </p>
       {mutation.isError && <ErrorPanel error={mutation.error} />}
-      <p>TODO add a better cancel button</p>
       <div>
         <button
           type="button"
@@ -40,7 +38,7 @@ export function DeleteGuitarDialog({
             })
           }
         >
-          Submit
+          Delete guitar
         </button>
       </div>
     </Modal>
