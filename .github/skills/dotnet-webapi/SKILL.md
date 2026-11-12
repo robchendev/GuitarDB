@@ -3,19 +3,14 @@ name: dotnet-webapi
 description: Use for ASP.NET Core controller endpoints, HTTP semantics, DTOs and API error handling.
 ---
 
-Read root `AGENTS.md` first, then the single reviewed official skill at
-`.agent-tools-cache/dotnet-skills/dotnet-webapi/SKILL.md`
-(`npm run agents:setup` installs it).
+Run `npm run agents:setup` if needed. Read root `AGENTS.md`, then
+`.agent-tools-cache/dotnet-skills/dotnet-webapi/SKILL.md`.
 
-GuitarDB's existing conventions and the user's scope override generic upstream
-defaults: preserve controllers → services → repositories, revision commands
-through `IRevisionService`, existing DTO shapes, serialization and public API
-contracts. Do not convert DTOs, switch architecture, add OpenAPI packages,
-change runtime/package versions or generate `.http` files/tests simply because
-the upstream checklist suggests them. Build and use existing validation only.
-Do not install plugins, agents, LSP servers, hooks or model defaults.
+Preserve controllers → services → repositories, `IRevisionService` commands,
+DTOs, serialization and public API contracts. Follow project conventions and
+user scope over upstream defaults. Use existing build/validation; do not infer
+permission for architecture/DTO conversions, packages, upgrades, generated
+files/tests, plugins, agents, LSP servers, hooks or model defaults.
 
-Source: .NET Foundation and Contributors, `dotnet/skills` official
-`dotnet-aspnetcore` plugin, MIT. Exact commit, file SHA-256 and license location
-are recorded in `scripts/agent-tools.sources.json`; the MIT license is kept
-beside the single downloaded source.
+Retain the .NET Foundation and Contributors' MIT license beside the selected
+`dotnet/skills` source; use `scripts/agent-tools.sources.json` for pins and hashes.

@@ -32,9 +32,9 @@ Enforce **shared -> features -> app**: shared code must not import features or a
 
 Use named functional components and hooks, React Router for navigation, TanStack Query for server state, and React Hook Form/Zod for forms. Preserve strict types, cancellation, explicit API errors and server-authoritative authorization. Keep loaded revision tokens until an explicit reload after a conflict.
 
-Preserve the existing UI, assets, responsive behavior and accessible labels/focus. Colocate scoped styles in kebab-case `.module.css` files using native CSS nesting. Keep resets, fonts and shared custom-property tokens in `src/styles.css`; reuse shared control/layout modules instead of global component selectors. Use semantic native state or explicit data attributes for stateful styles, not invented ARIA attributes. Vite's Lightning CSS transformer lowers nesting in development and production for Chrome 111, Firefox 114 and Safari 16.4; this is a compilation target, not a claim that every CSS feature works identically in all browsers. Root Prettier is authoritative; use the existing type-aware flat ESLint configuration rather than a second formatter or legacy preset.
+Preserve the existing UI, assets, responsive behavior and accessible labels/focus. Colocate natively nested styles in kebab-case `.module.css` files; keep resets, fonts and shared tokens in `src/styles.css`. Reuse shared control/layout modules and native state or data attributes, not global component selectors or invented ARIA attributes. Retain Lightning CSS nesting compilation for Chrome 111, Firefox 114 and Safari 16.4 in development and production; verify browser behavior separately. Use root Prettier and the existing type-aware flat ESLint configuration.
 
-Colocate `.stories.tsx` files with real shared components. Storybook is a development-only visual workbench, not an automated test suite. Reuse production components, tokens and styles; document interactive states without fake API flows, demo components or a test runner.
+Colocate `.stories.tsx` files with real shared components. Reuse production tokens/styles and interactive states; do not add fake API flows, demo components or a test runner.
 
 ## Commands
 
@@ -42,4 +42,4 @@ From the repository root, run `npm run format`, then `npm run format:check`, `np
 
 Use the repository's `create-pr` skill before creating or updating a PR.
 
-Run `npm --prefix Frontend run storybook` for the loopback-only workbench on port 6006, and `npm --prefix Frontend run build-storybook` for its static build. Keyboard navigation and the viewport toolbar support manual review; stories do not certify accessibility or visual parity.
+Run `npm --prefix Frontend run storybook` for the loopback-only workbench on port 6006 and `npm --prefix Frontend run build-storybook` for its static build. Review keyboard/viewport states manually; do not claim accessibility or visual certification.

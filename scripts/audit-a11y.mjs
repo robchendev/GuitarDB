@@ -34,7 +34,6 @@ try {
       );
     }
   }
-  // The pinned MCP package ships Puppeteer; reuse it rather than install another browser stack.
   const { puppeteer } = await import(
     pathToFileURL(
       join(
@@ -95,7 +94,7 @@ try {
       violations: audit.violations.map(summarize),
       incomplete: audit.incomplete.map(summarize),
       passingRuleCount: audit.passes.length,
-      note: "On-demand rendered-page scan, not a test suite or accessibility certification. Complete keyboard, zoom, focus and screen-reader review separately.",
+      note: "Review keyboard, zoom, focus and screen readers separately; this scan does not certify accessibility.",
     };
   });
   console.log(JSON.stringify(result, null, 2));

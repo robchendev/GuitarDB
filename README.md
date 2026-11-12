@@ -20,8 +20,7 @@ Production hosting is not configured.
 Run `npm --prefix Frontend run storybook` for the local component workbench at
 http://localhost:6006, or `npm --prefix Frontend run build-storybook` for a static
 build. Stories use existing shared components, CSS Modules and global tokens;
-controls and viewport presets support manual state/keyboard review. This is a
-baseline for future redesign work, not a new automated test suite.
+review states and keyboard behavior with controls and viewport presets.
 
 ## Database (PostgreSQL)
 
@@ -30,11 +29,11 @@ Install PostgreSQL:
 - [MacOS](https://postgresapp.com/)
 - [Windows/Linux](https://www.postgresql.org/download/)
 
-Choose an existing authorized development database, or explicitly provision a
-separate disposable database on your installed PostgreSQL server. Set
+Choose an authorized development database or explicitly provision a disposable
+one. Set
 `ConnectionStrings__DefaultConnection` privately in the API process environment
-with its host, port, database, role and existing password. Do not rely on the
-checked-in development connection example or change an existing role's password.
+with its host, port, database, role and existing password. Do not use the
+checked-in connection example implicitly or change existing passwords.
 
 **Starting the API applies migrations and seeds empty tables.** Confirm the
 database target before launch; never point local review at a real/shared database
@@ -53,7 +52,7 @@ Do not install or update a global EF tool for this project.
 Set `TokenKey` privately to a signing key of at least 64 characters, and set
 `ASPNETCORE_ENVIRONMENT` to `Development` in the API process environment. In
 `Backend`, run `dotnet run --no-launch-profile --urls http://localhost:5000`.
-Run from that directory because seed files use relative paths. Environment
+Keep `Backend` as the working directory for seed-file paths. Environment
 variables use `$env:NAME = ...` in PowerShell and `export NAME=...` in POSIX
 shells; keep secret values out of shell history, screenshots and commits.
 
@@ -61,9 +60,8 @@ Start Vite separately as described above. Verify real catalog JSON through
 `http://localhost:5173/api/guitars?page=1&pageSize=5`, then sign in with an
 existing development account and verify `/api/account/checkAuth` through the
 same frontend origin returns 200 with that session's bearer token (401 without
-one). Confirm the catalog and `/settings` render. API startup can log a
-migration/seed failure and still listen, so a running process or Swagger page
-alone is not proof that the full stack works.
+one). Confirm the catalog and `/settings` render; check migration/seed errors
+even if the API listens.
 
 ## Validation
 
@@ -75,35 +73,21 @@ Before every PR, make sure the tests work.
 
 ## Development tooling
 
-The agent tools are optional, development-only dependencies at the repository
-root. They do not change the application runtime, install global tools or
-approve a client's trust prompts. With Node.js **22.23.4** and the .NET SDK
-pinned in `global.json` on PATH, run:
+For optional project-local agent tools, put Node.js **22.23.4** and the SDK pinned
+in `global.json` on PATH, then run:
 
 ```sh
 npm run agents:setup
 npm run agents:verify
 ```
 
-Setup installs the root lockfile with dependency lifecycle scripts disabled,
-restores local `dotnet-ef` **10.0.15** from `.config/dotnet-tools.json`,
-then verifies and downloads the reviewed skill sources. Repeating it preserves
-unchanged sources and refuses to overwrite locally modified source files.
-The Impeccable engine is downloaded only by explicit setup into
-`.agent-tools-cache/impeccable-engine/0.1.18/<platform>`. The stock npm CLI and
-platform packages are not installed, so they expose no alternate `.bin`
-entrypoints. Every launch checks the cached binary's SHA-256 and exact engine
-version; a missing or changed engine fails without a download or global fallback.
-The verification command is offline and checks package pins, source checksums,
-the native Impeccable engine, actual local `dotnet-ef` version and provider adapters. It does not start browsers,
-the app or the database. Network access is needed for the initial npm/source
-installation.
+Setup needs network access, disables npm lifecycle scripts and restores
+checksum-pinned sources, the native engine and local `dotnet-ef` **10.0.15**.
+Verification is offline. Move modified generated files aside yourself; setup
+refuses overwrites. Engine launches check hash/version and never download or
+fall back to global tools.
 
 ### Shared source and client setup
-
-`AGENTS.md` is authoritative; `CLAUDE.md` and provider skill adapters point back
-to it. The same source serves Copilot, Claude Code and Codex without symlinks or
-separate vendored bundles.
 
 | Client              | Project MCP configuration                              | Skills           |
 | ------------------- | ------------------------------------------------------ | ---------------- |
@@ -112,61 +96,42 @@ separate vendored bundles.
 | Current Copilot CLI | `.mcp.json`; `.github/mcp.json` is the shared fallback | `.github/skills` |
 | VS Code Copilot     | `.vscode/mcp.json`                                     | `.github/skills` |
 
-Start the client inside this checkout, review its project trust/MCP approvals,
-and reload skill discovery if needed. Copilot CLI prioritizes `.mcp.json` over
-`.github/mcp.json`; VS Code's `servers` schema is not a CLI configuration.
-Setup never edits user/global configurations. A successful local verification
-is not evidence that a particular client has approved/discovered the tools;
-check that client's skills/MCP view and make an actual tool request.
+Start the client inside this checkout, review trust/MCP prompts and reload
+discovery. Copilot CLI prioritizes `.mcp.json` over `.github/mcp.json`.
+Verify discovery with an actual tool request; setup does not approve prompts
+or edit global configuration. Follow `AGENTS.md` and the linked project skills.
 
 - **Impeccable 4.8.0 / engine 0.1.18:** use
   `npm run impeccable -- context` and
   `npm run impeccable -- detect --json <local-source-path>`.
-  One unmodified reference source lives in `.impeccable/upstream`. Only
-  on-demand local analysis is enabled: no design hooks, live helpers,
-  background agents, auto-updates, paid APIs or design initialization.
-  The guarded launcher forces `IMPECCABLE_LIVE_COPY_AGENT=off`,
-  `DO_NOT_TRACK=1`, and disabled telemetry/update checks, including during the
-  engine-version probe.
-- **Official .NET skills:** only `dotnet-webapi` from `dotnet-aspnetcore` and
-  `optimizing-ef-core-queries` from `dotnet-data`, pinned to commit
-  `afae8fae4c6159a5fb4542c0f87e75b7d1e0f622`. Their single source is in
-  `.agent-tools-cache/dotnet-skills`; adapters retain GuitarDB's existing
-  controllers/services/repositories, API contracts and revision lifecycle.
-  No marketplace, Blazor/MAUI, test generation, agents, LSP integration or
-  runtime/package upgrades are installed.
-- **Chrome DevTools MCP 1.12.0:** every project adapter launches the same
-  root-installed executable, with `--isolated`, `--no-usage-statistics` and
-  `--no-performance-crux`. Update checks are disabled. Node resolves the
-  checkout even when the client starts in a subdirectory; stdout stays MCP-only.
-- **Microsoft Learn MCP:** the official no-auth Streamable HTTP endpoint is
-  `https://learn.microsoft.com/api/mcp`. It is free to access but is a managed
-  remote service, so its implementation cannot be pinned. Use documentation
-  search/fetch only, with public queries/URLs; never send private code, database
-  data, secrets, logs or local account data. No authentication is configured.
+  Keep local analysis only, `IMPECCABLE_LIVE_COPY_AGENT=off` and telemetry/update
+  checks disabled. Do not run stock CLI/alternate launchers, hooks, live helpers,
+  external agents, paid APIs or design initialization.
+- **Official .NET skills:** load only `dotnet-webapi` and
+  `optimizing-ef-core-queries` from `.agent-tools-cache/dotnet-skills`.
+  Preserve project architecture, API contracts and revision rules.
+- **Chrome DevTools MCP 1.12.0:** use the root-pinned isolated browser wrapper;
+  keep usage statistics, CrUX reporting and update checks disabled.
+- **Microsoft Learn MCP:** use public documentation search/fetch at
+  `https://learn.microsoft.com/api/mcp` only. Never send private code, database
+  data, secrets, logs or account data. This no-auth managed endpoint cannot be
+  version-pinned.
 
-Exact source commits, release URLs, file/archive SHA-256 values and package
-versions are recorded in `scripts/agent-tools.sources.json`; npm integrity
-values are in `package-lock.json`. Impeccable is copyright Paul Bakaus,
-Apache-2.0; its original license is fetched from the pinned source commit,
-SHA-256 verified and retained in `.impeccable/upstream/LICENSE`.
-The selected .NET skills are copyright .NET Foundation and Contributors, MIT,
-with their license retained in `.agent-tools-cache/dotnet-skills/LICENSE`.
-We use the exact Impeccable skill archive and engine release assets because
-the upstream npm CLI's `install` command downloads current skills and agents
-even when its npm version is pinned. That CLI is deliberately not installed.
+Keep provenance, exact commits/releases and SHA-256 pins in
+`scripts/agent-tools.sources.json` and npm integrity in `package-lock.json`.
+Retain Paul Bakaus's Apache-2.0 Impeccable license at
+`.impeccable/upstream/LICENSE` and the .NET Foundation and Contributors' MIT
+license at `.agent-tools-cache/dotnet-skills/LICENSE`.
 
 ### Browser and accessibility review
 
-Install **Google Chrome or Chrome for Testing** separately before browser work.
-The tool setup does not download a browser or connect to a personal profile.
-If you explicitly choose another Chromium browser, set the
-`GUITARDB_BROWSER_EXECUTABLE` in the audit process or the client's MCP server
-environment. Clients that filter inherited environment variables need explicit
-local forwarding; do not commit a machine-specific browser path. Edge may work but is **not officially supported** by Chrome
-DevTools MCP; it must not be reported as verified Chrome compatibility.
-MCP filesystem operations also depend on client-provided roots; missing roots
-is not a reason to enable unrestricted paths.
+Install **Google Chrome or Chrome for Testing** separately. Use isolated
+development profiles, not personal browsers. For an explicitly chosen browser,
+set `GUITARDB_BROWSER_EXECUTABLE` in the audit/MCP process environment; forward it
+locally if the client filters inherited variables. Do not commit machine paths.
+Edge is **not officially supported** by Chrome DevTools MCP; do not claim verified
+Chrome compatibility from Edge results. Supply MCP roots rather than enabling
+unrestricted filesystem access.
 
 For an on-demand rendered local-page scan:
 
@@ -174,14 +139,11 @@ For an on-demand rendered local-page scan:
 npm run audit:a11y -- http://localhost:5173/
 ```
 
-This runs pinned **axe-core 4.14.0** locally in a separate headless browser,
-prints WCAG 2.2 A/AA violations and incomplete checks, and closes its own
-browser/profile. It uses no CDN, remote scanner or paid service and installs no
-test framework, fixtures or CI gate. Findings are a report, not a failing test;
-execution errors return a nonzero exit code. The optional axe DevTools browser
-extension is not required or installed. Follow the `accessibility-audit` skill
-for rendered-state, keyboard, focus, contrast, zoom/reflow and screen-reader
-review. Clean automated results are not an accessibility certification.
+The local **axe-core 4.14.0** scan reports WCAG 2.2 A/AA violations and incomplete
+checks, then closes its isolated browser/profile. Findings are report-only;
+execution errors fail. No test suite, CI gate or extension is installed.
+Follow `accessibility-audit` for manual keyboard, focus, contrast, zoom/reflow
+and screen-reader review; a scan does not certify accessibility.
 
 ## Revision workflow
 
