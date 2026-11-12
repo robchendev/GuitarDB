@@ -1,0 +1,24 @@
+import type { GuitarRevisionReference } from '@/types/revisions';
+
+export function revisionPath(snapshot: GuitarRevisionReference) {
+  return `/guitars/${snapshot.guitarId ?? 'new'}/revisions/${snapshot.id}`;
+}
+
+export function safeRedirect(value: string | null) {
+  if (!value || !/^\/(?!\/)/.test(value) || /[\\\s]/.test(value)) return '/';
+  const url = new URL(value, window.location.origin);
+  const routes = [
+    /^\/$/,
+    /^\/guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
+    /^\/(?:restricted|settings)\/?$/,
+    /^\/admin(?:\/(?:users|guitars|server-error))?\/?$/,
+  ];
+  if (
+    url.origin !== window.location.origin ||
+    !routes.some((route) => route.test(url.pathname))
+  ) {
+    return '/';
+  }
+  return url.pathname + url.search + url.hash;
+}
