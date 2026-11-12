@@ -4,7 +4,7 @@ View [Planned Features](https://github.com/users/robchendev/projects/4)
 
 # Initial Setup
 
-Use Node.js 22.23.4, the SDK in `global.json`, and PostgreSQL 15+. Run `npm run setup`.
+Install Node.js 22.23.4, the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) version in `global.json`, and PostgreSQL 15+. Run `npm run setup`.
 
 Set `ConnectionStrings__DefaultConnection` and `TokenKey` privately, then run:
 
