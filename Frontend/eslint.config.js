@@ -53,7 +53,7 @@ const conventions = {
       Program(node) {
         const names = source.map((part, index) =>
           index === source.length - 1
-            ? part.replace(/(?:\.d)?\.tsx?$/, "")
+            ? part.replace(/(?:\.stories|\.d)?\.tsx?$/, "")
             : part,
         );
         if (
@@ -74,7 +74,7 @@ const conventions = {
 };
 
 export default defineConfig([
-  globalIgnores(["dist"]),
+  globalIgnores(["dist", "storybook-static"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
@@ -98,6 +98,10 @@ export default defineConfig([
       reactRefresh.configs.vite,
       jsxA11y.flatConfigs.recommended,
     ],
+  },
+  {
+    files: ["src/**/*.stories.tsx"],
+    rules: { "react-refresh/only-export-components": "off" },
   },
   {
     files: ["**/*.js"],

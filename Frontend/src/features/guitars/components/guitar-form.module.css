@@ -1,0 +1,16 @@
+.form {
+  background: var(--color-panel);
+  padding: 40px;
+  border-radius: 16px;
+  width: 600px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .form {
+    padding: 20px;
+  }
+}

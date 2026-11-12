@@ -1,0 +1,36 @@
+.directorySearch {
+  display: flex;
+  flex-direction: column;
+}
+
+.directorySearch.inline {
+  align-items: flex-start;
+
+  .searchBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 100%;
+
+    & > :first-child {
+      width: 205px;
+      max-width: 100%;
+    }
+  }
+}
+
+.searchButtons {
+  display: flex;
+  align-items: center;
+}
+
+.directorySearch.inline .searchButtons {
+  gap: 8px;
+  align-items: stretch;
+
+  button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+}

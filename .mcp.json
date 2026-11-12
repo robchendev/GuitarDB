@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "--input-type=module",
+        "--eval",
+        "import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();while(!existsSync(join(d,'scripts','agent-tools.mjs'))){const p=dirname(d);if(p===d)throw Error('Start the client inside GuitarDB');d=p}await(await import(pathToFileURL(join(d,'scripts','agent-tools.mjs')))).run('mcp')"
+      ],
+      "env": {
+        "DO_NOT_TRACK": "1",
+        "IMPECCABLE_LIVE_COPY_AGENT": "off"
+      }
+    },
+    "microsoft-learn": {
+      "type": "http",
+      "url": "https://learn.microsoft.com/api/mcp"
+    }
+  }
+}

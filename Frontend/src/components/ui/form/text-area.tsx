@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
 import { useId } from 'react';
 
+import styles from './field.module.css';
+
 type Props = ComponentProps<'textarea'> & {
   label: string;
   error?: string | undefined;
@@ -9,9 +11,9 @@ type Props = ComponentProps<'textarea'> & {
 export function TextArea({ label, error, ...props }: Props) {
   const id = useId();
   return (
-    <div className="control">
+    <div className={styles.control}>
       <label htmlFor={id}>{label}</label>
-      <div className={`text-area-group${error ? ' is-invalid' : ''}`}>
+      <div className={styles.group} data-invalid={error ? '' : undefined}>
         <textarea
           {...props}
           id={id}
@@ -20,7 +22,7 @@ export function TextArea({ label, error, ...props }: Props) {
         />
       </div>
       {error && (
-        <p className="invalid-feedback" id={`${id}-error`} role="alert">
+        <p className={styles.invalidFeedback} id={`${id}-error`} role="alert">
           {error}
         </p>
       )}

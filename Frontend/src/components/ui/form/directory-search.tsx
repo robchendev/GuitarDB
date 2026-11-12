@@ -5,6 +5,7 @@ import { MdRestartAlt, MdSearch } from 'react-icons/md';
 import { z } from 'zod';
 
 import { TextInput } from './text-input';
+import styles from './directory-search.module.css';
 
 type Props = {
   label: string;
@@ -46,7 +47,7 @@ export function DirectorySearch({
     />
   );
   const buttons = (
-    <div className="search-buttons">
+    <div className={styles.searchButtons}>
       <button type="submit">
         Search {inline && <MdSearch aria-hidden="true" />}
       </button>
@@ -63,7 +64,7 @@ export function DirectorySearch({
   );
   return (
     <form
-      className={`directory-search${inline ? ' inline' : ''}`}
+      className={`${styles.directorySearch}${inline ? ` ${styles.inline}` : ''}`}
       noValidate
       onSubmit={(event) => {
         void handleSubmit(({ query }) => onSearch(query))(event);
@@ -72,7 +73,7 @@ export function DirectorySearch({
       {inline ? (
         <>
           <label htmlFor={inputId}>{label}</label>
-          <div className="search-bar">
+          <div className={styles.searchBar}>
             {input}
             {buttons}
           </div>

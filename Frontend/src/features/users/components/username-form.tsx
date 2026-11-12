@@ -5,10 +5,13 @@ import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { TextInput } from '@/components/ui/form/text-input';
+import actions from '@/components/ui/actions.module.css';
 import { useAuth, usernameSchema } from '@/lib/auth';
 
 import { useChangeAccount } from '../api/change-account';
 import type { UsernameInput } from '../types/account';
+
+import styles from './account-settings.module.css';
 
 export function UsernameForm({ close }: { close: () => void }) {
   const { user } = useAuth();
@@ -31,7 +34,7 @@ export function UsernameForm({ close }: { close: () => void }) {
   const mutation = useChangeAccount<UsernameInput>('change-username');
   return (
     <form
-      className="settings-form"
+      className={styles.form}
       noValidate
       onSubmit={(event) => {
         void handleSubmit((values) =>
@@ -61,7 +64,11 @@ export function UsernameForm({ close }: { close: () => void }) {
         error={errors.password?.message}
       />
       <div>{mutation.isError && <ErrorPanel error={mutation.error} />}</div>
-      <button className="primary" type="submit" disabled={mutation.isPending}>
+      <button
+        className={actions.primary}
+        type="submit"
+        disabled={mutation.isPending}
+      >
         {mutation.isPending ? 'Updating...' : 'Change username'}
       </button>
     </form>

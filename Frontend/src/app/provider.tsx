@@ -6,6 +6,8 @@ import { Notification } from '@/components/ui/notifications/notification';
 import { useAuth, useSessionSync } from '@/lib/auth';
 import { queryClient } from '@/lib/react-query';
 
+import styles from './provider.module.css';
+
 export function AppProvider({ children }: { children: ReactNode }) {
   useSessionSync();
   const { notice } = useAuth();
@@ -13,7 +15,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <LoadingIndicator />
       {notice && (
-        <p className="session-notice" role="alert">
+        <p className={styles.sessionNotice} role="alert">
           {notice}
         </p>
       )}

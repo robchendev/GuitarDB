@@ -4,9 +4,12 @@ import { Link, useLocation } from 'react-router';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
+import table from '@/components/ui/table/table.module.css';
 import { usePagination } from '@/hooks/use-pagination';
 
 import { getUsersQueryOptions } from '../api/get-users';
+
+import styles from './user-directory.module.css';
 
 export function UserDirectory() {
   const pagination = usePagination();
@@ -44,8 +47,8 @@ export function UserDirectory() {
         />
       )}
       {result.data && (
-        <div className="table-scroll user-directory-results">
-          <table className="user-table">
+        <div className={`${table.scroll} ${styles.results}`}>
+          <table className={styles.table}>
             <thead>
               <tr>
                 <th scope="col">Username</th>

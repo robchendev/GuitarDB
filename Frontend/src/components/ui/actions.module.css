@@ -1,0 +1,37 @@
+.bottomRow {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ephemeral,
+.primary {
+  border: 0;
+  padding: 0 16px;
+  font-weight: 500;
+  border-radius: 999px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.ephemeral {
+  background: transparent;
+
+  &:hover {
+    background: var(--color-soft-hover);
+  }
+}
+
+.primary {
+  background: var(--color-page);
+
+  &:not(:disabled):hover {
+    background: var(--color-surface);
+  }
+}
