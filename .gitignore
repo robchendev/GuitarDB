@@ -1,2 +1,6 @@
 /node_modules/
 npm-debug.log*
+/.agent-tools-cache/
+/.impeccable/upstream/
+/.impeccable/cache/
+/.impeccable/config.local.json
