@@ -30,7 +30,7 @@ Colocate `.stories.tsx` files with real shared components. Reuse production toke
 
 ## Commands
 
-From the repository root, run `npm run format`, then `npm run format:check`, `npm --prefix Frontend run lint` and `npm --prefix Frontend run build`. The production build includes strict typechecking. Frontend automated tests remain deferred; do not invent an `npm test` command or add a test framework without approval.
+From the repository root, run `npm run format`, then `npm run format:check`, `npm --prefix Frontend run lint` and `npm --prefix Frontend run build`. The production build includes strict typechecking. Run `npm -C Frontend test` for frontend behavior tests.
 
 Use the repository's `create-pr` skill before creating or updating a PR.
 
