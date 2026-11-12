@@ -80,7 +80,7 @@ public sealed class CatalogIdentityTests : ApiTest
       db.Guitars.Add(new Guitar { Name = "Shared model" });
       await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     });
-    var pending = await Submit(author, "guitars", Content("Pending branded"));
+    await Submit(author, "guitars", Content("Pending branded"));
     await InDatabase(async db =>
     {
       var revision = await db.GuitarRevisions.Include(r => r.RevisionMetadata).SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
