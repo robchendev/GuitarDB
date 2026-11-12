@@ -51,12 +51,10 @@ export function page(
 
 export function deferred<T>() {
   let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((yes, no) => {
-    resolve = yes;
-    reject = no;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve };
 }
 
 export const guitar = {
