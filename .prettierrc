@@ -1,4 +1,4 @@
 {
-  "proseWrap": "preserve",
+  "proseWrap": "never",
   "htmlWhitespaceSensitivity": "ignore"
 }
