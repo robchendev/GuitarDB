@@ -15,6 +15,15 @@ export const Empty: Story = {};
 export const Populated: Story = {
   args: { defaultValue: 'guitar-contributor' },
 };
+export const SelectedText: Story = {
+  args: {
+    defaultValue: 'guitar-contributor',
+    ref: (input) => {
+      input?.focus();
+      input?.select();
+    },
+  },
+};
 export const Disabled: Story = {
   args: { defaultValue: 'guitar-contributor', disabled: true },
 };

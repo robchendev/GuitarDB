@@ -1,0 +1,29 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useEffect } from 'react';
+import toast from 'react-hot-toast';
+
+import { Notification } from './notification';
+
+const meta = {
+  title: 'Feedback/Notifications',
+  component: Notification,
+  args: { message: 'Notification preview', kind: 'success' },
+  argTypes: { kind: { control: 'radio', options: ['success', 'error'] } },
+  render: function NotificationWorkbench({ message, kind }) {
+    useEffect(() => () => toast.remove(), []);
+    return (
+      <>
+        <button type="button" onClick={() => toast[kind](message)}>
+          Preview notification
+        </button>
+        <Notification />
+      </>
+    );
+  },
+} satisfies Meta<{ message: string; kind: 'success' | 'error' }>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Success: Story = {};
+export const Error: Story = { args: { kind: 'error' } };
