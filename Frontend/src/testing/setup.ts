@@ -5,7 +5,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { queryClient } from '@/lib/react-query';
 import { signOut } from '@/stores/session';
 
-// Rendering stubs only. Native dialog focus, Escape and modality are checked in a real browser.
+// Use browser checks for native dialog behavior.
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
 };
