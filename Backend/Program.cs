@@ -1,24 +1,16 @@
-using Backend.Data;
-using Backend.Data.Seed;
-using Backend.Entities;
 using Backend.Extensions;
 using Backend.Middleware;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddIdentityServices(builder.Configuration);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline (Middleware)
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors(x => x.AllowAnyHeader().AllowAnyMethod().WithOrigins("http://localhost:5173", "https://localhost:5173"));
 
-// Swagger
 if (app.Environment.IsDevelopment())
 {
   app.UseSwagger();
@@ -32,10 +24,18 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
-// app.UseHttpsRedirection();
-
 app.MapControllers();
 
-await app.ApplyMigrationsAndSeedDatabase();
+var initialize = app.Configuration.GetValue<bool>("InitializeDatabase");
+var seedDevelopmentData = app.Configuration.GetValue<bool>("SeedDevelopmentData");
+if (seedDevelopmentData && !initialize)
+  throw new InvalidOperationException("SeedDevelopmentData requires InitializeDatabase.");
+if (initialize)
+{
+  await app.InitializeDatabaseAsync(seedDevelopmentData);
+  return;
+}
+
+await app.RequireInitializedDatabaseAsync();
 
 app.Run();
