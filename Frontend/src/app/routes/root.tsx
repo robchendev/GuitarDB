@@ -2,11 +2,9 @@ import { useEffect, useRef } from 'react';
 import {
   MdMenu,
   MdOutlineAdminPanelSettings,
-  MdOutlineHome,
   MdOutlineLogout,
   MdOutlinePerson2,
   MdOutlineSettings,
-  MdOutlineShield,
   MdOutlineSquare,
   MdOutlineSupervisorAccount,
   MdOutlineWarehouse,
@@ -140,12 +138,6 @@ export default function Shell() {
         <nav aria-label="Main navigation">
           <ul>
             <li>
-              <NavLink to="/" end>
-                <MdOutlineHome aria-hidden="true" />
-                Home
-              </NavLink>
-            </li>
-            <li>
               <NavLink to="/users" end>
                 <MdOutlineSupervisorAccount aria-hidden="true" />
                 Users
@@ -155,12 +147,6 @@ export default function Shell() {
               <NavLink to="/guitars" end>
                 <MdOutlineWarehouse aria-hidden="true" />
                 Guitars
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/restricted" end>
-                <MdOutlineShield aria-hidden="true" />
-                Restricted
               </NavLink>
             </li>
           </ul>
@@ -186,7 +172,6 @@ export default function Shell() {
             </>
           )}
         </nav>
-        <div className={styles.end}>Footer... To do...</div>
       </dialog>
       <main
         className={styles.mainframe}

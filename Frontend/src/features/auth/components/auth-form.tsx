@@ -116,13 +116,6 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           </button>
         </div>
       </form>
-      {!registering && (
-        <footer className={styles.footer}>
-          <p>Help</p>
-          <p>Privacy</p>
-          <p>Terms</p>
-        </footer>
-      )}
     </main>
   );
 }

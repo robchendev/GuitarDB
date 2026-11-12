@@ -159,10 +159,6 @@
     background: var(--color-panel);
   }
 
-  .end {
-    font-weight: 600;
-  }
-
   ul {
     padding: 0;
     list-style: none;

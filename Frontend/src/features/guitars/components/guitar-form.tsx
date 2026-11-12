@@ -134,7 +134,7 @@ export function GuitarForm({
       {mode !== 'create' && (
         <>
           <TextInput
-            label="Luthier (TODO Search)"
+            label="Luthier"
             {...register('luthierSearch')}
             error={errors.luthierSearch?.message}
           />
@@ -182,9 +182,6 @@ export function GuitarForm({
             </>
           )}
         </>
-      )}
-      {mode === 'edit' && (
-        <div>Can't find your luthier? Add them (link to New Luthier page)</div>
       )}
       <p>Description Length: {values.description?.length ?? 0}/2000</p>
       <TextArea
