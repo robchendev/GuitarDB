@@ -62,22 +62,30 @@ public abstract class ApiTest : IAsyncLifetime
 {
   protected const string Password = "Test-password-42";
   protected TestDatabase Database { get; } = new();
-  protected ApiFactory Factory { get; private set; } = null!;
-  protected HttpClient Anonymous { get; private set; } = null!;
+  private ApiFactory? factory;
+  private HttpClient? anonymous;
+  protected ApiFactory Factory => factory ?? throw new InvalidOperationException("The test API host has not been initialized.");
+  protected HttpClient Anonymous => anonymous ?? throw new InvalidOperationException("The test API client has not been initialized.");
   protected virtual void ConfigureServices(IServiceCollection services) { }
 
   public async ValueTask InitializeAsync()
   {
     await Database.CreateAsync();
-    Factory = new ApiFactory(Database.ConnectionString, ConfigureServices);
-    Anonymous = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    factory = new ApiFactory(Database.ConnectionString, ConfigureServices);
+    anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
   }
 
   public async ValueTask DisposeAsync()
   {
-    Anonymous.Dispose();
-    await Factory.DisposeAsync();
-    await Database.DisposeAsync();
+    try
+    {
+      anonymous?.Dispose();
+      if (factory != null) await factory.DisposeAsync();
+    }
+    finally
+    {
+      await Database.DisposeAsync();
+    }
   }
 
   protected async Task<UserDto> Register(string username = "Author")
