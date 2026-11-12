@@ -248,7 +248,11 @@ export function GuitarRevisionPage() {
                 </td>
               </tr>
               {textRows
-                .filter((row) => (compared ? row.changed : row.after !== null))
+                .filter((row) =>
+                  compared
+                    ? row.changed
+                    : row.label !== 'Luthier' && row.after !== null,
+                )
                 .map((row) => (
                   <tr key={row.label}>
                     <th scope="row">{row.label}</th>

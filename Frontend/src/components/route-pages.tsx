@@ -36,13 +36,7 @@ export function RequireAdmin() {
 }
 
 export function Restricted() {
-  const { user } = useAuth();
-  return (
-    <>
-      <h2>Restricted</h2>
-      <p>Signed in as @{user?.username}.</p>
-    </>
-  );
+  return <p>empty works!</p>;
 }
 
 export function RouteError() {
