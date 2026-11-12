@@ -1,19 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, useParams } from 'react-router';
 import { diffWords } from 'diff';
-import { ErrorPanel } from '../../components/feedback';
-import { PaginationControls } from '../../components/pagination-controls';
+import { Link, Navigate, useParams } from 'react-router';
+import { ErrorPanel } from '../../components/ErrorPanel';
 import { readableDate } from '../../lib/dates';
 import { routeId } from '../../lib/pagination';
-import { usePagination } from '../../lib/use-pagination';
-import { useAuth } from '../auth/use-auth';
-import { GuitarTabs } from '../catalog/guitar-tabs';
-import {
-  guitarDiffOptions,
-  guitarHistoryOptions,
-  guitarRevisionOptions,
-} from './queries';
+import { useAuth } from '../auth/useAuth';
+import { GuitarTabs } from '../catalog/GuitarTabs';
 import { revisionPath } from './models';
+import { guitarDiffOptions, guitarRevisionOptions } from './queries';
 
 function DiffText({
   before,
@@ -276,91 +270,6 @@ export function GuitarRevisionPage() {
                 ))}
             </tbody>
           </table>
-        </div>
-      )}
-    </>
-  );
-}
-
-export function GuitarHistory() {
-  const { id } = useParams();
-  const guitarId = routeId(id);
-  const pagination = usePagination();
-  const result = useQuery(
-    guitarHistoryOptions(guitarId, {
-      page: pagination.page,
-      pageSize: pagination.pageSize,
-    }),
-  );
-  if (guitarId === null)
-    return <ErrorPanel error={new Error('Invalid guitar ID.')} />;
-  return (
-    <>
-      <GuitarTabs id={guitarId} />
-      <h2>
-        Revision History{result.data ? ` for Guitar "${result.data.name}"` : ''}
-      </h2>
-      <PaginationControls
-        page={pagination.page}
-        pageSize={pagination.pageSize}
-        pagination={result.data?.pagination}
-        loading={result.isFetching}
-        onPage={pagination.setPage}
-      />
-      {result.isFetching && <p role="status">Loading history...</p>}
-      {result.isError && (
-        <ErrorPanel
-          error={result.error}
-          retry={() => {
-            void result.refetch();
-          }}
-        />
-      )}
-      {result.data && (
-        <div className="table-scroll">
-          <table className="history-table guitar-history">
-            <thead>
-              <tr>
-                <th scope="col">Version</th>
-                <th scope="col">Metadata</th>
-                <th scope="col">Date</th>
-                <th scope="col">Author</th>
-                <th scope="col">Comment</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.data.items.map((revision) => (
-                <tr key={revision.id}>
-                  <td>
-                    {revision.version ? `v${revision.version}` : 'pending'}
-                  </td>
-                  <td>
-                    <Link
-                      to={`${revisionPath({ guitarId, id: revision.id })}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
-                    >
-                      r{revision.id}
-                    </Link>
-                  </td>
-                  <td>
-                    {readableDate(revision.updatedAt ?? revision.createdAt)}
-                  </td>
-                  <td>
-                    {revision.createdBy ? (
-                      <Link
-                        to={`/users/${encodeURIComponent(revision.createdBy)}`}
-                      >
-                        @{revision.createdBy}
-                      </Link>
-                    ) : (
-                      'anonymous'
-                    )}
-                  </td>
-                  <td>{revision.comment}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!result.data.items.length && <p>No guitar revisions found!</p>}
         </div>
       )}
     </>

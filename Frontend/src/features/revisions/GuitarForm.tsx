@@ -1,26 +1,18 @@
-import { useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router';
-import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { ErrorPanel } from '../../components/feedback';
-import { TextInput } from '../../components/text-input';
-import { TextArea } from '../../components/text-area';
+import { useNavigate } from 'react-router';
+import { z } from 'zod';
+import { ErrorPanel } from '../../components/ErrorPanel';
+import { TextArea } from '../../components/TextArea';
+import { TextInput } from '../../components/TextInput';
 import { ApiError } from '../../lib/errors';
-import { routeId } from '../../lib/pagination';
-import { useAuth } from '../auth/use-auth';
 import type { Guitar } from '../catalog/models';
-import { guitarOptions } from '../catalog/use-guitars';
-import { GuitarTabs } from '../catalog/guitar-tabs';
-import { revisionPath } from './models';
 import type { GuitarRevision } from './models';
-import {
-  guitarRevisionOptions,
-  luthierSearchOptions,
-  useSaveGuitar,
-} from './queries';
+import { revisionPath } from './models';
+import { luthierSearchOptions, useSaveGuitar } from './queries';
 
 const formSchema = z.object({
   name: z
@@ -42,8 +34,11 @@ const formSchema = z.object({
     .max(100, 'Luthier name must be at most 100 characters'),
   countryId: z.string().nullable(),
 });
+
 type Values = z.infer<typeof formSchema>;
-type Mode = 'create' | 'edit' | 'revision';
+
+export type Mode = 'create' | 'edit' | 'revision';
+
 type FormProps = {
   mode: Mode;
   id: number | null;
@@ -52,7 +47,13 @@ type FormProps = {
   reloading: boolean;
 };
 
-function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
+export function GuitarForm({
+  mode,
+  id,
+  initial,
+  reload,
+  reloading,
+}: FormProps) {
   const [loaded] = useState(initial);
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
@@ -249,95 +250,4 @@ function GuitarForm({ mode, id, initial, reload, reloading }: FormProps) {
       </div>
     </form>
   );
-}
-
-function GuitarEditor({ mode }: { mode: Mode }) {
-  const params = useParams();
-  const id = routeId(mode === 'revision' ? params.revisionId : params.id);
-  const entityId = routeId(params.id);
-  const { user } = useAuth();
-  const [generation, setGeneration] = useState(0);
-  const guitar = useQuery({
-    ...guitarOptions(id ?? 0),
-    enabled: mode === 'edit' && id !== null,
-    refetchOnWindowFocus: false,
-    staleTime: 0,
-  });
-  const revision = useQuery({
-    ...guitarRevisionOptions(id),
-    enabled: mode === 'revision' && id !== null,
-    refetchOnWindowFocus: false,
-    staleTime: 0,
-  });
-  const query = mode === 'revision' ? revision : guitar;
-  if (mode !== 'create' && id === null)
-    return <ErrorPanel error={new Error('Invalid guitar or revision ID.')} />;
-  if (mode !== 'create' && query.isPending)
-    return <p role="status">Loading editor...</p>;
-  if (mode !== 'create' && query.isError)
-    return (
-      <ErrorPanel
-        error={query.error}
-        retry={() => {
-          void query.refetch();
-        }}
-      />
-    );
-  const initial =
-    mode === 'revision' ? revision.data : mode === 'edit' ? guitar.data : null;
-  if (mode === 'revision' && revision.data) {
-    const snapshot = revision.data;
-    if (
-      (params.id !== 'new' && entityId !== snapshot.guitarId) ||
-      (params.id === 'new' && snapshot.guitarId !== null)
-    ) {
-      return (
-        <ErrorPanel
-          error={new Error('This revision does not belong to this guitar.')}
-        />
-      );
-    }
-    if (
-      snapshot.createdById !== user?.id ||
-      !['Draft', 'Pending'].includes(snapshot.status)
-    ) {
-      return (
-        <ErrorPanel
-          error={
-            new Error('Only the author can edit a pending or draft revision.')
-          }
-        />
-      );
-    }
-  }
-  return (
-    <>
-      {mode !== 'create' && (
-        <GuitarTabs
-          id={mode === 'revision' ? (revision.data?.guitarId ?? null) : id}
-        />
-      )}
-      <GuitarForm
-        key={`${mode}-${id}-${generation}`}
-        mode={mode}
-        id={id}
-        initial={initial ?? null}
-        reloading={query.isFetching}
-        reload={() => {
-          void query.refetch().then((result) => {
-            if (result.isSuccess) setGeneration((current) => current + 1);
-          });
-        }}
-      />
-    </>
-  );
-}
-export function CreateGuitar() {
-  return <GuitarEditor mode="create" />;
-}
-export function EditGuitar() {
-  return <GuitarEditor mode="edit" />;
-}
-export function EditGuitarRevision() {
-  return <GuitarEditor mode="revision" />;
 }

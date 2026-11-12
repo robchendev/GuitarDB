@@ -1,12 +1,10 @@
 import { createBrowserRouter } from 'react-router';
-import { NotFound } from './components/feedback';
-import {
-  RequireAdmin,
-  RequireAuth,
-  Restricted,
-  RouteError,
-} from './components/route-pages';
-import { Shell } from './components/shell';
+import { RequireAdmin } from '../features/auth/RequireAdmin';
+import { RequireAuth } from '../features/auth/RequireAuth';
+import { NotFound } from './NotFound';
+import { Restricted } from './Restricted';
+import { RouteError } from './RouteError';
+import { Shell } from './Shell';
 
 export const router = createBrowserRouter([
   {
@@ -15,13 +13,14 @@ export const router = createBrowserRouter([
       {
         path: 'signin',
         lazy: async () => ({
-          Component: (await import('./features/auth/auth-page')).SignInPage,
+          Component: (await import('../features/auth/SignInPage')).SignInPage,
         }),
       },
       {
         path: 'register',
         lazy: async () => ({
-          Component: (await import('./features/auth/auth-page')).RegisterPage,
+          Component: (await import('../features/auth/RegisterPage'))
+            .RegisterPage,
         }),
       },
       {
@@ -31,14 +30,14 @@ export const router = createBrowserRouter([
           {
             path: 'guitars',
             lazy: async () => ({
-              Component: (await import('./features/catalog/catalog-pages'))
+              Component: (await import('../features/catalog/GuitarDirectory'))
                 .GuitarDirectory,
             }),
           },
           {
             path: 'guitars/:id',
             lazy: async () => ({
-              Component: (await import('./features/catalog/catalog-pages'))
+              Component: (await import('../features/catalog/GuitarDetails'))
                 .GuitarDetails,
             }),
           },
@@ -49,29 +48,31 @@ export const router = createBrowserRouter([
               {
                 path: 'settings',
                 lazy: async () => ({
-                  Component: (await import('./features/users/account-settings'))
+                  Component: (await import('../features/users/AccountSettings'))
                     .AccountSettings,
                 }),
               },
               {
                 path: 'guitars/create',
                 lazy: async () => ({
-                  Component: (await import('./features/revisions/guitar-form'))
-                    .CreateGuitar,
+                  Component: (
+                    await import('../features/revisions/CreateGuitar')
+                  ).CreateGuitar,
                 }),
               },
               {
                 path: 'guitars/:id/edit',
                 lazy: async () => ({
-                  Component: (await import('./features/revisions/guitar-form'))
+                  Component: (await import('../features/revisions/EditGuitar'))
                     .EditGuitar,
                 }),
               },
               {
                 path: 'guitars/:id/revisions/:revisionId/edit',
                 lazy: async () => ({
-                  Component: (await import('./features/revisions/guitar-form'))
-                    .EditGuitarRevision,
+                  Component: (
+                    await import('../features/revisions/EditGuitarRevision')
+                  ).EditGuitarRevision,
                 }),
               },
             ],
@@ -79,56 +80,59 @@ export const router = createBrowserRouter([
           {
             path: 'guitars/:id/revisions',
             lazy: async () => ({
-              Component: (await import('./features/revisions/revision-pages'))
+              Component: (await import('../features/revisions/GuitarHistory'))
                 .GuitarHistory,
             }),
           },
           {
             path: 'guitars/:id/revisions/:revisionId1',
             lazy: async () => ({
-              Component: (await import('./features/revisions/revision-pages'))
-                .GuitarRevisionPage,
+              Component: (
+                await import('../features/revisions/GuitarRevisionPage')
+              ).GuitarRevisionPage,
             }),
           },
           {
             path: 'guitars/:id/revisions/:revisionId1/:revisionId2',
             lazy: async () => ({
-              Component: (await import('./features/revisions/revision-pages'))
-                .GuitarRevisionPage,
+              Component: (
+                await import('../features/revisions/GuitarRevisionPage')
+              ).GuitarRevisionPage,
             }),
           },
           {
             path: 'users',
             lazy: async () => ({
-              Component: (await import('./features/users/user-pages'))
+              Component: (await import('../features/users/UserDirectory'))
                 .UserDirectory,
             }),
           },
           {
             path: 'users/:username',
             lazy: async () => ({
-              Component: (await import('./features/users/user-pages'))
+              Component: (await import('../features/users/UserFrame'))
                 .UserFrame,
             }),
             children: [
               {
                 index: true,
                 lazy: async () => ({
-                  Component: (await import('./features/users/user-pages'))
+                  Component: (await import('../features/users/UserProfile'))
                     .UserProfile,
                 }),
               },
               {
                 path: 'contributions',
                 lazy: async () => ({
-                  Component: (await import('./features/users/user-pages'))
-                    .UserContributions,
+                  Component: (
+                    await import('../features/users/UserContributions')
+                  ).UserContributions,
                 }),
               },
               {
                 path: 'revisions',
                 lazy: async () => ({
-                  Component: (await import('./features/users/user-pages'))
+                  Component: (await import('../features/users/MyRevisions'))
                     .MyRevisions,
                 }),
               },
@@ -142,21 +146,21 @@ export const router = createBrowserRouter([
               {
                 path: 'users',
                 lazy: async () => ({
-                  Component: (await import('./features/admin/admin-pages'))
+                  Component: (await import('../features/admin/UserManager'))
                     .UserManager,
                 }),
               },
               {
                 path: 'guitars',
                 lazy: async () => ({
-                  Component: (await import('./features/admin/admin-pages'))
+                  Component: (await import('../features/admin/GuitarManager'))
                     .GuitarManager,
                 }),
               },
               {
                 path: 'server-error',
                 lazy: async () => ({
-                  Component: (await import('./features/admin/admin-pages'))
+                  Component: (await import('../features/admin/ServerError'))
                     .ServerError,
                 }),
               },

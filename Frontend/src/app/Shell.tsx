@@ -1,19 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
   MdMenu,
+  MdOutlineAdminPanelSettings,
   MdOutlineHome,
-  MdOutlineSupervisorAccount,
-  MdOutlineWarehouse,
-  MdOutlineShield,
+  MdOutlineLogout,
   MdOutlinePerson2,
   MdOutlineSettings,
-  MdOutlineLogout,
-  MdOutlineAdminPanelSettings,
+  MdOutlineShield,
   MdOutlineSquare,
+  MdOutlineSupervisorAccount,
+  MdOutlineWarehouse,
 } from 'react-icons/md';
-import { useAuth } from '../features/auth/use-auth';
-import { signOut } from '../features/auth/session';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { useAuth } from '../features/auth/useAuth';
+import { signOut } from '../lib/session';
 
 export function Shell() {
   const { user, roles } = useAuth();

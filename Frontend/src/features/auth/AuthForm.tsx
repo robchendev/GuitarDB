@@ -2,10 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
-import { ErrorPanel } from '../../components/feedback';
-import { TextInput } from '../../components/text-input';
+import { ErrorPanel } from '../../components/ErrorPanel';
+import { TextInput } from '../../components/TextInput';
 import { safeRedirect } from '../../lib/config';
-import { useAccount } from './use-auth';
+import { useAccount } from './useAuth';
 import { passwordSchema, usernameSchema } from './validation';
 
 const signInSchema = z.object({
@@ -13,6 +13,7 @@ const signInSchema = z.object({
   password: z.string().min(1, 'Please enter a password'),
   confirmPassword: z.string(),
 });
+
 const registerSchema = signInSchema
   .extend({
     username: usernameSchema,
@@ -23,9 +24,10 @@ const registerSchema = signInSchema
     path: ['confirmPassword'],
     message: 'Passwords must match',
   });
+
 type AuthValues = z.infer<typeof signInSchema>;
 
-function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register';
   const [params] = useSearchParams();
   const redirectUrl = safeRedirect(params.get('redirectUrl'));
@@ -120,12 +122,4 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       )}
     </main>
   );
-}
-
-export function SignInPage() {
-  return <AuthPage mode="login" />;
-}
-
-export function RegisterPage() {
-  return <AuthPage mode="register" />;
 }

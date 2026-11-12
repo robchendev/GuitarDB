@@ -1,11 +1,11 @@
 import { queryOptions, useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { request } from '../../lib/api';
-import { requestPage } from '../../lib/pagination';
 import type { PageParams } from '../../lib/pagination';
+import { requestPage } from '../../lib/pagination';
 import { queryClient } from '../../lib/query-client';
-import { assertCurrentSession, getSession } from '../auth/session';
-import { invalidateGuitarQueries } from '../catalog/use-guitars';
+import { assertCurrentSession, getSession } from '../../lib/session';
+import { invalidateGuitarQueries } from '../catalog/useGuitars';
 import { memberSchema } from '../users/queries';
 
 export const availableRoles = ['Admin', 'Moderator'] as const;

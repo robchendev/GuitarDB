@@ -2,8 +2,8 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { request } from '../../lib/api';
 import { requestPage } from '../../lib/pagination';
 import { queryClient } from '../../lib/query-client';
-import { guitarSchema } from './models';
 import type { GuitarSearchParams } from './models';
+import { guitarSchema } from './models';
 
 const guitarKeys = {
   all: ['guitars'] as const,

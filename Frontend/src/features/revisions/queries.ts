@@ -1,16 +1,16 @@
 import { queryOptions, useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { request } from '../../lib/api';
-import { requestPage } from '../../lib/pagination';
+import { ApiError } from '../../lib/errors';
 import type { PageParams } from '../../lib/pagination';
-import { assertCurrentSession, getSession } from '../auth/session';
-import { invalidateGuitarQueries } from '../catalog/use-guitars';
+import { requestPage } from '../../lib/pagination';
+import { assertCurrentSession, getSession } from '../../lib/session';
+import { invalidateGuitarQueries } from '../catalog/useGuitars';
 import {
   guitarDiffSchema,
   guitarRevisionSchema,
   revisionMetadataSchema,
 } from './models';
-import { ApiError } from '../../lib/errors';
 
 export function guitarRevisionOptions(id: number | null) {
   return queryOptions({
