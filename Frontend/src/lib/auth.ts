@@ -46,11 +46,15 @@ export function useSessionSync() {
 export function useAccount(action: 'login' | 'register') {
   return useMutation({
     mutationFn: async (credentials: Credentials) => {
+      expireSession();
+      const session = getSession();
       const { data } = await request(`account/${action}`, userSchema, {
         method: 'POST',
         body: JSON.stringify(credentials),
         anonymous: true,
       });
+      if (getSession() !== session)
+        throw new Error('Your session changed. Reload before continuing.');
       setCurrentUser(data);
     },
   });
