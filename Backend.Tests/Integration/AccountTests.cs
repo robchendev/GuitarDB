@@ -20,12 +20,12 @@ public sealed class AccountTests : ApiTest
     var registered = await Register("New-member");
     Assert.Equal("New-member", registered.Username);
     using var client = Client(registered.Token);
-    await Status(await client.GetAsync("/api/account/checkAuth"), HttpStatusCode.OK);
+    await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
     var loggedIn = await Login("NEW-MEMBER");
     Assert.Equal(registered.Id, loggedIn.Id);
     await Status(await Anonymous.PostAsJsonAsync("/api/account/register",
-      new { username = "new-MEMBER", password = Password, confirmPassword = Password }), HttpStatusCode.BadRequest);
-    await InDatabase(async db => Assert.Equal(1, await db.Users.CountAsync()));
+      new { username = "new-MEMBER", password = Password, confirmPassword = Password }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await InDatabase(async db => Assert.Equal(1, await db.Users.CountAsync(cancellationToken: TestContext.Current.CancellationToken)));
   }
 
   [Theory]
@@ -38,10 +38,10 @@ public sealed class AccountTests : ApiTest
   [InlineData("Valid", Password, "Mismatch-password-42")]
   public async Task Invalid_registration_is_actionable_and_does_not_create_an_account(string username, string password, string confirmPassword)
   {
-    var response = await Anonymous.PostAsJsonAsync("/api/account/register", new { username, password, confirmPassword });
+    var response = await Anonymous.PostAsJsonAsync("/api/account/register", new { username, password, confirmPassword }, cancellationToken: TestContext.Current.CancellationToken);
     await Status(response, HttpStatusCode.BadRequest);
-    Assert.False(string.IsNullOrWhiteSpace(await response.Content.ReadAsStringAsync()));
-    await InDatabase(async db => Assert.Empty(await db.Users.ToListAsync()));
+    Assert.False(string.IsNullOrWhiteSpace(await response.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken)));
+    await InDatabase(async db => Assert.Empty(await db.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
   }
 
   [Theory]
@@ -51,8 +51,8 @@ public sealed class AccountTests : ApiTest
   public async Task Invalid_login_never_grants_access(string username, string password, int status)
   {
     await Register();
-    await Status(await Anonymous.PostAsJsonAsync("/api/account/login", new { username, password }), (HttpStatusCode)status);
-    await Status(await Anonymous.GetAsync("/api/account/checkAuth"), HttpStatusCode.Unauthorized);
+    await Status(await Anonymous.PostAsJsonAsync("/api/account/login", new { username, password }, cancellationToken: TestContext.Current.CancellationToken), (HttpStatusCode)status);
+    await Status(await Anonymous.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
   }
 
   [Theory]
@@ -65,17 +65,17 @@ public sealed class AccountTests : ApiTest
     using var author = await Member();
     string? hash = null;
     string? stamp = null;
-    await InDatabase(async db => { var u = await db.Users.SingleAsync(); hash = u.PasswordHash; stamp = u.SecurityStamp; });
+    await InDatabase(async db => { var u = await db.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken); hash = u.PasswordHash; stamp = u.SecurityStamp; });
     await Status(await author.PostAsJsonAsync("/api/account/change-password",
-      new { currentPassword, newPassword, confirmNewPassword }), HttpStatusCode.BadRequest);
+      new { currentPassword, newPassword, confirmNewPassword }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await InDatabase(async db =>
     {
-      var u = await db.Users.SingleAsync();
+      var u = await db.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
       Assert.Equal(hash, u.PasswordHash);
       Assert.Equal(stamp, u.SecurityStamp);
     });
     await Login("Author");
-    await Status(await author.GetAsync("/api/account/checkAuth"), HttpStatusCode.OK);
+    await Status(await author.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
   }
 
   [Fact]
@@ -83,11 +83,11 @@ public sealed class AccountTests : ApiTest
   {
     using var author = await Member();
     var replacement = await Read<UserDto>(await author.PostAsJsonAsync("/api/account/change-password",
-      new { currentPassword = Password, newPassword = "Replacement-password-42", confirmNewPassword = "Replacement-password-42" }));
-    await Status(await author.GetAsync("/api/account/checkAuth"), HttpStatusCode.Unauthorized);
+      new { currentPassword = Password, newPassword = "Replacement-password-42", confirmNewPassword = "Replacement-password-42" }, cancellationToken: TestContext.Current.CancellationToken));
+    await Status(await author.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     using var next = Client(replacement.Token);
-    await Status(await next.GetAsync("/api/account/checkAuth"), HttpStatusCode.OK);
-    await Status(await Anonymous.PostAsJsonAsync("/api/account/login", new { username = "Author", password = Password }),
+    await Status(await next.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    await Status(await Anonymous.PostAsJsonAsync("/api/account/login", new { username = "Author", password = Password }, cancellationToken: TestContext.Current.CancellationToken),
       HttpStatusCode.Unauthorized);
     await Login("Author", "Replacement-password-42");
   }
@@ -101,20 +101,20 @@ public sealed class AccountTests : ApiTest
     using var author = await Member();
     await InDatabase(async db =>
     {
-      var user = await db.Users.SingleAsync();
+      var user = await db.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
       user.UsernameUpdatedAt = DateTime.UtcNow.AddDays(days);
-      await db.SaveChangesAsync();
+      await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     });
-    var response = await author.PostAsJsonAsync("/api/account/change-username", new { newUsername = "Renamed", password = Password });
+    var response = await author.PostAsJsonAsync("/api/account/change-username", new { newUsername = "Renamed", password = Password }, cancellationToken: TestContext.Current.CancellationToken);
     await Status(response, (HttpStatusCode)status);
-    await InDatabase(async db => Assert.Equal(status == 200 ? "Renamed" : "Author", (await db.Users.SingleAsync()).UserName));
+    await InDatabase(async db => Assert.Equal(status == 200 ? "Renamed" : "Author", (await db.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName));
     if (status == 200)
     {
       var replacement = await Read<UserDto>(response);
       using var next = Client(replacement.Token);
-      await Status(await author.GetAsync("/api/account/checkAuth"), HttpStatusCode.Unauthorized);
-      await Status(await next.GetAsync("/api/account/checkAuth"), HttpStatusCode.OK);
-      await Status(await next.PostAsJsonAsync("/api/account/change-username", new { newUsername = "Again", password = Password }),
+      await Status(await author.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+      await Status(await next.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
+      await Status(await next.PostAsJsonAsync("/api/account/change-username", new { newUsername = "Again", password = Password }, cancellationToken: TestContext.Current.CancellationToken),
         HttpStatusCode.BadRequest);
       await Login("RENAMED");
     }
@@ -130,11 +130,11 @@ public sealed class AccountTests : ApiTest
   {
     using var author = await Member();
     await Register("Taken");
-    await Status(await author.PostAsJsonAsync("/api/account/change-username", new { newUsername, password }),
+    await Status(await author.PostAsJsonAsync("/api/account/change-username", new { newUsername, password }, cancellationToken: TestContext.Current.CancellationToken),
       HttpStatusCode.BadRequest);
     await Login("Author");
-    await Status(await author.GetAsync("/api/account/checkAuth"), HttpStatusCode.OK);
-    await InDatabase(async db => Assert.Null((await db.Users.SingleAsync(u => u.UserName == "Author")).UsernameUpdatedAt));
+    await Status(await author.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    await InDatabase(async db => Assert.Null((await db.Users.SingleAsync(u => u.UserName == "Author", cancellationToken: TestContext.Current.CancellationToken)).UsernameUpdatedAt));
   }
 
   [Theory]
@@ -168,7 +168,7 @@ public sealed class AccountTests : ApiTest
       signingCredentials: kind == "unsigned" ? null : new SigningCredentials(
         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiFactory.SigningKey)), SecurityAlgorithms.HmacSha512));
     using var client = Client(kind == "bad-token" ? "bad-token" : handler.WriteToken(token));
-    await Status(await client.GetAsync("/api/account/checkAuth"), HttpStatusCode.Unauthorized);
+    await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
   }
 
   [Fact]
@@ -180,8 +180,8 @@ public sealed class AccountTests : ApiTest
     options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, _) =>
       notBefore <= now && expires > now;
     using var client = Client(user.Token);
-    await Status(await client.GetAsync("/api/account/checkAuth"), HttpStatusCode.OK);
+    await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
     now = DateTime.UtcNow.AddDays(7).AddMinutes(1);
-    await Status(await client.GetAsync("/api/account/checkAuth"), HttpStatusCode.Unauthorized);
+    await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
   }
 }

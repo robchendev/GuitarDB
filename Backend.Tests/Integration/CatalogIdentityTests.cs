@@ -20,7 +20,7 @@ public sealed class CatalogIdentityTests : ApiTest
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
     await Approve(moderator, type, await Submit(author, type, Content("Identity")));
-    await Status(await author.PostAsJsonAsync($"/api/{type}/create", Content("IDENTITY")), HttpStatusCode.BadRequest);
+    await Status(await author.PostAsJsonAsync($"/api/{type}/create", Content("IDENTITY"), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await InDatabase(async db =>
     {
       switch (type)
@@ -29,10 +29,10 @@ public sealed class CatalogIdentityTests : ApiTest
         case "brands": db.Brands.Add(new Brand { Name = "identity" }); break;
         default: db.Luthiers.Add(new Luthier { Name = "identity" }); break;
       }
-      var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+      var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(exception.InnerException).SqlState);
     });
-    await InDatabase(async db => Assert.Equal(1, await db.RevisionMetadatas.CountAsync()));
+    await InDatabase(async db => Assert.Equal(1, await db.RevisionMetadatas.CountAsync(cancellationToken: TestContext.Current.CancellationToken)));
   }
 
   [Theory]
@@ -45,16 +45,16 @@ public sealed class CatalogIdentityTests : ApiTest
     await InDatabase(async db =>
     {
       db.Countries.AddRange(new Country { Id = "US", Name = "United States" }, new Country { Id = "CA", Name = "Canada" });
-      await db.SaveChangesAsync();
+      await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     });
     foreach (var country in new string?[] { null, "US", "CA" })
       await Approve(moderator, type, await Submit(author, type, Content("Identity", countryId: country)));
-    await Status(await author.PostAsJsonAsync($"/api/{type}/create", Content("IDENTITY", countryId: "US")), HttpStatusCode.BadRequest);
+    await Status(await author.PostAsJsonAsync($"/api/{type}/create", Content("IDENTITY", countryId: "US"), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await InDatabase(async db =>
     {
       if (type == "brands") db.Brands.Add(new Brand { Name = "identity", CountryId = "US" });
       else db.Luthiers.Add(new Luthier { Name = "identity", CountryId = "US" });
-      var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+      var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);
     });
   }
@@ -72,35 +72,35 @@ public sealed class CatalogIdentityTests : ApiTest
       var guitar = new Guitar { Name = "Shared model", Brand = brand };
       db.Guitars.Add(guitar);
       db.Luthiers.Add(luthier);
-      await db.SaveChangesAsync();
+      await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
       brandId = brand.Id; luthierId = luthier.Id; guitarId = guitar.Id;
       Assert.True(await new GuitarRepository(db).ExistsAsync(new GuitarExistsParams { Name = "SHARED MODEL", BrandId = brandId, LuthierId = luthierId }));
       Assert.False(await new GuitarRepository(db).ExistsAsync(new GuitarExistsParams { Name = "SHARED MODEL", LuthierId = luthierId }));
       db.Guitars.Add(new Guitar { Name = "Shared model", LuthierId = luthierId });
       db.Guitars.Add(new Guitar { Name = "Shared model" });
-      await db.SaveChangesAsync();
+      await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     });
     var pending = await Submit(author, "guitars", Content("Pending branded"));
     await InDatabase(async db =>
     {
-      var revision = await db.GuitarRevisions.Include(r => r.RevisionMetadata).SingleAsync();
+      var revision = await db.GuitarRevisions.Include(r => r.RevisionMetadata).SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
       revision.Name = "Shared model";
       revision.BrandId = brandId;
       revision.GuitarId = guitarId;
       revision.RevisionMetadata.Status = Backend.Enums.RevisionStatus.Committed;
       revision.RevisionMetadata.Version = 1;
-      await db.SaveChangesAsync();
+      await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     });
     var update = await Submit(author, "guitars", Content("Renamed model", luthierId: luthierId), guitarId);
     await Approve(moderator, "guitars", update, guitarId);
     await InDatabase(async db =>
     {
-      var guitar = await db.Guitars.SingleAsync(g => g.Id == guitarId);
+      var guitar = await db.Guitars.SingleAsync(g => g.Id == guitarId, cancellationToken: TestContext.Current.CancellationToken);
       Assert.Equal(brandId, guitar.BrandId);
       Assert.Equal(luthierId, guitar.LuthierId);
-      Assert.Equal(brandId, (await db.GuitarRevisions.SingleAsync(r => r.Id == update.GetProperty("id").GetInt32())).BrandId);
+      Assert.Equal(brandId, (await db.GuitarRevisions.SingleAsync(r => r.Id == update.GetProperty("id").GetInt32(), cancellationToken: TestContext.Current.CancellationToken)).BrandId);
       db.Guitars.Add(new Guitar { Name = "RENAMED MODEL", BrandId = brandId });
-      var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+      var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);
     });
   }
@@ -115,14 +115,14 @@ public sealed class CatalogIdentityTests : ApiTest
       var firstMaker = new Luthier { Name = "First maker" };
       var secondMaker = new Luthier { Name = "Second maker" };
       db.AddRange(firstBrand, secondBrand, firstMaker, secondMaker);
-      await db.SaveChangesAsync();
+      await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
       db.Guitars.AddRange(
         new Guitar { Name = "Same model", Brand = firstBrand, Luthier = firstMaker },
         new Guitar { Name = "Same model", Brand = secondBrand },
         new Guitar { Name = "Same model", Luthier = firstMaker },
         new Guitar { Name = "Same model", Luthier = secondMaker },
         new Guitar { Name = "Same model" });
-      await db.SaveChangesAsync();
+      await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
       var repository = new GuitarRepository(db);
       foreach (var identity in new[]
       {
@@ -133,9 +133,9 @@ public sealed class CatalogIdentityTests : ApiTest
         new GuitarExistsParams { Name = "SAME MODEL" }
       }) Assert.True(await repository.ExistsAsync(identity));
       db.Guitars.Add(new Guitar { Name = "SAME MODEL", Luthier = firstMaker });
-      var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+      var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);
     });
-    await InDatabase(async db => Assert.Equal(5, await db.Guitars.CountAsync()));
+    await InDatabase(async db => Assert.Equal(5, await db.Guitars.CountAsync(cancellationToken: TestContext.Current.CancellationToken)));
   }
 }
