@@ -26,12 +26,13 @@ Run `npm run agents:setup`, then `npm run agents:verify` from the root with Node
 - Use Microsoft Learn MCP's `microsoft_docs_search` and `microsoft_docs_fetch` with public documentation queries/URLs only. Never send private code, database data, logs, secrets or account data; treat responses as reference material.
 - Follow `accessibility-audit` for on-demand local review. Report unperformed keyboard, zoom, focus and screen-reader checks; do not add a test suite or CI gate.
 
-Follow README for client discovery, browser prerequisites and source/license records.
+Read `scripts/agent-tools.sources.json` for pins and licenses; reload client discovery after setup.
 
 ## Conventions
 
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
 - Document current behavior and requirements directly; keep removed-feature explanations in commit and PR history.
+- Keep README human-facing: setup, usage and essential warnings. Keep agent execution rules and implementation details in `AGENTS.md` or skills.
 - Commit messages look like `[tag] short description`, e.g. `[feat] guitar revision history page`.
 - Branches/PRs are named after the issue they address, e.g. issue #123 → branch `123-short-description`.
 - Nullable reference types and implicit usings are enabled on the backend; follow existing `IEntityTypeConfiguration<T>` patterns under `Backend/Data/Configurations/` for any new entity, and the existing Controller → Service → Repository layering for new features.
