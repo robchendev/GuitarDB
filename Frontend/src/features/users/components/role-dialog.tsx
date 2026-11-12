@@ -11,6 +11,8 @@ import { useEditRoles } from '../api/edit-roles';
 import type { AdminUser } from '../types/roles';
 import { availableRoles, rolesSchema } from '../types/roles';
 
+import styles from './role-dialog.module.css';
+
 export function RoleDialog({
   member,
   close,
@@ -69,9 +71,9 @@ export function RoleDialog({
         }}
       >
         <fieldset disabled={mutation.isPending || !initial.success}>
-          <legend className="sr-only">Active Roles</legend>
+          <legend className={styles.legend}>Active Roles</legend>
           {availableRoles.map((role) => (
-            <label key={role} className="role-checkbox">
+            <label key={role} className={styles.checkbox}>
               <input
                 type="checkbox"
                 value={role}

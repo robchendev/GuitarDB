@@ -2,6 +2,8 @@ import type { ComponentProps } from 'react';
 import { useId, useState } from 'react';
 import { FaRegEye, FaRegEyeSlash } from 'react-icons/fa';
 
+import styles from './field.module.css';
+
 type Props = ComponentProps<'input'> & {
   label: string;
   error?: string | undefined;
@@ -12,9 +14,9 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
   const id = props.id ?? generatedId;
   const [visible, setVisible] = useState(false);
   return (
-    <div className="control">
+    <div className={styles.control}>
       {label && <label htmlFor={id}>{label}</label>}
-      <div className={`input-group${error ? ' is-invalid' : ''}`}>
+      <div className={styles.group} data-invalid={error ? '' : undefined}>
         <input
           {...props}
           placeholder={props.placeholder ?? label}
@@ -39,7 +41,7 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
         )}
       </div>
       {error && (
-        <p id={`${id}-error`} className="invalid-feedback" role="alert">
+        <p id={`${id}-error`} className={styles.invalidFeedback} role="alert">
           {error}
         </p>
       )}

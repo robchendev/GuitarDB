@@ -4,12 +4,14 @@ import { Link, useLocation } from 'react-router';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
+import table from '@/components/ui/table/table.module.css';
 import { usePagination } from '@/hooks/use-pagination';
 
 import { useGuitars } from '../api/get-guitars';
 import type { Guitar } from '../types/guitar';
 
 import { DeleteGuitarDialog } from './delete-guitar-dialog';
+import styles from './guitar-manager.module.css';
 
 export function GuitarManager() {
   const pagination = usePagination();
@@ -54,8 +56,8 @@ export function GuitarManager() {
         />
       )}
       {result.data && (
-        <div className="table-scroll">
-          <table className="admin-table admin-guitars">
+        <div className={table.scroll}>
+          <table className={`${table.admin} ${styles.table}`}>
             <thead>
               <tr>
                 <th scope="col">ID</th>

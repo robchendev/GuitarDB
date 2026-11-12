@@ -1,0 +1,11 @@
+.table {
+  th {
+    text-align: left;
+  }
+  th:first-child {
+    width: 10%;
+  }
+  th:last-child {
+    width: 30%;
+  }
+}

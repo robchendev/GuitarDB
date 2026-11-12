@@ -16,6 +16,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/lib/auth';
 import { signOut } from '@/stores/session';
 
+import styles from './root.module.css';
+
 export default function Shell() {
   const { user, roles } = useAuth();
   const location = useLocation();
@@ -56,13 +58,13 @@ export default function Shell() {
   }, []);
   return (
     <>
-      <a className="skip-link" href="#main-content">
+      <a className={styles.skipLink} href="#main-content">
         Skip to content
       </a>
-      <header className="header-container">
-        <div className="start">
+      <header className={styles.header}>
+        <div className={styles.start}>
           <button
-            className="icon-button"
+            className={styles.iconButton}
             type="button"
             aria-label="Open navigation"
             onClick={() => sidebar.current?.showModal()}
@@ -74,13 +76,13 @@ export default function Shell() {
           </h1>
           {roles.includes('Admin') &&
             /^\/admin(?:\/|$)/.test(location.pathname) && (
-              <div className="badge">Admin</div>
+              <div className={styles.badge}>Admin</div>
             )}
         </div>
-        <div className="end">
+        <div className={styles.end}>
           {user ? (
-            <details className="user-menu" ref={userMenu}>
-              <summary className="user-handle">@{user.username}</summary>
+            <details className={styles.userMenu} ref={userMenu}>
+              <summary>@{user.username}</summary>
               <ul>
                 <li>
                   <Link to={`/users/${encodeURIComponent(user.username)}`}>
@@ -110,7 +112,7 @@ export default function Shell() {
             </details>
           ) : (
             <Link
-              className="sign-in-button"
+              className={styles.signInButton}
               to={`/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search + location.hash })}`}
             >
               <MdOutlinePerson2 aria-hidden="true" /> Sign in
@@ -119,14 +121,14 @@ export default function Shell() {
         </div>
       </header>
       <dialog
-        className="sidebar"
+        className={styles.sidebar}
         ref={sidebar}
         aria-labelledby="navigation-title"
         closedby="any"
       >
-        <div className="start">
+        <div className={styles.start}>
           <button
-            className="icon-button sidebar-menu-button"
+            className={`${styles.iconButton} ${styles.sidebarMenuButton}`}
             type="button"
             aria-label="Close navigation"
             onClick={() => sidebar.current?.close()}
@@ -184,9 +186,14 @@ export default function Shell() {
             </>
           )}
         </nav>
-        <div className="end">Footer... To do...</div>
+        <div className={styles.end}>Footer... To do...</div>
       </dialog>
-      <main className="mainframe" id="main-content" tabIndex={-1} ref={main}>
+      <main
+        className={styles.mainframe}
+        id="main-content"
+        tabIndex={-1}
+        ref={main}
+      >
         <Outlet key={user?.id ?? 'anonymous'} />
       </main>
     </>

@@ -1,0 +1,5 @@
+.table {
+  th:nth-child(2) {
+    width: 20%;
+  }
+}

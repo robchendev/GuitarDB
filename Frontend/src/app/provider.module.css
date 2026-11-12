@@ -1,0 +1,6 @@
+.sessionNotice {
+  color: #8b0000;
+  background: var(--color-soft-hover);
+  padding: 12px;
+  margin: 8px 0;
+}

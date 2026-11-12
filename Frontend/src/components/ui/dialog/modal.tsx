@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 
+import styles from './modal.module.css';
+
 export function Modal({
   title,
   busy,
@@ -23,7 +25,7 @@ export function Modal({
   }, []);
   return (
     <dialog
-      className="modal-content"
+      className={styles.content}
       ref={ref}
       aria-labelledby={titleId}
       closedby={busy ? 'none' : 'any'}

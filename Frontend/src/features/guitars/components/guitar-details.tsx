@@ -9,6 +9,7 @@ import { routeId } from '@/utils/pagination';
 import { getGuitarQueryOptions } from '../api/get-guitar';
 
 import { GuitarTabs } from './guitar-tabs';
+import styles from './guitar-details.module.css';
 
 const directoryState = z.object({
   directory: z.string().regex(/^\/guitars(?:[?#]|$)/),
@@ -55,7 +56,7 @@ export function GuitarDetails() {
           <p>Name: {guitar.name}</p>
           <p>Luthier: {guitar.luthier?.name}</p>
           <p>Description:</p>
-          <div className="description">
+          <div className={styles.description}>
             {guitar.description
               ?.split('\n')
               .filter((paragraph) => paragraph.trim())

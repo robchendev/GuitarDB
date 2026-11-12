@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { TextArea } from '@/components/ui/form/text-area';
 import { TextInput } from '@/components/ui/form/text-input';
+import actions from '@/components/ui/actions.module.css';
 import { revisionPath } from '@/config/paths';
 import { ApiError } from '@/utils/errors';
 
@@ -15,6 +16,8 @@ import { getLuthiersQueryOptions } from '../api/get-luthiers';
 import { useSaveGuitar } from '../api/save-guitar';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
+
+import styles from './guitar-form.module.css';
 
 export function GuitarForm({
   mode,
@@ -98,7 +101,7 @@ export function GuitarForm({
   });
   return (
     <form
-      className="editor-form"
+      className={styles.form}
       noValidate
       aria-busy={mutation.isPending}
       onSubmit={(event) => {
@@ -204,9 +207,9 @@ export function GuitarForm({
           </button>
         </div>
       )}
-      <div className="bottom-row">
+      <div className={actions.bottomRow}>
         <button
-          className="primary"
+          className={actions.primary}
           type="submit"
           disabled={mutation.isPending || conflict || unchanged}
         >
