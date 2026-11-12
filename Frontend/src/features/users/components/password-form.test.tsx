@@ -3,7 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getSession, setCurrentUser } from '@/stores/session';
-import { deferred, json, sessionUser } from '@/testing/fixtures';
+import {
+  deferred,
+  json,
+  requestBody,
+  requestUrl,
+  sessionUser,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import { PasswordForm } from './password-form';
@@ -101,11 +107,10 @@ describe('password changes', () => {
     await user.click(busy);
     expect(fetch).toHaveBeenCalledTimes(1);
     const request = vi.mocked(fetch).mock.calls[0];
-    expect(request?.[0]).toMatchObject({
-      pathname: '/api/account/change-password',
-    });
-    const body: unknown = await new Response(request?.[1]?.body).json();
-    expect(body).toEqual({
+    expect(new URL(requestUrl(request?.[0])).pathname).toBe(
+      '/api/account/change-password',
+    );
+    expect(requestBody(request?.[1])).toEqual({
       currentPassword: 'Current-password-42',
       newPassword: 'Replacement-password-42',
       confirmNewPassword: 'Replacement-password-42',
