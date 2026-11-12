@@ -32,7 +32,9 @@ Read `scripts/agent-tools.sources.json` for pins and licenses; reload client dis
 
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
 - Document current behavior and requirements directly; keep removed-feature explanations in commit and PR history.
-- Keep README human-facing: setup, usage and essential warnings. Keep agent execution rules and implementation details in `AGENTS.md` or skills.
+- Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
+- Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
+- Keep agent-only execution rules in `AGENTS.md` or skills.
 - Commit messages look like `[tag] short description`, e.g. `[feat] guitar revision history page`.
 - Branches/PRs are named after the issue they address, e.g. issue #123 → branch `123-short-description`.
 - Nullable reference types and implicit usings are enabled on the backend; follow existing `IEntityTypeConfiguration<T>` patterns under `Backend/Data/Configurations/` for any new entity, and the existing Controller → Service → Repository layering for new features.
