@@ -16,7 +16,7 @@ public sealed class TestDatabase : IAsyncDisposable
   {
     var configured = Environment.GetEnvironmentVariable("GUITARDB_TEST_POSTGRES")
       ?? throw new InvalidOperationException(
-        "Set GUITARDB_TEST_POSTGRES to an isolated PostgreSQL 15+ maintenance connection (Database=postgres, with CREATE DATABASE permission). Tests create and drop their own guitardb_test_* databases; never use the application database.");
+        "Set GUITARDB_TEST_POSTGRES to an isolated PostgreSQL 15+ connection with Database=postgres and CREATE DATABASE permission.");
     var connection = new NpgsqlConnectionStringBuilder(configured) { Timeout = 15, CommandTimeout = 30 };
     if (connection.Database != "postgres")
       throw new InvalidOperationException("GUITARDB_TEST_POSTGRES must use the postgres maintenance database, not an application database.");
@@ -51,7 +51,7 @@ public sealed class TestDatabase : IAsyncDisposable
   public async ValueTask DisposeAsync()
   {
     if (!creationAttempted) return;
-    // Cleanup must survive test cancellation; connection and command timeouts still bound it.
+    // Cleanup must outlive test cancellation.
     using var pooled = new NpgsqlConnection(ConnectionString);
     NpgsqlConnection.ClearPool(pooled);
     await using var connection = new NpgsqlConnection(maintenance);
