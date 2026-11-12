@@ -4,3 +4,4 @@ npm-debug.log*
 /.impeccable/upstream/
 /.impeccable/cache/
 /.impeccable/config.local.json
+/.claude/skills/
