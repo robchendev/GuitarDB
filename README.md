@@ -21,7 +21,7 @@ Install PostgreSQL:
 
 Choose an authorized development database or explicitly provision a disposable one. Set `ConnectionStrings__DefaultConnection` privately in the API process environment with its host, port, database, role and existing password. Do not use the checked-in connection example implicitly or change existing passwords.
 
-**Starting the API applies migrations and seeds empty tables.** Confirm the database target before launch; never point local review at a real/shared database implicitly. The [`run-local-stack` skill](.agents/skills/run-local-stack/SKILL.md) covers isolated provisioning, readiness checks and owned-process cleanup.
+**Starting the API applies migrations and seeds empty tables.** Confirm the development database target before launch.
 
 ## Back End (.NET)
 
@@ -29,7 +29,7 @@ Choose an authorized development database or explicitly provision a disposable o
 
 Set `TokenKey` privately to a signing key of at least 64 characters, and set `ASPNETCORE_ENVIRONMENT` to `Development` in the API process environment. In `Backend`, run `dotnet run --no-launch-profile --urls http://localhost:5000`. Keep `Backend` as the working directory for seed-file paths. Environment variables use `$env:NAME = ...` in PowerShell and `export NAME=...` in POSIX shells; keep secret values out of shell history, screenshots and commits.
 
-Start Vite separately as described above. Verify real catalog JSON through `http://localhost:5173/api/guitars?page=1&pageSize=5`, then sign in with an existing development account and verify `/api/account/checkAuth` through the same frontend origin returns 200 with that session's bearer token (401 without one). Confirm the catalog and `/settings` render; check migration/seed errors even if the API listens.
+Start Vite, open http://localhost:5173/guitars and sign in with an existing development account. Confirm the catalog and `/settings` load; check migration/seed errors even if the API listens.
 
 ## Validation
 
@@ -39,48 +39,24 @@ Before every PR, make sure the tests work.
 - **Frontend:** in `/Frontend`, run `npm run lint` and `npm run build`. Automated frontend tests remain deferred.
 - **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
 
-## Development tooling
+## Optional agent tools
 
-For optional project-local agent tools, put Node.js **22.23.4** and the SDK pinned in `global.json` on PATH, then run:
+With the prerequisites above installed, run:
 
 ```sh
 npm run agents:setup
 npm run agents:verify
 ```
 
-Setup needs network access, disables npm lifecycle scripts and restores checksum-pinned sources, the native engine and local `dotnet-ef` **10.0.15**. Verification is offline. Move modified generated files aside yourself; setup refuses overwrites. Engine launches check hash/version and never download or fall back to global tools.
+Open your client in this repository and review its trust/tool prompts. Rerun setup after editing shared skills in `.agents/skills`. Use Microsoft Learn only for public documentation.
 
-### Shared source and client setup
-
-| Client              | Project MCP configuration                              | Skills                     |
-| ------------------- | ------------------------------------------------------ | -------------------------- |
-| Claude Code         | `.mcp.json`                                            | Generated `.claude/skills` |
-| Codex               | `.codex/config.toml`, loaded only in trusted projects  | `.agents/skills`           |
-| Current Copilot CLI | `.mcp.json`; `.github/mcp.json` is the shared fallback | `.agents/skills`           |
-| VS Code Copilot     | `.vscode/mcp.json`                                     | `.agents/skills`           |
-
-Edit skills only in `.agents/skills`, then run setup to sync complete folders to the ignored Claude copy. Verification detects stale copies; setup refuses to overwrite local edits. Move edited generated files aside before resyncing.
-
-Start the client inside this checkout, review trust/MCP prompts and reload discovery. Copilot CLI prioritizes `.mcp.json` over `.github/mcp.json`. Verify discovery with an actual tool request; setup does not approve prompts or edit global configuration. Follow `AGENTS.md` and the linked project skills.
-
-- **Impeccable 4.8.0 / engine 0.1.18:** use `npm run impeccable -- context` and `npm run impeccable -- detect --json <local-source-path>`. Keep local analysis only, `IMPECCABLE_LIVE_COPY_AGENT=off` and telemetry/update checks disabled. Do not run stock CLI/alternate launchers, hooks, live helpers, external agents, paid APIs or design initialization.
-- **Official EF query guidance:** load `optimizing-ef-core-queries` from `.agent-tools-cache/dotnet-skills`. Preserve project architecture, API contracts and revision rules.
-- **Chrome DevTools MCP 1.12.0:** use the root-pinned isolated browser wrapper; keep usage statistics, CrUX reporting and update checks disabled.
-- **Microsoft Learn MCP:** use public documentation search/fetch at `https://learn.microsoft.com/api/mcp` only. Never send private code, database data, secrets, logs or account data. This no-auth managed endpoint cannot be version-pinned.
-
-Keep provenance, exact commits/releases and SHA-256 pins in `scripts/agent-tools.sources.json` and npm integrity in `package-lock.json`. Retain Paul Bakaus's Apache-2.0 Impeccable license at `.impeccable/upstream/LICENSE` and the .NET Foundation and Contributors' MIT license at `.agent-tools-cache/dotnet-skills/LICENSE`.
-
-### Browser and accessibility review
-
-Install **Google Chrome or Chrome for Testing** separately. Use isolated development profiles, not personal browsers. For an explicitly chosen browser, set `GUITARDB_BROWSER_EXECUTABLE` in the audit/MCP process environment; forward it locally if the client filters inherited variables. Do not commit machine paths. Edge is **not officially supported** by Chrome DevTools MCP; do not claim verified Chrome compatibility from Edge results. Supply MCP roots rather than enabling unrestricted filesystem access.
-
-For an on-demand rendered local-page scan:
+For browser tools, install **Chrome or Chrome for Testing** separately. To scan a running local page:
 
 ```sh
 npm run audit:a11y -- http://localhost:5173/
 ```
 
-The local **axe-core 4.14.0** scan reports WCAG 2.2 A/AA violations and incomplete checks, then closes its isolated browser/profile. Findings are report-only; execution errors fail. No test suite, CI gate or extension is installed. Follow `accessibility-audit` for manual keyboard, focus, contrast, zoom/reflow and screen-reader review; a scan does not certify accessibility.
+Review findings manually; automated scans do not certify accessibility. [Tool sources and licenses](scripts/agent-tools.sources.json).
 
 ## Revision workflow
 
@@ -96,7 +72,7 @@ For now, non-secret information will go inside `appsettings.Development.json`. E
 
 # Contributing
 
-Run `npm run format` to format the repo, or `npm run format:check` to check it. Install the shared formatter first with `npm ci` at the repository root. Prettier runs before Stylelint's CSS rule-block spacing fixes. Install the recommended Stylelint extension for CSS fixes on save in VS Code. Bulletproof React naming, structure and dependency boundaries are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
+Run `npm run format` to format the repo, or `npm run format:check` to check it. Install the shared tools first with `npm ci` at the repository root. Use the recommended VS Code extensions for formatting on save. Frontend conventions are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
 
 ## Commits
 
