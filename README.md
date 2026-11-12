@@ -165,6 +165,8 @@ For now, non-secret information will go inside `appsettings.Development.json`. E
 
 Run `npm run format` to format the repo, or `npm run format:check` to check it.
 Install the shared formatter first with `npm ci` at the repository root.
+Prettier runs before Stylelint's CSS rule-block spacing fixes. Install the
+recommended Stylelint extension for CSS fixes on save in VS Code.
 Bulletproof React naming, structure and dependency boundaries are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
 
 ## Commits

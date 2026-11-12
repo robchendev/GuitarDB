@@ -3,9 +3,11 @@
 *::after {
   box-sizing: border-box;
 }
+
 * {
   margin: 0;
 }
+
 :root {
   --color-surface: white;
   --color-page: #eee;
@@ -17,6 +19,7 @@
   --shadow-dialog: 0 5px 15px #0005;
   --color-backdrop: #0008;
 }
+
 body {
   overflow-y: scroll;
   font-family: "Roboto", sans-serif;
@@ -25,6 +28,7 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
+
 img,
 picture,
 video,
@@ -33,12 +37,14 @@ svg {
   display: block;
   max-width: 100%;
 }
+
 input,
 button,
 textarea,
 select {
   font: inherit;
 }
+
 p,
 h1,
 h2,
@@ -48,9 +54,11 @@ h5,
 h6 {
   overflow-wrap: break-word;
 }
+
 p {
   text-wrap: pretty;
 }
+
 h1,
 h2,
 h3,
@@ -59,16 +67,20 @@ h5,
 h6 {
   text-wrap: balance;
 }
+
 #root {
   isolation: isolate;
 }
+
 button {
   cursor: pointer;
+
   &:disabled {
     cursor: not-allowed;
     opacity: 0.6;
   }
 }
+
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
