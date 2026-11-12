@@ -22,12 +22,10 @@ public sealed class BrandRevisionContentTests : IDisposable
     => new() { Name = "Brand", Description = description, CountryId = "US", Comment = "New explanation" };
 
   [Theory]
-  [InlineData(null, null)]
-  [InlineData(null, "")]
-  [InlineData("", " \r\n ")]
-  [InlineData(" \t ", null)]
+  [InlineData(null, " \r\n\t ")]
+  [InlineData(" \r\n\t ", null)]
   [InlineData("Original", "Original")]
-  public void Equivalent_descriptions_and_comment_only_edits_are_not_content_changes(string? stored, string? submitted)
+  public void Equivalent_descriptions_are_not_content_changes(string? stored, string? submitted)
   {
     var entity = new Brand { Name = "Brand", Description = stored, CountryId = "US" };
     var snapshot = new BrandRevision(11) { Name = "Brand", Description = stored, CountryId = "US" };

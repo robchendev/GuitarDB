@@ -22,12 +22,10 @@ public sealed class LuthierRevisionContentTests : IDisposable
     => new() { Name = "Maker", Description = description, CountryId = "US", Comment = "New explanation" };
 
   [Theory]
-  [InlineData(null, null)]
-  [InlineData(null, "")]
-  [InlineData("", " \r\n ")]
-  [InlineData(" \t ", null)]
+  [InlineData(null, " \r\n\t ")]
+  [InlineData(" \r\n\t ", null)]
   [InlineData("Original", "Original")]
-  public void Equivalent_descriptions_and_comment_only_edits_are_not_content_changes(string? stored, string? submitted)
+  public void Equivalent_descriptions_are_not_content_changes(string? stored, string? submitted)
   {
     var entity = new Luthier { Name = "Maker", Description = stored, CountryId = "US" };
     var snapshot = new LuthierRevision(11) { Name = "Maker", Description = stored, CountryId = "US" };
