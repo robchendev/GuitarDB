@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+
+import { safeRedirect } from './paths';
+
+describe('post-authentication destinations', () => {
+  it.each([
+    '/guitars',
+    '/guitars/7',
+    '/guitars/7/edit',
+    '/guitars/new/revisions/11/edit',
+    '/users/Author/revisions?status=Pending#history',
+    '/settings',
+    '/admin/users',
+  ])('retains the supported application destination %s', (path) => {
+    expect(safeRedirect(path)).toBe(path);
+  });
+
+  it.each([
+    null,
+    '//example.com',
+    'https://example.com',
+    '/\\example.com',
+    '/guitars/0',
+    '/guitars/7/unknown',
+    '/brands/1',
+    '/restricted',
+    '/signin',
+    '/not-a-route',
+    '/guitars\r\n',
+  ])('rejects unsafe or nonexistent destination %s', (path) => {
+    expect(safeRedirect(path)).toBe('/');
+  });
+});
