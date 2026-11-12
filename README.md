@@ -89,7 +89,7 @@ For now, non-secret information will go inside `appsettings.Development.json`. E
 
 Run `npm run format` to format the repo, or `npm run format:check` to check it.
 Install the shared formatter first with `npm ci` at the repository root.
-React naming and feature boundaries are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
+Bulletproof React naming, structure and dependency boundaries are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
 
 ## Commits
 

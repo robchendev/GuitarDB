@@ -1,26 +1,33 @@
+import { useEffect } from 'react';
 import { createBrowserRouter } from 'react-router';
-import { RequireAdmin } from '../features/auth/RequireAdmin';
-import { RequireAuth } from '../features/auth/RequireAuth';
-import { NotFound } from './NotFound';
-import { Restricted } from './Restricted';
-import { RouteError } from './RouteError';
-import { Shell } from './Shell';
+import { RouterProvider } from 'react-router/dom';
 
-export const router = createBrowserRouter([
+import { RequireAdmin } from '@/components/auth/require-admin';
+import { RequireAuth } from '@/components/auth/require-auth';
+import {
+  getServerDiagnostic,
+  subscribeServerDiagnostics,
+} from '@/stores/server-diagnostics';
+
+import RouteError from './routes/error';
+import NotFound from './routes/not-found';
+import Restricted from './routes/restricted';
+import Shell from './routes/root';
+
+const router = createBrowserRouter([
   {
     errorElement: <RouteError />,
     children: [
       {
         path: 'signin',
         lazy: async () => ({
-          Component: (await import('../features/auth/SignInPage')).SignInPage,
+          Component: (await import('./routes/auth/login')).default,
         }),
       },
       {
         path: 'register',
         lazy: async () => ({
-          Component: (await import('../features/auth/RegisterPage'))
-            .RegisterPage,
+          Component: (await import('./routes/auth/register')).default,
         }),
       },
       {
@@ -30,15 +37,13 @@ export const router = createBrowserRouter([
           {
             path: 'guitars',
             lazy: async () => ({
-              Component: (await import('../features/catalog/GuitarDirectory'))
-                .GuitarDirectory,
+              Component: (await import('./routes/guitars/guitars')).default,
             }),
           },
           {
             path: 'guitars/:id',
             lazy: async () => ({
-              Component: (await import('../features/catalog/GuitarDetails'))
-                .GuitarDetails,
+              Component: (await import('./routes/guitars/guitar')).default,
             }),
           },
           {
@@ -48,31 +53,26 @@ export const router = createBrowserRouter([
               {
                 path: 'settings',
                 lazy: async () => ({
-                  Component: (await import('../features/users/AccountSettings'))
-                    .AccountSettings,
+                  Component: (await import('./routes/users/settings')).default,
                 }),
               },
               {
                 path: 'guitars/create',
                 lazy: async () => ({
-                  Component: (
-                    await import('../features/revisions/CreateGuitar')
-                  ).CreateGuitar,
+                  Component: (await import('./routes/guitars/create')).default,
                 }),
               },
               {
                 path: 'guitars/:id/edit',
                 lazy: async () => ({
-                  Component: (await import('../features/revisions/EditGuitar'))
-                    .EditGuitar,
+                  Component: (await import('./routes/guitars/edit')).default,
                 }),
               },
               {
                 path: 'guitars/:id/revisions/:revisionId/edit',
                 lazy: async () => ({
-                  Component: (
-                    await import('../features/revisions/EditGuitarRevision')
-                  ).EditGuitarRevision,
+                  Component: (await import('./routes/guitars/edit-revision'))
+                    .default,
                 }),
               },
             ],
@@ -80,60 +80,50 @@ export const router = createBrowserRouter([
           {
             path: 'guitars/:id/revisions',
             lazy: async () => ({
-              Component: (await import('../features/revisions/GuitarHistory'))
-                .GuitarHistory,
+              Component: (await import('./routes/guitars/history')).default,
             }),
           },
           {
             path: 'guitars/:id/revisions/:revisionId1',
             lazy: async () => ({
-              Component: (
-                await import('../features/revisions/GuitarRevisionPage')
-              ).GuitarRevisionPage,
+              Component: (await import('./routes/guitars/revision')).default,
             }),
           },
           {
             path: 'guitars/:id/revisions/:revisionId1/:revisionId2',
             lazy: async () => ({
-              Component: (
-                await import('../features/revisions/GuitarRevisionPage')
-              ).GuitarRevisionPage,
+              Component: (await import('./routes/guitars/revision')).default,
             }),
           },
           {
             path: 'users',
             lazy: async () => ({
-              Component: (await import('../features/users/UserDirectory'))
-                .UserDirectory,
+              Component: (await import('./routes/users/users')).default,
             }),
           },
           {
             path: 'users/:username',
             lazy: async () => ({
-              Component: (await import('../features/users/UserFrame'))
-                .UserFrame,
+              Component: (await import('./routes/users/frame')).default,
             }),
             children: [
               {
                 index: true,
                 lazy: async () => ({
-                  Component: (await import('../features/users/UserProfile'))
-                    .UserProfile,
+                  Component: (await import('./routes/users/profile')).default,
                 }),
               },
               {
                 path: 'contributions',
                 lazy: async () => ({
-                  Component: (
-                    await import('../features/users/UserContributions')
-                  ).UserContributions,
+                  Component: (await import('./routes/users/contributions'))
+                    .default,
                 }),
               },
               {
                 path: 'revisions',
                 lazy: async () => ({
-                  Component: (await import('../features/users/MyRevisions'))
-                    .MyRevisions,
+                  Component: (await import('./routes/users/revisions')).default,
                 }),
               },
             ],
@@ -146,22 +136,20 @@ export const router = createBrowserRouter([
               {
                 path: 'users',
                 lazy: async () => ({
-                  Component: (await import('../features/admin/UserManager'))
-                    .UserManager,
+                  Component: (await import('./routes/admin/users')).default,
                 }),
               },
               {
                 path: 'guitars',
                 lazy: async () => ({
-                  Component: (await import('../features/admin/GuitarManager'))
-                    .GuitarManager,
+                  Component: (await import('./routes/admin/guitars')).default,
                 }),
               },
               {
                 path: 'server-error',
                 lazy: async () => ({
-                  Component: (await import('../features/admin/ServerError'))
-                    .ServerError,
+                  Component: (await import('./routes/admin/server-error'))
+                    .default,
                 }),
               },
               { path: '*', element: <NotFound /> },
@@ -173,3 +161,14 @@ export const router = createBrowserRouter([
     ],
   },
 ]);
+
+export function AppRouter() {
+  useEffect(
+    () =>
+      subscribeServerDiagnostics(() => {
+        if (getServerDiagnostic()) void router.navigate('/admin/server-error');
+      }),
+    [],
+  );
+  return <RouterProvider router={router} />;
+}
