@@ -15,10 +15,10 @@ description: Prepare, validate and publish a GuitarDB pull request, or update th
 
 Run commands from the repository root unless stated otherwise.
 
-1. Run `npm run format`. This runs shared Prettier and C# formatting with the repository's exclusions. Diagnose and fix formatter/parser/configuration errors; do not hide them by narrowing scripts or excluding valid source.
+1. Run `npm run format`. Diagnose and fix formatter/parser/configuration errors; do not hide them by narrowing scripts or excluding valid source.
 2. Review the resulting diff. Keep only authorized, relevant edits; do not overwrite or revert someone else's work. Commit relevant formatting corrections with the authorized changes, or as a focused formatting commit, and recheck. If formatting conflicts with unrelated user work, stop and surface the conflict rather than broadly staging or reverting it.
 3. Run `npm run format:check`.
-4. For frontend changes, run `npm --prefix Frontend run lint` and `npm --prefix Frontend run build`. The build includes strict typechecking.
+4. For frontend changes, run `npm --prefix Frontend run lint` and `npm --prefix Frontend run build`.
 5. Run the existing automated suite: in `Backend.Tests`, run `dotnet test`. Use `--no-restore` only if dependencies are already restored. Discover any additional relevant commands in manifests and project documentation. Frontend automated tests are deferred: do not invent `npm test`, add a pass stub or install a test framework without approval. Report that coverage gap honestly.
 6. If a check fails, reproduce the failure and distinguish broken implementation from a broken test. Fix the actual cause, rerun the smallest relevant check and then the required checks above. Do not weaken valid assertions, skip/remove tests to get green or bypass lint/build failures. Commit meaningful fixes before publication. If the fix is blocked or outside the authorized scope, explain it and do not claim readiness.
 7. Verify changed behavior through the actual application/API where applicable. For UI changes, check representative desktop/mobile states, keyboard/focus behavior and errors, and retain genuine screenshots or recordings. Reuse unchanged evidence for source-only reorganization only after confirming the UI is unchanged. Keep existing review servers, data, credentials and user browser sessions intact; clean up only helpers you own.
@@ -27,13 +27,10 @@ Run commands from the repository root unless stated otherwise.
 
 Use the template's visible structure and order, ending with `## Notes:`. Fill its closing-reference placeholder with the actual issue, using `Closes #<issue>` or `Relates to #<issue>` as appropriate. Never invent an issue number; if no issue applies, omit the empty closing-reference line.
 
-Write clear, complete sentences for a teammate. The repository template is deliberately comment-free: all authoring guidance belongs here, not in the published description. Replace placeholders with final prose rather than writing alongside them.
+Replace placeholders with final prose.
 
-- Use level-one headers such as `# Backend / API` and `# Frontend / UI` when multiple layers are involved.
-- Explain changes to user-facing/system behavior as numbered workflow steps, not a list of filenames.
 - Include genuine UI screenshots/recordings when appearance changes. Upload through supported media tooling, read back every hosted URL and embed those URLs, never local file paths.
 - Include the exact validation commands and their actual results. State what was not run and why; never claim absent/deferred tests passed.
-- In `## Notes:`, explain known limitations, intentional differences, non-obvious decisions and deferred work with real follow-up issues where available.
 
 Preserve accurate existing narrative and media when updating a PR. Remove obsolete claims, leftover instructional comments and unresolved placeholders; do not fabricate new validation or issue closures.
 

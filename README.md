@@ -10,7 +10,7 @@ Use Node.js 22.23.4. Run `npm ci` at the repository root for shared formatting, 
 
 Production hosting is not configured.
 
-Run `npm --prefix Frontend run storybook` for the local component workbench at http://localhost:6006, or `npm --prefix Frontend run build-storybook` for a static build. Stories use existing shared components, CSS Modules and global tokens; review states and keyboard behavior with controls and viewport presets.
+Run `npm --prefix Frontend run storybook` for the local component workbench at http://localhost:6006, or `npm --prefix Frontend run build-storybook` for a static build.
 
 ## Database (PostgreSQL)
 
@@ -33,11 +33,9 @@ Start Vite, open http://localhost:5173/guitars and sign in with an existing deve
 
 ## Validation
 
-Before every PR, make sure the tests work.
-
 - Follow the [`create-pr` procedure](.agents/skills/create-pr/SKILL.md), including root formatting and reviewing any formatter changes before committing.
 - **Frontend:** in `/Frontend`, run `npm run lint` and `npm run build`. Automated frontend tests remain deferred.
-- **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`. There's no watch mode so you must run the command again each time to test.
+- **Backend (xUnit):** in the `/Backend.Tests` directory, run `dotnet test`.
 
 ## Optional agent tools
 
@@ -60,15 +58,11 @@ Review findings manually; automated scans do not certify accessibility. [Tool so
 
 ## Revision workflow
 
-`RevisionService` handles submission, author edits to pending/draft revisions, and moderator approval/rejection. Committed snapshots are public. Authors can read their own uncommitted snapshots; moderators can read all. Non-moderator entity histories show committed revisions only.
+Committed snapshots are public. Authors can read their own uncommitted snapshots; moderators can read all. Non-moderator entity histories show committed revisions only.
 
-Commands use serializable transactions and PostgreSQL xmin checks. Approval revalidates content and commits live data, versions and sibling parents atomically. Revision edits require the loaded snapshot's `rowVersion`; creation requests do not. Reload after HTTP 409.
+Revision edits require the loaded snapshot's `rowVersion`; creation requests do not. Reload after HTTP 409.
 
 Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
-
-## Environment
-
-For now, non-secret information will go inside `appsettings.Development.json`. Eventually we'll use appsettings.json for deployment, but no secret information should go in there.
 
 # Contributing
 
@@ -87,12 +81,8 @@ Branches and Pull Requests should be named similar to the issue ticket, for exam
 
 ## Dev QoL
 
-If you are using VSCode, install the workspace extensions in `/.vscode/extensions`.
-
 View postman collection and current system design files at https://drive.google.com/drive/folders/1DwAAinVfh1acoeLnDJgPP51gNhoecVis?usp=sharing
 
 ## MacOS Quirks
 
-**If you are on MacOS, there are some issues you may run into, documented here.**
-
-Disable AirPlay Receiver, otherwise you will randomly get 403 Forbidden errors on every request. It was a massive pain to figure out what was wrong. https://stackoverflow.com/a/70562478
+Disable AirPlay Receiver, otherwise you will randomly get 403 Forbidden errors on every request. https://stackoverflow.com/a/70562478
