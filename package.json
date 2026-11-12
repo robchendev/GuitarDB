@@ -1,11 +1,14 @@
 {
   "name": "guitardb-tooling",
   "private": true,
+  "devDependencies": {
+    "prettier": "3.6.2"
+  },
   "scripts": {
     "format": "npm run format:prettier && npm run format:backend",
     "format:check": "npm run format:prettier:check && npm run format:backend:check",
-    "format:prettier": "npm --prefix Frontend run format",
-    "format:prettier:check": "npm --prefix Frontend run format:check",
+    "format:prettier": "prettier --write Frontend package.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
+    "format:prettier:check": "prettier --check Frontend package.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
     "format:backend": "dotnet format whitespace guitardb.sln --no-restore --exclude Backend/Migrations",
     "format:backend:check": "dotnet format whitespace guitardb.sln --no-restore --verify-no-changes --exclude Backend/Migrations"
   }

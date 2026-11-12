@@ -4,8 +4,9 @@ GuitarDB is a full-stack app for cataloguing guitars, luthiers, and brands, with
 Wikipedia-style community revision/approval system.
 
 - `Backend/` — .NET 10 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Use the SDK pinned in `global.json`. Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
-- `Frontend/` — Angular 19, standalone components, reactive forms, RxJS,
-  Jest tests. Check `~/git/plans/_plan-angular-to-react-migration.md` before large frontend changes.
+- `Frontend/` — React, Vite, strict TypeScript, React Router, TanStack Query,
+  React Hook Form/Zod, ESLint and shared root Prettier. Frontend tests are deferred.
+  Follow [`Frontend/AGENTS.md`](Frontend/AGENTS.md) for Bulletproof React structure and conventions.
 - Guitars, Brands, and Luthiers are "revisionable" entities — edits go
   through `GuitarRevision`/`BrandRevision`/`LuthierRevision`, each 1:1 with a shared
   `RevisionMetadata` row (status/version/approval workflow), rather than being written
@@ -22,7 +23,7 @@ Check available `_plan-*.md` files in `~/git/plans` before related work. Keep th
 Reusable, multi-step procedures for this repo live under `.github/skills/` (one
 `SKILL.md` per skill). Check there before freehanding a task that might already have a
 documented procedure (e.g. scaffolding a new revisionable entity, reviewing an EF Core
-migration, porting an Angular component to React).
+migration).
 
 ## Conventions
 
@@ -34,8 +35,7 @@ migration, porting an Angular component to React).
 - Nullable reference types and implicit usings are enabled on the backend; follow existing
   `IEntityTypeConfiguration<T>` patterns under `Backend/Data/Configurations/` for any new
   entity, and the existing Controller → Service → Repository layering for new features.
-- Use standalone Angular components only (no NgModules), with reactive forms for any form
-  input, on the frontend.
+- Use functional React components and hooks, with React Hook Form/Zod for forms.
 - Every GitHub issue created for this repo must be linked to the
   [GuitarDB project board](https://github.com/users/robchendev/projects/4) (project number
   `4`, owner `robchendev`). After creating an issue, run:
@@ -88,5 +88,7 @@ PR bodies:
 
 ## Before opening a PR
 
-- Run `dotnet test` in `Backend.Tests/` for backend changes.
-- Run `npm run test` in `Frontend/` for frontend changes.
+Follow [`.github/skills/create-pr/SKILL.md`](.github/skills/create-pr/SKILL.md)
+before creating or updating a PR. It covers formatting, lint/build/tests, fixing
+failed checks and verifying publication. The PR template contains only its visible
+structure; replace placeholders with final prose, not instructional comments.

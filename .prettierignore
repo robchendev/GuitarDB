@@ -1,7 +1,6 @@
 **/node_modules/
 **/dist/
 **/build/
-**/.angular/
 **/.cache/
 **/cache/
 **/coverage/
@@ -9,9 +8,9 @@
 **/obj/
 **/vendor/
 **/tmp/
-**/out-tsc/
-**/bazel-out/
 **/.sass-cache/
-**/typings/
 **/package-lock.json
 Backend/Migrations/
+**/*.cs
+**/*.csproj
+guitardb.sln
