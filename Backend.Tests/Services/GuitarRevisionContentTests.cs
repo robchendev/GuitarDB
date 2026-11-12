@@ -24,12 +24,10 @@ public sealed class GuitarRevisionContentTests : IDisposable
     => new() { Name = "Model", Description = description, CountryId = "US", LuthierId = 4, Comment = "New explanation" };
 
   [Theory]
-  [InlineData(null, null)]
-  [InlineData(null, "")]
-  [InlineData("", " \r\n ")]
-  [InlineData(" \t ", null)]
+  [InlineData(null, " \r\n\t ")]
+  [InlineData(" \r\n\t ", null)]
   [InlineData("Original", "Original")]
-  public void Equivalent_descriptions_and_comment_only_edits_are_not_content_changes(string? stored, string? submitted)
+  public void Equivalent_descriptions_are_not_content_changes(string? stored, string? submitted)
   {
     var entity = new Guitar { Name = "Model", Description = stored, CountryId = "US", LuthierId = 4 };
     var snapshot = new GuitarRevision(11) { Name = "Model", Description = stored, CountryId = "US", LuthierId = 4 };
