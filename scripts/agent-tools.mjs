@@ -19,7 +19,7 @@ const sources = JSON.parse(
 const upstream = join(root, ".impeccable", "upstream");
 const dotnetSource = join(root, ".agent-tools-cache", "dotnet-skills");
 const digest = (data) => createHash("sha256").update(data).digest("hex");
-export const privateEnvironment = {
+const privateEnvironment = {
   ...process.env,
   DO_NOT_TRACK: "1",
   DOTNET_CLI_TELEMETRY_OPTOUT: "1",
@@ -37,9 +37,10 @@ export const privateEnvironment = {
   CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: "1",
 };
 
-function packageRoot(name, version) {
+export function packageRoot(name) {
   const directory = join(root, "node_modules", ...name.split("/"));
   const installed = JSON.parse(readFileSync(join(directory, "package.json")));
+  const version = sources.packages[name];
   if (installed.version !== version) {
     throw new Error(
       `${name}: expected ${version}, got ${installed.version}. Run npm run agents:setup.`,
@@ -114,8 +115,7 @@ function engine() {
 }
 
 function checkedPackages() {
-  for (const [name, version] of Object.entries(sources.packages))
-    packageRoot(name, version);
+  for (const name of Object.keys(sources.packages)) packageRoot(name);
   const bins = join(root, "node_modules", ".bin");
   const platformPackages = join(root, "node_modules", "@impeccable");
   if (
@@ -131,8 +131,8 @@ function checkedPackages() {
   }
 }
 
-async function downloadVerified(url, expected, label) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+async function downloadVerified(url, expected, label, timeout = 120_000) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
   if (!response.ok)
     throw new Error(`${label} download failed: HTTP ${response.status}`);
   const data = Buffer.from(await response.arrayBuffer());
@@ -331,13 +331,12 @@ async function setupDotnet() {
   const contents = {};
   for (const [name, source] of Object.entries(sources.dotnet.files)) {
     const url = `https://raw.githubusercontent.com/dotnet/skills/${sources.dotnet.commit}/${source.path}`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-    if (!response.ok)
-      throw new Error(`.NET skill download failed: HTTP ${response.status}`);
-    const data = Buffer.from(await response.arrayBuffer());
-    if (digest(data) !== source.sha256)
-      throw new Error(`.NET skill checksum mismatch: ${name}`);
-    contents[name] = data;
+    contents[name] = await downloadVerified(
+      url,
+      source.sha256,
+      `.NET skill ${name}`,
+      60_000,
+    );
   }
   mkdirSync(dotnetSource, { recursive: true });
   try {
@@ -462,7 +461,7 @@ function dotnetTool(restore) {
   console.log(result.stdout.trim());
 }
 
-function child(command, args, env = privateEnvironment) {
+function child(command, args, env) {
   return new Promise((resolvePromise, reject) => {
     const process = spawn(command, args, {
       cwd: root,
@@ -487,10 +486,7 @@ export async function run(action, args = []) {
   if (action === "mcp") {
     if (args.length)
       throw new Error("MCP options are controlled by the project wrapper.");
-    const directory = packageRoot(
-      "chrome-devtools-mcp",
-      sources.packages["chrome-devtools-mcp"],
-    );
+    const directory = packageRoot("chrome-devtools-mcp");
     const flags = [
       "--isolated",
       "--no-usage-statistics",

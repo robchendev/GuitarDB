@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { root } from "./agent-tools.mjs";
+import { packageRoot, root } from "./agent-tools.mjs";
 
 let browser;
 const profile = join(root, ".agent-tools-cache", `audit-${randomUUID()}`);
@@ -21,31 +21,10 @@ try {
       "Audit only an explicitly selected local development URL, without credentials.",
     );
   }
-  const versions = JSON.parse(
-    readFileSync(join(root, "scripts", "agent-tools.sources.json")),
-  ).packages;
-  for (const name of ["chrome-devtools-mcp", "axe-core"]) {
-    if (
-      JSON.parse(readFileSync(join(root, "node_modules", name, "package.json")))
-        .version !== versions[name]
-    ) {
-      throw new Error(
-        "Unexpected audit dependency version. Run npm run agents:setup.",
-      );
-    }
-  }
+  const directory = packageRoot("chrome-devtools-mcp");
+  const axe = packageRoot("axe-core");
   const { puppeteer } = await import(
-    pathToFileURL(
-      join(
-        root,
-        "node_modules",
-        "chrome-devtools-mcp",
-        "build",
-        "src",
-        "third_party",
-        "index.js",
-      ),
-    )
+    pathToFileURL(join(directory, "build", "src", "third_party", "index.js"))
   );
   mkdirSync(profile, { recursive: true });
   browser = await puppeteer.launch({
@@ -66,9 +45,7 @@ try {
       "The local page redirected outside the development origin; audit cancelled.",
     );
   }
-  await page.evaluate(
-    readFileSync(join(root, "node_modules", "axe-core", "axe.min.js"), "utf8"),
-  );
+  await page.evaluate(readFileSync(join(axe, "axe.min.js"), "utf8"));
   const result = await page.evaluate(async () => {
     const audit = await window.axe.run(document, {
       runOnly: {
