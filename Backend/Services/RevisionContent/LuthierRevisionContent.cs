@@ -27,8 +27,8 @@ public class LuthierRevisionContent(
 
   public int? GetEntityId(LuthierRevision revision) => revision.LuthierId;
 
-  public Task<string?> ValidateAsync(LuthierCreateRevisionDto input, int? entityId)
-    => ValidateContentAsync(input.Name, input.CountryId, entityId);
+  public Task<string?> ValidateAsync(LuthierCreateRevisionDto input, Luthier? entity)
+    => ValidateContentAsync(input.Name, input.CountryId, entity?.Id);
 
   public Task<string?> ValidateApprovalAsync(LuthierRevision revision)
     => ValidateContentAsync(revision.Name, revision.CountryId, revision.LuthierId);
@@ -48,21 +48,23 @@ public class LuthierRevisionContent(
   public bool HasChanges(LuthierRevision revision, LuthierCreateRevisionDto input) => HasContentChanges(revision, input);
 
   private static bool HasContentChanges(BaseLuthierEntity content, LuthierCreateRevisionDto input)
-    => content.Name != input.Name || content.Description != input.Description || content.CountryId != input.CountryId;
+    => content.Name != input.Name
+      || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description)
+      || content.CountryId != input.CountryId;
 
-  public LuthierRevision CreateSnapshot(int metadataId, int? entityId, LuthierCreateRevisionDto input)
+  public LuthierRevision CreateSnapshot(int metadataId, Luthier? entity, LuthierCreateRevisionDto input)
     => new(metadataId)
     {
-      LuthierId = entityId,
+      LuthierId = entity?.Id,
       Name = input.Name,
-      Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description,
+      Description = RevisionText.NormalizeDescription(input.Description),
       CountryId = input.CountryId
     };
 
   public void UpdateSnapshot(LuthierRevision revision, LuthierCreateRevisionDto input)
   {
     revision.Name = input.Name;
-    revision.Description = input.Description;
+    revision.Description = RevisionText.NormalizeDescription(input.Description);
     revision.CountryId = input.CountryId;
   }
 
@@ -76,7 +78,7 @@ public class LuthierRevisionContent(
   public void Apply(LuthierRevision revision, Luthier entity)
   {
     entity.Name = revision.Name;
-    entity.Description = revision.Description;
+    entity.Description = RevisionText.NormalizeDescription(revision.Description);
     entity.CountryId = revision.CountryId;
   }
 

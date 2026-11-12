@@ -17,7 +17,7 @@ namespace Backend.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.8")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -46,15 +46,23 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
                     b.HasKey("Id")
                         .HasName("pk_brands");
 
                     b.HasIndex("CountryId")
                         .HasDatabaseName("ix_brands_country_id");
 
-                    b.HasIndex("Name", "CountryId")
+                    b.HasIndex("NormalizedName", "CountryId")
                         .IsUnique()
-                        .HasDatabaseName("ix_brands_name_country_id");
+                        .HasDatabaseName("ix_brands_normalized_name_country_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NormalizedName", "CountryId"), false);
 
                     b.ToTable("brands", (string)null);
                 });
@@ -300,6 +308,12 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("neck_material_id");
 
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
                     b.Property<int?>("NumberOfFrets")
                         .HasColumnType("integer")
                         .HasColumnName("number_of_frets");
@@ -435,9 +449,17 @@ namespace Backend.Migrations
                     b.HasIndex("TopMaterialId")
                         .HasDatabaseName("ix_guitars_top_material_id");
 
-                    b.HasIndex("Name", "BrandId")
+                    b.HasIndex("NormalizedName", "BrandId")
                         .IsUnique()
-                        .HasDatabaseName("ix_guitars_name_brand_id");
+                        .HasDatabaseName("ix_guitars_normalized_name_brand_id")
+                        .HasFilter("brand_id IS NOT NULL");
+
+                    b.HasIndex("NormalizedName", "LuthierId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_guitars_normalized_name_luthier_id")
+                        .HasFilter("brand_id IS NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NormalizedName", "LuthierId"), false);
 
                     b.ToTable("guitars", (string)null);
                 });
@@ -466,15 +488,23 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
                     b.HasKey("Id")
                         .HasName("pk_luthiers");
 
                     b.HasIndex("CountryId")
                         .HasDatabaseName("ix_luthiers_country_id");
 
-                    b.HasIndex("Name", "CountryId")
+                    b.HasIndex("NormalizedName", "CountryId")
                         .IsUnique()
-                        .HasDatabaseName("ix_luthiers_name_country_id");
+                        .HasDatabaseName("ix_luthiers_normalized_name_country_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NormalizedName", "CountryId"), false);
 
                     b.ToTable("luthiers", (string)null);
                 });
