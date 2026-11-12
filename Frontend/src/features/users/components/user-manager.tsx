@@ -5,12 +5,14 @@ import { useLocation } from 'react-router';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
+import table from '@/components/ui/table/table.module.css';
 import { usePagination } from '@/hooks/use-pagination';
 
 import { getUsersWithRolesQueryOptions } from '../api/get-users-with-roles';
 import type { AdminUser } from '../types/roles';
 
 import { RoleDialog } from './role-dialog';
+import styles from './user-manager.module.css';
 
 export function UserManager() {
   const pagination = usePagination();
@@ -57,8 +59,8 @@ export function UserManager() {
         />
       )}
       {result.data && (
-        <div className="table-scroll">
-          <table className="admin-table admin-users">
+        <div className={table.scroll}>
+          <table className={`${table.admin} ${styles.table}`}>
             <thead>
               <tr>
                 {['ID', 'Username', 'Active Roles', ''].map((title) => (

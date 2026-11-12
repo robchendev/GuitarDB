@@ -8,6 +8,8 @@ import { useAuth } from '@/lib/auth';
 
 import { useGuitars } from '../api/get-guitars';
 
+import styles from './guitar-directory.module.css';
+
 export function GuitarDirectory() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -63,7 +65,7 @@ export function GuitarDirectory() {
       {valid && result.data && (
         <div aria-busy={result.isFetching}>
           {result.data.items.length ? (
-            <table className="guitar-table">
+            <table className={styles.table}>
               <thead>
                 <tr>
                   <th scope="col">ID</th>

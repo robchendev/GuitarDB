@@ -1,0 +1,21 @@
+.controls {
+  margin: 0;
+  form {
+    margin: 0;
+  }
+}
+.buttons {
+  display: flex;
+  gap: 2px;
+  button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+}
+.pageSizeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

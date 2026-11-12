@@ -3,6 +3,7 @@ import { diffWords } from 'diff';
 import { Link, Navigate, useParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import table from '@/components/ui/table/table.module.css';
 import { revisionPath } from '@/config/paths';
 import { useAuth } from '@/lib/auth';
 import { readableDate } from '@/utils/dates';
@@ -12,6 +13,7 @@ import { getGuitarRevisionQueryOptions } from '../api/get-revision';
 import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
 
 import { GuitarTabs } from './guitar-tabs';
+import styles from './guitar-revision-page.module.css';
 
 function DiffText({
   before,
@@ -27,7 +29,7 @@ function DiffText({
   const oldLines = multiline ? (before ?? '').split(/\r?\n/) : [before ?? ''];
   const newLines = multiline ? (after ?? '').split(/\r?\n/) : [after ?? ''];
   return (
-    <div className="multiline">
+    <div className={styles.multiline}>
       {Array.from(
         { length: Math.max(oldLines.length, newLines.length) },
         (_, line) => (
@@ -41,9 +43,9 @@ function DiffText({
                     key={index}
                     className={
                       part.added
-                        ? 'added'
+                        ? styles.added
                         : part.removed
-                          ? 'removed'
+                          ? styles.removed
                           : undefined
                     }
                   >
@@ -61,7 +63,7 @@ function DiffText({
 
 function Paragraphs({ value }: { value: string | null | undefined }) {
   return (
-    <div className="multiline">
+    <div className={styles.multiline}>
       {value
         ?.split(/\r?\n/)
         .filter((text) => text.trim())
@@ -184,8 +186,8 @@ export function GuitarRevisionPage() {
         />
       )}
       {(!compared || (diff.isSuccess && second.isSuccess)) && (
-        <div className="table-scroll">
-          <table className="revision-diff" aria-label="Guitar revision">
+        <div className={table.scroll}>
+          <table className={styles.table} aria-label="Guitar revision">
             <thead>
               <tr>
                 <th scope="col">Guitar ID: {snapshot.guitarId ?? 'pending'}</th>

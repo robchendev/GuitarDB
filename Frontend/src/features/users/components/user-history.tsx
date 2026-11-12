@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
+import table from '@/components/ui/table/table.module.css';
 import { revisionPath } from '@/config/paths';
 import { usePagination } from '@/hooks/use-pagination';
 import { useAuth } from '@/lib/auth';
@@ -15,6 +16,8 @@ import { getUserRevisionsQueryOptions } from '../api/get-user-revisions';
 import type { UserRevision } from '../types/revisions';
 import { statuses, statusFilterSchema } from '../types/revisions';
 import type { Member } from '../types/user';
+
+import styles from './user-history.module.css';
 
 function RevisionLink({ revision }: { revision: UserRevision }) {
   if (revision.entityType !== 'Guitar')
@@ -54,7 +57,7 @@ function StatusFilters({
   });
   return (
     <form
-      className="status-filters"
+      className={styles.filters}
       onSubmit={(event) => {
         void handleSubmit((values) => apply(values.statuses))(event);
       }}
@@ -157,8 +160,8 @@ export function UserHistory({ contributions }: { contributions: boolean }) {
         />
       )}
       {result.data && (
-        <div className="table-scroll">
-          <table className="history-table user-history">
+        <div className={table.scroll}>
+          <table className={`${table.history} ${styles.table}`}>
             <thead>
               <tr>
                 {[
