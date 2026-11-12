@@ -6,6 +6,12 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
+  "[css]": {
+    "editor.codeActionsOnSave": {
+      "source.fixAll.stylelint": "explicit"
+    }
+  },
+  "stylelint.lintFiles.glob": "Frontend/src/**/*.css",
   "editor.tabSize": 2,
   "eslint.validate": [
     "javascript",

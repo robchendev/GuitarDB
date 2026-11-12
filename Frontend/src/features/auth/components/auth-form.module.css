@@ -5,15 +5,18 @@
   align-items: center;
   min-height: 100dvh;
   padding: 16px;
+
   &:focus {
     outline: none;
   }
 }
+
 .footer {
   margin-top: 16px;
   display: flex;
   gap: 12px;
 }
+
 .form {
   background: var(--color-panel);
   padding: 40px;
@@ -23,11 +26,13 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+
   h1 a {
     color: inherit;
     text-decoration: none;
   }
 }
+
 @media (max-width: 480px) {
   .form {
     padding: 24px;

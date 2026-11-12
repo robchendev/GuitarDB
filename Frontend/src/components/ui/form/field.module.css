@@ -2,10 +2,12 @@
   & > * {
     width: 100%;
   }
+
   label {
     line-height: 12px;
   }
 }
+
 .group {
   border: 2px solid var(--color-text);
   display: flex;
@@ -13,9 +15,11 @@
   padding: 8px 10px 8px 12px;
   background: var(--color-surface);
   border-radius: 6px;
+
   &:focus-within {
     border-color: var(--color-focus);
   }
+
   input,
   textarea {
     flex: 1;
@@ -24,12 +28,15 @@
     border: 0;
     outline: none;
   }
+
   input[type="password"]::-ms-reveal {
     display: none;
   }
+
   textarea {
     resize: vertical;
   }
+
   button {
     display: inline-flex;
     align-items: center;
@@ -38,13 +45,16 @@
     border: 0;
     padding: 0;
   }
+
   svg {
     font-size: 24px;
   }
+
   &[data-invalid] {
     border-color: var(--color-error);
   }
 }
+
 .invalidFeedback {
   color: var(--color-error);
 }

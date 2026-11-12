@@ -5,6 +5,7 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+
 .ephemeral,
 .primary {
   border: 0;
@@ -18,14 +19,18 @@
   color: var(--color-text);
   text-decoration: none;
 }
+
 .ephemeral {
   background: transparent;
+
   &:hover {
     background: var(--color-soft-hover);
   }
 }
+
 .primary {
   background: var(--color-page);
+
   &:not(:disabled):hover {
     background: var(--color-surface);
   }

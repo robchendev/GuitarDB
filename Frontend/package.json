@@ -14,8 +14,8 @@
     "preview": "vite preview",
     "storybook": "storybook dev --host localhost --port 6006 --exact-port --no-open --disable-telemetry",
     "build-storybook": "storybook build --disable-telemetry",
-    "format": "npm --prefix .. run format:prettier",
-    "format:check": "npm --prefix .. run format:prettier:check"
+    "format": "npm --prefix .. run format:frontend",
+    "format:check": "npm --prefix .. run format:frontend:check"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.2",

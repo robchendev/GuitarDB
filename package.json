@@ -2,23 +2,28 @@
   "name": "guitardb-tooling",
   "private": true,
   "engines": {
-    "node": "^22.22.0 || >=24"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   },
   "devDependencies": {
     "axe-core": "4.14.0",
     "chrome-devtools-mcp": "1.12.0",
     "fflate": "0.8.2",
-    "prettier": "3.6.2"
+    "prettier": "3.6.2",
+    "stylelint": "18.0.0"
   },
   "scripts": {
     "agents:setup": "npm ci --ignore-scripts --no-audit --no-fund && node scripts/agent-tools.mjs setup",
     "agents:verify": "node scripts/agent-tools.mjs verify",
     "impeccable": "node scripts/agent-tools.mjs impeccable",
     "audit:a11y": "node scripts/audit-a11y.mjs",
-    "format": "npm run format:prettier && npm run format:backend",
-    "format:check": "npm run format:prettier:check && npm run format:backend:check",
-    "format:prettier": "prettier --write Frontend package.json scripts .config/dotnet-tools.json .mcp.json .github/mcp.json .vscode/mcp.json .impeccable/config.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
-    "format:prettier:check": "prettier --check Frontend package.json scripts .config/dotnet-tools.json .mcp.json .github/mcp.json .vscode/mcp.json .impeccable/config.json .prettierrc \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
+    "format": "npm run format:frontend && npm run format:backend",
+    "format:check": "npm run format:frontend:check && npm run format:backend:check",
+    "format:frontend": "npm run format:prettier && npm run format:css",
+    "format:frontend:check": "npm run format:prettier:check && npm run format:css:check",
+    "format:css": "stylelint \"Frontend/src/**/*.css\" --fix",
+    "format:css:check": "stylelint \"Frontend/src/**/*.css\"",
+    "format:prettier": "prettier --write Frontend package.json scripts .config/dotnet-tools.json .mcp.json .github/mcp.json .vscode/mcp.json .impeccable/config.json .prettierrc .stylelintrc.json \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
+    "format:prettier:check": "prettier --check Frontend package.json scripts .config/dotnet-tools.json .mcp.json .github/mcp.json .vscode/mcp.json .impeccable/config.json .prettierrc .stylelintrc.json \".github/workflows/*.yml\" .vscode/settings.json .vscode/extensions.json \"**/*.md\"",
     "format:backend": "dotnet format whitespace guitardb.sln --no-restore --exclude Backend/Migrations",
     "format:backend:check": "dotnet format whitespace guitardb.sln --no-restore --verify-no-changes --exclude Backend/Migrations"
   }
