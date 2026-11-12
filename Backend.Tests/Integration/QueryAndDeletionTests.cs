@@ -35,17 +35,17 @@ public sealed class QueryAndDeletionTests : ApiTest
     await Status(await Anonymous.GetAsync($"/api/{type}/{int.MaxValue}/revisions", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
   }
 
-  [Theory]
-  [InlineData("page=0")]
-  [InlineData("page=-1")]
-  [InlineData("page=oops")]
-  [InlineData("pageSize=0")]
-  [InlineData("pageSize=51")]
-  [InlineData("page=2147483648")]
-  public async Task Malformed_paging_is_bad_request_instead_of_server_error(string query)
+  [Fact]
+  public async Task Malformed_paging_is_bad_request_instead_of_server_error()
   {
+    var queries = new[] { "page=0", "page=-1", "page=oops", "pageSize=0", "pageSize=51", "page=2147483648" };
     foreach (var type in new[] { "guitars", "brands", "luthiers", "users" })
-      await Status(await Anonymous.GetAsync($"/api/{type}?{query}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+      foreach (var query in queries)
+      {
+        using var response = await Anonymous.GetAsync($"/api/{type}?{query}", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.BadRequest,
+          $"{type}?{query} returned {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)}");
+      }
   }
 
   [Fact]

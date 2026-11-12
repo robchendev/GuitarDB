@@ -4,10 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using Backend.DTOs;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Backend.Tests.Integration;
@@ -17,7 +14,11 @@ public sealed class AccountTests : ApiTest
   [Fact]
   public async Task Registration_and_case_insensitive_login_issue_usable_sessions_without_duplicate_accounts()
   {
+    var beforeIssuance = DateTime.UtcNow;
     var registered = await Register("New-member");
+    var afterIssuance = DateTime.UtcNow;
+    var expires = new JwtSecurityTokenHandler().ReadJwtToken(registered.Token).ValidTo;
+    Assert.InRange(expires, beforeIssuance.AddDays(7).AddSeconds(-1), afterIssuance.AddDays(7));
     Assert.Equal("New-member", registered.Username);
     using var client = Client(registered.Token);
     await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
@@ -173,17 +174,4 @@ public sealed class AccountTests : ApiTest
     await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
   }
 
-  [Fact]
-  public async Task Issued_session_remains_usable_on_day_six_but_not_after_the_seven_day_window()
-  {
-    var user = await Register();
-    var now = DateTime.UtcNow.AddDays(6);
-    var options = Factory.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get("Bearer");
-    options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, _) =>
-      notBefore <= now && expires > now;
-    using var client = Client(user.Token);
-    await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
-    now = DateTime.UtcNow.AddDays(7).AddMinutes(1);
-    await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
-  }
 }

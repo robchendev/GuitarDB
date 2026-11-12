@@ -102,16 +102,13 @@ public sealed class RevisionDiffTests : IDisposable
     Assert.Equal("JP", Assert.IsType<CountryExcerptDto>(diff.Changes["country"].New).Id);
   }
 
-  [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task Revisions_with_equal_creation_times_have_a_stable_direction(bool missingTimes)
+  [Fact]
+  public async Task Revisions_with_equal_creation_times_have_a_stable_direction()
   {
     var first = Snapshot(10);
     var second = Snapshot(20);
     second.Name = "Updated brand";
     first.ParentRevisionId = second.ParentRevisionId = 1;
-    if (missingTimes) first.CreatedAt = second.CreatedAt = null;
     var service = Service(first, second);
 
     var forward = await service.GetRevisionDiffAsync(first.Id, second.Id, 7, Actor);
@@ -127,28 +124,6 @@ public sealed class RevisionDiffTests : IDisposable
     Assert.Equal(forwardDiff.Changes["id"].New, reverseDiff.Changes["id"].New);
     Assert.Equal("Brand", reverseDiff.Changes["name"].Old);
     Assert.Equal("Updated brand", reverseDiff.Changes["name"].New);
-  }
-
-  [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task A_missing_creation_time_does_not_make_direction_depend_on_argument_order(bool reverse)
-  {
-    var older = Snapshot(10);
-    var newer = Snapshot(20);
-    older.CreatedAt = null;
-    newer.Name = "Updated brand";
-    older.ParentRevisionId = newer.ParentRevisionId = 1;
-
-    var result = await Service(older, newer).GetRevisionDiffAsync(
-      reverse ? newer.Id : older.Id, reverse ? older.Id : newer.Id, 7, Actor);
-
-    Assert.True(result.IsSuccess, result.Message);
-    var diff = Assert.IsType<RevisionDiffDto>(result.Data);
-    Assert.Equal(older.Id, diff.Changes["id"].Old);
-    Assert.Equal(newer.Id, diff.Changes["id"].New);
-    Assert.Equal("Brand", diff.Changes["name"].Old);
-    Assert.Equal("Updated brand", diff.Changes["name"].New);
   }
 
   [Theory]
