@@ -9,6 +9,7 @@ public sealed class TestDatabase : IAsyncDisposable
 {
   private readonly string maintenance;
   private readonly string name = $"guitardb_test_{Guid.NewGuid():N}";
+  private bool creationAttempted;
   public string ConnectionString { get; }
 
   public TestDatabase()
@@ -33,6 +34,7 @@ public sealed class TestDatabase : IAsyncDisposable
     if (connection.PostgreSqlVersion.Major < 15)
       throw new InvalidOperationException("Integration tests require PostgreSQL 15+ for NULLS NOT DISTINCT catalog identities.");
     await using var command = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection);
+    creationAttempted = true;
     await command.ExecuteNonQueryAsync();
     if (migrate)
     {
@@ -47,10 +49,13 @@ public sealed class TestDatabase : IAsyncDisposable
 
   public async ValueTask DisposeAsync()
   {
-    NpgsqlConnection.ClearPool(new NpgsqlConnection(ConnectionString));
+    if (!creationAttempted) return;
+    using var pooled = new NpgsqlConnection(ConnectionString);
+    NpgsqlConnection.ClearPool(pooled);
     await using var connection = new NpgsqlConnection(maintenance);
     await connection.OpenAsync();
     await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection);
     await command.ExecuteNonQueryAsync();
+    creationAttempted = false;
   }
 }

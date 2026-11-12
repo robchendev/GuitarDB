@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { getLoadingProgress } from '@/stores/loading';
-import { getServerDiagnostic } from '@/stores/server-diagnostics';
+import {
+  getServerDiagnostic,
+  reportServerDiagnostic,
+} from '@/stores/server-diagnostics';
 import { getSession, setCurrentUser } from '@/stores/session';
 import { deferred, json, sessionUser } from '@/testing/fixtures';
 
 import { request } from './api-client';
 import { requestPage } from './pagination';
+import { queryClient } from './react-query';
 
 afterEach(() => vi.useRealTimers());
 
@@ -33,6 +37,19 @@ describe('HTTP boundary', () => {
       'application/json',
     );
     expect(options?.body).toBe('{"name":"Model"}');
+  });
+
+  it('does not send an existing bearer token to anonymous account requests', async () => {
+    setCurrentUser(sessionUser(['Admin']));
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockResolvedValue(json({ id: 7 }));
+    await request('account/login', z.object({ id: z.number() }), {
+      anonymous: true,
+    });
+    expect(
+      new Headers(fetch.mock.calls[0]?.[1]?.headers).has('Authorization'),
+    ).toBe(false);
   });
 
   it.each([
@@ -94,21 +111,39 @@ describe('HTTP boundary', () => {
     const requestResult = request('guitars', z.unknown());
     const next = sessionUser(['Admin'], { id: 2, username: 'Next' });
     setCurrentUser(next);
+    queryClient.setQueryData(['private-revisions'], ['new session result']);
+    reportServerDiagnostic({
+      statusCode: 500,
+      message: 'New diagnostic',
+      details: null,
+    });
     const notify = vi.spyOn(toast, 'error');
     pending.resolve(json('Unauthorized', 401));
     await expect(requestResult).rejects.toThrow('Unauthorized');
     expect(getSession().user).toEqual(next);
+    expect(queryClient.getQueryData(['private-revisions'])).toEqual([
+      'new session result',
+    ]);
+    expect(getServerDiagnostic()?.message).toBe('New diagnostic');
     expect(notify).not.toHaveBeenCalled();
   });
 
   it('a current 401 signs out and clears private query and diagnostic state', async () => {
-    setCurrentUser(sessionUser());
+    setCurrentUser(sessionUser(['Admin']));
+    queryClient.setQueryData(['private-revisions'], ['private result']);
+    reportServerDiagnostic({
+      statusCode: 500,
+      message: 'Private diagnostic',
+      details: 'details',
+    });
     vi.mocked(fetch).mockResolvedValue(json('Unauthorized', 401));
     await expect(request('account/checkAuth', z.unknown())).rejects.toThrow(
       'Unauthorized',
     );
     expect(getSession().user).toBeNull();
     expect(getSession().notice).toContain('no longer authorized');
+    expect(queryClient.getQueryData(['private-revisions'])).toBeUndefined();
+    expect(getServerDiagnostic()).toBeNull();
   });
 
   it('only a current Admin session receives structured server diagnostics', async () => {
@@ -178,6 +213,24 @@ describe('paged response contract', () => {
     );
     expect(response.items).toEqual([{ id: 7 }]);
     expect(response.pagination).toEqual(valid);
+  });
+
+  it('rejects a response with more items than the requested page size', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      json(
+        Array.from({ length: 6 }, (_, id) => ({ id })),
+        200,
+        { Pagination: JSON.stringify(valid) },
+      ),
+    );
+    await expect(
+      requestPage(
+        'guitars',
+        z.object({ id: z.number() }),
+        params,
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow('valid pagination data');
   });
 
   it.each([
