@@ -53,7 +53,7 @@ const conventions = {
       Program(node) {
         const names = source.map((part, index) =>
           index === source.length - 1
-            ? part.replace(/(?:\.stories|\.d)?\.tsx?$/, "")
+            ? part.replace(/(?:\.stories|\.test|\.d)?\.tsx?$/, "")
             : part,
         );
         if (

@@ -1,0 +1,59 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { json, page, requestUrl, revision } from '@/testing/fixtures';
+import { renderRoute } from '@/testing/render';
+
+import { GuitarHistory } from './guitar-history';
+
+describe('public guitar history', () => {
+  it('requests committed history, consumes the entity-name header and links parent comparisons', async () => {
+    const response = page([
+      { ...revision, parentRevisionId: 10, version: 2, status: 'Committed' },
+    ]);
+    response.headers.set('Guitar-Name', 'Named guitar');
+    vi.mocked(fetch).mockResolvedValue(response);
+    renderRoute(
+      <GuitarHistory />,
+      '/guitars/7/revisions',
+      '/guitars/:id/revisions',
+    );
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Revision History for Guitar "Named guitar"',
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'r11' })).toHaveAttribute(
+      'href',
+      '/guitars/7/revisions/11/10',
+    );
+    expect(requestUrl(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
+      'committedOnly=true&page=1&pageSize=20',
+    );
+  });
+
+  it('reports a missing entity-name header rather than presenting unnamed history as success', async () => {
+    vi.mocked(fetch).mockResolvedValue(page([]));
+    renderRoute(
+      <GuitarHistory />,
+      '/guitars/7/revisions',
+      '/guitars/:id/revisions',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'did not return the guitar name',
+    );
+  });
+
+  it('surfaces server failures without rendering history', async () => {
+    vi.mocked(fetch).mockResolvedValue(json('Guitar ID does not exist', 400));
+    renderRoute(
+      <GuitarHistory />,
+      '/guitars/7/revisions',
+      '/guitars/:id/revisions',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Guitar ID does not exist',
+    );
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.DTOs;
@@ -45,21 +46,27 @@ public class UserServiceTests(UserServiceTestFixture fixture)
   [Fact]
   public async Task GetUsersAsync_AddsPaginationHeaderAndReturnsPagedList()
   {
-    var userParams = new UserParams { Username = "bar" };
+    var userParams = new UserParams { Username = "bar", Page = 2, PageSize = 1 };
     var users = new List<MemberDto>
     {
-      new() { Id = 1, Username = "bart" },
-      new() { Id = 1, Username = "abarn" },
+      new() { Id = 3, Username = "abarn" },
     };
-    var pagedList = new PagedList<MemberDto>(users, users.Count, page: 1, pageSize: 10);
-    fixture.MockRepo.Setup(r => r.GetMembersAsync(It.IsAny<UserParams>())).ReturnsAsync(pagedList);
+    var pagedList = new PagedList<MemberDto>(users, count: 3, page: 2, pageSize: 1);
+    fixture.MockRepo.Setup(r => r.GetMembersAsync(It.Is<UserParams>(p =>
+      p.Username == "bar" && p.Page == 2 && p.PageSize == 1))).ReturnsAsync(pagedList);
 
     var result = await fixture.UserService.GetUsersAsync(userParams, fixture.HttpContext.Response);
 
-    Assert.Equal(2, result.Count);
-    Assert.Contains(result, u => u.Username == "bart");
-    Assert.Contains(result, u => u.Username == "abarn");
-    Assert.True(fixture.HttpContext.Response.Headers.ContainsKey("Pagination"));
+    var member = Assert.Single(result);
+    Assert.Equal(3, member.Id);
+    Assert.Equal("abarn", member.Username);
+    fixture.MockRepo.Verify(r => r.GetMembersAsync(It.Is<UserParams>(p =>
+      p.Username == "bar" && p.Page == 2 && p.PageSize == 1)), Times.Once);
+    using var header = JsonDocument.Parse(fixture.HttpContext.Response.Headers["Pagination"].ToString());
+    Assert.Equal(2, header.RootElement.GetProperty("currentPage").GetInt32());
+    Assert.Equal(1, header.RootElement.GetProperty("itemsPerPage").GetInt32());
+    Assert.Equal(3, header.RootElement.GetProperty("totalItems").GetInt32());
+    Assert.Equal(3, header.RootElement.GetProperty("totalPages").GetInt32());
   }
 
   #endregion

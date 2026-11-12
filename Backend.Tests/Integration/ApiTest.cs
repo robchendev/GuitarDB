@@ -1,0 +1,151 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Backend.Data;
+using Backend.DTOs;
+using Backend.Entities;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Backend.Tests.Integration;
+
+public sealed class ApiFactory(string connection, Action<IServiceCollection>? configure = null)
+  : WebApplicationFactory<Guitar>
+{
+  public const string SigningKey = "GuitarDB integration tests use only this non-production signing key with sufficient length.";
+  public TestLog Logs { get; } = new();
+
+  protected override void ConfigureWebHost(IWebHostBuilder builder)
+  {
+    builder.UseEnvironment("Production");
+    builder.ConfigureAppConfiguration((_, configuration) =>
+    {
+      configuration.Sources.Clear();
+      configuration.AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["ConnectionStrings:DefaultConnection"] = connection,
+        ["TokenKey"] = SigningKey,
+        ["InitializeDatabase"] = "false",
+        ["SeedDevelopmentData"] = "false"
+      });
+    });
+    builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(Logs));
+    builder.ConfigureServices(services => configure?.Invoke(services));
+  }
+}
+
+public sealed class TestLog : ILoggerProvider
+{
+  public System.Collections.Concurrent.ConcurrentQueue<Exception> Exceptions { get; } = new();
+  public ILogger CreateLogger(string categoryName) => new CaptureLogger(Exceptions);
+  public void Dispose() { }
+
+  private sealed class CaptureLogger(System.Collections.Concurrent.ConcurrentQueue<Exception> exceptions) : ILogger
+  {
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+      Func<TState, Exception?, string> formatter)
+    {
+      if (exception != null) exceptions.Enqueue(exception);
+    }
+  }
+}
+
+public abstract class ApiTest : IAsyncLifetime
+{
+  protected const string Password = "Test-password-42";
+  protected TestDatabase Database { get; } = new();
+  private ApiFactory? factory;
+  private HttpClient? anonymous;
+  protected ApiFactory Factory => factory ?? throw new InvalidOperationException("The test API host has not been initialized.");
+  protected HttpClient Anonymous => anonymous ?? throw new InvalidOperationException("The test API client has not been initialized.");
+  protected virtual void ConfigureServices(IServiceCollection services) { }
+
+  public async ValueTask InitializeAsync()
+  {
+    await Database.CreateAsync();
+    factory = new ApiFactory(Database.ConnectionString, ConfigureServices);
+    anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    try
+    {
+      anonymous?.Dispose();
+      if (factory != null) await factory.DisposeAsync();
+    }
+    finally
+    {
+      await Database.DisposeAsync();
+    }
+  }
+
+  protected async Task<UserDto> Register(string username = "Author")
+    => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/register",
+      new { username, password = Password, confirmPassword = Password }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Created);
+
+  protected async Task<HttpClient> Member(string username = "Author", params string[] roles)
+  {
+    var user = await Register(username);
+    if (roles.Length > 0)
+    {
+      using var scope = Factory.Services.CreateScope();
+      var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+      var entity = await users.FindByNameAsync(username);
+      Assert.NotNull(entity);
+      Assert.True((await users.AddToRolesAsync(entity, roles)).Succeeded);
+      user = await Login(username);
+    }
+    return Client(user.Token);
+  }
+
+  protected HttpClient Client(string token)
+  {
+    var client = Factory.CreateClient();
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    return client;
+  }
+
+  protected async Task<UserDto> Login(string username, string password = Password)
+    => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/login", new { username, password }, cancellationToken: TestContext.Current.CancellationToken));
+
+  protected static async Task<T> Read<T>(HttpResponseMessage response, HttpStatusCode status = HttpStatusCode.OK)
+  {
+    var text = await response.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken);
+    Assert.True(response.StatusCode == status, $"Expected {(int)status}, got {(int)response.StatusCode}: {text}");
+    return JsonSerializer.Deserialize<T>(text, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+      ?? throw new Xunit.Sdk.XunitException($"Missing {typeof(T).Name} response: {text}");
+  }
+
+  protected static async Task Status(HttpResponseMessage response, HttpStatusCode status)
+    => Assert.True(response.StatusCode == status,
+      $"Expected {(int)status}, got {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken)}");
+
+  protected async Task InDatabase(Func<DataContext, Task> action)
+  {
+    await using var context = Database.CreateContext();
+    await action(context);
+  }
+
+  protected static object Content(string name = "Test model", string? description = "Original description",
+    string? countryId = null, int? luthierId = null, uint? rowVersion = null, string comment = "Explain this change")
+    => new { name, description, countryId, luthierId, rowVersion, comment };
+
+  protected static async Task<JsonElement> Submit(HttpClient author, string type, object? content = null, int? entityId = null)
+    => await Read<JsonElement>(await author.PostAsJsonAsync(
+      entityId == null ? $"/api/{type}/create" : $"/api/{type}/{entityId}/create-revision", content ?? Content(), cancellationToken: TestContext.Current.CancellationToken));
+
+  protected static async Task<JsonElement> Approve(HttpClient moderator, string type, JsonElement snapshot, int? entityId = null)
+    => await Read<JsonElement>(await moderator.PostAsJsonAsync(
+      entityId == null ? $"/api/{type}/revisions/{snapshot.GetProperty("id").GetInt32()}/approve"
+        : $"/api/{type}/{entityId}/revisions/{snapshot.GetProperty("id").GetInt32()}/approve",
+      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken));
+}

@@ -1,0 +1,202 @@
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { setCurrentUser } from '@/stores/session';
+import { json, requestUrl, revision, sessionUser } from '@/testing/fixtures';
+import { renderRoute } from '@/testing/render';
+
+import { GuitarRevisionPage } from './guitar-revision-page';
+
+const us = { id: 'US', name: 'United States' };
+const ca = { id: 'CA', name: 'Canada' };
+
+describe('revision comparison views', () => {
+  it.each([
+    [null, us],
+    [us, ca],
+    [us, null],
+  ])(
+    'renders country addition, replacement or removal using actual old/new columns %#',
+    async (beforeCountry, afterCountry) => {
+      setCurrentUser(sessionUser());
+      const older = {
+        ...revision,
+        id: 10,
+        version: 1,
+        status: 'Committed',
+        country: beforeCountry,
+      };
+      const newer = {
+        ...revision,
+        parentRevisionId: 10,
+        country: afterCountry,
+      };
+      vi.mocked(fetch).mockImplementation((input) => {
+        const url = new URL(requestUrl(input));
+        if (url.pathname.endsWith('/diff'))
+          return Promise.resolve(
+            json({
+              entityId: 7,
+              rowVersion: 42,
+              changes: {
+                id: { old: 10, new: 11 },
+                version: { old: 1, new: null },
+                createdAt: { old: older.createdAt, new: newer.createdAt },
+                createdBy: { old: 'Author', new: 'Author' },
+                comment: { old: older.comment, new: newer.comment },
+                country: { old: beforeCountry, new: afterCountry },
+              },
+            }),
+          );
+        return Promise.resolve(
+          json(url.pathname.endsWith('/10') ? older : newer),
+        );
+      });
+      renderRoute(
+        <GuitarRevisionPage />,
+        '/guitars/7/revisions/11',
+        '/guitars/:id/revisions/:revisionId1',
+      );
+      const table = await screen.findByRole('table', {
+        name: 'Guitar revision',
+      });
+      const country = within(table).getByRole('row', {
+        name: new RegExp(
+          `Country${beforeCountry ? ` ${beforeCountry.name}` : ''}${afterCountry ? ` ${afterCountry.name}` : ''}`,
+        ),
+      });
+      const cells = within(country).getAllByRole('cell');
+      expect(cells.map((cell) => cell.textContent)).toEqual([
+        beforeCountry?.name ?? '',
+        afterCountry?.name ?? '',
+      ]);
+      expect(
+        screen.getByRole('link', { name: 'Edit This Revision' }),
+      ).toHaveAttribute('href', '/guitars/7/revisions/11/edit');
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.some(([input]) =>
+            requestUrl(input).includes('revisionId1=11&revisionId2=10'),
+          ),
+      ).toBe(true);
+    },
+  );
+
+  it('uses the explicit comparison rather than silently replacing it with the parent', async () => {
+    const snapshot = { ...revision, parentRevisionId: 8 };
+    vi.mocked(fetch).mockImplementation((input) => {
+      const url = new URL(requestUrl(input));
+      if (url.pathname.endsWith('/diff'))
+        return Promise.resolve(
+          json({
+            entityId: 7,
+            rowVersion: 42,
+            changes: {
+              id: { old: 9, new: 11 },
+              version: { old: 1, new: null },
+              createdAt: { old: revision.createdAt, new: revision.createdAt },
+              createdBy: { old: 'Author', new: 'Author' },
+              comment: { old: 'Original', new: revision.comment },
+              description: {
+                old: 'old paragraph\r\nunchanged',
+                new: 'new paragraph\ninserted\nunchanged',
+              },
+            },
+          }),
+        );
+      return Promise.resolve(
+        json(
+          url.pathname.endsWith('/9')
+            ? {
+                ...revision,
+                id: 9,
+                version: 1,
+                status: 'Committed',
+                description: 'old paragraph\r\nunchanged',
+              }
+            : {
+                ...snapshot,
+                description: 'new paragraph\ninserted\nunchanged',
+              },
+        ),
+      );
+    });
+    renderRoute(
+      <GuitarRevisionPage />,
+      '/guitars/7/revisions/11/9',
+      '/guitars/:id/revisions/:revisionId1/:revisionId2',
+    );
+    const table = await screen.findByRole('table', { name: 'Guitar revision' });
+    const description = within(table).getByRole('row', { name: /Description/ });
+    const cells = within(description).getAllByRole('cell');
+    expect(
+      cells.map((cell) =>
+        Array.from(
+          cell.querySelectorAll('p'),
+          (paragraph) => paragraph.textContent,
+        ),
+      ),
+    ).toEqual([
+      ['old paragraph', '', 'unchanged'],
+      ['new paragraph', 'inserted', 'unchanged'],
+    ]);
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(([input]) => requestUrl(input).endsWith('/8')),
+    ).toBe(false);
+    expect(
+      screen.queryByRole('link', { name: 'Edit This Revision' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders own initial pending revision without broken catalog links', async () => {
+    setCurrentUser(sessionUser());
+    vi.mocked(fetch).mockResolvedValue(json({ ...revision, guitarId: null }));
+    renderRoute(
+      <GuitarRevisionPage />,
+      '/guitars/new/revisions/11',
+      '/guitars/:id/revisions/:revisionId1',
+    );
+    await screen.findByRole('table', { name: 'Guitar revision' });
+    expect(
+      screen.getByRole('link', { name: 'Edit This Revision' }),
+    ).toHaveAttribute('href', '/guitars/new/revisions/11/edit');
+    expect(
+      screen.queryByRole('link', { name: 'Details' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'History' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('rejects a snapshot belonging to another guitar', async () => {
+    vi.mocked(fetch).mockResolvedValue(json(revision));
+    renderRoute(
+      <GuitarRevisionPage />,
+      '/guitars/8/revisions/11',
+      '/guitars/:id/revisions/:revisionId1',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'does not belong to this guitar',
+    );
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('keeps access failures actionable', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      json('Revision not found or user has no access', 404),
+    );
+    renderRoute(
+      <GuitarRevisionPage />,
+      '/guitars/7/revisions/11',
+      '/guitars/:id/revisions/:revisionId1',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Revision not found or user has no access',
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});
