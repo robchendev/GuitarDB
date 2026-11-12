@@ -6,6 +6,7 @@ Wikipedia-style community revision/approval system.
 - `Backend/` — .NET 10 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Use the SDK pinned in `global.json`. Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
 - `Frontend/` — React, Vite, strict TypeScript, React Router, TanStack Query,
   React Hook Form/Zod, ESLint and shared root Prettier. Frontend tests are deferred.
+  Follow [`Frontend/AGENTS.md`](Frontend/AGENTS.md) for React naming and structure.
 - Guitars, Brands, and Luthiers are "revisionable" entities — edits go
   through `GuitarRevision`/`BrandRevision`/`LuthierRevision`, each 1:1 with a shared
   `RevisionMetadata` row (status/version/approval workflow), rather than being written
@@ -87,5 +88,7 @@ PR bodies:
 
 ## Before opening a PR
 
-- Run `dotnet test` in `Backend.Tests/` for backend changes.
-- Run `npm run lint` and `npm run build` in `Frontend/` for frontend changes.
+Follow [`.github/skills/create-pr/SKILL.md`](.github/skills/create-pr/SKILL.md)
+before creating or updating a PR. It covers formatting, lint/build/tests, fixing
+failed checks and verifying publication. The PR template contains only its visible
+structure; replace placeholders with final prose, not instructional comments.
