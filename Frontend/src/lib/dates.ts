@@ -1,5 +1,5 @@
 export function readableDate(value: string | null) {
-  if (!value) return '—';
+  if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Invalid date';
   const pad = (number: number) => String(number).padStart(2, '0');

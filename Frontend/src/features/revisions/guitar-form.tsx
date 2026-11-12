@@ -312,15 +312,11 @@ function GuitarEditor({ mode }: { mode: Mode }) {
   }
   return (
     <>
-      <GuitarTabs
-        id={
-          mode === 'create'
-            ? null
-            : mode === 'revision'
-              ? (revision.data?.guitarId ?? null)
-              : id
-        }
-      />
+      {mode !== 'create' && (
+        <GuitarTabs
+          id={mode === 'revision' ? (revision.data?.guitarId ?? null) : id}
+        />
+      )}
       <GuitarForm
         key={`${mode}-${id}-${generation}`}
         mode={mode}

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
   MdMenu,
-  MdClose,
   MdOutlineHome,
   MdOutlineSupervisorAccount,
   MdOutlineWarehouse,
@@ -10,6 +9,8 @@ import {
   MdOutlinePerson2,
   MdOutlineSettings,
   MdOutlineLogout,
+  MdOutlineAdminPanelSettings,
+  MdOutlineSquare,
 } from 'react-icons/md';
 import { useAuth } from '../features/auth/use-auth';
 import { signOut } from '../features/auth/session';
@@ -124,12 +125,12 @@ export function Shell() {
       >
         <div className="start">
           <button
-            className="icon-button"
+            className="icon-button sidebar-menu-button"
             type="button"
             aria-label="Close navigation"
             onClick={() => sidebar.current?.close()}
           >
-            <MdClose aria-hidden="true" />
+            <MdMenu aria-hidden="true" />
           </button>
           <h1 id="navigation-title">GuitarDB</h1>
         </div>
@@ -142,39 +143,47 @@ export function Shell() {
               </NavLink>
             </li>
             <li>
-              <NavLink to="/users">
+              <NavLink to="/users" end>
                 <MdOutlineSupervisorAccount aria-hidden="true" />
                 Users
               </NavLink>
             </li>
             <li>
-              <NavLink to="/guitars">
+              <NavLink to="/guitars" end>
                 <MdOutlineWarehouse aria-hidden="true" />
                 Guitars
               </NavLink>
             </li>
             <li>
-              <NavLink to="/restricted">
+              <NavLink to="/restricted" end>
                 <MdOutlineShield aria-hidden="true" />
                 Restricted
               </NavLink>
             </li>
           </ul>
+          <hr />
           {roles.includes('Admin') && (
             <>
-              <hr />
               <h4>Admin</h4>
               <ul>
                 <li>
-                  <NavLink to="/admin/users">User Manager</NavLink>
+                  <NavLink to="/admin/users" end>
+                    <MdOutlineAdminPanelSettings aria-hidden="true" />
+                    User Manager
+                  </NavLink>
                 </li>
                 <li>
-                  <NavLink to="/admin/guitars">Guitar Manager</NavLink>
+                  <NavLink to="/admin/guitars" end>
+                    <MdOutlineSquare aria-hidden="true" />
+                    Guitar Manager
+                  </NavLink>
                 </li>
               </ul>
+              <hr />
             </>
           )}
         </nav>
+        <div className="end">Footer... To do...</div>
       </dialog>
       <main className="mainframe" id="main-content" tabIndex={-1} ref={main}>
         <Outlet key={user?.id ?? 'anonymous'} />
