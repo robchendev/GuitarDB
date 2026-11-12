@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Backend.Data;
 using Backend.Entities;
@@ -16,15 +17,8 @@ public static class IdentityServiceExtensions
   {
     services.AddIdentityCore<User>(opt =>
     {
-      // By default, 
-      // RequiredLength = 6
-      // RequireDigit = true
-      // RequireLowercase = true
-      // RequireUppercase = true
-      // RequireNonAlphanumeric = true
       opt.Password.RequireNonAlphanumeric = false;
     })
-      // by default, AddIdentityCore adds userManager too
       .AddRoles<Role>()
       .AddRoleManager<RoleManager<Role>>()
       .AddEntityFrameworkStores<DataContext>();
@@ -32,15 +26,44 @@ public static class IdentityServiceExtensions
     services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
       .AddJwtBearer(options =>
       {
-        var tokenKey = config["TokenKey"] ?? throw new Exception("TokenKey not found");
+        var tokenKey = config["TokenKey"] ?? throw new InvalidOperationException("TokenKey is required.");
+        if (tokenKey.Length < 64)
+          throw new InvalidOperationException("TokenKey must contain at least 64 characters.");
         var tokenKeyByteArray = Encoding.UTF8.GetBytes(tokenKey);
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
-          ValidateIssuerSigningKey = true, // must, otherwise it will accept any token, unsigned or not
+          ValidateIssuerSigningKey = true,
           IssuerSigningKey = new SymmetricSecurityKey(tokenKeyByteArray),
-          ValidateIssuer = false, // not passing in, so not needed for now
-          ValidateAudience = false // not passing in, so not needed for now
+          ValidateIssuer = false,
+          ValidateAudience = false
+        };
+        options.Events = new JwtBearerEvents
+        {
+          OnTokenValidated = async context =>
+          {
+            var principal = context.Principal;
+            var stamp = principal?.FindFirstValue("security_stamp");
+            if (principal == null || string.IsNullOrEmpty(stamp))
+            {
+              context.Fail("The session is no longer valid.");
+              return;
+            }
+
+            var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<User>>();
+            var user = await users.GetUserAsync(principal);
+            if (user == null || user.UserName != principal.Identity?.Name
+              || stamp != await users.GetSecurityStampAsync(user))
+            {
+              context.Fail("The session is no longer valid.");
+              return;
+            }
+
+            var roles = await users.GetRolesAsync(user);
+            if (!roles.ToHashSet(StringComparer.Ordinal).SetEquals(
+              principal.FindAll(ClaimTypes.Role).Select(claim => claim.Value)))
+              context.Fail("The session permissions have changed.");
+          }
         };
       });
 
