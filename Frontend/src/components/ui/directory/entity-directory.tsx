@@ -20,6 +20,7 @@ export function EntityDirectory({
   itemCount,
   emptyMessage,
   headings,
+  tableClassName,
   children,
 }: {
   title: string;
@@ -34,6 +35,7 @@ export function EntityDirectory({
   itemCount: number | undefined;
   emptyMessage: string;
   headings: ReactNode;
+  tableClassName?: string | undefined;
   children: ReactNode;
 }) {
   const first = itemCount ? (page - 1) * pageSize + 1 : 0;
@@ -66,7 +68,9 @@ export function EntityDirectory({
       {itemCount !== undefined && (
         <div className={table.scroll} aria-busy={loading}>
           {itemCount ? (
-            <table className={table.directory}>
+            <table
+              className={`${table.directory}${tableClassName ? ` ${tableClassName}` : ''}`}
+            >
               <thead>
                 <tr>{headings}</tr>
               </thead>
