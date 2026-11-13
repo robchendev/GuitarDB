@@ -1,29 +1,29 @@
 .table {
   table-layout: fixed;
-  min-width: 720px;
+  min-width: 60rem;
 
   td {
     overflow-wrap: anywhere;
   }
 
   th:nth-child(1) {
-    width: 10%;
+    width: 6rem;
   }
 
   th:nth-child(2) {
-    width: 12%;
+    width: 7rem;
   }
 
   th:nth-child(3) {
-    width: 24%;
+    width: 13rem;
   }
 
   th:nth-child(4) {
-    width: 10%;
+    width: 6rem;
   }
 
   th:nth-child(5) {
-    width: 22%;
+    width: 14rem;
   }
 }
 
