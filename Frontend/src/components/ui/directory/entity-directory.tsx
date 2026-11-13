@@ -58,7 +58,6 @@ export function EntityDirectory({
           )}
         </p>
         <PaginationControls
-          key={onPageSize ? pageSize : undefined}
           page={page}
           pageSize={pageSize}
           pagination={pagination}
@@ -70,7 +69,14 @@ export function EntityDirectory({
       </div>
       {feedback}
       {itemCount !== undefined && (
-        <div className={table.scroll} aria-busy={loading}>
+        <div
+          className={table.scroll}
+          aria-busy={loading}
+          role="region"
+          aria-label={`${title} results`}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable results need keyboard access.
+          tabIndex={0}
+        >
           {itemCount ? (
             <table
               className={`${table.directory}${tableClassName ? ` ${tableClassName}` : ''}`}

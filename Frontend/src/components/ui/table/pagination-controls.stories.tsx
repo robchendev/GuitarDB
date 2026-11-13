@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { ComponentProps } from 'react';
+import { useState } from 'react';
 import { action } from 'storybook/actions';
 
 import { PaginationControls } from './pagination-controls';
@@ -18,6 +20,40 @@ const meta = {
     loading: false,
     onPage: action('Page requested'),
     onPageSize: action('Page size requested'),
+  },
+  render: function PaginationWorkbench(
+    args: ComponentProps<typeof PaginationControls>,
+  ) {
+    const [page, setPage] = useState(args.page);
+    const [pageSize, setPageSize] = useState(args.pageSize);
+    return (
+      <PaginationControls
+        {...args}
+        page={page}
+        pageSize={pageSize}
+        pagination={
+          args.pagination && {
+            ...args.pagination,
+            currentPage: page,
+            itemsPerPage: pageSize,
+            totalPages: Math.ceil(args.pagination.totalItems / pageSize),
+          }
+        }
+        onPage={(value) => {
+          args.onPage(value);
+          setPage(value);
+        }}
+        {...(args.onPageSize
+          ? {
+              onPageSize: (value: number) => {
+                args.onPageSize?.(value);
+                setPageSize(value);
+                setPage(1);
+              },
+            }
+          : {})}
+      />
+    );
   },
 } satisfies Meta<typeof PaginationControls>;
 
