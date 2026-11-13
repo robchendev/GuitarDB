@@ -68,82 +68,68 @@ export function GuitarFormView({
           </p>
         )}
       </header>
-      <div className={styles.workspace}>
-        <div className={styles.content}>
+      <TextInput
+        label="Name"
+        required
+        {...register('name')}
+        error={errors.name?.message}
+      />
+      <div className={`${styles.field} ${styles.description}`}>
+        <TextArea
+          label="Description"
+          rows={8}
+          {...register('description')}
+          error={errors.description?.message}
+        />
+        <p className={styles.counter}>
+          Description Length: {lengths.description}/2000
+        </p>
+      </div>
+      {mode !== 'create' && (
+        <div className={styles.lookup}>
           <TextInput
-            label="Name"
-            required
-            {...register('name')}
-            error={errors.name?.message}
+            label="Luthier"
+            {...register('luthierSearch')}
+            error={errors.luthierSearch?.message}
           />
-          <div className={styles.field}>
-            <TextArea
-              label="Description"
-              rows={8}
-              {...register('description')}
-              error={errors.description?.message}
-            />
-            <p className={styles.counter}>
-              Description Length: {lengths.description}/2000
-            </p>
+          <div className={styles.selected}>
+            Selected luthier: {lookup.selected?.name ?? 'None'}
           </div>
-        </div>
-        <div className={styles.review}>
-          {mode !== 'create' && (
-            <div className={`${styles.section} ${styles.lookup}`}>
-              <TextInput
-                label="Luthier"
-                {...register('luthierSearch')}
-                error={errors.luthierSearch?.message}
-              />
-              <div className={styles.lookupActions}>
-                <div className={styles.selected}>
-                  Selected luthier: {lookup.selected?.name ?? 'None'}
-                </div>
-                <button
-                  ref={searchButtonRef}
-                  type="button"
-                  onClick={lookup.onSearch}
-                >
-                  Search Luthier
-                </button>
-              </div>
-              {lookup.visible && (
-                <div className={styles.results}>
-                  {lookup.pending && <p role="status">Searching luthiers...</p>}
-                  {lookup.error && <ErrorPanel error={lookup.error} />}
-                  {lookup.results && !lookup.results.length && (
-                    <p>No luthiers found.</p>
-                  )}
-                  {lookup.results?.map((luthier) => (
-                    <div key={luthier.id} className={styles.result}>
-                      <span>{luthier.name}</span>
-                      <button
-                        type="button"
-                        aria-label={`Assign ${luthier.name}`}
-                        onClick={() => lookup.onAssign(luthier)}
-                      >
-                        Assign
-                      </button>
-                    </div>
-                  ))}
-                </div>
+          <button ref={searchButtonRef} type="button" onClick={lookup.onSearch}>
+            Search Luthier
+          </button>
+          {lookup.visible && (
+            <div className={styles.results}>
+              {lookup.pending && <p role="status">Searching luthiers...</p>}
+              {lookup.error && <ErrorPanel error={lookup.error} />}
+              {lookup.results && !lookup.results.length && (
+                <p>No luthiers found.</p>
               )}
+              {lookup.results?.map((luthier) => (
+                <div key={luthier.id} className={styles.result}>
+                  <span>{luthier.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Assign ${luthier.name}`}
+                    onClick={() => lookup.onAssign(luthier)}
+                  >
+                    Assign
+                  </button>
+                </div>
+              ))}
             </div>
           )}
-          <div className={`${styles.section} ${styles.field}`}>
-            <TextArea
-              label="Comment (briefly describe why this change is needed)"
-              rows={4}
-              required
-              {...register('comment')}
-              error={errors.comment?.message}
-            />
-            <p className={styles.counter}>
-              Comment Length: {lengths.comment}/300
-            </p>
-          </div>
         </div>
+      )}
+      <div className={styles.field}>
+        <TextArea
+          label="Comment (briefly describe why this change is needed)"
+          rows={4}
+          required
+          {...register('comment')}
+          error={errors.comment?.message}
+        />
+        <p className={styles.counter}>Comment Length: {lengths.comment}/300</p>
       </div>
       <footer className={styles.footer}>
         {submission.error && <ErrorPanel error={submission.error} />}

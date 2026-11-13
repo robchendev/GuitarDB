@@ -176,13 +176,6 @@ function GuitarFormPreview({
           },
         }}
       />
-      <p style={{ marginTop: 16, maxWidth: '75ch' }}>
-        Sample form only, using the production presentation and validation
-        schema. Search and Assign use local sample makers. Submit validates
-        local values below; no API request or revision is created. Loading,
-        server-error and conflict states are fixed previews, not live server
-        outcomes.
-      </p>
       {reloadNotice && (
         <p role="status">
           Reload intent recorded. No server reload or conflict recovery was
