@@ -12,6 +12,7 @@ type Props = {
   loading: boolean;
   onPage: (page: number) => void;
   onPageSize?: (size: number) => void;
+  variant?: 'default' | 'directory';
 };
 
 export function PaginationControls({
@@ -21,12 +22,17 @@ export function PaginationControls({
   loading,
   onPage,
   onPageSize,
+  variant = 'default',
 }: Props) {
   const [size, setSize] = useState(String(pageSize));
   const sizeValid =
     /^\d+$/.test(size) && Number(size) >= 5 && Number(size) <= 50;
   return (
-    <div className={styles.controls} role="group" aria-label="Pagination">
+    <div
+      className={`${styles.controls}${variant === 'directory' ? ` ${styles.directory}` : ''}`}
+      role="group"
+      aria-label="Pagination"
+    >
       <div className={styles.buttons}>
         <button
           type="button"

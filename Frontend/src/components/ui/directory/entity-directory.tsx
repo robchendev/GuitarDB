@@ -1,0 +1,82 @@
+import type { ReactNode } from 'react';
+
+import type { Pagination } from '@/types/pagination';
+
+import { PaginationControls } from '../table/pagination-controls';
+import table from '../table/table.module.css';
+
+import styles from './entity-directory.module.css';
+
+export function EntityDirectory({
+  title,
+  action,
+  search,
+  page,
+  pageSize,
+  pagination,
+  loading,
+  onPage,
+  feedback,
+  itemCount,
+  emptyMessage,
+  headings,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  search: ReactNode;
+  page: number;
+  pageSize: number;
+  pagination: Pagination | undefined;
+  loading: boolean;
+  onPage: (page: number) => void;
+  feedback?: ReactNode;
+  itemCount: number | undefined;
+  emptyMessage: string;
+  headings: ReactNode;
+  children: ReactNode;
+}) {
+  const first = itemCount ? (page - 1) * pageSize + 1 : 0;
+  const last = itemCount ? first + itemCount - 1 : 0;
+  return (
+    <div className={styles.directory}>
+      <div className={styles.heading}>
+        <h2>{title}</h2>
+        {action && <div className={styles.action}>{action}</div>}
+      </div>
+      {search}
+      <div className={styles.pagination}>
+        <p>
+          {itemCount !== undefined && pagination && (
+            <>
+              {first}-{last} of {pagination.totalItems}
+            </>
+          )}
+        </p>
+        <PaginationControls
+          page={page}
+          pageSize={pageSize}
+          pagination={pagination}
+          loading={loading}
+          onPage={onPage}
+          variant="directory"
+        />
+      </div>
+      {feedback}
+      {itemCount !== undefined && (
+        <div className={table.scroll} aria-busy={loading}>
+          {itemCount ? (
+            <table className={table.directory}>
+              <thead>
+                <tr>{headings}</tr>
+              </thead>
+              <tbody>{children}</tbody>
+            </table>
+          ) : (
+            <p>{emptyMessage}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -61,13 +61,17 @@ export const guitar = {
   id: 7,
   name: 'Test guitar',
   description: 'Original paragraph',
+  brand: null,
   luthier: null,
   country: null,
 };
 
 export const revision = {
-  ...guitar,
   id: 11,
+  name: guitar.name,
+  description: guitar.description,
+  luthier: guitar.luthier,
+  country: guitar.country,
   guitarId: 7,
   status: 'Pending',
   rowVersion: 42,
