@@ -1,0 +1,180 @@
+import { useEffect, useId, useRef } from 'react';
+import {
+  MdClose,
+  MdMenu,
+  MdOutlineAdminPanelSettings,
+  MdOutlineLogout,
+  MdOutlinePerson2,
+  MdOutlineSettings,
+  MdOutlineSquare,
+  MdOutlineSupervisorAccount,
+  MdOutlineWarehouse,
+} from 'react-icons/md';
+import { Link, NavLink, useLocation } from 'react-router';
+
+import styles from './app-navigation.module.css';
+
+export function AppNavigation({
+  username,
+  isAdmin,
+  onSignOut,
+}: {
+  username: string | null;
+  isAdmin: boolean;
+  onSignOut: () => void;
+}) {
+  const location = useLocation();
+  const sidebar = useRef<HTMLDialogElement>(null);
+  const userMenu = useRef<HTMLDetailsElement>(null);
+  const navigationId = useId();
+  const titleId = useId();
+  useEffect(() => {
+    sidebar.current?.close();
+    if (userMenu.current) userMenu.current.open = false;
+  }, [location.key]);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !userMenu.current?.contains(event.target) &&
+        userMenu.current
+      ) {
+        userMenu.current.open = false;
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && userMenu.current?.open) {
+        userMenu.current.open = false;
+        userMenu.current.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
+  return (
+    <>
+      <a className={styles.skipLink} href="#main-content">
+        Skip to content
+      </a>
+      <header className={`${styles.toolbar} ${styles.header}`}>
+        <div className={styles.start}>
+          <button
+            className={styles.iconButton}
+            type="button"
+            aria-label="Open navigation"
+            aria-haspopup="dialog"
+            aria-controls={navigationId}
+            onClick={() => sidebar.current?.showModal()}
+          >
+            <MdMenu aria-hidden="true" />
+          </button>
+          <div className={styles.brandGroup}>
+            <h1 className={styles.brand}>
+              <Link to="/">GuitarDB</Link>
+            </h1>
+            {isAdmin && /^\/admin(?:\/|$)/.test(location.pathname) && (
+              <span className={styles.badge}>Admin</span>
+            )}
+          </div>
+        </div>
+        <div className={styles.end}>
+          {username ? (
+            <details className={styles.userMenu} ref={userMenu}>
+              <summary>@{username}</summary>
+              <ul>
+                <li>
+                  <Link to={`/users/${encodeURIComponent(username)}`}>
+                    <MdOutlinePerson2 aria-hidden="true" />
+                    Profile
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/settings">
+                    <MdOutlineSettings aria-hidden="true" />
+                    Settings
+                  </Link>
+                </li>
+                <li>
+                  <button type="button" onClick={onSignOut}>
+                    <MdOutlineLogout aria-hidden="true" />
+                    Sign Out
+                  </button>
+                </li>
+              </ul>
+            </details>
+          ) : (
+            <Link
+              className={styles.signInButton}
+              to={`/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search + location.hash })}`}
+            >
+              <MdOutlinePerson2 aria-hidden="true" />
+              Sign in
+            </Link>
+          )}
+        </div>
+      </header>
+      <dialog
+        className={styles.sidebar}
+        ref={sidebar}
+        id={navigationId}
+        aria-labelledby={titleId}
+        closedby="any"
+      >
+        <div className={styles.toolbar}>
+          <div className={styles.start}>
+            <button
+              className={styles.iconButton}
+              type="button"
+              aria-label="Close navigation"
+              onClick={() => sidebar.current?.close()}
+            >
+              <MdClose aria-hidden="true" />
+            </button>
+            <h2 className={styles.brand} id={titleId}>
+              GuitarDB
+            </h2>
+          </div>
+        </div>
+        <nav aria-label="Main navigation">
+          <ul>
+            <li>
+              <NavLink to="/users" end>
+                <MdOutlineSupervisorAccount aria-hidden="true" />
+                Users
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/guitars" end>
+                <MdOutlineWarehouse aria-hidden="true" />
+                Guitars
+              </NavLink>
+            </li>
+          </ul>
+          {isAdmin && (
+            <div className={styles.adminSection}>
+              <h3>Admin</h3>
+              <ul>
+                <li>
+                  <NavLink to="/admin/users" end>
+                    <MdOutlineAdminPanelSettings aria-hidden="true" />
+                    User Manager
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/guitars" end>
+                    <MdOutlineSquare aria-hidden="true" />
+                    Guitar Manager
+                  </NavLink>
+                </li>
+              </ul>
+            </div>
+          )}
+        </nav>
+      </dialog>
+    </>
+  );
+}
