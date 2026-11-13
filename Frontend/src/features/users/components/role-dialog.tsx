@@ -3,15 +3,13 @@ import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { z } from 'zod';
 
-import { ErrorPanel } from '@/components/errors/error-panel';
-import { Modal } from '@/components/ui/dialog/modal';
 import { useAuth } from '@/lib/auth';
 
 import { useEditRoles } from '../api/edit-roles';
 import type { AdminUser } from '../types/roles';
-import { availableRoles, rolesSchema } from '../types/roles';
+import { rolesSchema } from '../types/roles';
 
-import styles from './role-dialog.module.css';
+import { RoleDialogView } from './role-dialog-view';
 
 export function RoleDialog({
   member,
@@ -39,66 +37,36 @@ export function RoleDialog({
     defaultValues: { roles: initial.success ? [...initial.data] : [] },
   });
   return (
-    <Modal
-      title={`Edit roles for ${member.username ?? `user ${member.id}`}`}
+    <RoleDialogView
+      member={member}
       busy={mutation.isPending}
-      onClose={close}
-    >
-      {!initial.success && (
-        <ErrorPanel
-          error={
-            new Error('This user has unsupported roles. Reload before editing.')
+      self={self}
+      supported={initial.success}
+      register={register}
+      close={close}
+      roleError={
+        errors.roles
+          ? (errors.roles.message ?? 'Choose valid roles.')
+          : undefined
+      }
+      error={mutation.isError ? mutation.error : undefined}
+      submit={(event) => {
+        void handleSubmit((values) => {
+          if (member.username === null) {
+            toast.error('This user has no username and cannot be edited.');
+            return;
           }
-        />
-      )}
-      <form
-        onSubmit={(event) => {
-          void handleSubmit((values) => {
-            if (member.username === null) {
-              toast.error('This user has no username and cannot be edited.');
-              return;
-            }
-            mutation.mutate(
-              { username: member.username, roles: values.roles },
-              {
-                onSuccess: () => {
-                  close();
-                  toast.success(`Roles modified for ${member.username}`);
-                },
+          mutation.mutate(
+            { username: member.username, roles: values.roles },
+            {
+              onSuccess: () => {
+                close();
+                toast.success(`Roles modified for ${member.username}`);
               },
-            );
-          })(event);
-        }}
-      >
-        <fieldset disabled={mutation.isPending || !initial.success}>
-          <legend className={styles.legend}>Active Roles</legend>
-          {availableRoles.map((role) => (
-            <label key={role} className={styles.checkbox}>
-              <input
-                type="checkbox"
-                value={role}
-                {...register('roles')}
-                disabled={self && role === 'Admin'}
-              />
-              {role}
-            </label>
-          ))}
-        </fieldset>
-        {errors.roles && (
-          <ErrorPanel
-            error={new Error(errors.roles.message ?? 'Choose valid roles.')}
-          />
-        )}
-        {mutation.isError && <ErrorPanel error={mutation.error} />}
-        <button
-          type="submit"
-          disabled={
-            mutation.isPending || !initial.success || member.username === null
-          }
-        >
-          Submit
-        </button>
-      </form>
-    </Modal>
+            },
+          );
+        })(event);
+      }}
+    />
   );
 }
