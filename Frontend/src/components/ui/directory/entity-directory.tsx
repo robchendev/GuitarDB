@@ -16,6 +16,7 @@ export function EntityDirectory({
   pagination,
   loading,
   onPage,
+  onPageSize,
   feedback,
   itemCount,
   emptyMessage,
@@ -31,6 +32,7 @@ export function EntityDirectory({
   pagination: Pagination | undefined;
   loading: boolean;
   onPage: (page: number) => void;
+  onPageSize?: (size: number) => void;
   feedback?: ReactNode;
   itemCount: number | undefined;
   emptyMessage: string;
@@ -56,11 +58,13 @@ export function EntityDirectory({
           )}
         </p>
         <PaginationControls
+          key={onPageSize ? pageSize : undefined}
           page={page}
           pageSize={pageSize}
           pagination={pagination}
           loading={loading}
           onPage={onPage}
+          {...(onPageSize ? { onPageSize } : {})}
           variant="directory"
         />
       </div>

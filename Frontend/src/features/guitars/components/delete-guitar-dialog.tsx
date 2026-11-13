@@ -1,10 +1,9 @@
 import toast from 'react-hot-toast';
 
-import { ErrorPanel } from '@/components/errors/error-panel';
-import { Modal } from '@/components/ui/dialog/modal';
-
 import { useDeleteGuitar } from '../api/delete-guitar';
 import type { Guitar } from '../types/guitar';
+
+import { DeleteGuitarDialogView } from './delete-guitar-dialog-view';
 
 export function DeleteGuitarDialog({
   guitar,
@@ -15,32 +14,19 @@ export function DeleteGuitarDialog({
 }) {
   const mutation = useDeleteGuitar();
   return (
-    <Modal
-      title={`Confirm deletion for "${guitar.name}"`}
+    <DeleteGuitarDialogView
+      guitar={guitar}
       busy={mutation.isPending}
-      onClose={close}
-    >
-      <p>
-        Delete this guitar? Its revision history will remain, but the guitar
-        will no longer be listed.
-      </p>
-      {mutation.isError && <ErrorPanel error={mutation.error} />}
-      <div>
-        <button
-          type="button"
-          disabled={mutation.isPending}
-          onClick={() =>
-            mutation.mutate(guitar.id, {
-              onSuccess: () => {
-                close();
-                toast.success(`Guitar '${guitar.name}' deleted`);
-              },
-            })
-          }
-        >
-          Delete guitar
-        </button>
-      </div>
-    </Modal>
+      error={mutation.isError ? mutation.error : undefined}
+      close={close}
+      confirm={() =>
+        mutation.mutate(guitar.id, {
+          onSuccess: () => {
+            close();
+            toast.success(`Guitar '${guitar.name}' deleted`);
+          },
+        })
+      }
+    />
   );
 }
