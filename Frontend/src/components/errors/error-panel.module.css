@@ -1,3 +1,18 @@
 .panel {
+  display: grid;
+  gap: 8px;
   overflow-wrap: anywhere;
+
+  button {
+    justify-self: start;
+    padding: 4px 10px;
+    border: 1px solid var(--color-panel);
+    border-radius: 4px;
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    &:not(:disabled):hover {
+      background: var(--color-page);
+    }
+  }
 }

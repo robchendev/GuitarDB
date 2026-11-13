@@ -14,7 +14,11 @@ export function Notification() {
       position="top-center"
       toastOptions={{
         duration: 4000,
-        style: { borderRadius: '4px', maxWidth: '350px' },
+        style: {
+          borderRadius: '4px',
+          maxWidth: 'min(350px, calc(100vw - 32px))',
+          overflowWrap: 'anywhere',
+        },
       }}
     />
   );

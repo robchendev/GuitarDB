@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { MdArrowBack, MdArrowForward } from 'react-icons/md';
 
 import type { Pagination } from '@/types/pagination';
@@ -15,6 +15,56 @@ type Props = {
   variant?: 'default' | 'directory';
 };
 
+function PageSizeForm({
+  pageSize,
+  loading,
+  onPageSize,
+}: {
+  pageSize: number;
+  loading: boolean;
+  onPageSize: (size: number) => void;
+}) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  const [size, setSize] = useState(String(pageSize));
+  const sizeValid =
+    /^\d+$/.test(size) && Number(size) >= 5 && Number(size) <= 50;
+  return (
+    <form
+      className={styles.pageSize}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (sizeValid) onPageSize(Number(size));
+      }}
+    >
+      <div className={styles.pageSizeActions}>
+        <label htmlFor={id}>Page size</label>
+        <input
+          id={id}
+          type="number"
+          min={5}
+          max={50}
+          step={1}
+          value={size}
+          disabled={loading}
+          onChange={(event) => setSize(event.target.value)}
+          aria-invalid={!sizeValid}
+          aria-describedby={sizeValid ? undefined : errorId}
+        />
+        <button type="submit" disabled={loading || !sizeValid}>
+          Apply
+        </button>
+      </div>
+      <p className={styles.applied}>Current: {pageSize}</p>
+      {!sizeValid && (
+        <p id={errorId} role="alert">
+          Page size must be a whole number between 5 and 50.
+        </p>
+      )}
+    </form>
+  );
+}
+
 export function PaginationControls({
   page,
   pageSize,
@@ -24,9 +74,6 @@ export function PaginationControls({
   onPageSize,
   variant = 'default',
 }: Props) {
-  const [size, setSize] = useState(String(pageSize));
-  const sizeValid =
-    /^\d+$/.test(size) && Number(size) >= 5 && Number(size) <= 50;
   return (
     <div
       className={`${styles.controls}${variant === 'directory' ? ` ${styles.directory}` : ''}`}
@@ -50,34 +97,12 @@ export function PaginationControls({
         </button>
       </div>
       {onPageSize && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (sizeValid) onPageSize(Number(size));
-          }}
-        >
-          <p>current page size: {pageSize}</p>
-          <div className={styles.pageSizeActions}>
-            <input
-              aria-label="Page size"
-              type="number"
-              min={5}
-              max={50}
-              step={1}
-              value={size}
-              disabled={loading}
-              onChange={(event) => setSize(event.target.value)}
-            />
-            <button type="submit" disabled={loading || !sizeValid}>
-              Execute change page size
-            </button>
-          </div>
-          {!sizeValid && (
-            <p role="alert">
-              Page size must be a whole number between 5 and 50.
-            </p>
-          )}
-        </form>
+        <PageSizeForm
+          key={pageSize}
+          pageSize={pageSize}
+          loading={loading}
+          onPageSize={onPageSize}
+        />
       )}
     </div>
   );

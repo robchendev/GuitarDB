@@ -27,3 +27,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Success: Story = {};
 export const Error: Story = { args: { kind: 'error' } };
+export const LongMessage: Story = {
+  args: {
+    message:
+      'A-long-unbroken-notification-message-that-stays-readable-without-leaving-the-viewport-on-a-narrow-screen',
+  },
+};
