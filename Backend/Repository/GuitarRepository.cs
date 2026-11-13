@@ -18,6 +18,11 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         Id = g.Id,
         Name = g.Name,
         Description = g.Description,
+        Brand = g.Brand == null ? null : new BrandExcerptDto
+        {
+          Id = g.Brand.Id,
+          Name = g.Brand.Name
+        },
         Country = g.Country == null ? null : new CountryExcerptDto
         {
           Id = g.Country.Id,
@@ -47,6 +52,16 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       Id = g.Id,
       Name = g.Name,
       Description = g.Description,
+      Brand = g.Brand == null ? null : new BrandExcerptDto
+      {
+        Id = g.Brand.Id,
+        Name = g.Brand.Name
+      },
+      Luthier = g.Luthier == null ? null : new LuthierExcerptDto
+      {
+        Id = g.Luthier.Id,
+        Name = g.Luthier.Name
+      },
       Country = g.Country == null ? null : new CountryExcerptDto
       {
         Id = g.Country.Id,

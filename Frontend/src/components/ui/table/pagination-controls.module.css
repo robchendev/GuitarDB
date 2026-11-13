@@ -23,3 +23,19 @@
   align-items: center;
   gap: 8px;
 }
+
+.controls.directory .buttons {
+  gap: 8px;
+
+  button {
+    padding: 4px 10px;
+    border: 1px solid var(--color-panel);
+    border-radius: 4px;
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    &:not(:disabled):hover {
+      background: var(--color-page);
+    }
+  }
+}
