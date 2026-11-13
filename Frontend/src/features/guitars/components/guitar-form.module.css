@@ -1,16 +1,139 @@
 .form {
-  background: var(--color-panel);
-  padding: 40px;
-  border-radius: 16px;
-  width: 600px;
-  max-width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
+  margin-block-start: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+
+  label {
+    display: block;
+    line-height: 1.5;
+    font-weight: 600;
+  }
 }
 
-@media (max-width: 480px) {
-  .form {
-    padding: 20px;
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-block-end: 20px;
+  border-block-end: 1px solid var(--color-panel);
+
+  h1 {
+    font-size: clamp(1.5rem, 3cqi, 2rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    max-width: 75ch;
+  }
+}
+
+.workspace,
+.content,
+.review,
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+  align-content: start;
+}
+
+.content {
+  gap: 20px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.counter {
+  font-size: 0.875rem;
+}
+
+.lookup {
+  gap: 8px;
+}
+
+.lookupActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px 12px;
+
+  button {
+    flex-shrink: 0;
+  }
+}
+
+.selected {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 8px;
+  align-items: start;
+
+  span {
+    overflow-wrap: anywhere;
+  }
+}
+
+.conflict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+
+  button {
+    justify-self: start;
+  }
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 16px;
+  border-block-start: 1px solid var(--color-panel);
+
+  & > [role="alert"] {
+    max-width: 75ch;
+  }
+}
+
+@container (min-width: 56rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
+    gap: 32px;
+  }
+
+  .content textarea {
+    min-height: 320px;
+  }
+
+  .review {
+    padding-inline-start: 24px;
+    border-inline-start: 1px solid var(--color-panel);
+  }
+
+  .review textarea {
+    min-height: 144px;
   }
 }

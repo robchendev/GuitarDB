@@ -17,6 +17,7 @@ import { renderRoute } from '@/testing/render';
 
 import { GuitarEditor } from './guitar-editor';
 import { GuitarForm } from './guitar-form';
+import formPreview from './guitar-form-view.stories';
 
 describe('guitar submission', () => {
   it('validates input locally and submits the actual initial revision payload once while pending', async () => {
@@ -46,6 +47,7 @@ describe('guitar submission', () => {
       screen.getByRole('textbox', { name: 'Description' }),
       'A meaningful description',
     );
+    expect(screen.getByText('Description Length: 24/2000')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(
@@ -173,6 +175,9 @@ describe('guitar submission', () => {
       await screen.findByRole('button', { name: 'Assign Chosen maker' }),
     );
     expect(screen.getByText('Selected luthier: Chosen maker')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Search Luthier' }),
+    ).toHaveFocus();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),
       'Assign the correct maker',
@@ -187,6 +192,95 @@ describe('guitar submission', () => {
       ([, options]) => options?.method === 'POST',
     );
     expect(requestBody(mutation?.[1])).toMatchObject({ luthierId: 3 });
+  });
+
+  it('retains existing unexposed country and luthier values in an edit submission', async () => {
+    setCurrentUser(sessionUser());
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          country: { id: 'US', name: 'United States' },
+          luthier: { id: 3, name: 'Existing maker' },
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      ' corrected',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: /Comment/ }),
+      'Correct the description',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    const [url, options] = fetch.mock.calls[0]!;
+    expect(requestUrl(url)).toContain('/api/guitars/7/create-revision');
+    expect(options?.method).toBe('POST');
+    expect(requestBody(options)).toEqual({
+      name: guitar.name,
+      description: `${guitar.description} corrected`,
+      comment: 'Correct the description',
+      countryId: 'US',
+      luthierId: 3,
+    });
+  });
+
+  it('shows associated lookup validation without searching or submitting the form', async () => {
+    setCurrentUser(sessionUser());
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={guitar}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    const lookup = screen.getByRole('textbox', { name: 'Luthier' });
+    await user.type(lookup, 'x'.repeat(101));
+    await user.click(screen.getByRole('button', { name: 'Search Luthier' }));
+    const error = await screen.findByRole('alert');
+    expect(error).toBeVisible();
+    expect(error).not.toBeEmptyDOMElement();
+    expect(lookup).toHaveAttribute('aria-invalid', 'true');
+    expect(lookup).toHaveAttribute('aria-describedby', error.id);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('uses the real form validation in Storybook but only reports local values', async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute(
+      formPreview.render({
+        mode: 'create',
+        state: 'ready',
+        lookupState: 'interactive',
+        longContent: false,
+      }),
+      '/preview',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create guitar' }));
+    expect(await screen.findByText('Please enter a name')).toBeVisible();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Name' }),
+      'Local sample',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create guitar' }));
+    expect(
+      await screen.findByRole('region', {
+        name: 'Validated local form values (not an API payload)',
+      }),
+    ).toHaveTextContent('"name": "Local sample"');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe('/preview');
   });
 
   it.each([
