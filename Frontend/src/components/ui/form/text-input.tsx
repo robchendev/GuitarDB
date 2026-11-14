@@ -16,7 +16,17 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
   return (
     <div className={styles.control}>
       {label && <label htmlFor={id}>{label}</label>}
-      <div className={styles.group} data-invalid={error ? '' : undefined}>
+      <div
+        className={styles.group}
+        data-invalid={error ? '' : undefined}
+        onPointerDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const input = event.currentTarget.querySelector('input');
+          if (!input || input.disabled) return;
+          event.preventDefault();
+          input.focus();
+        }}
+      >
         <input
           {...props}
           placeholder={props.placeholder ?? label}

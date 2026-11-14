@@ -130,7 +130,7 @@ it.each(['filter', 'page size'] as const)(
     } else {
       await act(() => router.navigate('/users?p=1&s=5'));
     }
-    expect(oldSignal?.aborted).toBe(true);
+    await waitFor(() => expect(oldSignal?.aborted).toBe(true));
     expect(
       screen.queryByRole('link', { name: 'Member-1' }),
     ).not.toBeInTheDocument();
