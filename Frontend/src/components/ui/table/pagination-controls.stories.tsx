@@ -14,8 +14,8 @@ const meta = {
     pagination: {
       currentPage: 1,
       itemsPerPage: 20,
-      totalItems: 60,
-      totalPages: 3,
+      totalItems: 100,
+      totalPages: 5,
     },
     loading: false,
     onPage: action('Page requested'),
@@ -61,8 +61,40 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const FirstPage: Story = {};
-export const MiddlePage: Story = { args: { page: 2 } };
-export const LastPage: Story = { args: { page: 3 } };
+export const MiddlePage: Story = { args: { page: 3 } };
+export const LastPage: Story = { args: { page: 5 } };
+export const ManyPages: Story = {
+  args: {
+    page: 25,
+    pagination: {
+      currentPage: 25,
+      itemsPerPage: 20,
+      totalItems: 1000,
+      totalPages: 50,
+    },
+  },
+};
+export const SinglePage: Story = {
+  args: {
+    pagination: {
+      currentPage: 1,
+      itemsPerPage: 20,
+      totalItems: 12,
+      totalPages: 1,
+    },
+  },
+};
+export const Empty: Story = {
+  args: {
+    pagination: {
+      currentPage: 1,
+      itemsPerPage: 20,
+      totalItems: 0,
+      totalPages: 0,
+    },
+  },
+};
+export const MissingMetadata: Story = { args: { pagination: undefined } };
 export const Loading: Story = { args: { loading: true } };
 export const Narrow: Story = {
   globals: { viewport: { value: 'mobile', isRotated: false } },

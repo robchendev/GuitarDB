@@ -4,7 +4,7 @@
   border-radius: 8px;
   padding: 24px;
   text-align: left;
-  max-width: 540px;
+  max-width: var(--dialog-max-width, 540px);
   width: calc(100% - 32px);
   max-height: calc(100dvh - 32px);
   margin: auto;
@@ -59,6 +59,7 @@
 
 .heading {
   display: flex;
+  flex-wrap: var(--dialog-heading-wrap, nowrap);
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;

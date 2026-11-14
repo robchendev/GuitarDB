@@ -9,6 +9,70 @@ import { GuitarDetails } from './guitar-details';
 import { GuitarDirectory } from './guitar-directory';
 
 describe('catalog directory navigation', () => {
+  it('uses the shared ellipsis jump without fetching on typing and preserves the filtered detail return URL', async () => {
+    const catalog = Array.from({ length: 50 }, (_, index) => ({
+      ...guitar,
+      id: index + 1,
+      name: `Stage ${index + 1}`,
+    }));
+    const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
+      const url = new URL(requestUrl(input));
+      if (url.pathname === '/api/guitars/31')
+        return Promise.resolve(json(catalog[30]));
+      const name = url.searchParams.get('name') ?? '';
+      const items = catalog.filter((item) => item.name.includes(name));
+      const current = Number(url.searchParams.get('page'));
+      const size = Number(url.searchParams.get('pageSize'));
+      return Promise.resolve(
+        page(
+          items.slice((current - 1) * size, current * size),
+          current,
+          size,
+          items.length,
+        ),
+      );
+    });
+    const user = userEvent.setup();
+    const { router } = renderRoute(
+      <GuitarDirectory />,
+      '/guitars?s=5&n=Stage',
+      '/guitars',
+      [{ path: '/guitars/:id', element: <GuitarDetails /> }],
+    );
+    await screen.findByRole('link', { name: 'Stage 1' });
+    await user.click(screen.getByRole('button', { name: /Jump to page/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Go to page' });
+    const input = within(dialog).getByRole('textbox', { name: 'Page number' });
+    expect(input).toHaveFocus();
+    await user.type(input, '7');
+    expect(fetch).toHaveBeenCalledOnce();
+    await user.click(within(dialog).getByRole('button', { name: 'Go' }));
+    const link = await screen.findByRole('link', { name: 'Stage 31' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Page 7' })).toHaveFocus(),
+    );
+    const request = new URL(requestUrl(fetch.mock.calls.at(-1)?.[0]));
+    expect(request.searchParams.get('page')).toBe('7');
+    expect(request.searchParams.get('pageSize')).toBe('5');
+    expect(request.searchParams.get('name')).toBe('Stage');
+    const applied =
+      router.state.location.pathname + router.state.location.search;
+    await user.click(link);
+    await screen.findByRole('heading', { name: 'Stage 31' });
+    expect(screen.getByRole('link', { name: 'All Guitars' })).toHaveAttribute(
+      'href',
+      applied,
+    );
+    await user.click(screen.getByRole('link', { name: 'All Guitars' }));
+    await screen.findByRole('link', { name: 'Stage 31' });
+    expect(screen.getByRole('button', { name: 'Page 7' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Stage');
+  });
+
   it('renders names, brands and luthiers with explicit unassigned cells from one page request', async () => {
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(
       page([
