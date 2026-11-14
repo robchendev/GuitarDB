@@ -4,7 +4,7 @@
   left: 0;
   height: 4px;
   width: 100%;
-  background-color: #ff0000;
+  background-color: var(--fgColor-accent);
   transform-origin: left;
   transform: scaleX(0);
   opacity: 0;
