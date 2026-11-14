@@ -12,9 +12,14 @@ import { EntityDetails } from './entity-details';
 type PreviewProps = {
   state: 'loaded' | 'unassigned' | 'loading' | 'error' | 'not-found';
   longContent: boolean;
+  showNotes?: boolean;
 };
 
-function DetailsPreview({ state, longContent }: PreviewProps) {
+export function DetailsPreview({
+  state,
+  longContent,
+  showNotes = true,
+}: PreviewProps) {
   const [destination, setDestination] = useState<string>();
   const directory = '/guitars?p=2&s=5&n=Acoustic';
   const name = longContent
@@ -125,14 +130,16 @@ function DetailsPreview({ state, longContent }: PreviewProps) {
           </>
         )}
       </EntityDetails>
-      <p style={{ marginTop: 16 }}>
-        Sample content only. Loading and errors are fixed visual states. Links
-        show their destination below without navigating; no account or API
-        requests are made. In the app, Edit requires sign-in; Details and
-        History remain readable by visitors.
-        {state === 'error' &&
-          ' Try again records an action; it does not simulate an API recovery.'}
-      </p>
+      {showNotes && (
+        <p style={{ marginTop: 16 }}>
+          Sample content only. Loading and errors are fixed visual states. Links
+          show their destination below without navigating; no account or API
+          requests are made. In the app, Edit requires sign-in; Details and
+          History remain readable by visitors.
+          {state === 'error' &&
+            ' Try again records an action; it does not simulate an API recovery.'}
+        </p>
+      )}
       <p aria-live="polite" style={{ overflowWrap: 'anywhere' }}>
         {destination && (
           <>
@@ -145,6 +152,7 @@ function DetailsPreview({ state, longContent }: PreviewProps) {
 }
 
 const meta = {
+  excludeStories: ['DetailsPreview'],
   title: 'Details/Entity Details',
   parameters: { layout: 'padded' },
   args: { state: 'loaded', longContent: false },

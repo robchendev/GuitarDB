@@ -11,7 +11,7 @@
   min-width: 0;
 
   h1 {
-    font-size: 2rem;
+    font-size: var(--heading-size, 2rem);
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
@@ -21,6 +21,7 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 2px 16px;
+  padding-block: var(--metadata-inset, 0);
 
   dt {
     font-weight: 600;
@@ -39,6 +40,6 @@
   overflow-wrap: anywhere;
 
   h2 {
-    font-size: 1rem;
+    font-size: var(--section-size, 1rem);
   }
 }

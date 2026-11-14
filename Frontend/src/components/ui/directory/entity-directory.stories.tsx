@@ -13,7 +13,7 @@ import { EntityDirectory } from './entity-directory';
 
 const brand = { id: 1, name: 'Northwood' };
 const luthier = { id: 3, name: 'River Workshop' };
-const sampleRows = [
+export const sampleRows = [
   { id: 24, name: 'Stage Acoustic', brand, luthier },
   { id: 23, name: 'Archtop Acoustic', brand, luthier: null },
   { id: 22, name: 'Headless Electric', brand: null, luthier },
@@ -171,6 +171,7 @@ function DirectoryWorkbench({
 }
 
 const meta = {
+  excludeStories: ['sampleRows'],
   title: 'Directories/Entity Directory',
   parameters: { layout: 'padded' },
   args: {

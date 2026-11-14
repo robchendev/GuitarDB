@@ -1,10 +1,10 @@
 .container {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: var(--auth-alignment, center);
   align-items: center;
-  min-height: 100dvh;
-  padding: 16px;
+  min-height: var(--auth-height, 100dvh);
+  padding: var(--auth-inset, 16px);
 
   &:focus {
     outline: none;
@@ -12,9 +12,9 @@
 }
 
 .form {
-  background: var(--color-panel);
-  padding: 24px;
-  border-radius: 8px;
+  background: var(--auth-surface, var(--color-panel));
+  padding: var(--auth-form-inset, 24px);
+  border-radius: var(--auth-radius, 8px);
   width: 440px;
   max-width: 100%;
   display: grid;
@@ -31,6 +31,8 @@
 .heading {
   display: grid;
   gap: 4px;
+  padding-block-end: var(--heading-inset, 0);
+  border-block-end: var(--section-rule, 0);
 
   a {
     justify-self: start;
@@ -41,7 +43,7 @@
   }
 
   h1 {
-    font-size: 1.75rem;
+    font-size: var(--heading-size, 1.75rem);
     line-height: 1.25;
   }
 }
@@ -52,10 +54,12 @@
   align-items: center;
   justify-content: end;
   gap: 12px;
+  padding-block-start: var(--heading-inset, 0);
+  border-block-start: var(--section-rule, 0);
 }
 
 @media (max-width: 480px) {
   .form {
-    padding: 20px;
+    padding: var(--auth-form-inset, 20px);
   }
 }

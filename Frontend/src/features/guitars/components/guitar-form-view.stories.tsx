@@ -30,7 +30,7 @@ const makers: LuthierOption[] = [
   longMaker,
 ];
 
-function GuitarFormPreview({
+export function GuitarFormPreview({
   mode,
   state,
   lookupState,
@@ -197,6 +197,7 @@ function GuitarFormPreview({
 }
 
 const meta = {
+  excludeStories: ['GuitarFormPreview'],
   title: 'Guitars/Guitar Form',
   parameters: { layout: 'padded' },
   args: {

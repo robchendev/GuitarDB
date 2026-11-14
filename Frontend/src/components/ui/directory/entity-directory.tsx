@@ -59,13 +59,11 @@ export function EntityDirectory({
           {...(onPageSize ? { onPageSize } : {})}
           variant="directory"
         />
-        <p>
-          {itemCount !== undefined && pagination && (
-            <>
-              {first}-{last} of {pagination.totalItems}
-            </>
-          )}
-        </p>
+        {itemCount !== undefined && pagination && (
+          <p>
+            {first}-{last} of {pagination.totalItems}
+          </p>
+        )}
       </div>
       {feedback}
       {itemCount !== undefined && (
