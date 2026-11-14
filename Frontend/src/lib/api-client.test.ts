@@ -129,6 +129,7 @@ describe('HTTP boundary', () => {
   });
 
   it('a current 401 signs out and clears private query and diagnostic state', async () => {
+    const notify = vi.spyOn(toast, 'error');
     setCurrentUser(sessionUser(['Admin']));
     queryClient.setQueryData(['private-revisions'], ['private result']);
     reportServerDiagnostic({
@@ -141,7 +142,10 @@ describe('HTTP boundary', () => {
       'Unauthorized',
     );
     expect(getSession().user).toBeNull();
-    expect(getSession().notice).toContain('no longer authorized');
+    expect(localStorage.getItem('user')).toBeNull();
+    expect(notify).toHaveBeenCalledExactlyOnceWith('Unauthorized', {
+      id: 'Unauthorized',
+    });
     expect(queryClient.getQueryData(['private-revisions'])).toBeUndefined();
     expect(getServerDiagnostic()).toBeNull();
   });

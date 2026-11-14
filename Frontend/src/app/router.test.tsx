@@ -2,11 +2,16 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Outlet } from 'react-router';
 import { expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
+import { RequireAuth } from '@/components/auth/require-auth';
+import { AuthForm } from '@/features/auth/components/auth-form';
 import { GuitarDirectory } from '@/features/guitars/components/guitar-directory';
 import { GuitarForm } from '@/features/guitars/components/guitar-form';
 import { UserHistory } from '@/features/users/components/user-history';
-import { setCurrentUser } from '@/stores/session';
+import { request } from '@/lib/api-client';
+import { queryClient } from '@/lib/react-query';
+import { getSession, setCurrentUser } from '@/stores/session';
 import {
   guitar,
   json,
@@ -37,6 +42,48 @@ it('home resolves to the real catalog and an unknown route renders the real not-
   await waitFor(() =>
     expect(screen.getByRole('heading', { name: 'Not Found' })).toBeVisible(),
   );
+});
+
+it('a rejected session returns to sign-in without a persistent banner and preserves the intended editor', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  setCurrentUser(sessionUser());
+  queryClient.setQueryData(['private-draft'], 'private draft');
+  vi.mocked(fetch).mockResolvedValue(json('Unauthorized', 401));
+  const destination = '/guitars/7/edit?mode=content#description';
+  const { router } = renderRoute(<p>Missing route</p>, destination, '*', [
+    {
+      element: (
+        <AppProvider>
+          <Outlet />
+        </AppProvider>
+      ),
+      children: [
+        {
+          element: <RequireAuth />,
+          children: [
+            { path: '/guitars/:id/edit', element: <p>Protected editor</p> },
+          ],
+        },
+        { path: '/signin', element: <AuthForm mode="login" /> },
+      ],
+    },
+  ]);
+  expect(screen.getByText('Protected editor')).toBeVisible();
+  await act(async () => {
+    await expect(request('account/checkAuth', z.unknown())).rejects.toThrow(
+      'Unauthorized',
+    );
+  });
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeVisible();
+  expect(
+    new URLSearchParams(router.state.location.search).get('redirectUrl'),
+  ).toBe(destination);
+  expect(getSession().user).toBeNull();
+  expect(localStorage.getItem('user')).toBeNull();
+  expect(queryClient.getQueryData(['private-draft'])).toBeUndefined();
+  expect(screen.queryByText('Protected editor')).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('Unauthorized');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
 it('submitting an edit refreshes active revision history without publishing the proposed catalog name', async () => {
