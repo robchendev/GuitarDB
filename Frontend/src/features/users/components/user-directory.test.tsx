@@ -28,6 +28,7 @@ function abortable(
 }
 
 it('keeps the displayed page honest while the next page loads, then updates records and modal-jump focus', async () => {
+  const first = deferred<Response>();
   const next = deferred<Response>();
   const fetch = vi
     .mocked(globalThis.fetch)
@@ -35,14 +36,26 @@ it('keeps the displayed page honest while the next page loads, then updates reco
       const number = Number(
         new URL(requestUrl(input)).searchParams.get('page'),
       );
-      return number === 2
-        ? abortable(next.promise, options?.signal)
-        : Promise.resolve(
-            page(members((number - 1) * 20 + 1), number, 20, 200),
-          );
+      return number === 1
+        ? first.promise
+        : number === 2
+          ? abortable(next.promise, options?.signal)
+          : Promise.resolve(
+              page(members((number - 1) * 20 + 1), number, 20, 200),
+            );
     });
   const user = userEvent.setup();
   const { router } = renderRoute(<UserDirectory />, '/users?p=1', '/users');
+  const initialPager = screen.getByRole('group', { name: 'Pagination' });
+  expect(initialPager).toHaveAttribute('aria-busy', 'true');
+  expect(within(initialPager).getByRole('status')).toHaveTextContent(
+    'Loading pages',
+  );
+  expect(within(initialPager).queryByRole('button')).not.toBeInTheDocument();
+  await act(async () => {
+    first.resolve(page(members(1), 1, 20, 200));
+    await first.promise;
+  });
   await screen.findByRole('link', { name: 'Member-1' });
   const pager = screen.getByRole('group', { name: 'Pagination' });
   const labels = () =>
@@ -60,6 +73,7 @@ it('keeps the displayed page honest while the next page loads, then updates reco
     'page',
   );
   expect(within(pager).getByRole('button', { name: 'Next' })).toBeDisabled();
+  expect(pager).toHaveAttribute('aria-busy', 'true');
   expect(
     screen.getByRole('region', { name: 'User Directory results' }),
   ).toHaveAttribute('aria-busy', 'true');

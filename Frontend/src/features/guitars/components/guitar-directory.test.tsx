@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { queryClient } from '@/lib/react-query';
 import { deferred, guitar, json, page, requestUrl } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
@@ -9,6 +10,154 @@ import { GuitarDetails } from './guitar-details';
 import { GuitarDirectory } from './guitar-directory';
 
 describe('catalog directory navigation', () => {
+  it('keeps a validated displayed page while a new page loads, then applies new records and cached history', async () => {
+    queryClient.setDefaultOptions({
+      ...queryClient.getDefaultOptions(),
+      queries: {
+        ...queryClient.getDefaultOptions().queries,
+        staleTime: 30_000,
+      },
+    });
+    const first = deferred<Response>();
+    const second = deferred<Response>();
+    const initial = Array.from({ length: 20 }, (_, id) => ({
+      ...guitar,
+      id: id + 1,
+      name: `Original ${id + 1}`,
+    }));
+    const next = [{ ...guitar, id: 21, name: 'Next page guitar' }];
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((input) =>
+        new URL(requestUrl(input)).searchParams.get('page') === '2'
+          ? second.promise
+          : first.promise,
+      );
+    const user = userEvent.setup();
+    const { router } = renderRoute(
+      <GuitarDirectory />,
+      '/guitars?p=1',
+      '/guitars',
+    );
+    const pager = screen.getByRole('group', { name: 'Pagination' });
+    expect(screen.getByRole('status')).toHaveTextContent(/Loading/);
+    await act(async () => {
+      first.resolve(page(initial, 1, 20, 21));
+      await first.promise;
+    });
+    await screen.findByRole('link', { name: 'Original 1' });
+    const current = within(pager).getByRole('button', { name: 'Page 1' });
+    await user.click(within(pager).getByRole('button', { name: 'Next' }));
+    expect(router.state.location.search).toBe('?p=2');
+    expect(screen.getByRole('link', { name: 'Original 1' })).toBeVisible();
+    expect(screen.getByText('1-20 of 21')).toBeVisible();
+    expect(within(pager).getByRole('button', { name: 'Page 1' })).toBe(current);
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toBeDisabled();
+    expect(pager).toHaveAttribute('aria-busy', 'true');
+    await act(async () => {
+      second.resolve(page(next, 2, 20, 21));
+      await second.promise;
+    });
+    expect(
+      await screen.findByRole('link', { name: 'Next page guitar' }),
+    ).toBeVisible();
+    expect(screen.getByText('21-21 of 21')).toBeVisible();
+    expect(
+      within(pager).getByRole('button', { name: 'Page 2' }),
+    ).toHaveAttribute('aria-current', 'page');
+    await act(() => router.navigate(-1));
+    expect(
+      await screen.findByRole('link', { name: 'Original 1' }),
+    ).toBeVisible();
+    expect(screen.getByText('1-20 of 21')).toBeVisible();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['filter', 'page size'] as const)(
+    'does not retain old guitar results across a changed %s',
+    async (change) => {
+      const oldPage = deferred<Response>();
+      const replacement = deferred<Response>();
+      let oldSignal: AbortSignal | null | undefined;
+      const initial = Array.from({ length: 5 }, (_, id) => ({
+        ...guitar,
+        id: id + 1,
+        name: `Original ${id + 1}`,
+      }));
+      vi.mocked(fetch).mockImplementation((input, options) => {
+        const params = new URL(requestUrl(input)).searchParams;
+        if (params.get('name') === 'Missing' || params.get('pageSize') === '10')
+          return replacement.promise;
+        if (params.get('page') === '2') {
+          oldSignal = options?.signal;
+          return new Promise<Response>((resolve, reject) => {
+            oldSignal?.addEventListener(
+              'abort',
+              () => reject(new DOMException('Aborted', 'AbortError')),
+              { once: true },
+            );
+            void oldPage.promise.then(resolve, reject);
+          });
+        }
+        return Promise.resolve(page(initial, 1, 5, 20));
+      });
+      const user = userEvent.setup();
+      const { router } = renderRoute(
+        <GuitarDirectory />,
+        '/guitars?p=1&s=5',
+        '/guitars',
+      );
+      await screen.findByRole('link', { name: 'Original 1' });
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+      expect(screen.getByRole('link', { name: 'Original 1' })).toBeVisible();
+      if (change === 'filter') {
+        await user.type(
+          screen.getByRole('textbox', { name: 'Name' }),
+          'Missing',
+        );
+        await user.click(screen.getByRole('button', { name: 'Search' }));
+      } else await act(() => router.navigate('/guitars?p=1&s=10'));
+      await waitFor(() => expect(oldSignal?.aborted).toBe(true));
+      expect(screen.getByRole('status')).toHaveTextContent('Loading pages');
+      expect(
+        screen.queryByRole('link', { name: 'Original 1' }),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        oldPage.resolve(
+          page([{ ...guitar, id: 6, name: 'Old page result' }], 2, 5, 20),
+        );
+        await oldPage.promise;
+      });
+      expect(
+        screen.queryByRole('link', { name: 'Old page result' }),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        replacement.resolve(
+          change === 'filter'
+            ? page([], 1, 20, 0)
+            : page([{ ...guitar, id: 21, name: 'New size result' }], 1, 10, 1),
+        );
+        await replacement.promise;
+      });
+      if (change === 'filter') {
+        expect(
+          await screen.findByText('No guitars found for your search!'),
+        ).toBeVisible();
+        expect(screen.getByText('0-0 of 0')).toBeVisible();
+      } else {
+        expect(
+          await screen.findByRole('link', { name: 'New size result' }),
+        ).toBeVisible();
+        expect(screen.getByText('1-1 of 1')).toBeVisible();
+      }
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+      expect(new URLSearchParams(router.state.location.search).get('p')).toBe(
+        '1',
+      );
+    },
+  );
+
   it('uses the shared ellipsis jump without fetching on typing and preserves the filtered detail return URL', async () => {
     const catalog = Array.from({ length: 50 }, (_, index) => ({
       ...guitar,
@@ -242,7 +391,7 @@ describe('catalog directory navigation', () => {
       .mockReturnValueOnce(pending.promise);
     const user = userEvent.setup();
     renderRoute(<GuitarDirectory />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading guitars');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading pages');
     pending.resolve(json('Search service unavailable', 503));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Something went wrong on the server',

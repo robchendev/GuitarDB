@@ -1,3 +1,4 @@
+import { hashKey } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import type { PageParams } from '@/types/pagination';
@@ -5,6 +6,24 @@ import { paginationSchema } from '@/types/pagination';
 import { ApiError } from '@/utils/errors';
 
 import { request } from './api-client';
+
+type PageQueryKey = readonly [string, string, PageParams, ...unknown[]];
+
+export function retainPageData<T>(
+  data: T | undefined,
+  previous: PageQueryKey | undefined,
+  current: PageQueryKey,
+) {
+  const scope = (key: PageQueryKey) => [
+    key[0],
+    key[1],
+    { ...key[2], page: 0 },
+    ...key.slice(3),
+  ];
+  return previous && hashKey(scope(previous)) === hashKey(scope(current))
+    ? data
+    : undefined;
+}
 
 export async function requestPage<T>(
   path: string,

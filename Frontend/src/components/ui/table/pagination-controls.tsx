@@ -191,13 +191,31 @@ export function PaginationControls({
     if (jumpTrigger?.isConnected && !jumpTrigger.disabled) jumpTrigger.focus();
     else controls.current?.focus();
   }
+  const className = `${styles.controls}${variant === 'directory' ? ` ${styles.directory}` : ''}`;
+  if (!pagination) {
+    return (
+      <div
+        ref={controls}
+        tabIndex={-1}
+        className={className}
+        role="group"
+        aria-label="Pagination"
+        aria-busy={loading}
+      >
+        <span className={styles.pending} role={loading ? 'status' : undefined}>
+          {loading ? 'Loading pages...' : 'Pages unavailable'}
+        </span>
+      </div>
+    );
+  }
   return (
     <div
       ref={controls}
       tabIndex={-1}
-      className={`${styles.controls}${variant === 'directory' ? ` ${styles.directory}` : ''}`}
+      className={className}
       role="group"
       aria-label="Pagination"
+      aria-busy={loading}
     >
       <div className={styles.buttons}>
         <button

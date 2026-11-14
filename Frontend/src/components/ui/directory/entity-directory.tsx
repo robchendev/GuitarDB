@@ -40,7 +40,8 @@ export function EntityDirectory({
   tableClassName?: string | undefined;
   children: ReactNode;
 }) {
-  const first = itemCount ? (page - 1) * pageSize + 1 : 0;
+  const displayedPage = pagination?.currentPage ?? page;
+  const first = itemCount ? (displayedPage - 1) * pageSize + 1 : 0;
   const last = itemCount ? first + itemCount - 1 : 0;
   return (
     <div className={styles.directory}>
@@ -51,7 +52,7 @@ export function EntityDirectory({
       {search}
       <div className={styles.pagination}>
         <PaginationControls
-          page={page}
+          page={displayedPage}
           pageSize={pageSize}
           pagination={pagination}
           loading={loading}

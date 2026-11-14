@@ -1,13 +1,14 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { requestPage } from '@/lib/pagination';
+import { requestPage, retainPageData } from '@/lib/pagination';
 import type { PageParams } from '@/types/pagination';
 
 import { memberSchema } from '../types/user';
 
 export function getUsersQueryOptions(params: PageParams, username: string) {
+  const queryKey = ['users', 'list', params, username] as const;
   return queryOptions({
-    queryKey: ['users', 'list', params, username] as const,
+    queryKey,
     enabled: username.length <= 20,
     queryFn: ({ signal }) =>
       requestPage(
@@ -16,14 +17,7 @@ export function getUsersQueryOptions(params: PageParams, username: string) {
         params,
         signal,
       ),
-    placeholderData: (data, previousQuery) => {
-      const previous = previousQuery?.queryKey;
-      return previous?.[0] === 'users' &&
-        previous[1] === 'list' &&
-        previous[2].pageSize === params.pageSize &&
-        previous[3] === username
-        ? data
-        : undefined;
-    },
+    placeholderData: (data, previousQuery) =>
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }

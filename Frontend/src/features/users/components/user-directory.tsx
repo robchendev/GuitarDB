@@ -22,7 +22,7 @@ export function UserDirectory() {
   return (
     <UserDirectoryView
       members={result.data?.items}
-      page={result.data?.pagination.currentPage ?? pagination.page}
+      page={pagination.page}
       pageSize={pagination.pageSize}
       pagination={result.data?.pagination}
       loading={result.isFetching}
@@ -43,9 +43,6 @@ export function UserDirectory() {
             <ErrorPanel
               error={new Error('Usernames are at most 20 characters long.')}
             />
-          )}
-          {result.isFetching && !result.data && (
-            <p role="status">Loading users...</p>
           )}
           {result.isError && (
             <ErrorPanel
