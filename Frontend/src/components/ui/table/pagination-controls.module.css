@@ -32,6 +32,7 @@
   }
 
   [aria-current="page"] {
+    opacity: 1;
     border-color: var(--current-page-border, var(--color-text));
     background: var(--current-page-background, var(--color-page));
     color: var(--current-page-color, var(--color-text));

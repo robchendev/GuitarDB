@@ -16,5 +16,14 @@ export function getUsersQueryOptions(params: PageParams, username: string) {
         params,
         signal,
       ),
+    placeholderData: (data, previousQuery) => {
+      const previous = previousQuery?.queryKey;
+      return previous?.[0] === 'users' &&
+        previous[1] === 'list' &&
+        previous[2].pageSize === params.pageSize &&
+        previous[3] === username
+        ? data
+        : undefined;
+    },
   });
 }
