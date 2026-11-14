@@ -1,0 +1,25 @@
+/* First-paint canvas: exact default colors from @primer/primitives 11.10.0. */
+:root {
+  color-scheme: light;
+  background: #fff;
+  color: #1f2328;
+}
+
+:root[data-color-mode="dark"] {
+  color-scheme: dark;
+  background: #212830;
+  color: #d1d7e0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-mode="light"]) {
+    color-scheme: dark;
+    background: #212830;
+    color: #d1d7e0;
+  }
+}
+
+body {
+  background: inherit;
+  color: inherit;
+}

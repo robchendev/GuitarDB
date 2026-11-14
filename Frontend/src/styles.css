@@ -1,3 +1,9 @@
+@import "@primer/primitives/dist/css/functional/themes/light.css";
+
+@import "@primer/primitives/dist/css/functional/themes/dark-dimmed.css";
+
+/*! Primer color themes 11.10.0, GitHub Inc., MIT: /licenses/primer-primitives.txt */
+
 *,
 *::before,
 *::after {
@@ -9,18 +15,50 @@
 }
 
 :root {
-  --color-surface: white;
-  --color-page: #eee;
-  --color-panel: #ddd;
-  --color-text: black;
-  --color-focus: blue;
-  --color-error: red;
-  --color-soft-hover: #fee;
-  --shadow-dialog: 0 5px 15px #0005;
-  --color-backdrop: #0008;
+  --color-surface: var(--bgColor-default);
+  --color-page: var(--bgColor-muted);
+  --color-panel: var(--borderColor-default);
+  --color-text: var(--fgColor-default);
+  --color-link: var(--fgColor-link);
+  --color-focus: var(--fgColor-accent);
+  --color-error: var(--fgColor-danger);
+  --color-soft-hover: var(--control-transparent-bgColor-hover);
+  --shadow-dialog: var(--shadow-floating-large);
+  --color-backdrop: var(--overlay-backdrop-bgColor);
+  --control-border: var(--fgColor-muted);
+  --primary-background: var(--button-primary-bgColor-rest);
+  --primary-color: var(--button-primary-fgColor-rest);
+  --primary-hover: var(--button-primary-bgColor-hover);
+  --secondary-background: var(--button-default-bgColor-rest);
+  --secondary-hover: var(--button-default-bgColor-hover);
+  --secondary-border: 1px solid var(--button-default-borderColor-rest);
+  --current-page-background: var(--bgColor-accent-emphasis);
+  --current-page-border: var(--borderColor-accent-emphasis);
+  --current-page-color: var(--fgColor-onEmphasis);
+  --table-heading-surface: var(--bgColor-muted);
+  --table-heading-rule: var(--borderColor-default);
+  --table-row-rule: var(--borderColor-muted);
+  --feedback-surface: var(--bgColor-danger-muted);
+  --feedback-color: var(--fgColor-default);
+  --menu-hover: var(--control-transparent-bgColor-hover);
+
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+html[data-color-mode="light"] {
+  color-scheme: light;
+}
+
+html[data-color-mode="dark"] {
+  --color-link: var(--display-blue-fgColor);
+
+  color-scheme: dark;
 }
 
 body {
+  background: var(--color-surface);
+  color: var(--color-text);
   overflow-y: scroll;
   font-family: "Roboto", sans-serif;
   font-optical-sizing: auto;
@@ -43,6 +81,32 @@ button,
 textarea,
 select {
   font: inherit;
+}
+
+input,
+textarea,
+select,
+dialog {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--fgColor-muted);
+  opacity: 1;
+}
+
+button {
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-link);
+}
+
+::selection {
+  background: var(--selection-bgColor);
 }
 
 p,

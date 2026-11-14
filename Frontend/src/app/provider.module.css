@@ -1,6 +1,6 @@
 .sessionNotice {
-  color: #8b0000;
-  background: var(--color-soft-hover);
+  color: var(--fgColor-default);
+  background: var(--bgColor-danger-muted);
   padding: 12px;
   margin: 8px 0;
 }

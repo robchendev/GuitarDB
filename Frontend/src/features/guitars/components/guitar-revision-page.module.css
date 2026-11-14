@@ -32,9 +32,9 @@
 }
 
 .added {
-  background: #d4fcbc;
+  background: var(--diffBlob-additionLine-bgColor);
 }
 
 .removed {
-  background: #fbb6b6;
+  background: var(--diffBlob-deletionLine-bgColor);
 }

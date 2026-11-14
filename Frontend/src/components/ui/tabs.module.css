@@ -11,7 +11,7 @@
   }
 
   [aria-current="page"] {
-    background: var(--tab-current-background, lightblue);
+    background: var(--tab-current-background, var(--bgColor-accent-muted));
     border-block-end: var(--tab-current-rule, 0);
     font-weight: var(--tab-current-weight, inherit);
   }
