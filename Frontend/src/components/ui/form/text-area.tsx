@@ -13,14 +13,13 @@ export function TextArea({ label, error, ...props }: Props) {
   return (
     <div className={styles.control}>
       <label htmlFor={id}>{label}</label>
-      <div className={styles.group} data-invalid={error ? '' : undefined}>
-        <textarea
-          {...props}
-          id={id}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
-        />
-      </div>
+      <textarea
+        {...props}
+        className={`${styles.input} ${styles.textarea}${props.className ? ` ${props.className}` : ''}`}
+        id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
+      />
       {error && (
         <p className={styles.invalidFeedback} id={`${id}-error`} role="alert">
           {error}
