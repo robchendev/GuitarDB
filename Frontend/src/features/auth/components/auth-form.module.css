@@ -1,10 +1,24 @@
 .container {
+  --control-radius: 2px;
+  --control-size: 0.875rem;
+  --control-padding: 0.3125rem 0.625rem;
+  --control-min-height: 2.0625rem;
+  --field-border-width: 1px;
+  --field-padding: 0.375rem 0.625rem;
+  --field-group-gap: 0.25rem;
+  --field-focus-outline: 2px solid var(--color-focus);
+  --reading-size: 1rem;
+  --label-size: 0.875rem;
+  --label-line-height: 1.5;
+  --feedback-inset: 0.625rem 0.75rem;
+  --feedback-rule: 1px solid var(--borderColor-danger-muted);
+
   display: flex;
   flex-direction: column;
-  justify-content: var(--auth-alignment, center);
+  justify-content: var(--auth-alignment, flex-start);
   align-items: center;
-  min-height: var(--auth-height, 100dvh);
-  padding: var(--auth-inset, 16px);
+  min-height: var(--auth-height, 0px);
+  padding: var(--auth-inset, 2.5rem 1rem);
 
   &:focus {
     outline: none;
@@ -12,9 +26,9 @@
 }
 
 .form {
-  background: var(--auth-surface, var(--color-panel));
-  padding: var(--auth-form-inset, 24px);
-  border-radius: var(--auth-radius, 8px);
+  background: var(--auth-surface, var(--color-surface));
+  padding: var(--auth-form-inset, 0);
+  border-radius: var(--auth-radius, 0);
   width: 440px;
   max-width: 100%;
   display: grid;
@@ -43,7 +57,7 @@
   }
 
   h1 {
-    font-size: var(--heading-size, 1.75rem);
+    font-size: var(--heading-size, 1.5rem);
     line-height: 1.25;
   }
 }
@@ -58,8 +72,7 @@
   border-block-start: var(--section-rule, 0);
 }
 
-@media (max-width: 480px) {
-  .form {
-    padding: var(--auth-form-inset, 20px);
-  }
+[data-color-mode="dark"] .container {
+  /* The official hover green falls below normal-text contrast on Soft dark. */
+  --primary-hover: var(--button-primary-bgColor-rest);
 }
