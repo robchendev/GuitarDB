@@ -8,6 +8,7 @@ const config: StorybookConfig = {
     '../src/features/**/*.stories.tsx',
   ],
   addons: [],
+  staticDirs: ['../public'],
   core: { disableTelemetry: true },
 };
 

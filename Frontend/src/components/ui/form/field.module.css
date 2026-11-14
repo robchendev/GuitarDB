@@ -61,6 +61,6 @@
 }
 
 .invalidFeedback {
-  color: var(--color-error);
+  color: var(--fgColor-default);
   font-size: var(--feedback-size, inherit);
 }

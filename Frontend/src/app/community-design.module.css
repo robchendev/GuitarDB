@@ -12,16 +12,6 @@
 }
 
 .proposal {
-  --color-surface: #fff;
-  --color-page: #f6f5f1;
-  --color-panel: #d5d2c9;
-  --color-text: #292d27;
-  --color-focus: #075bad;
-  --color-error: #b42318;
-  --color-soft-hover: #f6f5f1;
-  --color-backdrop: #1d241e88;
-  --shadow-dialog: 0 8px 24px #1d241e26;
-  --control-border: #7a8178;
   --control-radius: 2px;
   --control-size: 0.875rem;
   --control-padding: 0.3125rem 0.625rem;
@@ -44,19 +34,7 @@
   --data-size: 0.9375rem;
   --data-line-height: 1.6;
   --table-border: 0;
-  --table-heading-surface: #f6f5f1;
-  --table-heading-rule: #aaa99e;
-  --table-row-rule: #e8e6de;
-  --action-border: 1px solid #2f4033;
-  --primary-background: #2f4033;
-  --primary-color: #fff;
-  --primary-hover: #1f2c23;
-  --secondary-border: 1px solid var(--control-border);
-  --secondary-background: #fff;
-  --secondary-hover: var(--color-page);
-  --current-page-background: #2f4033;
-  --current-page-border: #2f4033;
-  --current-page-color: #fff;
+  --action-border: 1px solid var(--button-primary-borderColor-rest);
   --tab-inset: 0.375rem;
   --tab-decoration: none;
   --tab-rule: 2px solid transparent;
@@ -71,18 +49,16 @@
   --auth-inset: 2.5rem 1rem;
   --auth-form-inset: 0;
   --auth-radius: 0;
-  --auth-surface: #fff;
+  --auth-surface: var(--bgColor-default);
   --feedback-inset: 0.625rem 0.75rem;
-  --feedback-rule: 1px solid #bd8e82;
-  --feedback-surface: #fff9f5;
-  --feedback-color: #8f281c;
+  --feedback-rule: 1px solid var(--borderColor-danger-muted);
   --feedback-size: 1rem;
   --feedback-action-gap: 0.75rem;
   --dialog-border: 1px solid var(--control-border);
   --dialog-inset: 1rem;
   --dialog-heading-wrap: wrap;
   --navigation-height: 3.375rem;
-  --navigation-rule: #d5d2c9;
+  --navigation-rule: var(--borderColor-default);
   --navigation-icon-size: 1.5rem;
   --navigation-icon-target: 2.75rem;
   --navigation-mobile-inset: 0.5rem;
@@ -93,8 +69,7 @@
   --user-menu-width: 13rem;
   --user-menu-max-width: calc(100vw - 1rem);
   --menu-item-inset: 0.375rem 0.75rem;
-  --menu-hover: #f6f5f1;
-  --preview-page-surface: #fff;
+  --preview-page-surface: var(--bgColor-default);
   --preview-page-width: 1184px;
 
   font-family: "Commissioner", sans-serif;
@@ -105,18 +80,17 @@
   color: var(--color-text);
 
   .page a {
-    color: #075bad;
+    color: var(--color-link);
     text-underline-offset: 0.15em;
 
     &:hover {
-      color: #003c79;
+      color: var(--color-link);
       text-decoration: underline;
     }
   }
 
   ::selection {
-    background: #d9e8f5;
-    color: #162b3d;
+    background: var(--selection-bgColor);
   }
 
   input,

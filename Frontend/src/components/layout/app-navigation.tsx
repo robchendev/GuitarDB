@@ -2,6 +2,8 @@ import { useEffect, useId, useRef } from 'react';
 import {
   MdClose,
   MdMenu,
+  MdOutlineDarkMode,
+  MdOutlineLightMode,
   MdOutlineAdminPanelSettings,
   MdOutlineLogout,
   MdOutlinePerson2,
@@ -11,6 +13,8 @@ import {
   MdOutlineWarehouse,
 } from 'react-icons/md';
 import { Link, NavLink, useLocation } from 'react-router';
+
+import { useTheme } from '@/hooks/use-theme';
 
 import styles from './app-navigation.module.css';
 
@@ -24,6 +28,7 @@ export function AppNavigation({
   onSignOut: () => void;
 }) {
   const location = useLocation();
+  const { theme, notice, toggle } = useTheme();
   const sidebar = useRef<HTMLDialogElement>(null);
   const userMenu = useRef<HTMLDetailsElement>(null);
   const navigationId = useId();
@@ -134,11 +139,39 @@ export function AppNavigation({
             >
               <MdClose aria-hidden="true" />
             </button>
-            <h2 className={styles.brand} id={titleId}>
-              GuitarDB
-            </h2>
+            <div className={styles.sidebarBrand}>
+              <h2 className={styles.brand} id={titleId}>
+                GuitarDB
+              </h2>
+              <button
+                className={styles.iconButton}
+                type="button"
+                aria-label={
+                  theme === 'light'
+                    ? 'Switch to Soft dark'
+                    : 'Switch to Light default'
+                }
+                title={
+                  theme === 'light'
+                    ? 'Switch to Soft dark'
+                    : 'Switch to Light default'
+                }
+                onClick={toggle}
+              >
+                {theme === 'light' ? (
+                  <MdOutlineDarkMode aria-hidden="true" />
+                ) : (
+                  <MdOutlineLightMode aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
+        {notice && (
+          <p className={styles.themeNotice} role="status">
+            {notice}
+          </p>
+        )}
         <nav aria-label="Main navigation">
           <ul>
             <li>

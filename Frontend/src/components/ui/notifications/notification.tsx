@@ -18,6 +18,28 @@ export function Notification() {
           borderRadius: '4px',
           maxWidth: 'min(350px, calc(100vw - 32px))',
           overflowWrap: 'anywhere',
+          background: 'var(--overlay-bgColor)',
+          color: 'var(--fgColor-default)',
+          border: '1px solid var(--borderColor-default)',
+          boxShadow: 'var(--shadow-floating-medium)',
+        },
+        success: {
+          iconTheme: {
+            primary: 'var(--fgColor-success)',
+            secondary: 'var(--bgColor-default)',
+          },
+        },
+        error: {
+          iconTheme: {
+            primary: 'var(--fgColor-danger)',
+            secondary: 'var(--bgColor-default)',
+          },
+        },
+        loading: {
+          iconTheme: {
+            primary: 'var(--fgColor-accent)',
+            secondary: 'var(--bgColor-muted)',
+          },
         },
       }}
     />

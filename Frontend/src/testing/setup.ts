@@ -5,6 +5,8 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { queryClient } from '@/lib/react-query';
 import { signOut } from '@/stores/session';
 
+import { bootTheme } from './theme';
+
 // Use browser checks for native dialog behavior.
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
@@ -18,6 +20,7 @@ window.scrollTo = () => {};
 
 beforeEach(() => {
   localStorage.clear();
+  bootTheme();
   signOut();
   queryClient.setDefaultOptions({
     queries: { retry: false, gcTime: Infinity },
