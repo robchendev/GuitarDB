@@ -1,15 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { requestPage } from '@/lib/pagination';
+import { requestPage, retainPageData } from '@/lib/pagination';
 
 import type { GuitarSearchParams } from '../types/guitar';
 import { guitarSchema } from '../types/guitar';
 
 import { guitarKeys } from './query-keys';
 
-export function useGuitars(params: GuitarSearchParams, enabled: boolean) {
+export function useGuitars(
+  params: GuitarSearchParams,
+  enabled: boolean,
+  retainPreviousPage = false,
+) {
+  const queryKey = guitarKeys.list(params);
   return useQuery({
-    queryKey: guitarKeys.list(params),
+    queryKey,
     enabled,
     queryFn: async ({ signal }) => {
       const search = new URLSearchParams({
@@ -19,5 +24,9 @@ export function useGuitars(params: GuitarSearchParams, enabled: boolean) {
       if (params.name) search.set('name', params.name);
       return requestPage(`guitars/?${search}`, guitarSchema, params, signal);
     },
+    placeholderData: (data, previousQuery) =>
+      retainPreviousPage
+        ? retainPageData(data, previousQuery?.queryKey, queryKey)
+        : undefined,
   });
 }

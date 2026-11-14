@@ -19,7 +19,7 @@ export function GuitarDirectory() {
     name: pagination.search.get('n') ?? '',
   };
   const valid = params.name.length <= 100;
-  const result = useGuitars(params, valid);
+  const result = useGuitars(params, valid, true);
   const items = valid ? result.data?.items : undefined;
   const location = useLocation();
   return (
@@ -61,7 +61,6 @@ export function GuitarDirectory() {
               }
             />
           )}
-          {result.isFetching && <p role="status">Loading guitars...</p>}
           {result.isError && (
             <ErrorPanel
               error={result.error}

@@ -105,22 +105,29 @@ it('renders a bounded page window with honest first/last, loading and unavailabl
       .getAllByRole('button')
       .every((b) => b.hasAttribute('disabled')),
   ).toBe(true);
-  for (const pagination of [
-    undefined,
-    { ...props.pagination, totalItems: 0, totalPages: 0 },
-  ]) {
-    view.rerender(<PaginationControls {...props} pagination={pagination} />);
-    expect(
-      within(pager)
-        .getAllByRole('button')
-        .map((b) => b.textContent?.trim()),
-    ).toEqual(['First', 'Prev', 'Next', 'Last']);
-    expect(
-      within(pager)
-        .getAllByRole('button')
-        .every((b) => b.hasAttribute('disabled')),
-    ).toBe(true);
-  }
+  view.rerender(
+    <PaginationControls {...props} pagination={undefined} loading />,
+  );
+  expect(pager).toHaveAttribute('aria-busy', 'true');
+  expect(within(pager).getByRole('status')).toHaveTextContent('Loading pages');
+  view.rerender(<PaginationControls {...props} pagination={undefined} />);
+  expect(pager).toHaveTextContent('Pages unavailable');
+  view.rerender(
+    <PaginationControls
+      {...props}
+      pagination={{ ...props.pagination, totalItems: 0, totalPages: 0 }}
+    />,
+  );
+  expect(
+    within(pager)
+      .getAllByRole('button')
+      .map((b) => b.textContent?.trim()),
+  ).toEqual(['First', 'Prev', 'Next', 'Last']);
+  expect(
+    within(pager)
+      .getAllByRole('button')
+      .every((b) => b.hasAttribute('disabled')),
+  ).toBe(true);
 });
 
 it('applies first, numbered, next, last and previous pages without losing filters/size or browser history', async () => {
