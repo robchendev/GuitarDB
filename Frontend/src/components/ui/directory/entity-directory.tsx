@@ -50,13 +50,6 @@ export function EntityDirectory({
       </div>
       {search}
       <div className={styles.pagination}>
-        <p>
-          {itemCount !== undefined && pagination && (
-            <>
-              {first}-{last} of {pagination.totalItems}
-            </>
-          )}
-        </p>
         <PaginationControls
           page={page}
           pageSize={pageSize}
@@ -66,6 +59,13 @@ export function EntityDirectory({
           {...(onPageSize ? { onPageSize } : {})}
           variant="directory"
         />
+        <p>
+          {itemCount !== undefined && pagination && (
+            <>
+              {first}-{last} of {pagination.totalItems}
+            </>
+          )}
+        </p>
       </div>
       {feedback}
       {itemCount !== undefined && (
