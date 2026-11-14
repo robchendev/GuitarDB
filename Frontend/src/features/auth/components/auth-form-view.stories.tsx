@@ -14,7 +14,7 @@ type Props = {
   state: 'ready' | 'validation' | 'pending' | 'error';
 };
 
-function AuthPreview({ mode, state }: Props) {
+export function AuthPreview({ mode, state }: Props) {
   const [validated, setValidated] = useState(false);
   const [destination, setDestination] = useState('');
   const {
@@ -24,7 +24,14 @@ function AuthPreview({ mode, state }: Props) {
     formState: { errors },
   } = useForm<AuthValues>({
     resolver: zodResolver(mode === 'register' ? registerSchema : signInSchema),
-    defaultValues: { username: '', password: '', confirmPassword: '' },
+    defaultValues:
+      state === 'error'
+        ? {
+            username: 'guitar-contributor',
+            password: 'Preview-password-42',
+            confirmPassword: mode === 'register' ? 'Preview-password-42' : '',
+          }
+        : { username: '', password: '', confirmPassword: '' },
   });
   useEffect(() => {
     if (state === 'validation') void trigger();
@@ -51,7 +58,13 @@ function AuthPreview({ mode, state }: Props) {
           }}
           pending={state === 'pending'}
           error={
-            state === 'error' ? new Error('Invalid username or password') : null
+            state === 'error'
+              ? new Error(
+                  mode === 'register'
+                    ? "Username 'guitar-contributor' is not available"
+                    : 'Invalid username or password',
+                )
+              : null
           }
         />
         {validated && <output aria-live="polite">Validation passed.</output>}
@@ -64,6 +77,7 @@ function AuthPreview({ mode, state }: Props) {
 }
 
 const meta = {
+  excludeStories: ['AuthPreview'],
   title: 'Account/Sign In and Registration',
   parameters: { layout: 'fullscreen' },
   args: { mode: 'login', state: 'ready' },

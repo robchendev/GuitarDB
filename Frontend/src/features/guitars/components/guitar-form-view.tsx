@@ -81,9 +81,7 @@ export function GuitarFormView({
           {...register('description')}
           error={errors.description?.message}
         />
-        <p className={styles.counter}>
-          Description Length: {lengths.description}/2000
-        </p>
+        <p className={styles.counter}>{lengths.description}/2000</p>
       </div>
       {mode !== 'create' && (
         <div className={styles.lookup}>
@@ -95,7 +93,12 @@ export function GuitarFormView({
           <div className={styles.selected}>
             Selected luthier: {lookup.selected?.name ?? 'None'}
           </div>
-          <button ref={searchButtonRef} type="button" onClick={lookup.onSearch}>
+          <button
+            className={actions.secondary}
+            ref={searchButtonRef}
+            type="button"
+            onClick={lookup.onSearch}
+          >
             Search Luthier
           </button>
           {lookup.visible && (
@@ -109,6 +112,7 @@ export function GuitarFormView({
                 <div key={luthier.id} className={styles.result}>
                   <span>{luthier.name}</span>
                   <button
+                    className={actions.secondary}
                     type="button"
                     aria-label={`Assign ${luthier.name}`}
                     onClick={() => lookup.onAssign(luthier)}
@@ -129,7 +133,7 @@ export function GuitarFormView({
           {...register('comment')}
           error={errors.comment?.message}
         />
-        <p className={styles.counter}>Comment Length: {lengths.comment}/300</p>
+        <p className={styles.counter}>{lengths.comment}/300</p>
       </div>
       <footer className={styles.footer}>
         {submission.error && <ErrorPanel error={submission.error} />}
@@ -140,6 +144,7 @@ export function GuitarFormView({
               again; this discards your unsaved changes.
             </p>
             <button
+              className={actions.secondary}
               type="button"
               disabled={submission.reloading}
               onClick={submission.onReload}

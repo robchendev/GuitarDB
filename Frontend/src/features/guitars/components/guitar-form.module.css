@@ -3,10 +3,10 @@
   width: 100%;
   max-width: 1120px;
   min-width: 0;
-  margin-block-start: 16px;
+  margin-block-start: var(--editor-top-inset, 16px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--editor-group-gap, 24px);
 
   label {
     display: block;
@@ -19,11 +19,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  padding-block-end: 20px;
+  padding-block-end: var(--heading-inset, 20px);
   border-block-end: 1px solid var(--color-panel);
 
   h1 {
-    font-size: clamp(1.5rem, 3cqi, 2rem);
+    font-size: var(--heading-size, clamp(1.5rem, 3cqi, 2rem));
     line-height: 1.2;
     overflow-wrap: anywhere;
   }
@@ -58,6 +58,7 @@
 .selected {
   min-width: 0;
   overflow-wrap: anywhere;
+  font-size: var(--label-size, inherit);
 }
 
 .results {
@@ -102,6 +103,6 @@
 
 @container (min-width: 56rem) {
   .description textarea {
-    min-height: 320px;
+    min-height: var(--description-height, 320px);
   }
 }

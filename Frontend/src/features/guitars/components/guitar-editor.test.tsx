@@ -36,6 +36,8 @@ describe('guitar submission', () => {
         },
       ],
     );
+    expect(screen.getByText('0/2000')).toBeVisible();
+    expect(screen.getByText('16/300')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
     expect(await screen.findByText('Please enter a name')).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
@@ -47,7 +49,14 @@ describe('guitar submission', () => {
       screen.getByRole('textbox', { name: 'Description' }),
       'A meaningful description',
     );
-    expect(screen.getByText('Description Length: 24/2000')).toBeVisible();
+    expect(screen.getByText('24/2000')).toBeVisible();
+    await user.type(
+      screen.getByRole('textbox', {
+        name: 'Comment (briefly describe why this change is needed)',
+      }),
+      '!',
+    );
+    expect(screen.getByText('17/300')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(
@@ -61,7 +70,7 @@ describe('guitar submission', () => {
     expect(requestBody(options)).toEqual({
       name: 'New guitar',
       description: 'A meaningful description',
-      comment: 'Initial revision',
+      comment: 'Initial revision!',
       luthierId: null,
       countryId: null,
     });
