@@ -2,7 +2,12 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
-import { deferred, page, requestUrl } from '@/testing/fixtures';
+import {
+  abortableResponse,
+  deferred,
+  page,
+  requestUrl,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import { UserDirectory } from './user-directory';
@@ -12,20 +17,6 @@ const members = (first: number) =>
     id: first + offset,
     username: `Member-${first + offset}`,
   }));
-
-function abortable(
-  promise: Promise<Response>,
-  signal: AbortSignal | null | undefined,
-) {
-  return new Promise<Response>((resolve, reject) => {
-    signal?.addEventListener(
-      'abort',
-      () => reject(new DOMException('Aborted', 'AbortError')),
-      { once: true },
-    );
-    void promise.then(resolve, reject);
-  });
-}
 
 it('keeps the displayed page honest while the next page loads, then updates records and modal-jump focus', async () => {
   const first = deferred<Response>();
@@ -39,7 +30,7 @@ it('keeps the displayed page honest while the next page loads, then updates reco
       return number === 1
         ? first.promise
         : number === 2
-          ? abortable(next.promise, options?.signal)
+          ? abortableResponse(next.promise, options?.signal)
           : Promise.resolve(
               page(members((number - 1) * 20 + 1), number, 20, 200),
             );
@@ -118,10 +109,10 @@ it.each(['filter', 'page size'] as const)(
         url.searchParams.get('username') === 'Missing' ||
         url.searchParams.get('pageSize') === '5'
       )
-        return abortable(filtered.promise, options?.signal);
+        return abortableResponse(filtered.promise, options?.signal);
       if (url.searchParams.get('page') === '2') {
         oldSignal = options?.signal;
-        return abortable(oldPage.promise, oldSignal);
+        return abortableResponse(oldPage.promise, oldSignal);
       }
       return Promise.resolve(page(members(1), 1, 20, 200));
     });

@@ -14,6 +14,7 @@ import { request } from '@/lib/api-client';
 import { queryClient } from '@/lib/react-query';
 import { getSession, setCurrentUser } from '@/stores/session';
 import {
+  abortableResponse,
   guitar,
   deferred,
   json,
@@ -99,14 +100,7 @@ it('switching directory entities cancels the pending page and does not show anot
       return guitarsPage.promise;
     if (url.searchParams.get('page') === '2') {
       usersSignal = options?.signal;
-      return new Promise<Response>((resolve, reject) => {
-        usersSignal?.addEventListener(
-          'abort',
-          () => reject(new DOMException('Aborted', 'AbortError')),
-          { once: true },
-        );
-        void usersPage.promise.then(resolve, reject);
-      });
+      return abortableResponse(usersPage.promise, usersSignal);
     }
     return Promise.resolve(
       page([{ id: 1, username: 'Directory member' }], 1, 20, 21),
