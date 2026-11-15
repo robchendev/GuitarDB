@@ -16,7 +16,6 @@
     min-height: var(--control-min-height, auto);
     font-size: var(--control-size, inherit);
     background: var(--color-surface);
-    color: var(--color-text);
 
     &:not(:disabled):hover {
       background: var(--color-page);

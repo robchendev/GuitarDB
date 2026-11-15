@@ -11,18 +11,16 @@
 
 .textInput {
   position: relative;
-  display: flex;
   margin-top: var(--field-group-gap, 0.25rem);
 }
 
 .input {
+  display: block;
   width: 100%;
   min-width: 0;
   margin-top: var(--field-group-gap, 0.25rem);
   border: 1px solid var(--control-border, var(--color-text));
   padding: 0.375rem 0.625rem;
-  background: var(--color-surface);
-  color: var(--color-text);
   border-radius: var(--control-radius, 2px);
   font-size: 1rem;
   outline: none;
@@ -58,7 +56,6 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-text);
 
   svg {
     font-size: var(--field-icon-size, 24px);
@@ -66,11 +63,9 @@
 }
 
 .textarea {
-  display: block;
   resize: vertical;
 }
 
 .invalidFeedback {
-  color: var(--fgColor-default);
   font-size: var(--feedback-size, inherit);
 }

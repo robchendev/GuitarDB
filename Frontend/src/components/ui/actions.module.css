@@ -27,7 +27,6 @@
   border: var(--secondary-border, revert);
   border-radius: var(--control-radius, revert);
   background: var(--secondary-background, revert);
-  color: var(--color-text);
   font-size: var(--control-size, inherit);
 
   &:not(:disabled):hover {
