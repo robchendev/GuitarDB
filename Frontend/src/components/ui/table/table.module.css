@@ -39,9 +39,8 @@
 
   th {
     padding-block: 6px;
-    border-bottom: 1px solid var(--table-heading-rule, var(--color-panel));
+    border-top: 1px solid var(--table-heading-rule, var(--color-panel));
     background: var(--table-heading-surface, transparent);
-    font-size: 0.875rem;
     font-weight: 600;
   }
 
