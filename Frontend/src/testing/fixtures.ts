@@ -57,6 +57,20 @@ export function deferred<T>() {
   return { promise, resolve };
 }
 
+export function abortableResponse(
+  promise: Promise<Response>,
+  signal: AbortSignal | null | undefined,
+) {
+  return new Promise<Response>((resolve, reject) => {
+    signal?.addEventListener(
+      'abort',
+      () => reject(new DOMException('Aborted', 'AbortError')),
+      { once: true },
+    );
+    void promise.then(resolve, reject);
+  });
+}
+
 export const guitar = {
   id: 7,
   name: 'Test guitar',

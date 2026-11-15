@@ -3,7 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { queryClient } from '@/lib/react-query';
-import { deferred, guitar, json, page, requestUrl } from '@/testing/fixtures';
+import {
+  abortableResponse,
+  deferred,
+  guitar,
+  json,
+  page,
+  requestUrl,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import { GuitarDetails } from './guitar-details';
@@ -91,14 +98,7 @@ describe('catalog directory navigation', () => {
           return replacement.promise;
         if (params.get('page') === '2') {
           oldSignal = options?.signal;
-          return new Promise<Response>((resolve, reject) => {
-            oldSignal?.addEventListener(
-              'abort',
-              () => reject(new DOMException('Aborted', 'AbortError')),
-              { once: true },
-            );
-            void oldPage.promise.then(resolve, reject);
-          });
+          return abortableResponse(oldPage.promise, oldSignal);
         }
         return Promise.resolve(page(initial, 1, 5, 20));
       });
