@@ -45,6 +45,7 @@ export function DirectorySearch({
       id={inputId}
       label={grouped ? '' : label}
       placeholder={inline ? '' : label}
+      autoComplete="off"
       {...register('query')}
       error={errors.query?.message}
     />
