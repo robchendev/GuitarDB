@@ -8,7 +8,7 @@
   text-align: left;
 }
 
-.directory {
+.base {
   width: 100%;
   border: var(--table-border, 1px solid var(--color-panel));
   border-collapse: collapse;
@@ -17,6 +17,12 @@
   font-size: var(--data-size, inherit);
   line-height: var(--data-line-height, inherit);
 
+  th {
+    font-weight: 600;
+  }
+}
+
+.directory {
   th,
   td {
     padding: 2px 12px;
@@ -28,7 +34,6 @@
     padding-block: 6px;
     border-top: 1px solid var(--table-heading-rule, var(--color-panel));
     background: var(--table-heading-surface, transparent);
-    font-weight: 600;
   }
 
   td a {

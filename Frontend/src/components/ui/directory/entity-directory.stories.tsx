@@ -45,10 +45,11 @@ type WorkbenchProps = {
   canCreate: boolean;
 };
 
-function DirectoryWorkbench({
+export function DirectoryPreview({
   state,
   canCreate,
-}: Pick<WorkbenchProps, 'state' | 'canCreate'>) {
+  showNotes = true,
+}: Pick<WorkbenchProps, 'state' | 'canCreate'> & { showNotes?: boolean }) {
   const pagination = usePagination();
   const location = useLocation();
   const [destination, setDestination] = useState<string>();
@@ -149,29 +150,34 @@ function DirectoryWorkbench({
           </tr>
         ))}
       </EntityDirectory>
-      <p style={{ marginTop: 16 }}>
-        Local sample rows only. Search and paging update this preview. Loading
-        and errors are fixed visual states. Link actions show their destination
-        below without navigating; no account or API requests are made.
-        {failed &&
-          ' Try again records a Storybook action; it does not simulate an API recovery.'}
-      </p>
-      <p style={{ overflowWrap: 'anywhere' }}>
-        Preview route: <code>{location.pathname + location.search}</code>
-      </p>
-      <p aria-live="polite" style={{ overflowWrap: 'anywhere' }}>
-        {destination && (
-          <>
-            Link preview (no navigation): <code>{destination}</code>
-          </>
-        )}
-      </p>
+      {showNotes && (
+        <>
+          <p style={{ marginTop: 16 }}>
+            Local sample rows only. Search and paging update this preview.
+            Loading and errors are fixed visual states. Link actions show their
+            destination below without navigating; no account or API requests are
+            made.
+            {failed &&
+              ' Try again records a Storybook action; it does not simulate an API recovery.'}
+          </p>
+          <p style={{ overflowWrap: 'anywhere' }}>
+            Preview route: <code>{location.pathname + location.search}</code>
+          </p>
+          <p aria-live="polite" style={{ overflowWrap: 'anywhere' }}>
+            {destination && (
+              <>
+                Link preview (no navigation): <code>{destination}</code>
+              </>
+            )}
+          </p>
+        </>
+      )}
     </>
   );
 }
 
 const meta = {
-  excludeStories: ['sampleRows'],
+  excludeStories: ['sampleRows', 'DirectoryPreview'],
   title: 'Directories/Entity Directory',
   parameters: { layout: 'padded' },
   args: {
@@ -194,7 +200,7 @@ const meta = {
         key={`${args.initialPage}-${args.initialQuery}`}
         initialEntries={[`/guitars?${search}`]}
       >
-        <DirectoryWorkbench state={args.state} canCreate={args.canCreate} />
+        <DirectoryPreview state={args.state} canCreate={args.canCreate} />
       </MemoryRouter>
     );
   },
