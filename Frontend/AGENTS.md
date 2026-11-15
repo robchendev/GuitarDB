@@ -30,7 +30,7 @@ Colocate `.stories.tsx` files with real shared components. Reuse production toke
 
 ## CSS and layering
 
-- Omit CSS that repeats browser defaults or existing rules. Use native cursors.
+- Omit CSS that repeats browser defaults or existing rules. Keep pointer cursors on clickable controls.
 - Prefer element order over z-index. For overlapping absolute blue and orange boxes inside one relative parent, orange goes on top when it comes after blue.
 - Reuse an appropriate value from `src/config/z-index-record.ts` (`Z_INDEX_RECORD`). Add a value only when the existing layers cannot provide the needed order.
 
