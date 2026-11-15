@@ -29,6 +29,8 @@ export function AppNavigation({
 }) {
   const location = useLocation();
   const { theme, notice, toggle } = useTheme();
+  const themeLabel =
+    theme === 'light' ? 'Switch to Soft dark' : 'Switch to Light default';
   const sidebar = useRef<HTMLDialogElement>(null);
   const userMenu = useRef<HTMLDetailsElement>(null);
   const navigationId = useId();
@@ -146,16 +148,8 @@ export function AppNavigation({
               <button
                 className={styles.iconButton}
                 type="button"
-                aria-label={
-                  theme === 'light'
-                    ? 'Switch to Soft dark'
-                    : 'Switch to Light default'
-                }
-                title={
-                  theme === 'light'
-                    ? 'Switch to Soft dark'
-                    : 'Switch to Light default'
-                }
+                aria-label={themeLabel}
+                title={themeLabel}
                 onClick={toggle}
               >
                 {theme === 'light' ? (

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 
+import table from '@/components/ui/table/table.module.css';
 import { revisionPath } from '@/config/paths';
 import { readableDate } from '@/utils/dates';
 
@@ -134,8 +135,11 @@ export function GuitarRevisionView({
       </header>
       {feedback}
       {ready && (
-        <div className={styles.scroll}>
-          <table className={styles.table} aria-label="Guitar revision">
+        <div className={table.scroll}>
+          <table
+            className={`${table.base} ${styles.table}`}
+            aria-label="Guitar revision"
+          >
             <colgroup>
               <col className={styles.fieldColumn} />
               <col className={styles.valueColumn} />

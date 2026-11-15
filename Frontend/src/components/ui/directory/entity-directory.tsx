@@ -77,7 +77,7 @@ export function EntityDirectory({
         >
           {itemCount ? (
             <table
-              className={`${table.directory}${tableClassName ? ` ${tableClassName}` : ''}`}
+              className={`${table.base} ${table.directory}${tableClassName ? ` ${tableClassName}` : ''}`}
             >
               <thead>
                 <tr>{headings}</tr>

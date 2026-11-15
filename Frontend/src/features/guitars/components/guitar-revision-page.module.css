@@ -41,29 +41,17 @@
   }
 }
 
-.scroll {
-  overflow-x: auto;
-}
-
 .table {
   --revision-label-width: 8rem;
 
-  width: 100%;
   min-width: 34rem;
   table-layout: fixed;
-  border-collapse: collapse;
-  background: var(--color-surface);
-  text-align: left;
 
   th,
   td {
     padding: 2px 8px;
     vertical-align: top;
     overflow-wrap: anywhere;
-  }
-
-  th {
-    font-weight: 600;
   }
 
   thead th {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
-import { Link, MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter } from 'react-router';
 import { action } from 'storybook/actions';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
@@ -8,15 +8,13 @@ import { AppNavigation } from '@/components/layout/app-navigation';
 import { DetailsPreview } from '@/components/ui/details/entity-details.stories';
 import { Modal } from '@/components/ui/dialog/modal';
 import { EntityDirectory } from '@/components/ui/directory/entity-directory';
-import { sampleRows } from '@/components/ui/directory/entity-directory.stories';
+import { DirectoryPreview } from '@/components/ui/directory/entity-directory.stories';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { LoadingIndicator } from '@/components/ui/loading-indicator';
 import actions from '@/components/ui/actions.module.css';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
-import table from '@/components/ui/table/table.module.css';
 import { AuthPreview } from '@/features/auth/components/auth-form-view.stories';
 import { GuitarFormPreview } from '@/features/guitars/components/guitar-form-view.stories';
-import { usePagination } from '@/hooks/use-pagination';
 import { beginRequest } from '@/stores/loading';
 
 import styles from './community-design.module.css';
@@ -35,81 +33,6 @@ type Props = {
   longContent: boolean;
   requestError: boolean;
 };
-
-function DirectoryScene() {
-  const pagination = usePagination();
-  const location = useLocation();
-  const name = pagination.search.get('n') ?? '';
-  const rows = sampleRows.filter((row) =>
-    row.name.toLowerCase().includes(name.toLowerCase()),
-  );
-  const start = (pagination.page - 1) * pagination.pageSize;
-  const items = rows.slice(start, start + pagination.pageSize);
-  return (
-    <EntityDirectory
-      title="Guitars"
-      action={
-        <button
-          type="button"
-          onClick={() => {
-            action('Navigate')('/guitars/create');
-          }}
-        >
-          Add Guitar
-        </button>
-      }
-      search={
-        <DirectorySearch
-          key={location.search}
-          label="Name"
-          initial={name}
-          maxLength={100}
-          variant="directory"
-          onSearch={(value) => pagination.setFilter('n', value)}
-        />
-      }
-      page={pagination.page}
-      pageSize={pagination.pageSize}
-      pagination={{
-        currentPage: pagination.page,
-        itemsPerPage: pagination.pageSize,
-        totalItems: rows.length,
-        totalPages: Math.ceil(rows.length / pagination.pageSize),
-      }}
-      loading={false}
-      onPage={pagination.setPage}
-      itemCount={items.length}
-      emptyMessage="No guitars found."
-      headings={
-        <>
-          <th scope="col" className={table.primary}>
-            Name
-          </th>
-          <th scope="col">Brand</th>
-          <th scope="col">Luthier</th>
-        </>
-      }
-    >
-      {items.map((row) => (
-        <tr key={row.id}>
-          <td>
-            <Link
-              to={`/guitars/${row.id}`}
-              onClick={(event) => {
-                event.preventDefault();
-                action('Navigate')(`/guitars/${row.id}`);
-              }}
-            >
-              {row.name}
-            </Link>
-          </td>
-          <td>{row.brand?.name ?? '\u2014'}</td>
-          <td>{row.luthier?.name ?? '\u2014'}</td>
-        </tr>
-      ))}
-    </EntityDirectory>
-  );
-}
 
 function PaginationScene() {
   const [page, setPage] = useState(25);
@@ -180,7 +103,7 @@ function CommunityPreview({
             <MemoryRouter
               initialEntries={[`/guitars?p=1&s=${longContent ? 5 : 20}`]}
             >
-              <DirectoryScene />
+              <DirectoryPreview state="loaded" canCreate showNotes={false} />
             </MemoryRouter>
           )}
           {scene === 'detail' && (

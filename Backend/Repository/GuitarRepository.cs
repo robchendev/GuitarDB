@@ -2,6 +2,7 @@ using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
+using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,29 +12,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
 {
   public async Task<GuitarDto?> GetByIdAsync(int id)
   {
-    return await context.Guitars
-      .Where(g => g.Id == id)
-      .Select(g => new GuitarDto
-      {
-        Id = g.Id,
-        Name = g.Name,
-        Description = g.Description,
-        Brand = g.Brand == null ? null : new BrandExcerptDto
-        {
-          Id = g.Brand.Id,
-          Name = g.Brand.Name
-        },
-        Country = g.Country == null ? null : new CountryExcerptDto
-        {
-          Id = g.Country.Id,
-          Name = g.Country.Name
-        },
-        Luthier = g.Luthier == null ? null : new LuthierExcerptDto
-        {
-          Id = g.Luthier.Id,
-          Name = g.Luthier.Name
-        }
-      })
+    return await Project(context.Guitars.Where(g => g.Id == id))
       .SingleOrDefaultAsync();
   }
 
@@ -47,7 +26,13 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    var dtoQuery = query.Select(g => new GuitarDto
+    var dtoQuery = Project(query).OrderByDescending(g => g.Id);
+
+    return await PagedList<GuitarDto>.CreateAsync(dtoQuery, guitarParams.Page, guitarParams.PageSize);
+  }
+
+  private static IQueryable<GuitarDto> Project(IQueryable<Guitar> query)
+    => query.Select(g => new GuitarDto
     {
       Id = g.Id,
       Name = g.Name,
@@ -67,10 +52,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         Id = g.Country.Id,
         Name = g.Country.Name
       },
-    }).OrderByDescending(g => g.Id);
-
-    return await PagedList<GuitarDto>.CreateAsync(dtoQuery, guitarParams.Page, guitarParams.PageSize);
-  }
+    });
 
   public async Task<bool> DeleteAsync(int id)
   {
