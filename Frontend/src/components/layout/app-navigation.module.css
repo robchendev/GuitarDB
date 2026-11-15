@@ -19,7 +19,7 @@
   gap: 16px;
   background: var(--color-surface);
   color: var(--color-text);
-  flex-wrap: var(--navigation-wrap, wrap);
+  flex-wrap: wrap;
 }
 
 .end {

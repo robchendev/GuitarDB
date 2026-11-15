@@ -18,5 +18,5 @@
   overflow: auto;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  background: pink;
+  background: var(--feedback-surface);
 }
