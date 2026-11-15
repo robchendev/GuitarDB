@@ -115,7 +115,3 @@
     background: var(--color-page);
   }
 }
-
-.controls.directory .buttons {
-  gap: 8px;
-}

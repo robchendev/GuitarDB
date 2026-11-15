@@ -58,7 +58,6 @@ export function EntityDirectory({
           loading={loading}
           onPage={onPage}
           {...(onPageSize ? { onPageSize } : {})}
-          variant="directory"
         />
         {itemCount !== undefined && pagination && (
           <p>
