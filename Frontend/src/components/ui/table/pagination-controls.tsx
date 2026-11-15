@@ -192,22 +192,6 @@ export function PaginationControls({
     if (jumpTrigger?.isConnected && !jumpTrigger.disabled) jumpTrigger.focus();
     else controls.current?.focus();
   }
-  if (!pagination) {
-    return (
-      <div
-        ref={controls}
-        tabIndex={-1}
-        className={styles.controls}
-        role="group"
-        aria-label="Pagination"
-        aria-busy={loading}
-      >
-        <span className={styles.pending} role={loading ? 'status' : undefined}>
-          {loading ? 'Loading pages...' : 'Pages unavailable'}
-        </span>
-      </div>
-    );
-  }
   return (
     <div
       ref={controls}
@@ -217,92 +201,100 @@ export function PaginationControls({
       aria-label="Pagination"
       aria-busy={loading}
     >
-      <div className={styles.buttons}>
-        <button
-          type="button"
-          disabled={unavailable || page === 1}
-          onClick={() => navigate(1)}
-        >
-          First
-        </button>
-        <button
-          type="button"
-          disabled={unavailable || page <= 1 || page - 1 > total}
-          onClick={() => navigate(page - 1)}
-        >
-          <MdArrowBack aria-hidden="true" /> Prev
-        </button>
-        {pages.flatMap((value, index) => {
-          const previous = pages[index - 1];
-          return [
-            ...(previous !== undefined && value - previous > 1
-              ? [
-                  <button
-                    key={`gap-${previous}-${value}`}
-                    type="button"
-                    disabled={loading}
-                    aria-label={`Jump to page; pages ${previous + 1} to ${value - 1} omitted`}
-                    aria-haspopup="dialog"
-                    aria-expanded={
-                      jumpTrigger?.getAttribute('aria-label') ===
-                      `Jump to page; pages ${previous + 1} to ${value - 1} omitted`
-                    }
-                    onClick={(event) => {
-                      event.currentTarget.focus();
-                      setJumpTrigger(event.currentTarget);
-                    }}
-                  >
-                    ...
-                  </button>,
-                ]
-              : []),
+      {!pagination ? (
+        <span className={styles.pending} role={loading ? 'status' : undefined}>
+          {loading ? 'Loading pages...' : 'Pages unavailable'}
+        </span>
+      ) : (
+        <>
+          <div className={styles.buttons}>
             <button
-              key={value}
               type="button"
-              aria-label={`Page ${value}`}
-              aria-current={value === page ? 'page' : undefined}
-              disabled={loading}
-              onClick={() => navigate(value)}
+              disabled={unavailable || page === 1}
+              onClick={() => navigate(1)}
             >
-              {value}
-            </button>,
-          ];
-        })}
-        <button
-          type="button"
-          disabled={unavailable || page >= total}
-          onClick={() => navigate(page + 1)}
-        >
-          Next <MdArrowForward aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          disabled={unavailable || page === total}
-          onClick={() => navigate(total)}
-        >
-          Last
-        </button>
-      </div>
-      {onPageSize && (
-        <PageSizeForm
-          key={pageSize}
-          pageSize={pageSize}
-          loading={loading}
-          onPageSize={onPageSize}
-        />
-      )}
-      {jumpTrigger?.isConnected && total > 0 && (
-        <PageJumpDialog
-          total={total}
-          loading={loading}
-          close={closeJump}
-          go={(target) => {
-            if (target !== page) {
-              pendingJump.current = target;
-              onPage(target);
-            }
-          }}
-        />
+              First
+            </button>
+            <button
+              type="button"
+              disabled={unavailable || page <= 1 || page - 1 > total}
+              onClick={() => navigate(page - 1)}
+            >
+              <MdArrowBack aria-hidden="true" /> Prev
+            </button>
+            {pages.flatMap((value, index) => {
+              const previous = pages[index - 1];
+              return [
+                ...(previous !== undefined && value - previous > 1
+                  ? [
+                      <button
+                        key={`gap-${previous}-${value}`}
+                        type="button"
+                        disabled={loading}
+                        aria-label={`Jump to page; pages ${previous + 1} to ${value - 1} omitted`}
+                        aria-haspopup="dialog"
+                        aria-expanded={
+                          jumpTrigger?.getAttribute('aria-label') ===
+                          `Jump to page; pages ${previous + 1} to ${value - 1} omitted`
+                        }
+                        onClick={(event) => {
+                          event.currentTarget.focus();
+                          setJumpTrigger(event.currentTarget);
+                        }}
+                      >
+                        ...
+                      </button>,
+                    ]
+                  : []),
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={`Page ${value}`}
+                  aria-current={value === page ? 'page' : undefined}
+                  disabled={loading}
+                  onClick={() => navigate(value)}
+                >
+                  {value}
+                </button>,
+              ];
+            })}
+            <button
+              type="button"
+              disabled={unavailable || page >= total}
+              onClick={() => navigate(page + 1)}
+            >
+              Next <MdArrowForward aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              disabled={unavailable || page === total}
+              onClick={() => navigate(total)}
+            >
+              Last
+            </button>
+          </div>
+          {onPageSize && (
+            <PageSizeForm
+              key={pageSize}
+              pageSize={pageSize}
+              loading={loading}
+              onPageSize={onPageSize}
+            />
+          )}
+          {jumpTrigger?.isConnected && total > 0 && (
+            <PageJumpDialog
+              total={total}
+              loading={loading}
+              close={closeJump}
+              go={(target) => {
+                if (target !== page) {
+                  pendingJump.current = target;
+                  onPage(target);
+                }
+              }}
+            />
+          )}
+        </>
       )}
     </div>
   );

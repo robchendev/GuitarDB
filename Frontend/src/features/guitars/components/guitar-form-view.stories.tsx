@@ -45,7 +45,7 @@ export function GuitarFormPreview({
   );
   const [previewValues, setPreviewValues] = useState<Values>();
   const [reloadNotice, setReloadNotice] = useState(false);
-  const [loaded] = useState<Values>({
+  const loaded: Values = {
     name:
       mode === 'create'
         ? ''
@@ -65,7 +65,7 @@ export function GuitarFormPreview({
     luthierId: initialLuthier?.id ?? null,
     luthierSearch: initialLuthier?.name ?? '',
     countryId: mode === 'create' ? null : 'US',
-  });
+  };
   const {
     register,
     handleSubmit,
