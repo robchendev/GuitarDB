@@ -14,6 +14,7 @@ import {
 } from 'react-icons/md';
 import { Link, NavLink, useLocation } from 'react-router';
 
+import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import { useTheme } from '@/hooks/use-theme';
 
 import styles from './app-navigation.module.css';
@@ -64,10 +65,17 @@ export function AppNavigation({
   }, []);
   return (
     <>
-      <a className={styles.skipLink} href="#main-content">
+      <a
+        className={styles.skipLink}
+        href="#main-content"
+        style={{ zIndex: Z_INDEX_RECORD.skipLink }}
+      >
         Skip to content
       </a>
-      <header className={`${styles.toolbar} ${styles.header}`}>
+      <header
+        className={`${styles.toolbar} ${styles.header}`}
+        style={{ zIndex: Z_INDEX_RECORD.navigation }}
+      >
         <div className={styles.start}>
           <button
             className={styles.iconButton}

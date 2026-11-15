@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import toast, { Toaster, useToasterStore } from 'react-hot-toast';
 
+import { Z_INDEX_RECORD } from '@/config/z-index-record';
+
 export function Notification() {
   const { toasts } = useToasterStore();
   useEffect(() => {
@@ -12,6 +14,7 @@ export function Notification() {
   return (
     <Toaster
       position="top-center"
+      containerStyle={{ zIndex: Z_INDEX_RECORD.feedback }}
       toastOptions={{
         duration: 4000,
         style: {
