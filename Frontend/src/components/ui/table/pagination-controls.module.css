@@ -45,13 +45,7 @@
   min-width: 0;
 
   input {
-    width: 100%;
-    min-width: 0;
-    padding: 4px 8px;
-    border: 1px solid var(--control-border, var(--color-panel));
-    border-radius: var(--control-radius, 4px);
-    background: var(--color-surface);
-    color: var(--color-text);
+    margin-top: 0;
   }
 }
 
@@ -90,11 +84,7 @@
 
   input {
     width: 5rem;
-    padding: 4px 8px;
-    border: 1px solid var(--control-border, var(--color-panel));
-    border-radius: var(--control-radius, 4px);
-    background: var(--color-surface);
-    color: var(--color-text);
+    margin-top: 0;
   }
 }
 

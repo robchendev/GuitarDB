@@ -4,6 +4,7 @@ import { MdArrowBack, MdArrowForward } from 'react-icons/md';
 import type { Pagination } from '@/types/pagination';
 
 import { Modal } from '../dialog/modal';
+import field from '../form/field.module.css';
 
 import styles from './pagination-controls.module.css';
 
@@ -73,6 +74,7 @@ function PageJumpDialog({
       >
         <label htmlFor={id}>Page number</label>
         <input
+          className={field.input}
           id={id}
           ref={input}
           type="text"
@@ -130,6 +132,7 @@ function PageSizeForm({
       <div className={styles.pageSizeActions}>
         <label htmlFor={id}>Page size</label>
         <input
+          className={field.input}
           id={id}
           type="number"
           min={5}
