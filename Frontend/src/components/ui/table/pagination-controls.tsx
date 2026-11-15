@@ -15,7 +15,6 @@ type Props = {
   loading: boolean;
   onPage: (page: number) => void;
   onPageSize?: (size: number) => void;
-  variant?: 'default' | 'directory';
 };
 
 function pageWindow(page: number, total: number) {
@@ -165,7 +164,6 @@ export function PaginationControls({
   loading,
   onPage,
   onPageSize,
-  variant = 'default',
 }: Props) {
   const controls = useRef<HTMLDivElement>(null);
   const pendingJump = useRef<number | null>(null);
@@ -194,13 +192,12 @@ export function PaginationControls({
     if (jumpTrigger?.isConnected && !jumpTrigger.disabled) jumpTrigger.focus();
     else controls.current?.focus();
   }
-  const className = `${styles.controls}${variant === 'directory' ? ` ${styles.directory}` : ''}`;
   if (!pagination) {
     return (
       <div
         ref={controls}
         tabIndex={-1}
-        className={className}
+        className={styles.controls}
         role="group"
         aria-label="Pagination"
         aria-busy={loading}
@@ -215,7 +212,7 @@ export function PaginationControls({
     <div
       ref={controls}
       tabIndex={-1}
-      className={className}
+      className={styles.controls}
       role="group"
       aria-label="Pagination"
       aria-busy={loading}
