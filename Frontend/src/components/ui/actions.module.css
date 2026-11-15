@@ -23,14 +23,14 @@
 
 .secondary {
   min-height: var(--control-min-height, auto);
-  padding: var(--control-padding, revert);
-  border: var(--secondary-border, revert);
-  border-radius: var(--control-radius, revert);
-  background: var(--secondary-background, revert);
+  padding: var(--control-padding, 4px 10px);
+  border: 1px solid var(--control-border, var(--color-panel));
+  border-radius: var(--control-radius, 4px);
+  background: var(--color-surface);
   font-size: var(--control-size, inherit);
 
   &:not(:disabled):hover {
-    background: var(--secondary-hover, revert);
+    background: var(--color-page);
   }
 }
 
