@@ -10,9 +10,7 @@
 
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
   align-items: center;
-  min-height: 0;
   padding: 2.5rem 1rem;
 
   &:focus {
@@ -22,8 +20,6 @@
 
 .form {
   background: var(--color-surface);
-  padding: 0;
-  border-radius: 0;
   width: 440px;
   max-width: 100%;
   display: grid;

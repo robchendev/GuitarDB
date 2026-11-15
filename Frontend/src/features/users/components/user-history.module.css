@@ -2,10 +2,6 @@
   table-layout: fixed;
   min-width: 60rem;
 
-  td {
-    overflow-wrap: anywhere;
-  }
-
   th:nth-child(1) {
     width: 6rem;
   }

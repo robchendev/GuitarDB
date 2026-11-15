@@ -1,9 +1,7 @@
 .content {
-  background: var(--color-surface);
   border: var(--dialog-border, 0);
   border-radius: var(--control-radius, 8px);
   padding: var(--dialog-inset, 24px);
-  text-align: left;
   max-width: var(--dialog-max-width, 540px);
   width: calc(100% - 32px);
   max-height: calc(100dvh - 32px);
@@ -21,7 +19,6 @@
   }
 
   h2 {
-    margin: 0;
     font-size: 1.25rem;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -47,7 +44,6 @@
     min-height: var(--control-min-height, auto);
     font-size: var(--control-size, inherit);
     background: var(--color-page);
-    color: var(--color-text);
 
     &:not(:disabled):hover {
       background: var(--color-panel);

@@ -14,7 +14,6 @@
     border: 1px solid var(--color-panel);
     border-radius: 4px;
     background: var(--color-surface);
-    color: var(--color-text);
 
     &:hover {
       background: var(--color-page);

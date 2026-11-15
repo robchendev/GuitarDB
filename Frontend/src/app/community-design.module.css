@@ -71,13 +71,8 @@
     text-underline-offset: 0.15em;
 
     &:hover {
-      color: var(--color-link);
       text-decoration: underline;
     }
-  }
-
-  ::selection {
-    background: var(--selection-bgColor);
   }
 
   input,

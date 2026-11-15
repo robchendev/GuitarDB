@@ -26,7 +26,6 @@
   min-height: var(--control-min-height, auto);
   font-size: var(--control-size, inherit);
   background: var(--color-surface);
-  color: var(--color-text);
 
   &:hover {
     background: var(--color-page);
@@ -37,7 +36,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
   gap: 8px 16px;
   font-variant-numeric: tabular-nums;
 }

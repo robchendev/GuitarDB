@@ -66,11 +66,6 @@
 
   @media (width <= 36rem) {
     --revision-label-width: 6rem;
-
-    th,
-    td {
-      padding-inline: 8px;
-    }
   }
 }
 
