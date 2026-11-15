@@ -153,12 +153,8 @@ export function DirectoryPreview({
       {showNotes && (
         <>
           <p style={{ marginTop: 16 }}>
-            Local sample rows only. Search and paging update this preview.
-            Loading and errors are fixed visual states. Link actions show their
-            destination below without navigating; no account or API requests are
-            made.
-            {failed &&
-              ' Try again records a Storybook action; it does not simulate an API recovery.'}
+            Local sample data. Search and paging work; loading and errors are
+            fixed. Navigation and retries do not call the API.
           </p>
           <p style={{ overflowWrap: 'anywhere' }}>
             Preview route: <code>{location.pathname + location.search}</code>

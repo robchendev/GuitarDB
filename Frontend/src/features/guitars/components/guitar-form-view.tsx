@@ -62,9 +62,8 @@ export function GuitarFormView({
         <h1 id={headingId}>{title}</h1>
         {mode !== 'create' && (
           <p>
-            {mode === 'revision'
-              ? "You can modify your guitar revision while it hasn't been committed, a moderator will review your changes and approve or reject it before the change is fully committed."
-              : 'Upon submitting this edit, a moderator will review your changes and approve or reject it before the change is fully committed.'}
+            A moderator will approve or reject your changes before they are
+            committed.
           </p>
         )}
       </header>

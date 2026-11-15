@@ -132,12 +132,8 @@ export function DetailsPreview({
       </EntityDetails>
       {showNotes && (
         <p style={{ marginTop: 16 }}>
-          Sample content only. Loading and errors are fixed visual states. Links
-          show their destination below without navigating; no account or API
-          requests are made. In the app, Edit requires sign-in; Details and
-          History remain readable by visitors.
-          {state === 'error' &&
-            ' Try again records an action; it does not simulate an API recovery.'}
+          Sample data; fixed loading/error states. Links and retries log actions
+          without navigation or API requests.
         </p>
       )}
       <p aria-live="polite" style={{ overflowWrap: 'anywhere' }}>

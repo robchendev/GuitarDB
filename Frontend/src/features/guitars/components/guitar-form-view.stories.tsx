@@ -176,17 +176,10 @@ export function GuitarFormPreview({
           },
         }}
       />
-      {reloadNotice && (
-        <p role="status">
-          Reload intent recorded. No server reload or conflict recovery was
-          performed.
-        </p>
-      )}
+      {reloadNotice && <p role="status">Reload requested; preview only.</p>}
       {previewValues && (
         <section aria-labelledby="preview-values-title">
-          <h3 id="preview-values-title">
-            Validated local form values (not an API payload)
-          </h3>
+          <h3 id="preview-values-title">Validated local values</h3>
           <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {JSON.stringify(previewValues, null, 2)}
           </pre>
