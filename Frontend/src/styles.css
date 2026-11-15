@@ -31,7 +31,6 @@
   --primary-hover: var(--button-primary-bgColor-hover);
   --secondary-background: var(--button-default-bgColor-rest);
   --secondary-hover: var(--button-default-bgColor-hover);
-  --secondary-border: 1px solid var(--button-default-borderColor-rest);
   --current-page-background: var(--bgColor-accent-emphasis);
   --current-page-border: var(--borderColor-accent-emphasis);
   --current-page-color: var(--fgColor-onEmphasis);
@@ -135,7 +134,13 @@ h6 {
   isolation: isolate;
 }
 
+button,
+summary {
+  cursor: pointer;
+}
+
 button:disabled {
+  color: var(--fgColor-disabled);
   opacity: 0.6;
 }
 

@@ -146,7 +146,6 @@
       align-items: center;
       gap: 10px;
       padding: var(--menu-item-inset, 10px 16px);
-      color: var(--color-text);
       text-decoration: none;
 
       &:hover {
@@ -157,6 +156,10 @@
         font-size: 20px;
         flex-shrink: 0;
       }
+    }
+
+    a {
+      color: var(--color-text);
     }
 
     button {
