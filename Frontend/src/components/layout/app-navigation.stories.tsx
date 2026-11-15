@@ -24,7 +24,7 @@ function RoutePreview() {
       <p>
         Current route: <code>{location.pathname}</code>
       </p>
-      <p>Navigation preview only. No account or API requests are made.</p>
+      <p>Local navigation preview; no API requests.</p>
     </main>
   );
 }

@@ -26,24 +26,16 @@ export function AccountSettings() {
           <>
             <UsernameForm close={() => setUsernameOpen(false)} />
             <div className={styles.guidance}>
-              <p>Username requirements:</p>
+              <p>Username changes:</p>
               <ul>
-                <li>Between 3 and 20 characters long.</li>
+                <li>Use 3-20 letters, digits or hyphens (-).</li>
                 <li>
-                  Must only contain alphanumeric characters or hyphens (-).
-                </li>
-              </ul>
-              <p>Keep in mind:</p>
-              <ul>
-                <li>Changing usernames have a cooldown of one week.</li>
-                <li>
-                  Changing the casing of your username (eg. from 'john' to
-                  'joHN') still activates the cooldown.
+                  Changes have a one-week cooldown, including case-only changes.
                 </li>
                 <li>
-                  Your old username will be available for other people to claim.
+                  Your old username becomes available and no longer works for
+                  sign-in.
                 </li>
-                <li>You will not be able to login with your old username.</li>
               </ul>
             </div>
           </>
