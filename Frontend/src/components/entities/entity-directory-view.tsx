@@ -23,7 +23,7 @@ export function EntityDirectoryView<T extends EntityRecord>({
   ...props
 }: Props<T>) {
   const location = useLocation();
-  const name = { key: 'name', label: 'Name' };
+  const name = { key: 'name', label: entity.fieldLabels.name };
   const headings = onSelect
     ? [{ key: 'id', label: 'ID' }, name, { key: 'actions', label: 'Actions' }]
     : [name, ...entity.directoryFields];

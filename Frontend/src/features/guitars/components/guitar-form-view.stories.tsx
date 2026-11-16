@@ -11,6 +11,7 @@ import {
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { ApiError } from '@/utils/errors';
 
+import { guitarFieldLabels } from '../constants/field-labels';
 import type { Mode, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
 
@@ -50,7 +51,7 @@ function PreviewCountry() {
   const [query, setQuery] = useState('');
   return (
     <EntityLookup
-      label="Made in"
+      label={guitarFieldLabels.country}
       plural="countries"
       placeholder="Search for a country..."
       selected={selected}
@@ -79,7 +80,7 @@ function PreviewLookup({
   lookupState: PreviewProps['lookupState'];
 }) {
   const { getValues, setValue } = useFormContext<Values>();
-  const label = name === 'brand' ? 'Brand' : 'Luthier';
+  const label = guitarFieldLabels[name];
   const [selected, setSelected] = useState(
     () =>
       options.find((option) => option.id === getValues(`${name}Id`)) ?? null,
@@ -128,7 +129,7 @@ function PreviewFields({ state, lookupState }: PreviewProps) {
     if (state === 'validation') void trigger();
   }, [state, trigger]);
   return (
-    <RevisionFields>
+    <RevisionFields labels={guitarFieldLabels}>
       <PreviewLookup name="brand" options={brands} lookupState={lookupState} />
       <PreviewLookup
         name="luthier"

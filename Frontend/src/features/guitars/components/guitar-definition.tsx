@@ -7,17 +7,13 @@ import { useGuitars } from '../api/get-guitars';
 import { getGuitarRevisionQueryOptions } from '../api/get-revision';
 import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
 import { getGuitarHistoryQueryOptions } from '../api/get-revision-history';
+import { guitarFieldLabels } from '../constants/field-labels';
 import type { Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
-const name = {
-  key: 'name',
-  label: 'Name',
-  value: (record: { name: string }) => record.name,
-};
 const brand = {
   key: 'brand',
-  label: 'Brand',
+  label: guitarFieldLabels.brand,
   value: (record: Pick<Guitar, 'brand'>) =>
     record.brand ? (
       <Link to={`/brands/${record.brand.id}`}>{record.brand.name}</Link>
@@ -25,7 +21,7 @@ const brand = {
 };
 const luthier = {
   key: 'luthier',
-  label: 'Luthier',
+  label: guitarFieldLabels.luthier,
   value: (record: Pick<Guitar, 'luthier'>) =>
     record.luthier ? (
       <Link to={`/luthiers/${record.luthier.id}`}>{record.luthier.name}</Link>
@@ -33,7 +29,7 @@ const luthier = {
 };
 const country = {
   key: 'country',
-  label: 'Country',
+  label: guitarFieldLabels.country,
   value: (record: Pick<Guitar, 'country'>) => record.country?.name,
 };
 
@@ -45,6 +41,7 @@ export const guitarDefinition: EntityDefinition<
   label: 'Guitar',
   plural: 'Guitars',
   path: '/guitars',
+  fieldLabels: guitarFieldLabels,
   get: getGuitarQueryOptions,
   revision: getGuitarRevisionQueryOptions,
   diff: getGuitarDiffQueryOptions,
@@ -52,40 +49,16 @@ export const guitarDefinition: EntityDefinition<
   useDirectory: useGuitars,
   entityId: (revision) => revision.guitarId,
   directoryFields: [brand, luthier, country],
-  detailFields: [name, brand, luthier, country],
+  detailFields: [brand, luthier, country],
   revisionFields: [
-    name,
     {
-      key: 'description',
-      label: 'Description',
-      value: (record) => record.description,
-      multiline: true,
-    },
-    {
-      key: 'brand',
-      label: 'Brand',
+      ...brand,
       value: (record) => record.brand?.name,
     },
     {
-      key: 'luthier',
-      label: 'Luthier',
+      ...luthier,
       value: (record) => record.luthier?.name,
     },
     country,
   ],
-  content: (record) => {
-    const paragraphs =
-      record.description?.split('\n').filter((paragraph) => paragraph.trim()) ??
-      [];
-    return (
-      <>
-        <h2>Description</h2>
-        {paragraphs.length ? (
-          paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
-        ) : (
-          <p>{'\u2014'}</p>
-        )}
-      </>
-    );
-  },
 };
