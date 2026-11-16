@@ -422,13 +422,19 @@ describe('guitar submission', () => {
     );
     const country = screen.getByRole('combobox', { name: 'Made in' });
     const submit = screen.getByRole('button', { name: 'Edit guitar' });
-    expect(country).toHaveValue('US');
+    expect(screen.getByText('United States')).toBeVisible();
     expect(submit).toBeDisabled();
-    await user.selectOptions(country, 'CN');
+    await user.type(country, 'China');
+    await user.click(await screen.findByRole('option', { name: 'China' }));
     expect(submit).toBeEnabled();
-    await user.selectOptions(country, 'US');
+    await user.type(country, 'United');
+    await user.click(
+      await screen.findByRole('option', { name: 'United States' }),
+    );
     expect(submit).toBeDisabled();
-    await user.selectOptions(country, '');
+    await user.click(country);
+    await user.keyboard('{Backspace}');
+    await user.keyboard('{Escape}');
     expect(submit).toBeEnabled();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),

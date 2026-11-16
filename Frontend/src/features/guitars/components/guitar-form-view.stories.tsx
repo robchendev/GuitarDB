@@ -35,6 +35,35 @@ const brands: LookupOption[] = [
   { id: 2, name: 'Northwood Guitars' },
 ];
 
+const countries: LookupOption<string>[] = [
+  { id: 'US', name: 'United States' },
+  { id: 'CN', name: 'China' },
+];
+
+function PreviewCountry() {
+  const { getValues, setValue } = useFormContext<Values>();
+  const [selected, setSelected] = useState(
+    () =>
+      countries.find((country) => country.id === getValues('countryId')) ??
+      null,
+  );
+  return (
+    <EntityLookup
+      label="Made in"
+      plural="countries"
+      placeholder="Search for a country..."
+      selected={selected}
+      results={countries}
+      pending={false}
+      error={null}
+      onSelect={(country) => {
+        setSelected(country);
+        setValue('countryId', country?.id ?? null, { shouldDirty: true });
+      }}
+    />
+  );
+}
+
 function PreviewLookup({
   name,
   options,
@@ -101,6 +130,7 @@ function PreviewFields({ state, lookupState }: PreviewProps) {
         options={makers}
         lookupState={lookupState}
       />
+      <PreviewCountry />
     </RevisionFields>
   );
 }
