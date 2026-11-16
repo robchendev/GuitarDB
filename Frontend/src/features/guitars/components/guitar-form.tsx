@@ -85,7 +85,7 @@ export function GuitarForm({
     >
       <RevisionFields>
         <GuitarBrandField />
-        {mode !== 'create' && <GuitarFields />}
+        <GuitarFields />
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { action } from 'storybook/actions';
 
@@ -9,7 +9,6 @@ import {
   type LookupOption,
 } from '@/components/entities/entity-lookup';
 import { RevisionFields } from '@/components/entities/revision-fields';
-import { TextInput } from '@/components/ui/form/text-input';
 import { ApiError } from '@/utils/errors';
 
 import type { Mode, Values } from '../types/editor';
@@ -31,72 +30,77 @@ const makers: LookupOption[] = [
   },
 ];
 
-function PreviewFields({ mode, state, lookupState }: PreviewProps) {
-  const {
-    register,
-    trigger,
-    getValues,
-    setValue,
-    formState: { errors },
-  } = useFormContext<Values>();
-  const button = useRef<HTMLButtonElement>(null);
+const brands: LookupOption[] = [
+  { id: 1, name: 'Workshop Brand' },
+  { id: 2, name: 'Northwood Guitars' },
+];
+
+function PreviewLookup({
+  name,
+  options,
+  lookupState,
+}: {
+  name: 'brand' | 'luthier';
+  options: LookupOption[];
+  lookupState: PreviewProps['lookupState'];
+}) {
+  const { getValues, setValue } = useFormContext<Values>();
+  const label = name === 'brand' ? 'Brand' : 'Luthier';
   const [selected, setSelected] = useState(
-    () => makers.find((maker) => maker.id === getValues('luthierId')) ?? null,
+    () =>
+      options.find((option) => option.id === getValues(`${name}Id`)) ?? null,
   );
   const [lookup, setLookup] = useState<string | null>(
     lookupState === 'interactive' ? null : '',
   );
+  return (
+    <EntityLookup
+      label={label}
+      plural={`${name}s`}
+      selected={selected}
+      query={lookup}
+      pending={lookupState === 'loading'}
+      error={
+        lookupState === 'error'
+          ? new ApiError(
+              0,
+              'Unable to reach GuitarDB. Check your connection and try again.',
+            )
+          : null
+      }
+      results={
+        ['loading', 'error'].includes(lookupState) || lookup === null
+          ? undefined
+          : lookupState === 'empty'
+            ? []
+            : options.filter((option) =>
+                option.name.toLowerCase().includes(lookup.toLowerCase()),
+              )
+      }
+      onSearch={setLookup}
+      onSelect={(option) => {
+        setSelected(option);
+        setValue(`${name}Id`, option?.id ?? null, { shouldDirty: true });
+        setValue(`${name}Search`, option?.name ?? '');
+        setLookup(null);
+      }}
+    />
+  );
+}
+
+function PreviewFields({ state, lookupState }: PreviewProps) {
+  const { trigger } = useFormContext<Values>();
   useEffect(() => {
     if (state === 'validation') void trigger();
   }, [state, trigger]);
   return (
     <RevisionFields>
-      {mode !== 'create' && (
-        <EntityLookup
-          label="Luthier"
-          plural="luthiers"
-          buttonRef={button}
-          input={
-            <TextInput
-              label="Luthier"
-              {...register('luthierSearch')}
-              error={errors.luthierSearch?.message}
-            />
-          }
-          selected={selected}
-          visible={lookup !== null}
-          pending={lookupState === 'loading'}
-          error={
-            lookupState === 'error'
-              ? new ApiError(
-                  0,
-                  'Unable to reach GuitarDB. Check your connection and try again.',
-                )
-              : null
-          }
-          results={
-            ['loading', 'error'].includes(lookupState) || lookup === null
-              ? undefined
-              : lookupState === 'empty'
-                ? []
-                : makers.filter((maker) =>
-                    maker.name.toLowerCase().includes(lookup.toLowerCase()),
-                  )
-          }
-          onSearch={() => {
-            void trigger('luthierSearch').then((valid) => {
-              if (valid) setLookup(getValues('luthierSearch'));
-            });
-          }}
-          onAssign={(luthier) => {
-            setSelected(luthier);
-            setValue('luthierId', luthier.id, { shouldDirty: true });
-            setValue('luthierSearch', luthier.name);
-            setLookup(null);
-            button.current?.focus();
-          }}
-        />
-      )}
+      <PreviewLookup name="brand" options={brands} lookupState={lookupState} />
+      <PreviewLookup
+        name="luthier"
+        options={makers}
+        lookupState={lookupState}
+      />
     </RevisionFields>
   );
 }
@@ -124,8 +128,8 @@ export function GuitarFormPreview(props: PreviewProps) {
           ? 'Correct the catalog description'
           : '',
     luthierId: maker?.id ?? null,
-    brandId: null,
-    brandSearch: '',
+    brandId: mode === 'create' ? null : brands[0]!.id,
+    brandSearch: mode === 'create' ? '' : brands[0]!.name,
     luthierSearch: maker?.name ?? '',
     countryId: mode === 'create' ? null : 'US',
   };
@@ -152,7 +156,9 @@ export function GuitarFormPreview(props: PreviewProps) {
           mode !== 'create' &&
           values.name === loaded.name &&
           values.description === loaded.description &&
-          values.luthierId === loaded.luthierId
+          values.luthierId === loaded.luthierId &&
+          values.brandId === loaded.brandId &&
+          values.countryId === loaded.countryId
         }
         pending={state === 'submitting'}
         error={
