@@ -47,13 +47,18 @@ function PreviewCountry() {
       countries.find((country) => country.id === getValues('countryId')) ??
       null,
   );
+  const [query, setQuery] = useState('');
   return (
     <EntityLookup
       label="Made in"
       plural="countries"
       placeholder="Search for a country..."
       selected={selected}
-      results={countries}
+      query={query}
+      onSearch={setQuery}
+      results={countries.filter((country) =>
+        country.name.toLowerCase().includes(query.toLowerCase()),
+      )}
       pending={false}
       error={null}
       onSelect={(country) => {

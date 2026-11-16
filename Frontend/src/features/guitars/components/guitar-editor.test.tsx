@@ -425,9 +425,11 @@ describe('guitar submission', () => {
     expect(screen.getByText('United States')).toBeVisible();
     expect(submit).toBeDisabled();
     await user.type(country, 'China');
+    await user.keyboard('{Enter}');
     await user.click(await screen.findByRole('option', { name: 'China' }));
     expect(submit).toBeEnabled();
     await user.type(country, 'United');
+    await user.keyboard('{Enter}');
     await user.click(
       await screen.findByRole('option', { name: 'United States' }),
     );

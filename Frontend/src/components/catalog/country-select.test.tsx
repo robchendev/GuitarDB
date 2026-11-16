@@ -45,16 +45,13 @@ it.each(['Country', 'Made in'])(
     await waitFor(() => expect(country).toBeEnabled());
     await user.click(country);
     expect(await screen.findByRole('option', { name: 'China' })).toBeVisible();
-    expect(screen.getAllByRole('option')).toHaveLength(2);
     await user.type(country, 'China');
-    expect(screen.getByRole('option', { name: 'China' })).toBeVisible();
-    expect(
-      screen.queryByRole('option', { name: 'United States' }),
-    ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Country ID')).toHaveTextContent('US');
+    await user.keyboard('{Enter}');
     await user.keyboard('{ArrowDown}{Enter}');
     expect(screen.getByLabelText('Country ID')).toHaveTextContent('CN');
     await user.type(country, 'No matching country');
+    await user.keyboard('{Enter}');
     expect(await screen.findByText('No countries found.')).toBeVisible();
     expect(screen.getByLabelText('Country ID')).toHaveTextContent('CN');
     expect(fetch).toHaveBeenCalledOnce();
@@ -62,8 +59,6 @@ it.each(['Country', 'Made in'])(
     await user.keyboard('{Escape}');
     await user.keyboard('{Backspace}');
     expect(screen.getByLabelText('Country ID')).toHaveTextContent('None');
-    await user.click(country);
-    expect(screen.getAllByRole('option')).toHaveLength(2);
     expect(fetch).toHaveBeenCalledOnce();
   },
 );

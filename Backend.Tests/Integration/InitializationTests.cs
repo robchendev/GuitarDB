@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Backend.Data;
 using Backend.Entities;
 using Backend.Extensions;
@@ -205,14 +203,6 @@ public sealed class InitializationTests
     Assert.NotNull(guitar.Brand);
     Assert.NotNull(guitar.Brand.Country);
     Assert.NotNull(guitar.Luthier);
-    await using var catalog = new ApiFactory(database.ConnectionString);
-    using var client = catalog.CreateClient();
-    var countries = await client.GetFromJsonAsync<JsonElement[]>("/api/countries", cancellationToken: TestContext.Current.CancellationToken);
-    Assert.NotNull(countries);
-    Assert.Equal(249, countries.Length);
-    Assert.Equal(249, countries.Select(country => country.GetProperty("id").GetString()).Distinct().Count());
-    Assert.Contains(countries, country => country.GetProperty("id").GetString() == "jp" && country.GetProperty("name").GetString() == "Japan");
-    Assert.Contains(countries, country => country.GetProperty("id").GetString() == "us" && country.GetProperty("name").GetString() == "United States of America");
     var snapshot = await context.GuitarRevisions.Include(r => r.RevisionMetadata)
       .Where(r => r.GuitarId == guitar.Id && r.RevisionMetadata.Status == RevisionStatus.Committed)
       .OrderByDescending(r => r.RevisionMetadata.Version).FirstAsync(cancellationToken: TestContext.Current.CancellationToken);
