@@ -60,7 +60,7 @@ export function EntityDirectoryPage<
         search={
           <DirectorySearch
             key={location.search}
-            label="Name"
+            label={entity.fieldLabels.name}
             initial={params.name}
             maxLength={100}
             variant="directory"
@@ -78,7 +78,7 @@ export function EntityDirectoryPage<
               <ErrorPanel
                 error={
                   new Error(
-                    `Name cannot be more than 100 characters long.${management ? '' : ' Correct the search to continue.'}`,
+                    `${entity.fieldLabels.name} cannot be more than 100 characters long.${management ? '' : ' Correct the search to continue.'}`,
                   )
                 }
               />

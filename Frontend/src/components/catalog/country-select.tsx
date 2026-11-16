@@ -9,12 +9,12 @@ import {
 } from '@/lib/catalog/get-countries';
 
 export function CountrySelect({
-  label = 'Country',
+  label,
   value,
   selectedCountry,
   onChange,
 }: {
-  label?: string;
+  label: string;
   value: string | null;
   selectedCountry?: Country | null;
   onChange: (id: string | null) => void;

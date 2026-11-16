@@ -7,13 +7,15 @@ import { revisionPath } from '@/config/paths';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
+import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
 
 import { useSaveGuitar } from '../api/save-guitar';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
+import { guitarFieldLabels } from '../types/guitar';
 
-import { GuitarFields } from './guitar-fields';
-import { GuitarBrandField } from './guitar-brand-field';
+import { GuitarRelationshipField } from './guitar-relationship-field';
 
 export function GuitarForm({
   mode,
@@ -83,14 +85,20 @@ export function GuitarForm({
         );
       }}
     >
-      <RevisionFields>
-        <GuitarBrandField />
-        <GuitarFields />
+      <RevisionFields labels={guitarFieldLabels}>
+        <GuitarRelationshipField
+          relationship="brand"
+          queryOptions={getBrandsQueryOptions}
+        />
+        <GuitarRelationshipField
+          relationship="luthier"
+          queryOptions={getLuthiersQueryOptions}
+        />
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
-              label="Made in"
+              label={guitarFieldLabels.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

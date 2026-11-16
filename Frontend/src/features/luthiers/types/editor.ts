@@ -1,12 +1,14 @@
 import { z } from 'zod';
 
 import type { EntityFormProps } from '@/types/entities';
-import { revisionContentSchema } from '@/types/revisions';
+import { createRevisionContentSchema } from '@/types/revisions';
 
-import type { Luthier } from './luthier';
+import { luthierFieldLabels, type Luthier } from './luthier';
 import type { LuthierRevision } from './revisions';
 
-export const formSchema = revisionContentSchema.extend({
+export const formSchema = createRevisionContentSchema(
+  luthierFieldLabels,
+).extend({
   countryId: z.string().length(2).nullable(),
 });
 

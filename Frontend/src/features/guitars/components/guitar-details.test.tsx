@@ -31,7 +31,7 @@ describe('guitar detail content', () => {
       ['Name', guitar.name],
       ['Brand', 'Catalog brand'],
       ['Luthier', 'River Workshop'],
-      ['Country', 'United States'],
+      ['Made in', 'United States'],
     ] as const) {
       const term = screen.getByText(label, { selector: 'dt' });
       expect(term.nextElementSibling?.tagName).toBe('DD');
@@ -72,7 +72,7 @@ describe('guitar detail content', () => {
         screen.getByText('Luthier', { selector: 'dt' }).nextElementSibling,
       ).toHaveTextContent('\u2014');
       expect(
-        screen.getByText('Country', { selector: 'dt' }).nextElementSibling,
+        screen.getByText('Made in', { selector: 'dt' }).nextElementSibling,
       ).toHaveTextContent('\u2014');
       expect(
         screen.getByRole('heading', { name: 'Description' }).nextElementSibling,
