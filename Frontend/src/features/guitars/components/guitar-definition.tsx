@@ -26,7 +26,10 @@ const brand = {
 const luthier = {
   key: 'luthier',
   label: 'Luthier',
-  value: (record: Pick<Guitar, 'luthier'>) => record.luthier?.name,
+  value: (record: Pick<Guitar, 'luthier'>) =>
+    record.luthier ? (
+      <Link to={`/luthiers/${record.luthier.id}`}>{record.luthier.name}</Link>
+    ) : null,
 };
 const country = {
   key: 'country',
@@ -63,7 +66,11 @@ export const guitarDefinition: EntityDefinition<
       label: 'Brand',
       value: (record) => record.brand?.name,
     },
-    luthier,
+    {
+      key: 'luthier',
+      label: 'Luthier',
+      value: (record) => record.luthier?.name,
+    },
     country,
   ],
   content: (record) => {

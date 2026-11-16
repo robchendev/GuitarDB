@@ -261,13 +261,16 @@ describe('catalog directory navigation', () => {
       'Independent Builder',
       'United States',
     ]);
-    expect(within(assigned).getAllByRole('link')).toHaveLength(2);
+    expect(within(assigned).getAllByRole('link')).toHaveLength(3);
     expect(
       within(assigned).getByRole('link', { name: 'Assigned model' }),
     ).toHaveAttribute('href', '/guitars/7');
     expect(
       within(assigned).getByRole('link', { name: 'Workshop Brand' }),
     ).toHaveAttribute('href', '/brands/4');
+    expect(
+      within(assigned).getByRole('link', { name: 'Independent Builder' }),
+    ).toHaveAttribute('href', '/luthiers/9');
     const unassigned = screen.getByRole('row', {
       name: 'Unassigned model \u2014 \u2014 \u2014',
     });
