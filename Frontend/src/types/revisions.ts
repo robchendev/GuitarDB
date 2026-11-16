@@ -39,3 +39,4 @@ export const revisionMetadataSchema = z.object({
 export type RevisionMetadata = z.infer<typeof revisionMetadataSchema>;
 
 export type GuitarRevisionReference = { guitarId: number | null; id: number };
+export type BrandRevisionReference = { brandId: number | null; id: number };
