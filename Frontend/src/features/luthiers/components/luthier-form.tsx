@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { Controller } from 'react-hook-form';
+import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router';
+
+import { CountrySelect } from '@/components/catalog/country-select';
+import { EntityForm } from '@/components/entities/entity-form';
+import { RevisionFields } from '@/components/entities/revision-fields';
+import { luthierRevisionPath } from '@/config/paths';
+
+import { useSaveLuthier } from '../api/save-luthier';
+import type { FormProps, Values } from '../types/editor';
+import { formSchema } from '../types/editor';
+
+export function LuthierForm({
+  mode,
+  id,
+  initial,
+  reload,
+  reloading,
+}: FormProps) {
+  const [loaded] = useState(initial);
+  const rowVersion =
+    loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
+  const mutation = useSaveLuthier(mode, id, rowVersion);
+  const navigate = useNavigate();
+  return (
+    <EntityForm<Values>
+      label="Luthier"
+      mode={mode}
+      id={id}
+      schema={formSchema}
+      defaultValues={{
+        name: loaded?.name ?? '',
+        description: loaded?.description ?? '',
+        comment:
+          mode === 'create'
+            ? 'Initial revision'
+            : loaded && 'comment' in loaded
+              ? loaded.comment
+              : '',
+        countryId: loaded?.country?.id ?? null,
+      }}
+      unchanged={(values) =>
+        Boolean(loaded) &&
+        values.name === loaded?.name &&
+        values.description === (loaded?.description ?? '') &&
+        values.countryId === (loaded?.country?.id ?? null)
+      }
+      pending={mutation.isPending}
+      error={mutation.error}
+      reload={reload}
+      reloading={reloading}
+      onSubmit={(input) => {
+        mutation.mutate(input, {
+          onSuccess: (snapshot) => {
+            toast.success(
+              mode === 'revision'
+                ? `Luthier revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+                : `Luthier revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Luthier ${mode === 'create' ? 'Creation' : 'Update'}.`,
+            );
+            void navigate(luthierRevisionPath(snapshot));
+          },
+        });
+      }}
+    >
+      <RevisionFields>
+        <Controller<Values, 'countryId'>
+          name="countryId"
+          render={({ field }) => (
+            <CountrySelect
+              label="Country of Nationality"
+              value={field.value}
+              selectedCountry={loaded?.country ?? null}
+              onChange={field.onChange}
+            />
+          )}
+        />
+      </RevisionFields>
+    </EntityForm>
+  );
+}
