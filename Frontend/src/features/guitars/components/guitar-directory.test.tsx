@@ -228,7 +228,7 @@ describe('catalog directory navigation', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Stage');
   });
 
-  it('renders names, brands and luthiers with explicit unassigned cells from one page request', async () => {
+  it('renders names, brands, luthiers and countries with explicit unassigned cells from one page request', async () => {
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(
       page([
         {
@@ -236,38 +236,44 @@ describe('catalog directory navigation', () => {
           name: 'Assigned model',
           brand: { id: 4, name: 'Workshop Brand' },
           luthier: { id: 9, name: 'Independent Builder' },
+          country: { id: 'US', name: 'United States' },
         },
         { ...guitar, id: 8, name: 'Unassigned model' },
       ]),
     );
     renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     const assigned = await screen.findByRole('row', {
-      name: 'Assigned model Workshop Brand Independent Builder',
+      name: 'Assigned model Workshop Brand Independent Builder United States',
     });
     const table = screen.getByRole('table');
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((heading) => heading.textContent),
-    ).toEqual(['Name', 'Brand', 'Luthier']);
+    ).toEqual(['Name', 'Brand', 'Luthier', 'Country']);
     expect(
       within(assigned)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Assigned model', 'Workshop Brand', 'Independent Builder']);
+    ).toEqual([
+      'Assigned model',
+      'Workshop Brand',
+      'Independent Builder',
+      'United States',
+    ]);
     expect(within(assigned).getAllByRole('link')).toHaveLength(1);
     expect(within(assigned).getByRole('link')).toHaveAttribute(
       'href',
       '/guitars/7',
     );
     const unassigned = screen.getByRole('row', {
-      name: 'Unassigned model \u2014 \u2014',
+      name: 'Unassigned model \u2014 \u2014 \u2014',
     });
     expect(
       within(unassigned)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Unassigned model', '\u2014', '\u2014']);
+    ).toEqual(['Unassigned model', '\u2014', '\u2014', '\u2014']);
     expect(fetch).toHaveBeenCalledOnce();
     expect(new URL(requestUrl(fetch.mock.calls[0]?.[0])).pathname).toBe(
       '/api/guitars/',

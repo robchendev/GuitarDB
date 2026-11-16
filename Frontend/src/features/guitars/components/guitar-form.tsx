@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Controller } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
 
 import { revisionPath } from '@/config/paths';
+import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 
@@ -47,7 +49,8 @@ export function GuitarForm({
         Boolean(loaded) &&
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
-        values.luthierId === (loaded?.luthier?.id ?? null)
+        values.luthierId === (loaded?.luthier?.id ?? null) &&
+        values.countryId === (loaded?.country?.id ?? null)
       }
       pending={mutation.isPending}
       error={mutation.error}
@@ -75,7 +78,20 @@ export function GuitarForm({
         );
       }}
     >
-      <RevisionFields>{mode !== 'create' && <GuitarFields />}</RevisionFields>
+      <RevisionFields>
+        {mode !== 'create' && <GuitarFields />}
+        <Controller<Values, 'countryId'>
+          name="countryId"
+          render={({ field }) => (
+            <CountrySelect
+              label="Made in"
+              value={field.value}
+              selectedCountry={loaded?.country ?? null}
+              onChange={field.onChange}
+            />
+          )}
+        />
+      </RevisionFields>
     </EntityForm>
   );
 }
