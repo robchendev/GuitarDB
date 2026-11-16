@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { EntityDirectory } from '@/components/ui/directory/entity-directory';
-import { revisionPath } from '@/config/paths';
+import { brandRevisionPath, revisionPath } from '@/config/paths';
 import type { Pagination } from '@/types/pagination';
 import { readableDate } from '@/utils/dates';
 
@@ -16,7 +16,7 @@ import { statuses, statusFilterSchema } from '../types/revisions';
 import styles from './user-history.module.css';
 
 function RevisionLink({ revision }: { revision: UserRevision }) {
-  if (revision.entityType !== 'Guitar')
+  if (revision.entityType !== 'Guitar' && revision.entityType !== 'Brand')
     return (
       <span>
         r{revision.id} ({revision.entityType} page unavailable)
@@ -26,10 +26,18 @@ function RevisionLink({ revision }: { revision: UserRevision }) {
     revision.entityId === null &&
     (revision.status === 'Committed' || revision.parentRevisionId !== null)
   )
-    return <span>r{revision.id} (guitar deleted)</span>;
+    return (
+      <span>
+        r{revision.id} ({revision.entityType.toLowerCase()} deleted)
+      </span>
+    );
+  const path =
+    revision.entityType === 'Brand'
+      ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
+      : revisionPath({ guitarId: revision.entityId, id: revision.id });
   return (
     <Link
-      to={`${revisionPath({ guitarId: revision.entityId, id: revision.id })}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+      to={`${path}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
     >
       r{revision.id}
     </Link>

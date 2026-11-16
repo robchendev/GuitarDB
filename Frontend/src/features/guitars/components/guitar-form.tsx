@@ -13,6 +13,7 @@ import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
 
 import { GuitarFields } from './guitar-fields';
+import { GuitarBrandField } from './guitar-brand-field';
 
 export function GuitarForm({
   mode,
@@ -41,6 +42,8 @@ export function GuitarForm({
             : loaded && 'comment' in loaded
               ? loaded.comment
               : '',
+        brandId: loaded?.brand?.id ?? null,
+        brandSearch: loaded?.brand?.name ?? '',
         luthierId: loaded?.luthier?.id ?? null,
         luthierSearch: loaded?.luthier?.name ?? '',
         countryId: loaded?.country?.id ?? null,
@@ -49,6 +52,7 @@ export function GuitarForm({
         Boolean(loaded) &&
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
+        values.brandId === (loaded?.brand?.id ?? null) &&
         values.luthierId === (loaded?.luthier?.id ?? null) &&
         values.countryId === (loaded?.country?.id ?? null)
       }
@@ -62,6 +66,7 @@ export function GuitarForm({
             name: input.name,
             description: input.description,
             comment: input.comment,
+            brandId: input.brandId,
             luthierId: input.luthierId,
             countryId: input.countryId,
           },
@@ -79,7 +84,8 @@ export function GuitarForm({
       }}
     >
       <RevisionFields>
-        {mode !== 'create' && <GuitarFields />}
+        <GuitarBrandField />
+        <GuitarFields />
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (

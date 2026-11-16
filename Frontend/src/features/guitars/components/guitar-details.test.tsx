@@ -12,6 +12,7 @@ describe('guitar detail content', () => {
     vi.mocked(fetch).mockResolvedValue(
       json({
         ...guitar,
+        brand: { id: 2, name: 'Catalog brand' },
         luthier: { id: 3, name: 'River Workshop' },
         country: { id: 'US', name: 'United States' },
         description: 'First paragraph\n\nSecond paragraph',
@@ -28,6 +29,7 @@ describe('guitar detail content', () => {
     for (const [label, value] of [
       ['ID', '7'],
       ['Name', guitar.name],
+      ['Brand', 'Catalog brand'],
       ['Luthier', 'River Workshop'],
       ['Country', 'United States'],
     ] as const) {
@@ -39,6 +41,10 @@ describe('guitar detail content', () => {
       level: 2,
       name: 'Description',
     });
+    expect(screen.getByRole('link', { name: 'Catalog brand' })).toHaveAttribute(
+      'href',
+      '/brands/2',
+    );
     expect(description.parentElement?.querySelectorAll('p')).toHaveLength(2);
     expect(screen.getByText('First paragraph')).toBeVisible();
     expect(screen.getByText('Second paragraph')).toBeVisible();

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Backend.Common.Params;
 using Backend.Entities;
 using Backend.Entities.Catalog;
@@ -91,7 +92,7 @@ public sealed class CatalogIdentityTests : ApiTest
       revision.RevisionMetadata.Version = 1;
       await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     });
-    var update = await Submit(author, "guitars", Content("Renamed model", luthierId: luthierId), guitarId);
+    var update = await Submit(author, "guitars", Content("Renamed model", luthierId: luthierId, brandId: brandId), guitarId);
     await Approve(moderator, "guitars", update, guitarId);
     await InDatabase(async db =>
     {
@@ -103,6 +104,50 @@ public sealed class CatalogIdentityTests : ApiTest
       var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);
     });
+  }
+
+  [Fact]
+  public async Task Guitar_brand_assignment_editing_and_clearing_are_snapshotted_compared_and_only_published_on_approval()
+  {
+    using var author = await Member();
+    using var moderator = await Member("Reviewer", "Moderator");
+    var firstBrand = (await Approve(moderator, "brands", await Submit(author, "brands", Content("First brand"))))
+      .GetProperty("id").GetInt32();
+    var secondBrand = (await Approve(moderator, "brands", await Submit(author, "brands", Content("Second brand"))))
+      .GetProperty("id").GetInt32();
+    var initial = await Submit(author, "guitars", Content(brandId: firstBrand));
+    Assert.Equal(firstBrand, initial.GetProperty("brand").GetProperty("id").GetInt32());
+    Assert.Empty(await Read<JsonElement[]>(await Anonymous.GetAsync("/api/guitars", cancellationToken: TestContext.Current.CancellationToken)));
+    var guitarId = (await Approve(moderator, "guitars", initial)).GetProperty("id").GetInt32();
+    var pending = await Submit(author, "guitars", Content(brandId: secondBrand), guitarId);
+    var pendingId = pending.GetProperty("id").GetInt32();
+    Assert.Equal(secondBrand, pending.GetProperty("brand").GetProperty("id").GetInt32());
+    var catalog = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(firstBrand, catalog.GetProperty("brand").GetProperty("id").GetInt32());
+    var diff = await Read<JsonElement>(await author.GetAsync(
+      $"/api/guitars/{guitarId}/revisions/diff?revisionId1={pendingId}&revisionId2={initial.GetProperty("id")}", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(firstBrand, diff.GetProperty("changes").GetProperty("brand").GetProperty("old").GetProperty("id").GetInt32());
+    Assert.Equal(secondBrand, diff.GetProperty("changes").GetProperty("brand").GetProperty("new").GetProperty("id").GetInt32());
+
+    var cleared = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/guitars/revisions/{pendingId}/edit",
+      Content(brandId: null, rowVersion: pending.GetProperty("rowVersion").GetUInt32()), cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(JsonValueKind.Null, cleared.GetProperty("brand").ValueKind);
+    await Status(await author.PatchAsJsonAsync($"/api/guitars/revisions/{pendingId}/edit",
+      Content(brandId: secondBrand, rowVersion: pending.GetProperty("rowVersion").GetUInt32()), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Conflict);
+    await Approve(moderator, "guitars", cleared, guitarId);
+    var published = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(JsonValueKind.Null, published.GetProperty("brand").ValueKind);
+    var removal = await Read<JsonElement>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitarId}/revisions/diff?revisionId1={initial.GetProperty("id")}&revisionId2={pendingId}", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(firstBrand, removal.GetProperty("changes").GetProperty("brand").GetProperty("old").GetProperty("id").GetInt32());
+    Assert.Equal(JsonValueKind.Null, removal.GetProperty("changes").GetProperty("brand").GetProperty("new").ValueKind);
+
+    await Approve(moderator, "guitars", await Submit(author, "guitars", Content(brandId: secondBrand), guitarId), guitarId);
+    published = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(secondBrand, published.GetProperty("brand").GetProperty("id").GetInt32());
+    var committedInitial = await Read<JsonElement>(await Anonymous.GetAsync(
+      $"/api/guitars/revisions/{initial.GetProperty("id")}", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(firstBrand, committedInitial.GetProperty("brand").GetProperty("id").GetInt32());
   }
 
   [Fact]

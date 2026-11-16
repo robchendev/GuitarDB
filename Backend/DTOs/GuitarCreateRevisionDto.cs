@@ -12,6 +12,9 @@ public class GuitarCreateRevisionDto : BaseRevisionDto
   [MaxLength(2000, ErrorMessage = "Description must be at most 2000 characters long.")]
   public string? Description { get; set; }
 
+  [Range(1, int.MaxValue, ErrorMessage = "Brand ID must be greater than 0.")]
+  public int? BrandId { get; set; }
+
   [Range(1, int.MaxValue, ErrorMessage = "Luthier ID must be greater than 0.")]
   public int? LuthierId { get; set; }
 

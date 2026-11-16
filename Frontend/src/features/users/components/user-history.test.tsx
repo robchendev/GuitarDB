@@ -123,7 +123,23 @@ describe('user revision histories', () => {
         },
         { ...row, id: 12, entityId: null, status: 'Committed' },
         { ...row, id: 13, entityId: null },
-        { ...row, id: 14, entityType: 'Brand' },
+        { ...row, id: 14, entityType: 'Luthier' },
+        {
+          ...row,
+          id: 15,
+          entityType: 'Brand',
+          parentRevisionId: 10,
+          status: 'Committed',
+          version: 2,
+        },
+        { ...row, id: 16, entityType: 'Brand', entityId: null },
+        {
+          ...row,
+          id: 17,
+          entityType: 'Brand',
+          entityId: null,
+          status: 'Committed',
+        },
       ]),
     );
     history();
@@ -136,7 +152,16 @@ describe('user revision histories', () => {
       '/guitars/new/revisions/13',
     );
     expect(screen.getByText('r12 (guitar deleted)')).toBeVisible();
-    expect(screen.getByText('r14 (Brand page unavailable)')).toBeVisible();
+    expect(screen.getByText('r14 (Luthier page unavailable)')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'r15' })).toHaveAttribute(
+      'href',
+      '/brands/7/revisions/15/10',
+    );
+    expect(screen.getByRole('link', { name: 'r16' })).toHaveAttribute(
+      'href',
+      '/brands/new/revisions/16',
+    );
+    expect(screen.getByText('r17 (brand deleted)')).toBeVisible();
     expect(screen.queryByRole('link', { name: 'r12' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'r14' })).not.toBeInTheDocument();
   });

@@ -84,6 +84,7 @@ export const revision = {
   id: 11,
   name: guitar.name,
   description: guitar.description,
+  brand: guitar.brand,
   luthier: guitar.luthier,
   country: guitar.country,
   guitarId: 7,

@@ -7,13 +7,13 @@ using Backend.Entities.Abstract;
 using Backend.Entities.Revision;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
-using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services.RevisionContent;
 
 public class GuitarRevisionContent(
   DataContext context,
   IGuitarRepository guitars,
+  IBrandRepository brands,
   ILuthierRepository luthiers,
   ICountryRepository countries
 ) : IRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto>
@@ -30,15 +30,10 @@ public class GuitarRevisionContent(
   public int? GetEntityId(GuitarRevision revision) => revision.GuitarId;
 
   public Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
-    => ValidateContentAsync(input.Name, input.CountryId, entity?.BrandId, input.LuthierId, entity?.Id);
+    => ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id);
 
-  public async Task<string?> ValidateApprovalAsync(GuitarRevision revision)
-  {
-    var brandId = revision.GuitarId == null
-      ? revision.BrandId
-      : await context.Guitars.Where(g => g.Id == revision.GuitarId).Select(g => g.BrandId).SingleOrDefaultAsync();
-    return await ValidateContentAsync(revision.Name, revision.CountryId, brandId, revision.LuthierId, revision.GuitarId);
-  }
+  public Task<string?> ValidateApprovalAsync(GuitarRevision revision)
+    => ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId);
 
   private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId)
   {
@@ -46,6 +41,8 @@ public class GuitarRevisionContent(
       return "Name must be provided";
     if (countryId != null && await countries.GetByIdAsync(countryId) == null)
       return $"Country ID {countryId} does not exist.";
+    if (brandId != null && !await brands.ExistsByIdAsync(brandId.Value))
+      return $"Brand ID {brandId} does not exist.";
     if (await guitars.ExistsAsync(new GuitarExistsParams
     {
       Name = name,
@@ -68,13 +65,14 @@ public class GuitarRevisionContent(
   private static bool HasContentChanges(BaseGuitarEntity content, GuitarCreateRevisionDto input)
     => content.Name != input.Name
       || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description)
+      || content.BrandId != input.BrandId
       || content.CountryId != input.CountryId || content.LuthierId != input.LuthierId;
 
   public GuitarRevision CreateSnapshot(int metadataId, Guitar? entity, GuitarCreateRevisionDto input)
     => new(metadataId)
     {
       GuitarId = entity?.Id,
-      BrandId = entity?.BrandId,
+      BrandId = input.BrandId,
       Name = input.Name,
       Description = RevisionText.NormalizeDescription(input.Description),
       CountryId = input.CountryId,
@@ -85,13 +83,14 @@ public class GuitarRevisionContent(
   {
     revision.Name = input.Name;
     revision.Description = RevisionText.NormalizeDescription(input.Description);
+    revision.BrandId = input.BrandId;
     revision.CountryId = input.CountryId;
     revision.LuthierId = input.LuthierId;
   }
 
   public Guitar CreateEntity(GuitarRevision revision)
   {
-    var entity = new Guitar { BrandId = revision.BrandId };
+    var entity = new Guitar();
     Apply(revision, entity);
     return entity;
   }
@@ -100,6 +99,7 @@ public class GuitarRevisionContent(
   {
     entity.Name = revision.Name;
     entity.Description = RevisionText.NormalizeDescription(revision.Description);
+    entity.BrandId = revision.BrandId;
     entity.CountryId = revision.CountryId;
     entity.LuthierId = revision.LuthierId;
   }

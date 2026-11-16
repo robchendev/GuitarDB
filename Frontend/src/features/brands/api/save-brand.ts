@@ -1,0 +1,39 @@
+import { useMutation } from '@tanstack/react-query';
+
+import { request } from '@/lib/api-client';
+import { assertCurrentSession, getSession } from '@/stores/session';
+import type { EditorMode } from '@/types/entities';
+
+import type { Values } from '../types/editor';
+import { brandRevisionSchema } from '../types/revisions';
+
+import { invalidateBrandQueries } from './query-keys';
+
+export function useSaveBrand(
+  mode: EditorMode,
+  id: number | null,
+  rowVersion: number | undefined,
+) {
+  return useMutation({
+    mutationFn: async (input: Values) => {
+      const token = getSession().user?.token;
+      const path =
+        mode === 'create'
+          ? 'brands/create'
+          : mode === 'edit'
+            ? `brands/${id}/create-revision`
+            : `brands/revisions/${id}/edit`;
+      if (mode === 'revision' && rowVersion === undefined)
+        throw new Error('Revision version is missing. Reload before editing.');
+      const result = await request(path, brandRevisionSchema, {
+        method: mode === 'revision' ? 'PATCH' : 'POST',
+        body: JSON.stringify(
+          mode === 'revision' ? { ...input, rowVersion } : input,
+        ),
+      });
+      assertCurrentSession(token);
+      return result.data;
+    },
+    onSuccess: invalidateBrandQueries,
+  });
+}
