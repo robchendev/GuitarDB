@@ -1,0 +1,75 @@
+.picker {
+  min-width: 0;
+}
+
+.control {
+  margin-top: 4px;
+  min-height: 38px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: text;
+}
+
+.focused {
+  border-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.value {
+  padding: 4px 10px;
+}
+
+.placeholder {
+  color: var(--fgColor-muted);
+}
+
+.indicators {
+  padding-inline: 4px;
+}
+
+.indicator {
+  padding: 6px;
+  cursor: pointer;
+  color: var(--fgColor-muted);
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.menu {
+  margin-top: 4px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-floating-medium);
+}
+
+.list {
+  padding: 4px;
+}
+
+.option {
+  padding: 6px 8px;
+  border-radius: 2px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.optionFocused {
+  background: var(--bgColor-accent-muted);
+}
+
+.optionSelected {
+  font-weight: 600;
+}
+
+.message {
+  padding: 8px;
+  color: var(--fgColor-muted);
+  font-size: 0.875rem;
+}

@@ -44,41 +44,6 @@
   font-size: 0.875rem;
 }
 
-.lookup {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  min-width: 0;
-
-  & > button {
-    justify-self: start;
-  }
-}
-
-.selected {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--label-size, inherit);
-}
-
-.results {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.result {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-
-  span {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-}
-
 .conflict {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

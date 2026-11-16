@@ -175,7 +175,7 @@ describe('guitar submission', () => {
     expect(requestBody(latest?.[1])).toMatchObject({ rowVersion: 100 });
   });
 
-  it('looks up and explicitly assigns a luthier instead of submitting the search text', async () => {
+  it('searches Luthiers only on Enter and explicitly selects instead of submitting the search text', async () => {
     const fetch = vi
       .mocked(globalThis.fetch)
       .mockImplementation((_input, options) =>
@@ -195,16 +195,19 @@ describe('guitar submission', () => {
         reloading={false}
       />,
     );
-    await user.type(screen.getByRole('textbox', { name: 'Luthier' }), 'Chosen');
+    const lookup = screen.getByRole('combobox', { name: 'Luthier' });
+    await user.click(lookup);
+    expect(await screen.findByText('Press Enter to search')).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
+    await user.type(lookup, 'Chosen');
     expect(screen.getByRole('button', { name: 'Edit guitar' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Search Luthier' }));
+    expect(fetch).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
     await user.click(
-      await screen.findByRole('button', { name: 'Assign Chosen maker' }),
+      await screen.findByRole('option', { name: 'Chosen maker' }),
     );
-    expect(screen.getByText('Selected luthier: Chosen maker')).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: 'Search Luthier' }),
-    ).toHaveFocus();
+    expect(screen.getByText('Chosen maker')).toBeVisible();
+    expect(lookup).toHaveFocus();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),
       'Assign the correct maker',
@@ -221,16 +224,24 @@ describe('guitar submission', () => {
     expect(requestBody(mutation?.[1])).toMatchObject({ luthierId: 3 });
   });
 
-  it.each(['create', 'edit', 'revision'] as const)(
-    'explicitly assigns a Brand in the %s form without submitting lookup text',
-    async (mode) => {
+  it.each([
+    ['Brand', 'create'],
+    ['Brand', 'edit'],
+    ['Brand', 'revision'],
+    ['Luthier', 'create'],
+    ['Luthier', 'edit'],
+    ['Luthier', 'revision'],
+  ] as const)(
+    'explicitly selects a %s in the %s form without submitting lookup text',
+    async (label, mode) => {
+      const selectedName = `Chosen ${label.toLowerCase()}`;
       const fetch = vi
         .mocked(globalThis.fetch)
         .mockImplementation((_input, options) =>
           Promise.resolve(
             options?.method === 'POST' || options?.method === 'PATCH'
               ? json(revision)
-              : json([{ id: 3, name: 'Chosen brand' }]),
+              : json([{ id: 3, name: selectedName }]),
           ),
         );
       const user = userEvent.setup();
@@ -251,16 +262,15 @@ describe('guitar submission', () => {
           'New guitar',
         );
       }
-      await user.type(screen.getByRole('textbox', { name: 'Brand' }), 'Chosen');
-      expect(screen.getByText('Selected brand: None')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Search Brand' }));
+      const lookup = screen.getByRole('combobox', { name: label });
+      await user.type(lookup, 'Chosen');
+      expect(fetch).not.toHaveBeenCalled();
+      await user.keyboard('{Enter}');
       await user.click(
-        await screen.findByRole('button', { name: 'Assign Chosen brand' }),
+        await screen.findByRole('option', { name: selectedName }),
       );
-      expect(screen.getByText('Selected brand: Chosen brand')).toBeVisible();
-      expect(
-        screen.getByRole('button', { name: 'Search Brand' }),
-      ).toHaveFocus();
+      expect(screen.getByText(selectedName)).toBeVisible();
+      expect(lookup).toHaveFocus();
       if (mode === 'edit') {
         await user.type(
           screen.getByRole('textbox', { name: /Comment/ }),
@@ -291,11 +301,12 @@ describe('guitar submission', () => {
       );
       const payload = requestBody(mutation?.[1]);
       expect(payload).toMatchObject({
-        brandId: 3,
+        brandId: label === 'Brand' ? 3 : null,
         countryId: null,
-        luthierId: null,
+        luthierId: label === 'Luthier' ? 3 : null,
       });
       expect(payload).not.toHaveProperty('brandSearch');
+      expect(payload).not.toHaveProperty('luthierSearch');
       if (mode === 'revision')
         expect(payload).toMatchObject({ rowVersion: 42 });
     },
@@ -320,9 +331,12 @@ describe('guitar submission', () => {
     );
     const submit = screen.getByRole('button', { name: 'Edit guitar' });
     expect(submit).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Clear Brand' }));
-    expect(screen.getByRole('textbox', { name: 'Brand' })).toHaveValue('');
-    expect(screen.getByText('Selected brand: None')).toBeVisible();
+    const lookup = screen.getByRole('combobox', { name: 'Brand' });
+    expect(screen.getByText('Existing brand')).toBeVisible();
+    await user.click(lookup);
+    await user.keyboard('{Backspace}');
+    expect(lookup).toHaveValue('');
+    expect(screen.getByText('Search for a brand...')).toBeVisible();
     expect(submit).toBeEnabled();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),
@@ -336,6 +350,59 @@ describe('guitar submission', () => {
       luthierId: 3,
     });
   });
+
+  it.each(['Brand', 'Luthier'])(
+    'shows %s loading, hides stale results and retries the submitted query on Enter without submitting the form',
+    async (label) => {
+      const first = deferred<Response>();
+      const fetch = vi
+        .mocked(globalThis.fetch)
+        .mockReturnValueOnce(first.promise)
+        .mockResolvedValueOnce(json('Lookup unavailable', 503))
+        .mockResolvedValueOnce(json([{ id: 3, name: 'Second maker' }]));
+      const user = userEvent.setup();
+      renderRoute(
+        <GuitarForm
+          mode="create"
+          id={null}
+          initial={null}
+          reload={vi.fn()}
+          reloading={false}
+        />,
+      );
+      const lookup = screen.getByRole('combobox', { name: label });
+      await user.type(lookup, 'First');
+      expect(fetch).not.toHaveBeenCalled();
+      await user.keyboard('{Enter}');
+      expect(await screen.findByText('Loading...')).toBeVisible();
+      await user.clear(lookup);
+      await user.type(lookup, 'Second');
+      expect(await screen.findByText('Press Enter to search')).toBeVisible();
+      await act(async () => {
+        first.resolve(json([{ id: 2, name: 'First maker' }]));
+        await first.promise;
+      });
+      expect(
+        screen.queryByRole('option', { name: 'First maker' }),
+      ).not.toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledOnce();
+      await user.keyboard('{Enter}');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Something went wrong on the server. Please try again.',
+      );
+      await user.keyboard('{Enter}');
+      expect(
+        await screen.findByRole('option', { name: 'Second maker' }),
+      ).toBeVisible();
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(screen.getByText('Second maker')).toBeVisible();
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(fetch.mock.calls.every(([, options]) => !options?.method)).toBe(
+        true,
+      );
+      expect(screen.queryByText('Please enter a name')).not.toBeInTheDocument();
+    },
+  );
 
   it('detects country-only edits and clearing while retaining the existing luthier', async () => {
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
@@ -393,15 +460,15 @@ describe('guitar submission', () => {
         reloading={false}
       />,
     );
-    const lookup = screen.getByRole('textbox', { name: 'Luthier' });
+    const lookup = screen.getByRole('combobox', { name: 'Luthier' });
     await user.click(lookup);
     await user.paste('x'.repeat(101));
-    await user.click(screen.getByRole('button', { name: 'Search Luthier' }));
+    await user.keyboard('{Enter}');
     const error = await screen.findByRole('alert');
     expect(error).toBeVisible();
     expect(error).not.toBeEmptyDOMElement();
     expect(lookup).toHaveAttribute('aria-invalid', 'true');
-    expect(lookup).toHaveAttribute('aria-describedby', error.id);
+    expect(lookup).toHaveAttribute('aria-errormessage', error.id);
     expect(fetch).not.toHaveBeenCalled();
   });
 
