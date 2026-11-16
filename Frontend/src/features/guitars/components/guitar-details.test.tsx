@@ -13,6 +13,7 @@ describe('guitar detail content', () => {
       json({
         ...guitar,
         luthier: { id: 3, name: 'River Workshop' },
+        country: { id: 'US', name: 'United States' },
         description: 'First paragraph\n\nSecond paragraph',
       }),
     );
@@ -28,6 +29,7 @@ describe('guitar detail content', () => {
       ['ID', '7'],
       ['Name', guitar.name],
       ['Luthier', 'River Workshop'],
+      ['Country', 'United States'],
     ] as const) {
       const term = screen.getByText(label, { selector: 'dt' });
       expect(term.nextElementSibling?.tagName).toBe('DD');
@@ -62,6 +64,9 @@ describe('guitar detail content', () => {
       await screen.findByRole('heading', { level: 1, name: guitar.name });
       expect(
         screen.getByText('Luthier', { selector: 'dt' }).nextElementSibling,
+      ).toHaveTextContent('\u2014');
+      expect(
+        screen.getByText('Country', { selector: 'dt' }).nextElementSibling,
       ).toHaveTextContent('\u2014');
       expect(
         screen.getByRole('heading', { name: 'Description' }).nextElementSibling,

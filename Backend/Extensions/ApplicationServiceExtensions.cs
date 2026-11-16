@@ -50,6 +50,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IBrandService, BrandService>();
+    services.AddScoped<ICountryService, CountryService>();
     services.AddScoped<IRevisionService, RevisionService>();
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();

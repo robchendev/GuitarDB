@@ -18,6 +18,11 @@ const luthier = {
   label: 'Luthier',
   value: (record: Pick<Guitar, 'luthier'>) => record.luthier?.name,
 };
+const country = {
+  key: 'country',
+  label: 'Country',
+  value: (record: Pick<Guitar, 'country'>) => record.country?.name,
+};
 
 export const guitarDefinition: EntityDefinition<
   Guitar,
@@ -36,8 +41,9 @@ export const guitarDefinition: EntityDefinition<
   directoryFields: [
     { key: 'brand', label: 'Brand', value: (record) => record.brand?.name },
     luthier,
+    country,
   ],
-  detailFields: [name, luthier],
+  detailFields: [name, luthier, country],
   revisionFields: [
     name,
     {
@@ -47,11 +53,7 @@ export const guitarDefinition: EntityDefinition<
       multiline: true,
     },
     luthier,
-    {
-      key: 'country',
-      label: 'Country',
-      value: (record) => record.country?.name,
-    },
+    country,
   ],
   content: (record) => {
     const paragraphs =
