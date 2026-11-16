@@ -1,0 +1,99 @@
+import { useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+
+import { ErrorPanel } from '@/components/errors/error-panel';
+import { DirectorySearch } from '@/components/ui/form/directory-search';
+import { usePagination } from '@/hooks/use-pagination';
+import { useAuth } from '@/lib/auth';
+import type {
+  EntityDefinition,
+  EntityDiff,
+  EntityRecord,
+  EntityRevision,
+} from '@/types/entities';
+
+import { EntityDirectoryView } from './entity-directory-view';
+import { QueryFeedback } from './query-feedback';
+
+export function EntityDirectoryPage<
+  T extends EntityRecord,
+  R extends EntityRevision,
+  D extends EntityDiff,
+>({
+  entity,
+  management,
+}: {
+  entity: EntityDefinition<T, R, D>;
+  management?: { dialog: (record: T, close: () => void) => ReactNode };
+}) {
+  const [selected, setSelected] = useState<T | null>(null);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const pagination = usePagination();
+  const location = useLocation();
+  const params = {
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    name: pagination.search.get('n') ?? '',
+  };
+  const valid = params.name.length <= 100;
+  const result = entity.useDirectory(params, valid, !management);
+  return (
+    <>
+      <EntityDirectoryView
+        entity={entity}
+        items={management || valid ? result.data?.items : undefined}
+        {...(management
+          ? { onSelect: setSelected, onPageSize: pagination.setPageSize }
+          : {})}
+        action={
+          !management &&
+          user && (
+            <button
+              type="button"
+              onClick={() => void navigate(`${entity.path}/create`)}
+            >
+              Add {entity.label}
+            </button>
+          )
+        }
+        search={
+          <DirectorySearch
+            key={location.search}
+            label="Name"
+            initial={params.name}
+            maxLength={100}
+            variant="directory"
+            onSearch={(name) => pagination.setFilter('n', name)}
+          />
+        }
+        page={params.page}
+        pageSize={params.pageSize}
+        pagination={result.data?.pagination}
+        loading={result.isFetching}
+        onPage={pagination.setPage}
+        feedback={
+          <>
+            {!valid && (
+              <ErrorPanel
+                error={
+                  new Error(
+                    `Name cannot be more than 100 characters long.${management ? '' : ' Correct the search to continue.'}`,
+                  )
+                }
+              />
+            )}
+            <QueryFeedback
+              query={result}
+              {...(management
+                ? { loading: `Loading ${entity.plural.toLowerCase()}...` }
+                : {})}
+            />
+          </>
+        }
+        emptyMessage={`No ${entity.plural.toLowerCase()} found${management || params.name ? ' for your search!' : '.'}`}
+      />
+      {selected && management?.dialog(selected, () => setSelected(null))}
+    </>
+  );
+}

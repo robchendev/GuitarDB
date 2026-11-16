@@ -2,29 +2,36 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate, useParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
-import { revisionPath } from '@/config/paths';
 import { useAuth } from '@/lib/auth';
+import type {
+  EntityDefinition,
+  EntityDiff,
+  EntityRecord,
+  EntityRevision as Revision,
+} from '@/types/entities';
 import { routeId } from '@/utils/pagination';
 
-import { getGuitarRevisionQueryOptions } from '../api/get-revision';
-import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
+import { EntityRevisionView } from './entity-revision-view';
+import { QueryFeedback } from './query-feedback';
 
-import { GuitarRevisionView } from './guitar-revision-view';
-
-export function GuitarRevisionPage() {
+export function EntityRevision<
+  T extends EntityRecord,
+  R extends Revision,
+  D extends EntityDiff,
+>({ entity }: { entity: EntityDefinition<T, R, D> }) {
   const params = useParams();
   const firstId = routeId(params.revisionId1);
   const entityId = routeId(params.id);
   const secondId =
     params.revisionId2 === undefined ? undefined : routeId(params.revisionId2);
   const { user } = useAuth();
-  const first = useQuery(getGuitarRevisionQueryOptions(firstId));
+  const first = useQuery(entity.revision(firstId));
   const comparisonId =
     secondId === undefined ? (first.data?.parentRevisionId ?? null) : secondId;
-  const second = useQuery(getGuitarRevisionQueryOptions(comparisonId));
+  const second = useQuery(entity.revision(comparisonId));
   const diff = useQuery(
-    getGuitarDiffQueryOptions(
-      first.data?.guitarId ?? null,
+    entity.diff(
+      first.data ? entity.entityId(first.data) : null,
       firstId,
       comparisonId,
     ),
@@ -34,32 +41,40 @@ export function GuitarRevisionPage() {
     (params.id !== 'new' && entityId === null) ||
     secondId === null;
   if (invalid)
-    return <ErrorPanel error={new Error('Invalid guitar or revision ID.')} />;
+    return (
+      <ErrorPanel
+        error={
+          new Error(`Invalid ${entity.label.toLowerCase()} or revision ID.`)
+        }
+      />
+    );
   if (first.isPending) return <p role="status">Loading revision...</p>;
-  if (first.isError)
-    return (
-      <ErrorPanel
-        error={first.error}
-        retry={() => {
-          void first.refetch();
-        }}
-      />
-    );
+  if (first.isError) return <QueryFeedback query={first} />;
   const snapshot = first.data;
-  if (params.id === 'new' && snapshot.guitarId !== null)
-    return <Navigate replace to={revisionPath(snapshot)} />;
-  if (params.id !== 'new' && entityId !== snapshot.guitarId)
+  const snapshotEntityId = entity.entityId(snapshot);
+  if (params.id === 'new' && snapshotEntityId !== null)
     return (
-      <ErrorPanel
-        error={new Error('This revision does not belong to this guitar.')}
+      <Navigate
+        replace
+        to={`${entity.path}/${snapshotEntityId}/revisions/${snapshot.id}`}
       />
     );
-  if (comparisonId !== null && snapshot.guitarId === null)
+  if (params.id !== 'new' && entityId !== snapshotEntityId)
     return (
       <ErrorPanel
         error={
           new Error(
-            'Initial uncommitted revisions cannot be compared to another guitar revision.',
+            `This revision does not belong to this ${entity.label.toLowerCase()}.`,
+          )
+        }
+      />
+    );
+  if (comparisonId !== null && snapshotEntityId === null)
+    return (
+      <ErrorPanel
+        error={
+          new Error(
+            `Initial uncommitted revisions cannot be compared to another ${entity.label.toLowerCase()} revision.`,
           )
         }
       />
@@ -77,7 +92,9 @@ export function GuitarRevisionPage() {
     newer?.createdById === user?.id &&
     ['Draft', 'Pending'].includes(newer?.status ?? '');
   return (
-    <GuitarRevisionView
+    <EntityRevisionView
+      entity={entity}
+      entityId={snapshotEntityId}
       snapshot={snapshot}
       older={older}
       newer={newer ?? snapshot}
@@ -90,22 +107,8 @@ export function GuitarRevisionPage() {
           {compared && (diff.isPending || second.isPending) && (
             <p role="status">Loading comparison...</p>
           )}
-          {diff.isError && (
-            <ErrorPanel
-              error={diff.error}
-              retry={() => {
-                void diff.refetch();
-              }}
-            />
-          )}
-          {second.isError && (
-            <ErrorPanel
-              error={second.error}
-              retry={() => {
-                void second.refetch();
-              }}
-            />
-          )}
+          <QueryFeedback query={diff} />
+          <QueryFeedback query={second} />
         </>
       }
     />

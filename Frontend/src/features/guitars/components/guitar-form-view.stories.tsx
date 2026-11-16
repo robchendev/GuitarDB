@@ -1,16 +1,19 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import { action } from 'storybook/actions';
 
+import { EntityForm } from '@/components/entities/entity-form';
+import {
+  EntityLookup,
+  type LookupOption,
+} from '@/components/entities/entity-lookup';
+import { RevisionFields } from '@/components/entities/revision-fields';
+import { TextInput } from '@/components/ui/form/text-input';
 import { ApiError } from '@/utils/errors';
 
 import type { Mode, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
-
-import { GuitarFormView } from './guitar-form-view';
-import type { LuthierOption } from './guitar-form-view';
 
 type PreviewProps = {
   mode: Mode;
@@ -19,32 +22,90 @@ type PreviewProps = {
   longContent: boolean;
 };
 
-const standardMaker: LuthierOption = { id: 1, name: 'River Workshop' };
-const longMaker: LuthierOption = {
-  id: 3,
-  name: 'IndependentWorkshopWithAnExtendedUnbrokenNameForNarrowScreenVerification',
-};
-const makers: LuthierOption[] = [
-  standardMaker,
+const makers: LookupOption[] = [
+  { id: 1, name: 'River Workshop' },
   { id: 2, name: 'Northwood Instruments' },
-  longMaker,
+  {
+    id: 3,
+    name: 'IndependentWorkshopWithAnExtendedUnbrokenNameForNarrowScreenVerification',
+  },
 ];
 
-export function GuitarFormPreview({
-  mode,
-  state,
-  lookupState,
-  longContent,
-}: PreviewProps) {
-  const searchButton = useRef<HTMLButtonElement>(null);
-  const initialLuthier =
-    mode === 'create' ? null : longContent ? longMaker : standardMaker;
-  const [selected, setSelected] = useState(initialLuthier);
+function PreviewFields({ mode, state, lookupState }: PreviewProps) {
+  const {
+    register,
+    trigger,
+    getValues,
+    setValue,
+    formState: { errors },
+  } = useFormContext<Values>();
+  const button = useRef<HTMLButtonElement>(null);
+  const [selected, setSelected] = useState(
+    () => makers.find((maker) => maker.id === getValues('luthierId')) ?? null,
+  );
   const [lookup, setLookup] = useState<string | null>(
     lookupState === 'interactive' ? null : '',
   );
+  useEffect(() => {
+    if (state === 'validation') void trigger();
+  }, [state, trigger]);
+  return (
+    <RevisionFields>
+      {mode !== 'create' && (
+        <EntityLookup
+          label="Luthier"
+          plural="luthiers"
+          buttonRef={button}
+          input={
+            <TextInput
+              label="Luthier"
+              {...register('luthierSearch')}
+              error={errors.luthierSearch?.message}
+            />
+          }
+          selected={selected}
+          visible={lookup !== null}
+          pending={lookupState === 'loading'}
+          error={
+            lookupState === 'error'
+              ? new ApiError(
+                  0,
+                  'Unable to reach GuitarDB. Check your connection and try again.',
+                )
+              : null
+          }
+          results={
+            ['loading', 'error'].includes(lookupState) || lookup === null
+              ? undefined
+              : lookupState === 'empty'
+                ? []
+                : makers.filter((maker) =>
+                    maker.name.toLowerCase().includes(lookup.toLowerCase()),
+                  )
+          }
+          onSearch={() => {
+            void trigger('luthierSearch').then((valid) => {
+              if (valid) setLookup(getValues('luthierSearch'));
+            });
+          }}
+          onAssign={(luthier) => {
+            setSelected(luthier);
+            setValue('luthierId', luthier.id, { shouldDirty: true });
+            setValue('luthierSearch', luthier.name);
+            setLookup(null);
+            button.current?.focus();
+          }}
+        />
+      )}
+    </RevisionFields>
+  );
+}
+
+export function GuitarFormPreview(props: PreviewProps) {
+  const { mode, state, longContent } = props;
   const [previewValues, setPreviewValues] = useState<Values>();
   const [reloadNotice, setReloadNotice] = useState(false);
+  const maker = mode === 'create' ? null : makers[longContent ? 2 : 0]!;
   const loaded: Values = {
     name:
       mode === 'create'
@@ -62,120 +123,58 @@ export function GuitarFormPreview({
         : mode === 'revision'
           ? 'Correct the catalog description'
           : '',
-    luthierId: initialLuthier?.id ?? null,
-    luthierSearch: initialLuthier?.name ?? '',
+    luthierId: maker?.id ?? null,
+    luthierSearch: maker?.name ?? '',
     countryId: mode === 'create' ? null : 'US',
   };
-  const {
-    register,
-    handleSubmit,
-    control,
-    trigger,
-    getValues,
-    setValue,
-    formState: { errors },
-  } = useForm<Values>({
-    resolver: zodResolver(formSchema),
-    defaultValues:
-      state === 'validation'
-        ? { ...loaded, name: '', comment: '' }
-        : ['submitting', 'server-error', 'conflict'].includes(state)
-          ? {
-              ...loaded,
-              description:
-                loaded.description + '\nUpdated in this local sample.',
-              comment: 'Correct the catalog description',
-            }
-          : loaded,
-  });
-  const values = useWatch({ control });
-  useEffect(() => {
-    if (state === 'validation') void trigger();
-  }, [state, trigger]);
-  const unchanged =
-    mode !== 'create' &&
-    values.name === loaded.name &&
-    values.description === loaded.description &&
-    values.luthierId === loaded.luthierId;
-  const results =
-    lookupState === 'loading' || lookupState === 'error'
-      ? undefined
-      : lookupState === 'empty'
-        ? []
-        : lookup === null
-          ? undefined
-          : makers.filter((maker) =>
-              maker.name.toLowerCase().includes(lookup.toLowerCase()),
-            );
   return (
     <div style={{ maxWidth: 1120 }}>
-      <GuitarFormView
+      <EntityForm
+        label="Guitar"
         mode={mode}
-        title={
-          mode === 'create'
-            ? 'Create guitar'
-            : mode === 'edit'
-              ? 'Edit Guitar (ID: 24)'
-              : 'Edit Guitar Revision (Revision ID: 11)'
+        id={mode === 'revision' ? 11 : 24}
+        schema={formSchema}
+        defaultValues={
+          state === 'validation'
+            ? { ...loaded, name: '', comment: '' }
+            : ['submitting', 'server-error', 'conflict'].includes(state)
+              ? {
+                  ...loaded,
+                  description:
+                    loaded.description + '\nUpdated in this local sample.',
+                  comment: 'Correct the catalog description',
+                }
+              : loaded
         }
-        register={register}
-        errors={errors}
-        lengths={{
-          description: values.description?.length ?? 0,
-          comment: values.comment?.length ?? 0,
-        }}
-        onSubmit={(event) => {
-          void handleSubmit((input) => {
-            setPreviewValues(input);
-            action('Local validation only; no revision submitted')(input);
-          })(event);
-        }}
-        searchButtonRef={searchButton}
-        lookup={{
-          selected,
-          onSearch: () => {
-            void trigger('luthierSearch').then((valid) => {
-              if (valid) setLookup(getValues('luthierSearch'));
-            });
-          },
-          visible: lookup !== null,
-          pending: lookupState === 'loading',
-          error:
-            lookupState === 'error'
+        unchanged={(values) =>
+          mode !== 'create' &&
+          values.name === loaded.name &&
+          values.description === loaded.description &&
+          values.luthierId === loaded.luthierId
+        }
+        pending={state === 'submitting'}
+        error={
+          state === 'conflict'
+            ? new ApiError(409, 'Revision changed on the server')
+            : state === 'server-error'
               ? new ApiError(
-                  0,
-                  'Unable to reach GuitarDB. Check your connection and try again.',
+                  503,
+                  'Something went wrong on the server. Please try again.',
                 )
-              : null,
-          results,
-          onAssign: (luthier) => {
-            setSelected(luthier);
-            setValue('luthierId', luthier.id, { shouldDirty: true });
-            setValue('luthierSearch', luthier.name);
-            setLookup(null);
-            searchButton.current?.focus();
-          },
+              : null
+        }
+        reloading={false}
+        reload={() => {
+          setReloadNotice(true);
+          action('Reload requested (fixed conflict preview only)')();
         }}
-        submission={{
-          pending: state === 'submitting',
-          disabled: unchanged || state === 'submitting' || state === 'conflict',
-          error:
-            state === 'conflict'
-              ? new ApiError(409, 'Revision changed on the server')
-              : state === 'server-error'
-                ? new ApiError(
-                    503,
-                    'Something went wrong on the server. Please try again.',
-                  )
-                : null,
-          conflict: state === 'conflict',
-          reloading: false,
-          onReload: () => {
-            setReloadNotice(true);
-            action('Reload requested (fixed conflict preview only)')();
-          },
+        onSubmit={(input) => {
+          setPreviewValues(input);
+          action('Local validation only; no revision submitted')(input);
         }}
-      />
+      >
+        <PreviewFields {...props} />
+      </EntityForm>
       {reloadNotice && <p role="status">Reload requested; preview only.</p>}
       {previewValues && (
         <section aria-labelledby="preview-values-title">

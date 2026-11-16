@@ -4,33 +4,46 @@ import { Link, useParams } from 'react-router';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
 import table from '@/components/ui/table/table.module.css';
-import { revisionPath } from '@/config/paths';
 import { usePagination } from '@/hooks/use-pagination';
+import type {
+  EntityDefinition,
+  EntityDiff,
+  EntityRecord,
+  EntityRevision,
+} from '@/types/entities';
 import { readableDate } from '@/utils/dates';
 import { routeId } from '@/utils/pagination';
 
-import { getGuitarHistoryQueryOptions } from '../api/get-revision-history';
+import { EntityFrame } from './entity-frame';
+import { QueryFeedback } from './query-feedback';
+import styles from './entity-history.module.css';
 
-import { GuitarTabs } from './guitar-tabs';
-import styles from './guitar-history.module.css';
-
-export function GuitarHistory() {
+export function EntityHistory<
+  T extends EntityRecord,
+  R extends EntityRevision,
+  D extends EntityDiff,
+>({ entity }: { entity: EntityDefinition<T, R, D> }) {
   const { id } = useParams();
-  const guitarId = routeId(id);
+  const entityId = routeId(id);
   const pagination = usePagination();
   const result = useQuery(
-    getGuitarHistoryQueryOptions(guitarId, {
+    entity.history(entityId, {
       page: pagination.page,
       pageSize: pagination.pageSize,
     }),
   );
-  if (guitarId === null)
-    return <ErrorPanel error={new Error('Invalid guitar ID.')} />;
+  if (entityId === null)
+    return (
+      <ErrorPanel
+        error={new Error(`Invalid ${entity.label.toLowerCase()} ID.`)}
+      />
+    );
   return (
     <>
-      <GuitarTabs id={guitarId} />
+      <EntityFrame entity={entity} id={entityId} />
       <h2>
-        Revision History{result.data ? ` for Guitar "${result.data.name}"` : ''}
+        Revision History
+        {result.data ? ` for ${entity.label} "${result.data.name}"` : ''}
       </h2>
       <PaginationControls
         page={pagination.page}
@@ -39,15 +52,7 @@ export function GuitarHistory() {
         loading={result.isFetching}
         onPage={pagination.setPage}
       />
-      {result.isFetching && <p role="status">Loading history...</p>}
-      {result.isError && (
-        <ErrorPanel
-          error={result.error}
-          retry={() => {
-            void result.refetch();
-          }}
-        />
-      )}
+      <QueryFeedback query={result} loading="Loading history..." />
       {result.data && (
         <div className={table.scroll}>
           <table className={`${table.history} ${styles.table}`}>
@@ -68,7 +73,7 @@ export function GuitarHistory() {
                   </td>
                   <td>
                     <Link
-                      to={`${revisionPath({ guitarId, id: revision.id })}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+                      to={`${entity.path}/${entityId}/revisions/${revision.id}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
                     >
                       r{revision.id}
                     </Link>
@@ -92,7 +97,9 @@ export function GuitarHistory() {
               ))}
             </tbody>
           </table>
-          {!result.data.items.length && <p>No guitar revisions found!</p>}
+          {!result.data.items.length && (
+            <p>No {entity.label.toLowerCase()} revisions found!</p>
+          )}
         </div>
       )}
     </>

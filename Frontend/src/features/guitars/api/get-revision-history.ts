@@ -1,15 +1,19 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { requestPage } from '@/lib/pagination';
+import type { EntityPage } from '@/types/entities';
 import type { PageParams } from '@/types/pagination';
-import { revisionMetadataSchema } from '@/types/revisions';
+import {
+  revisionMetadataSchema,
+  type RevisionMetadata,
+} from '@/types/revisions';
 import { ApiError } from '@/utils/errors';
 
 export function getGuitarHistoryQueryOptions(
   id: number | null,
   params: PageParams,
 ) {
-  return queryOptions({
+  return queryOptions<EntityPage<RevisionMetadata> & { name: string }>({
     queryKey: ['guitars', 'history', id, params] as const,
     enabled: id !== null,
     queryFn: async ({ signal }) => {
