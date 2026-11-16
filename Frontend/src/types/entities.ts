@@ -1,0 +1,60 @@
+import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+
+import type { PageParams, Pagination } from './pagination';
+import type { RevisionMetadata } from './revisions';
+
+export type EntityRecord = { id: number; name: string };
+export type EntityRevision = RevisionMetadata & {
+  rowVersion: number;
+  createdById: number | null;
+};
+export type EntityDiff = {
+  changes: {
+    id: { old: number | null; new: number | null };
+    [field: string]: unknown;
+  };
+};
+export type EntityPage<T> = { items: T[]; pagination: Pagination };
+export type EditorMode = 'create' | 'edit' | 'revision';
+export type EntityFormProps<T, R> = {
+  mode: EditorMode;
+  id: number | null;
+  initial: T | R | null;
+  reload: () => void;
+  reloading: boolean;
+};
+export type EntityField<T> = {
+  key: string;
+  label: string;
+  value: (entity: T) => ReactNode;
+  multiline?: boolean;
+};
+export type EntityFrame = { label: string; plural: string; path: string };
+export type EntityDefinition<
+  T extends EntityRecord,
+  R extends EntityRevision,
+  D extends EntityDiff,
+> = EntityFrame & {
+  get: (id: number) => UseQueryOptions<T>;
+  revision: (id: number | null) => UseQueryOptions<R>;
+  diff: (
+    id: number | null,
+    first: number | null,
+    second: number | null,
+  ) => UseQueryOptions<D>;
+  history: (
+    id: number | null,
+    params: PageParams,
+  ) => UseQueryOptions<EntityPage<RevisionMetadata> & { name: string }>;
+  useDirectory: (
+    params: PageParams & { name: string },
+    enabled: boolean,
+    retain: boolean,
+  ) => UseQueryResult<EntityPage<T>>;
+  entityId: (revision: R) => number | null;
+  directoryFields: EntityField<T>[];
+  detailFields: EntityField<T>[];
+  content?: (entity: T) => ReactNode;
+  revisionFields: EntityField<R>[];
+};

@@ -6,7 +6,8 @@ import { z } from 'zod';
 
 import { RequireAuth } from '@/components/auth/require-auth';
 import { AuthForm } from '@/features/auth/components/auth-form';
-import { GuitarDirectory } from '@/features/guitars/components/guitar-directory';
+import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
 import { GuitarForm } from '@/features/guitars/components/guitar-form';
 import { UserHistory } from '@/features/users/components/user-history';
 import { UserDirectory } from '@/features/users/components/user-directory';
@@ -112,7 +113,10 @@ it('switching directory entities cancels the pending page and does not show anot
       element: <Shell />,
       children: [
         { path: '/users', element: <UserDirectory /> },
-        { path: '/guitars', element: <GuitarDirectory /> },
+        {
+          path: '/guitars',
+          element: <EntityDirectoryPage entity={guitarDefinition} />,
+        },
       ],
     },
   ]);
@@ -185,7 +189,11 @@ it('submitting an edit refreshes active revision history without publishing the 
         `Unexpected request: ${options?.method ?? 'GET'} ${url.pathname}`,
       );
     });
-  const directory = renderRoute(<GuitarDirectory />, '/guitars', '/guitars');
+  const directory = renderRoute(
+    <EntityDirectoryPage entity={guitarDefinition} />,
+    '/guitars',
+    '/guitars',
+  );
   expect(
     await within(directory.container).findByRole('link', {
       name: 'Test guitar',

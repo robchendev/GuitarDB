@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { json, page, requestUrl, revision } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
+import { EntityHistory } from '@/components/entities/entity-history';
 
-import { GuitarHistory } from './guitar-history';
+import { guitarDefinition } from './guitar-definition';
 
 describe('public guitar history', () => {
   it('requests committed history, consumes the entity-name header and links parent comparisons', async () => {
@@ -14,7 +15,7 @@ describe('public guitar history', () => {
     response.headers.set('Guitar-Name', 'Named guitar');
     vi.mocked(fetch).mockResolvedValue(response);
     renderRoute(
-      <GuitarHistory />,
+      <EntityHistory entity={guitarDefinition} />,
       '/guitars/7/revisions',
       '/guitars/:id/revisions',
     );
@@ -35,7 +36,7 @@ describe('public guitar history', () => {
   it('reports a missing entity-name header rather than presenting unnamed history as success', async () => {
     vi.mocked(fetch).mockResolvedValue(page([]));
     renderRoute(
-      <GuitarHistory />,
+      <EntityHistory entity={guitarDefinition} />,
       '/guitars/7/revisions',
       '/guitars/:id/revisions',
     );
@@ -47,7 +48,7 @@ describe('public guitar history', () => {
   it('surfaces server failures without rendering history', async () => {
     vi.mocked(fetch).mockResolvedValue(json('Guitar ID does not exist', 400));
     renderRoute(
-      <GuitarHistory />,
+      <EntityHistory entity={guitarDefinition} />,
       '/guitars/7/revisions',
       '/guitars/:id/revisions',
     );

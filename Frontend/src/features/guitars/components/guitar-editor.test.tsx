@@ -14,8 +14,9 @@ import {
   sessionUser,
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
+import { EntityEditor } from '@/components/entities/entity-editor';
 
-import { GuitarEditor } from './guitar-editor';
+import { guitarDefinition } from './guitar-definition';
 import { GuitarForm } from './guitar-form';
 
 describe('guitar submission', () => {
@@ -25,7 +26,11 @@ describe('guitar submission', () => {
     const pending = deferred<Response>();
     const fetch = vi.mocked(globalThis.fetch).mockReturnValue(pending.promise);
     const { router } = renderRoute(
-      <GuitarEditor mode="create" />,
+      <EntityEditor
+        entity={guitarDefinition}
+        form={GuitarForm}
+        mode="create"
+      />,
       '/guitars/create',
       '/guitars/create',
       [
@@ -93,7 +98,11 @@ describe('guitar submission', () => {
       });
     const user = userEvent.setup();
     renderRoute(
-      <GuitarEditor mode="revision" />,
+      <EntityEditor
+        entity={guitarDefinition}
+        form={GuitarForm}
+        mode="revision"
+      />,
       '/guitars/7/revisions/11/edit',
       '/guitars/:id/revisions/:revisionId/edit',
     );
@@ -284,7 +293,11 @@ describe('guitar submission', () => {
       setCurrentUser(sessionUser());
       vi.mocked(fetch).mockResolvedValue(json(snapshot));
       renderRoute(
-        <GuitarEditor mode="revision" />,
+        <EntityEditor
+          entity={guitarDefinition}
+          form={GuitarForm}
+          mode="revision"
+        />,
         path,
         '/guitars/:id/revisions/:revisionId/edit',
       );
@@ -297,7 +310,7 @@ describe('guitar submission', () => {
 
   it('reports invalid editor routes without issuing a request', () => {
     renderRoute(
-      <GuitarEditor mode="edit" />,
+      <EntityEditor entity={guitarDefinition} form={GuitarForm} mode="edit" />,
       '/guitars/invalid/edit',
       '/guitars/:id/edit',
     );

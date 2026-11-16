@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { setCurrentUser } from '@/stores/session';
 import { json, requestUrl, revision, sessionUser } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
+import { EntityRevision } from '@/components/entities/entity-revision';
 
-import { GuitarRevisionPage } from './guitar-revision-page';
+import { guitarDefinition } from './guitar-definition';
 
 const us = { id: 'US', name: 'United States' };
 const ca = { id: 'CA', name: 'Canada' };
@@ -53,7 +54,7 @@ describe('revision comparison views', () => {
         );
       });
       renderRoute(
-        <GuitarRevisionPage />,
+        <EntityRevision entity={guitarDefinition} />,
         '/guitars/7/revisions/11',
         '/guitars/:id/revisions/:revisionId1',
       );
@@ -123,7 +124,7 @@ describe('revision comparison views', () => {
       );
     });
     renderRoute(
-      <GuitarRevisionPage />,
+      <EntityRevision entity={guitarDefinition} />,
       '/guitars/7/revisions/11/9',
       '/guitars/:id/revisions/:revisionId1/:revisionId2',
     );
@@ -155,7 +156,7 @@ describe('revision comparison views', () => {
     setCurrentUser(sessionUser());
     vi.mocked(fetch).mockResolvedValue(json({ ...revision, guitarId: null }));
     renderRoute(
-      <GuitarRevisionPage />,
+      <EntityRevision entity={guitarDefinition} />,
       '/guitars/new/revisions/11',
       '/guitars/:id/revisions/:revisionId1',
     );
@@ -174,7 +175,7 @@ describe('revision comparison views', () => {
   it('rejects a snapshot belonging to another guitar', async () => {
     vi.mocked(fetch).mockResolvedValue(json(revision));
     renderRoute(
-      <GuitarRevisionPage />,
+      <EntityRevision entity={guitarDefinition} />,
       '/guitars/8/revisions/11',
       '/guitars/:id/revisions/:revisionId1',
     );
@@ -189,7 +190,7 @@ describe('revision comparison views', () => {
       json('Revision not found or user has no access', 404),
     );
     renderRoute(
-      <GuitarRevisionPage />,
+      <EntityRevision entity={guitarDefinition} />,
       '/guitars/7/revisions/11',
       '/guitars/:id/revisions/:revisionId1',
     );

@@ -1,5 +1,6 @@
-import { GuitarRevisionPage } from '@/features/guitars/components/guitar-revision-page';
+import { EntityRevision } from '@/components/entities/entity-revision';
+import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
 
 export default function GuitarRevisionPageRoute() {
-  return <GuitarRevisionPage />;
+  return <EntityRevision entity={guitarDefinition} />;
 }
