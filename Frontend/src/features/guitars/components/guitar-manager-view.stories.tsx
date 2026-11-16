@@ -6,7 +6,7 @@ import { action } from 'storybook/actions';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 
-import type { Guitar } from '../types/guitar';
+import { guitarFieldLabels, type Guitar } from '../types/guitar';
 
 import { DeleteGuitarDialogView } from './delete-guitar-dialog-view';
 import { EntityDirectoryView } from '@/components/entities/entity-directory-view';
@@ -54,7 +54,7 @@ function ManagerPreview({ state, dialog, longContent }: Props) {
         }
         search={
           <DirectorySearch
-            label="Name"
+            label={guitarFieldLabels.name}
             initial={filter}
             maxLength={100}
             variant="directory"

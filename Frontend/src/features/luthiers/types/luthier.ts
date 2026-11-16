@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+import { revisionFieldLabels } from '@/types/revisions';
+
+export const luthierFieldLabels = {
+  ...revisionFieldLabels,
+  country: 'Nationality',
+};
+
 export const luthierSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),

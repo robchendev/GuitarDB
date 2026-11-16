@@ -11,6 +11,7 @@ import { brandRevisionPath } from '@/config/paths';
 import { useSaveBrand } from '../api/save-brand';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
+import { brandFieldLabels } from '../types/brand';
 
 export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
   const [loaded] = useState(initial);
@@ -58,11 +59,12 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
         });
       }}
     >
-      <RevisionFields>
+      <RevisionFields labels={brandFieldLabels}>
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
+              label={brandFieldLabels.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

@@ -1,22 +1,35 @@
 import { z } from 'zod';
 
-export const revisionContentSchema = z.object({
-  name: z
-    .string()
-    .min(1, 'Please enter a name')
-    .max(100, 'Name must be at most 100 characters')
-    .refine((value) => value.trim().length > 0, 'Please enter a name'),
-  description: z
-    .string()
-    .max(2000, 'Description must be at most 2000 characters'),
-  comment: z
-    .string()
-    .min(1, 'Please enter a comment')
-    .max(300, 'Comment must be at most 300 characters')
-    .refine((value) => value.trim().length > 0, 'Please enter a comment'),
-});
+export const revisionFieldLabels = {
+  name: 'Name',
+  description: 'Description',
+  comment: 'Comment',
+};
 
-export type RevisionContentValues = z.infer<typeof revisionContentSchema>;
+export type RevisionFieldLabels = typeof revisionFieldLabels;
+
+function requiredText(label: string, maximum: number) {
+  const required = `Please enter a ${label.toLowerCase()}`;
+  return z
+    .string()
+    .min(1, required)
+    .max(maximum, `${label} must be at most ${maximum} characters`)
+    .refine((value) => value.trim().length > 0, required);
+}
+
+export function createRevisionContentSchema(labels: RevisionFieldLabels) {
+  return z.object({
+    name: requiredText(labels.name, 100),
+    description: z
+      .string()
+      .max(2000, `${labels.description} must be at most 2000 characters`),
+    comment: requiredText(labels.comment, 300),
+  });
+}
+
+export type RevisionContentValues = z.infer<
+  ReturnType<typeof createRevisionContentSchema>
+>;
 
 const revisionStatusSchema = z.enum([
   'Draft',

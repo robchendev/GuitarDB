@@ -115,11 +115,25 @@ export function EntityRevisionView<R extends EntityRevision>({
     },
     { label: 'Date', value: (revision) => readableDate(revision.createdAt) },
     {
-      label: 'Comment',
+      label: entity.fieldLabels.comment,
       value: (revision) => <Paragraphs value={revision.comment} />,
     },
   ];
-  const textRows = entity.revisionFields.map((field) => ({
+  const fields: EntityField<R>[] = [
+    {
+      key: 'name',
+      label: entity.fieldLabels.name,
+      value: (revision) => revision.name,
+    },
+    {
+      key: 'description',
+      label: entity.fieldLabels.description,
+      value: (revision) => revision.description,
+      multiline: true,
+    },
+    ...entity.revisionFields,
+  ];
+  const textRows = fields.map((field) => ({
     ...field,
     before: older ? field.value(older) : null,
     after: field.value(newer),
