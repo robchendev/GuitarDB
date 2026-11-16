@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 
 import type { GuitarRevision } from '../types/revisions';
+import { EntityRevisionView } from '@/components/entities/entity-revision-view';
 
-import { GuitarRevisionView } from './guitar-revision-view';
+import { guitarDefinition } from './guitar-definition';
 
 const initial: GuitarRevision = {
   id: 11,
@@ -46,7 +47,7 @@ const newer: GuitarRevision = {
 
 const meta = {
   title: 'Guitars/Revision',
-  component: GuitarRevisionView,
+  component: EntityRevisionView<GuitarRevision>,
   args: {
     snapshot: initial,
     older: undefined,
@@ -55,13 +56,15 @@ const meta = {
     changes: undefined,
     editable: true,
     ready: true,
+    entity: guitarDefinition,
+    entityId: null,
   },
   render: (args) => (
     <MemoryRouter initialEntries={['/guitars/new/revisions/11']}>
-      <GuitarRevisionView {...args} />
+      <EntityRevisionView {...args} />
     </MemoryRouter>
   ),
-} satisfies Meta<typeof GuitarRevisionView>;
+} satisfies Meta<typeof EntityRevisionView<GuitarRevision>>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -70,6 +73,7 @@ export const InitialProposal: Story = {};
 export const Comparison: Story = {
   args: {
     snapshot: newer,
+    entityId: 7,
     older,
     newer,
     compared: true,

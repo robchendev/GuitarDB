@@ -15,7 +15,8 @@ import {
 import { renderRoute } from '@/testing/render';
 
 import { DeleteGuitarDialog } from './delete-guitar-dialog';
-import { GuitarManager } from './guitar-manager';
+import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { guitarDefinition } from './guitar-definition';
 
 describe('delete guitar confirmation', () => {
   it('restores focus to the opener after button dismissal', async () => {
@@ -73,7 +74,18 @@ describe('delete guitar confirmation', () => {
         );
       });
     const user = userEvent.setup();
-    renderRoute(<GuitarManager />, '/admin/guitars', '/admin/guitars');
+    renderRoute(
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        management={{
+          dialog: (record, close) => (
+            <DeleteGuitarDialog guitar={record} close={close} />
+          ),
+        }}
+      />,
+      '/admin/guitars',
+      '/admin/guitars',
+    );
     expect(
       await screen.findByRole('link', { name: 'Test guitar' }),
     ).toBeVisible();

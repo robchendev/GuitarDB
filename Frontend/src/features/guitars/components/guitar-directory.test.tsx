@@ -12,9 +12,10 @@ import {
   requestUrl,
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
+import { EntityDetails } from '@/components/entities/entity-details';
+import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 
-import { GuitarDetails } from './guitar-details';
-import { GuitarDirectory } from './guitar-directory';
+import { guitarDefinition } from './guitar-definition';
 
 describe('catalog directory navigation', () => {
   it('keeps a validated displayed page while a new page loads, then applies new records and cached history', async () => {
@@ -42,7 +43,7 @@ describe('catalog directory navigation', () => {
       );
     const user = userEvent.setup();
     const { router } = renderRoute(
-      <GuitarDirectory />,
+      <EntityDirectoryPage entity={guitarDefinition} />,
       '/guitars?p=1',
       '/guitars',
     );
@@ -104,7 +105,7 @@ describe('catalog directory navigation', () => {
       });
       const user = userEvent.setup();
       const { router } = renderRoute(
-        <GuitarDirectory />,
+        <EntityDirectoryPage entity={guitarDefinition} />,
         '/guitars?p=1&s=5',
         '/guitars',
       );
@@ -183,10 +184,15 @@ describe('catalog directory navigation', () => {
     });
     const user = userEvent.setup();
     const { router } = renderRoute(
-      <GuitarDirectory />,
+      <EntityDirectoryPage entity={guitarDefinition} />,
       '/guitars?s=5&n=Stage',
       '/guitars',
-      [{ path: '/guitars/:id', element: <GuitarDetails /> }],
+      [
+        {
+          path: '/guitars/:id',
+          element: <EntityDetails entity={guitarDefinition} />,
+        },
+      ],
     );
     await screen.findByRole('link', { name: 'Stage 1' });
     await user.click(screen.getByRole('button', { name: /Jump to page/ }));
@@ -234,7 +240,7 @@ describe('catalog directory navigation', () => {
         { ...guitar, id: 8, name: 'Unassigned model' },
       ]),
     );
-    renderRoute(<GuitarDirectory />);
+    renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     const assigned = await screen.findByRole('row', {
       name: 'Assigned model Workshop Brand Independent Builder',
     });
@@ -280,7 +286,7 @@ describe('catalog directory navigation', () => {
         },
       ]),
     );
-    renderRoute(<GuitarDirectory />);
+    renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'GuitarDB returned an unexpected response.',
     );
@@ -320,10 +326,15 @@ describe('catalog directory navigation', () => {
     });
     const user = userEvent.setup();
     const { router } = renderRoute(
-      <GuitarDirectory />,
+      <EntityDirectoryPage entity={guitarDefinition} />,
       '/guitars?p=2&s=5&n=Original',
       '/guitars',
-      [{ path: '/guitars/:id', element: <GuitarDetails /> }],
+      [
+        {
+          path: '/guitars/:id',
+          element: <EntityDetails entity={guitarDefinition} />,
+        },
+      ],
     );
     await screen.findByRole('link', { name: 'Original guitar' });
     expect(
@@ -390,7 +401,7 @@ describe('catalog directory navigation', () => {
       .mocked(globalThis.fetch)
       .mockReturnValueOnce(pending.promise);
     const user = userEvent.setup();
-    renderRoute(<GuitarDirectory />);
+    renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     expect(screen.getByRole('status')).toHaveTextContent('Loading pages');
     pending.resolve(json('Search service unavailable', 503));
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -405,7 +416,10 @@ describe('catalog directory navigation', () => {
   });
 
   it('refuses oversized URL filters before requesting data', () => {
-    renderRoute(<GuitarDirectory />, `/guitars?n=${'n'.repeat(101)}`);
+    renderRoute(
+      <EntityDirectoryPage entity={guitarDefinition} />,
+      `/guitars?n=${'n'.repeat(101)}`,
+    );
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Name cannot be more than 100 characters',
     );
@@ -416,7 +430,11 @@ describe('catalog directory navigation', () => {
     'renders a missing resource with a usable return link %s',
     async (path) => {
       vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 404 }));
-      renderRoute(<GuitarDetails />, path, '/guitars/:id');
+      renderRoute(
+        <EntityDetails entity={guitarDefinition} />,
+        path,
+        '/guitars/:id',
+      );
       expect(
         await screen.findByRole('heading', { name: 'Guitar Not Found' }),
       ).toBeVisible();

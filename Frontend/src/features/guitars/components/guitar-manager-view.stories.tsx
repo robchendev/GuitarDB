@@ -9,7 +9,8 @@ import { DirectorySearch } from '@/components/ui/form/directory-search';
 import type { Guitar } from '../types/guitar';
 
 import { DeleteGuitarDialogView } from './delete-guitar-dialog-view';
-import { GuitarManagerView } from './guitar-manager-view';
+import { EntityDirectoryView } from '@/components/entities/entity-directory-view';
+import { guitarDefinition } from './guitar-definition';
 
 type Props = {
   state: 'ready' | 'loading' | 'empty' | 'error';
@@ -43,8 +44,10 @@ function ManagerPreview({ state, dialog, longContent }: Props) {
         );
   return (
     <>
-      <GuitarManagerView
-        guitars={
+      <EntityDirectoryView
+        entity={guitarDefinition}
+        emptyMessage="No guitars found for your search!"
+        items={
           state === 'loading' || state === 'error'
             ? undefined
             : matches.slice((page - 1) * size, page * size)

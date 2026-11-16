@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { guitar, json } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
+import { EntityDetails } from '@/components/entities/entity-details';
 
-import { GuitarDetails } from './guitar-details';
+import { guitarDefinition } from './guitar-definition';
 
 describe('guitar detail content', () => {
   it('associates the existing metadata with its labels and preserves description paragraphs', async () => {
@@ -15,7 +16,11 @@ describe('guitar detail content', () => {
         description: 'First paragraph\n\nSecond paragraph',
       }),
     );
-    renderRoute(<GuitarDetails />, '/guitars/7', '/guitars/:id');
+    renderRoute(
+      <EntityDetails entity={guitarDefinition} />,
+      '/guitars/7',
+      '/guitars/:id',
+    );
     expect(
       await screen.findByRole('heading', { level: 1, name: guitar.name }),
     ).toBeVisible();
@@ -49,7 +54,11 @@ describe('guitar detail content', () => {
     'shows explicit empty values instead of ambiguous blank metadata: %s',
     async (description) => {
       vi.mocked(fetch).mockResolvedValue(json({ ...guitar, description }));
-      renderRoute(<GuitarDetails />, '/guitars/7', '/guitars/:id');
+      renderRoute(
+        <EntityDetails entity={guitarDefinition} />,
+        '/guitars/7',
+        '/guitars/:id',
+      );
       await screen.findByRole('heading', { level: 1, name: guitar.name });
       expect(
         screen.getByText('Luthier', { selector: 'dt' }).nextElementSibling,
