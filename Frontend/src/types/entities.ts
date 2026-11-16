@@ -2,10 +2,16 @@ import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import type { PageParams, Pagination } from './pagination';
-import type { RevisionMetadata } from './revisions';
+import type { RevisionFieldLabels, RevisionMetadata } from './revisions';
 
-export type EntityRecord = { id: number; name: string };
+export type EntityRecord = {
+  id: number;
+  name: string;
+  description: string | null;
+};
 export type EntityRevision = RevisionMetadata & {
+  name: string;
+  description: string | null;
   rowVersion: number;
   createdById: number | null;
 };
@@ -30,7 +36,12 @@ export type EntityField<T> = {
   value: (entity: T) => ReactNode;
   multiline?: boolean;
 };
-export type EntityFrame = { label: string; plural: string; path: string };
+export type EntityFrame = {
+  label: string;
+  plural: string;
+  path: string;
+  fieldLabels: RevisionFieldLabels;
+};
 export type EntityDefinition<
   T extends EntityRecord,
   R extends EntityRevision,
@@ -55,6 +66,5 @@ export type EntityDefinition<
   entityId: (revision: R) => number | null;
   directoryFields: EntityField<T>[];
   detailFields: EntityField<T>[];
-  content?: (entity: T) => ReactNode;
   revisionFields: EntityField<R>[];
 };

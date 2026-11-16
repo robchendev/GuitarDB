@@ -250,7 +250,7 @@ describe('catalog directory navigation', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((heading) => heading.textContent),
-    ).toEqual(['Name', 'Brand', 'Luthier', 'Country']);
+    ).toEqual(['Name', 'Brand', 'Luthier', 'Made in']);
     expect(
       within(assigned)
         .getAllByRole('cell')

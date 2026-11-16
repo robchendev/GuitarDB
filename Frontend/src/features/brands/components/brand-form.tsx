@@ -9,6 +9,7 @@ import { RevisionFields } from '@/components/entities/revision-fields';
 import { brandRevisionPath } from '@/config/paths';
 
 import { useSaveBrand } from '../api/save-brand';
+import { brandFieldLabels } from '../constants/field-labels';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
 
@@ -58,11 +59,12 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
         });
       }}
     >
-      <RevisionFields>
+      <RevisionFields labels={brandFieldLabels}>
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
+              label={brandFieldLabels.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

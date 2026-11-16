@@ -9,6 +9,7 @@ import { RevisionFields } from '@/components/entities/revision-fields';
 import { luthierRevisionPath } from '@/config/paths';
 
 import { useSaveLuthier } from '../api/save-luthier';
+import { luthierFieldLabels } from '../constants/field-labels';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
 
@@ -64,12 +65,12 @@ export function LuthierForm({
         });
       }}
     >
-      <RevisionFields>
+      <RevisionFields labels={luthierFieldLabels}>
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
-              label="Country of Nationality"
+              label={luthierFieldLabels.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

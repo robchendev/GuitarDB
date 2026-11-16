@@ -28,6 +28,9 @@ export function EntityDetails<
   });
   const location = useLocation();
   const record = result.data;
+  const paragraphs =
+    record?.description?.split('\n').filter((paragraph) => paragraph.trim()) ??
+    [];
   const state: unknown = location.state;
   const candidate =
     state && typeof state === 'object' && 'directory' in state
@@ -66,6 +69,7 @@ export function EntityDetails<
           <>
             <dt>ID</dt>
             <dd>{record.id}</dd>
+            <Field label={entity.fieldLabels.name} value={record.name} />
             {entity.detailFields.map((field) => (
               <Field
                 key={field.key}
@@ -77,7 +81,16 @@ export function EntityDetails<
         )
       }
     >
-      {record && entity.content?.(record)}
+      {record && (
+        <>
+          <h2>{entity.fieldLabels.description}</h2>
+          {paragraphs.length ? (
+            paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+          ) : (
+            <p>{'\u2014'}</p>
+          )}
+        </>
+      )}
     </Details>
   );
 }

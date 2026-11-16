@@ -3,11 +3,20 @@ import { useFormContext, useWatch } from 'react-hook-form';
 
 import { TextArea } from '@/components/ui/form/text-area';
 import { TextInput } from '@/components/ui/form/text-input';
-import type { RevisionContentValues } from '@/types/revisions';
+import type {
+  RevisionContentValues,
+  RevisionFieldLabels,
+} from '@/types/revisions';
 
 import styles from './entity-form.module.css';
 
-export function RevisionFields({ children }: { children?: ReactNode }) {
+export function RevisionFields({
+  labels,
+  children,
+}: {
+  labels: RevisionFieldLabels;
+  children?: ReactNode;
+}) {
   const {
     register,
     control,
@@ -20,14 +29,14 @@ export function RevisionFields({ children }: { children?: ReactNode }) {
   return (
     <>
       <TextInput
-        label="Name"
+        label={labels.name}
         required
         {...register('name')}
         error={errors.name?.message}
       />
       <div className={`${styles.field} ${styles.description}`}>
         <TextArea
-          label="Description"
+          label={labels.description}
           rows={8}
           {...register('description')}
           error={errors.description?.message}
@@ -37,7 +46,7 @@ export function RevisionFields({ children }: { children?: ReactNode }) {
       {children}
       <div className={styles.field}>
         <TextArea
-          label="Comment (briefly describe why this change is needed)"
+          label={`${labels.comment} (briefly describe why this change is needed)`}
           rows={4}
           required
           {...register('comment')}

@@ -13,16 +13,16 @@ const ca = { id: 'CA', name: 'Canada' };
 
 describe('revision comparison views', () => {
   it.each([
-    ['Country', null, us],
-    ['Country', us, ca],
-    ['Country', us, null],
+    ['Made in', null, us],
+    ['Made in', us, ca],
+    ['Made in', us, null],
     ['Brand', null, { id: 1, name: 'First brand' }],
     ['Brand', { id: 1, name: 'First brand' }, { id: 2, name: 'Second brand' }],
     ['Brand', { id: 1, name: 'First brand' }, null],
   ])(
     'renders %s addition, replacement or removal using actual old/new columns %#',
     async (label, beforeCountry, afterCountry) => {
-      const field = label.toLowerCase();
+      const field = label === 'Made in' ? 'country' : label.toLowerCase();
       setCurrentUser(sessionUser());
       const older = {
         ...revision,
