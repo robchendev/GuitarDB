@@ -7,7 +7,8 @@ import { useGuitars } from '../api/get-guitars';
 import { getGuitarRevisionQueryOptions } from '../api/get-revision';
 import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
 import { getGuitarHistoryQueryOptions } from '../api/get-revision-history';
-import { guitarFieldLabels, type Guitar } from '../types/guitar';
+import { guitarFieldLabels } from '../constants/field-labels';
+import type { Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
 const brand = {

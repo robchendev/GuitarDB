@@ -3,7 +3,9 @@ import { z } from 'zod';
 import type { EntityFormProps } from '@/types/entities';
 import { createRevisionContentSchema } from '@/types/revisions';
 
-import { luthierFieldLabels, type Luthier } from './luthier';
+import { luthierFieldLabels } from '../constants/field-labels';
+
+import type { Luthier } from './luthier';
 import type { LuthierRevision } from './revisions';
 
 export const formSchema = createRevisionContentSchema(

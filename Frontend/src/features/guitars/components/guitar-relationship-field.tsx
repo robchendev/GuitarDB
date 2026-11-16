@@ -11,8 +11,8 @@ import {
   type LookupOption,
 } from '@/components/entities/entity-lookup';
 
+import { guitarFieldLabels } from '../constants/field-labels';
 import type { Values } from '../types/editor';
-import { guitarFieldLabels } from '../types/guitar';
 
 export function GuitarRelationshipField<TQueryKey extends QueryKey>({
   relationship,

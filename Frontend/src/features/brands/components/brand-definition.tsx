@@ -5,7 +5,8 @@ import { useBrands } from '../api/get-brands';
 import { getBrandRevisionQueryOptions } from '../api/get-revision';
 import { getBrandDiffQueryOptions } from '../api/get-revision-diff';
 import { getBrandHistoryQueryOptions } from '../api/get-revision-history';
-import { brandFieldLabels, type Brand } from '../types/brand';
+import { brandFieldLabels } from '../constants/field-labels';
+import type { Brand } from '../types/brand';
 import type { BrandDiff, BrandRevision } from '../types/revisions';
 
 const country = {
