@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { setCurrentUser } from '@/stores/session';
@@ -17,6 +18,32 @@ import { DeleteGuitarDialog } from './delete-guitar-dialog';
 import { GuitarManager } from './guitar-manager';
 
 describe('delete guitar confirmation', () => {
+  it('restores focus to the opener after button dismissal', async () => {
+    function Confirmation() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open deletion confirmation
+          </button>
+          {open && (
+            <DeleteGuitarDialog guitar={guitar} close={() => setOpen(false)} />
+          )}
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    renderRoute(<Confirmation />);
+    const opener = screen.getByRole('button', {
+      name: 'Open deletion confirmation',
+    });
+    await user.click(opener);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('closing the confirmation never deletes', async () => {
     const close = vi.fn();
     const user = userEvent.setup();

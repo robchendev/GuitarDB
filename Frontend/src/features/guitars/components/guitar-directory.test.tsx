@@ -1,14 +1,292 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { deferred, guitar, json, page, requestUrl } from '@/testing/fixtures';
+import { queryClient } from '@/lib/react-query';
+import {
+  abortableResponse,
+  deferred,
+  guitar,
+  json,
+  page,
+  requestUrl,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import { GuitarDetails } from './guitar-details';
 import { GuitarDirectory } from './guitar-directory';
 
 describe('catalog directory navigation', () => {
+  it('keeps a validated displayed page while a new page loads, then applies new records and cached history', async () => {
+    queryClient.setDefaultOptions({
+      ...queryClient.getDefaultOptions(),
+      queries: {
+        ...queryClient.getDefaultOptions().queries,
+        staleTime: 30_000,
+      },
+    });
+    const first = deferred<Response>();
+    const second = deferred<Response>();
+    const initial = Array.from({ length: 20 }, (_, id) => ({
+      ...guitar,
+      id: id + 1,
+      name: `Original ${id + 1}`,
+    }));
+    const next = [{ ...guitar, id: 21, name: 'Next page guitar' }];
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((input) =>
+        new URL(requestUrl(input)).searchParams.get('page') === '2'
+          ? second.promise
+          : first.promise,
+      );
+    const user = userEvent.setup();
+    const { router } = renderRoute(
+      <GuitarDirectory />,
+      '/guitars?p=1',
+      '/guitars',
+    );
+    const pager = screen.getByRole('group', { name: 'Pagination' });
+    expect(screen.getByRole('status')).toHaveTextContent(/Loading/);
+    await act(async () => {
+      first.resolve(page(initial, 1, 20, 21));
+      await first.promise;
+    });
+    await screen.findByRole('link', { name: 'Original 1' });
+    const current = within(pager).getByRole('button', { name: 'Page 1' });
+    await user.click(within(pager).getByRole('button', { name: 'Next' }));
+    expect(router.state.location.search).toBe('?p=2');
+    expect(screen.getByRole('link', { name: 'Original 1' })).toBeVisible();
+    expect(screen.getByText('1-20 of 21')).toBeVisible();
+    expect(within(pager).getByRole('button', { name: 'Page 1' })).toBe(current);
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toBeDisabled();
+    expect(pager).toHaveAttribute('aria-busy', 'true');
+    await act(async () => {
+      second.resolve(page(next, 2, 20, 21));
+      await second.promise;
+    });
+    expect(
+      await screen.findByRole('link', { name: 'Next page guitar' }),
+    ).toBeVisible();
+    expect(screen.getByText('21-21 of 21')).toBeVisible();
+    expect(
+      within(pager).getByRole('button', { name: 'Page 2' }),
+    ).toHaveAttribute('aria-current', 'page');
+    await act(() => router.navigate(-1));
+    expect(
+      await screen.findByRole('link', { name: 'Original 1' }),
+    ).toBeVisible();
+    expect(screen.getByText('1-20 of 21')).toBeVisible();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['filter', 'page size'] as const)(
+    'does not retain old guitar results across a changed %s',
+    async (change) => {
+      const oldPage = deferred<Response>();
+      const replacement = deferred<Response>();
+      let oldSignal: AbortSignal | null | undefined;
+      const initial = Array.from({ length: 5 }, (_, id) => ({
+        ...guitar,
+        id: id + 1,
+        name: `Original ${id + 1}`,
+      }));
+      vi.mocked(fetch).mockImplementation((input, options) => {
+        const params = new URL(requestUrl(input)).searchParams;
+        if (params.get('name') === 'Missing' || params.get('pageSize') === '10')
+          return replacement.promise;
+        if (params.get('page') === '2') {
+          oldSignal = options?.signal;
+          return abortableResponse(oldPage.promise, oldSignal);
+        }
+        return Promise.resolve(page(initial, 1, 5, 20));
+      });
+      const user = userEvent.setup();
+      const { router } = renderRoute(
+        <GuitarDirectory />,
+        '/guitars?p=1&s=5',
+        '/guitars',
+      );
+      await screen.findByRole('link', { name: 'Original 1' });
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+      expect(screen.getByRole('link', { name: 'Original 1' })).toBeVisible();
+      if (change === 'filter') {
+        await user.type(
+          screen.getByRole('textbox', { name: 'Name' }),
+          'Missing',
+        );
+        await user.click(screen.getByRole('button', { name: 'Search' }));
+      } else await act(() => router.navigate('/guitars?p=1&s=10'));
+      await waitFor(() => expect(oldSignal?.aborted).toBe(true));
+      expect(screen.getByRole('status')).toHaveTextContent('Loading pages');
+      expect(
+        screen.queryByRole('link', { name: 'Original 1' }),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        oldPage.resolve(
+          page([{ ...guitar, id: 6, name: 'Old page result' }], 2, 5, 20),
+        );
+        await oldPage.promise;
+      });
+      expect(
+        screen.queryByRole('link', { name: 'Old page result' }),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        replacement.resolve(
+          change === 'filter'
+            ? page([], 1, 20, 0)
+            : page([{ ...guitar, id: 21, name: 'New size result' }], 1, 10, 1),
+        );
+        await replacement.promise;
+      });
+      if (change === 'filter') {
+        expect(
+          await screen.findByText('No guitars found for your search!'),
+        ).toBeVisible();
+        expect(screen.getByText('0-0 of 0')).toBeVisible();
+      } else {
+        expect(
+          await screen.findByRole('link', { name: 'New size result' }),
+        ).toBeVisible();
+        expect(screen.getByText('1-1 of 1')).toBeVisible();
+      }
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+      expect(new URLSearchParams(router.state.location.search).get('p')).toBe(
+        '1',
+      );
+    },
+  );
+
+  it('uses the shared ellipsis jump without fetching on typing and preserves the filtered detail return URL', async () => {
+    const catalog = Array.from({ length: 50 }, (_, index) => ({
+      ...guitar,
+      id: index + 1,
+      name: `Stage ${index + 1}`,
+    }));
+    const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
+      const url = new URL(requestUrl(input));
+      if (url.pathname === '/api/guitars/31')
+        return Promise.resolve(json(catalog[30]));
+      const name = url.searchParams.get('name') ?? '';
+      const items = catalog.filter((item) => item.name.includes(name));
+      const current = Number(url.searchParams.get('page'));
+      const size = Number(url.searchParams.get('pageSize'));
+      return Promise.resolve(
+        page(
+          items.slice((current - 1) * size, current * size),
+          current,
+          size,
+          items.length,
+        ),
+      );
+    });
+    const user = userEvent.setup();
+    const { router } = renderRoute(
+      <GuitarDirectory />,
+      '/guitars?s=5&n=Stage',
+      '/guitars',
+      [{ path: '/guitars/:id', element: <GuitarDetails /> }],
+    );
+    await screen.findByRole('link', { name: 'Stage 1' });
+    await user.click(screen.getByRole('button', { name: /Jump to page/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Go to page' });
+    const input = within(dialog).getByRole('textbox', { name: 'Page number' });
+    expect(input).toHaveFocus();
+    await user.type(input, '7');
+    expect(fetch).toHaveBeenCalledOnce();
+    await user.click(within(dialog).getByRole('button', { name: 'Go' }));
+    const link = await screen.findByRole('link', { name: 'Stage 31' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Page 7' })).toHaveFocus(),
+    );
+    const request = new URL(requestUrl(fetch.mock.calls.at(-1)?.[0]));
+    expect(request.searchParams.get('page')).toBe('7');
+    expect(request.searchParams.get('pageSize')).toBe('5');
+    expect(request.searchParams.get('name')).toBe('Stage');
+    const applied =
+      router.state.location.pathname + router.state.location.search;
+    await user.click(link);
+    await screen.findByRole('heading', { name: 'Stage 31' });
+    expect(screen.getByRole('link', { name: 'All Guitars' })).toHaveAttribute(
+      'href',
+      applied,
+    );
+    await user.click(screen.getByRole('link', { name: 'All Guitars' }));
+    await screen.findByRole('link', { name: 'Stage 31' });
+    expect(screen.getByRole('button', { name: 'Page 7' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Stage');
+  });
+
+  it('renders names, brands and luthiers with explicit unassigned cells from one page request', async () => {
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(
+      page([
+        {
+          ...guitar,
+          name: 'Assigned model',
+          brand: { id: 4, name: 'Workshop Brand' },
+          luthier: { id: 9, name: 'Independent Builder' },
+        },
+        { ...guitar, id: 8, name: 'Unassigned model' },
+      ]),
+    );
+    renderRoute(<GuitarDirectory />);
+    const assigned = await screen.findByRole('row', {
+      name: 'Assigned model Workshop Brand Independent Builder',
+    });
+    const table = screen.getByRole('table');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((heading) => heading.textContent),
+    ).toEqual(['Name', 'Brand', 'Luthier']);
+    expect(
+      within(assigned)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Assigned model', 'Workshop Brand', 'Independent Builder']);
+    expect(within(assigned).getAllByRole('link')).toHaveLength(1);
+    expect(within(assigned).getByRole('link')).toHaveAttribute(
+      'href',
+      '/guitars/7',
+    );
+    const unassigned = screen.getByRole('row', {
+      name: 'Unassigned model \u2014 \u2014',
+    });
+    expect(
+      within(unassigned)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Unassigned model', '\u2014', '\u2014']);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(new URL(requestUrl(fetch.mock.calls[0]?.[0])).pathname).toBe(
+      '/api/guitars/',
+    );
+  });
+
+  it('reports an incompatible old response instead of claiming its missing brand is unassigned', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      page([
+        {
+          id: guitar.id,
+          name: guitar.name,
+          description: guitar.description,
+          luthier: guitar.luthier,
+          country: guitar.country,
+        },
+      ]),
+    );
+    renderRoute(<GuitarDirectory />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'GuitarDB returned an unexpected response.',
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
   it('applies filters, resets paging and retains applied URL state through details and back/forward', async () => {
     const original = { ...guitar, name: 'Original guitar' };
     const filtered = { ...guitar, id: 8, name: 'Applied guitar' };
@@ -113,7 +391,7 @@ describe('catalog directory navigation', () => {
       .mockReturnValueOnce(pending.promise);
     const user = userEvent.setup();
     renderRoute(<GuitarDirectory />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading guitars');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading pages');
     pending.resolve(json('Search service unavailable', 503));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Something went wrong on the server',

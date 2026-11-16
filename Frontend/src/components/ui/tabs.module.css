@@ -2,8 +2,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  border-block-end: var(--section-rule, 0);
+
+  a {
+    padding-block: var(--tab-inset, 0);
+    text-decoration: var(--tab-decoration, underline);
+    border-block-end: var(--tab-rule, 0);
+  }
 
   [aria-current="page"] {
-    background: lightblue;
+    background: var(--tab-current-background, var(--bgColor-accent-muted));
+    border-block-end: var(--tab-current-rule, 0);
+    font-weight: var(--tab-current-weight, inherit);
   }
 }

@@ -1,19 +1,79 @@
 .controls {
-  margin: 0;
+  --dialog-max-width: 22rem;
+  --dialog-heading-wrap: wrap;
 
-  form {
-    margin: 0;
-  }
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .buttons {
   display: flex;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 
   button {
     display: inline-flex;
     gap: 4px;
     align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+  }
+
+  [aria-current="page"] {
+    border-color: var(--current-page-border, var(--color-text));
+    background: var(--current-page-background, var(--color-page));
+    font-weight: 600;
+
+    &:not(:disabled) {
+      color: var(--current-page-color, var(--color-text));
+    }
+  }
+}
+
+.jumpForm {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+
+  input {
+    margin-top: 0;
+  }
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.pending {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-height, 2.0625rem);
+  color: var(--fgColor-muted);
+  font-size: var(--control-size, inherit);
+}
+
+.jumpActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button[type="submit"] {
+    background: var(--primary-background, var(--color-page));
+
+    &:not(:disabled) {
+      color: var(--primary-color, var(--color-text));
+    }
+
+    &:not(:disabled):hover {
+      background: var(--primary-hover, var(--color-panel));
+    }
   }
 }
 
@@ -22,4 +82,35 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+
+  input {
+    width: 5rem;
+    margin-top: 0;
+  }
+}
+
+.pageSize {
+  display: grid;
+  gap: 4px;
+}
+
+.applied {
+  font-size: 0.875rem;
+}
+
+.controls button {
+  padding: var(--control-padding, 4px 10px);
+  border: 1px solid var(--control-border, var(--color-panel));
+  border-radius: var(--control-radius, 4px);
+  min-height: var(--control-min-height, auto);
+  font-size: var(--control-size, inherit);
+  background: var(--color-surface);
+
+  &:disabled {
+    opacity: 1;
+  }
+
+  &:not(:disabled):not([aria-current="page"]):hover {
+    background: var(--color-page);
+  }
 }

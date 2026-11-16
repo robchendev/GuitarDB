@@ -1,10 +1,17 @@
 .container {
+  --control-radius: 2px;
+  --control-size: 0.875rem;
+  --control-padding: 0.3125rem 0.625rem;
+  --control-min-height: 2.0625rem;
+  --label-size: 0.875rem;
+  --label-line-height: 1.5;
+  --feedback-inset: 0.625rem 0.75rem;
+  --feedback-rule: 1px solid var(--borderColor-danger-muted);
+
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  min-height: 100dvh;
-  padding: 16px;
+  padding: 2.5rem 1rem;
 
   &:focus {
     outline: none;
@@ -12,23 +19,51 @@
 }
 
 .form {
-  background: var(--color-panel);
-  padding: 40px;
-  border-radius: 16px;
-  width: 400px;
+  background: var(--color-surface);
+  width: 440px;
   max-width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 
-  h1 a {
-    color: inherit;
-    text-decoration: none;
+  label {
+    display: block;
+    line-height: 1.5;
+    font-weight: 600;
   }
 }
 
-@media (max-width: 480px) {
-  .form {
-    padding: 24px;
+.heading {
+  display: grid;
+  gap: 4px;
+  padding-block-end: var(--heading-inset, 0);
+  border-block-end: var(--section-rule, 0);
+
+  a {
+    justify-self: start;
+    color: inherit;
+    text-decoration: none;
+    font-size: 1.25rem;
+    font-weight: 600;
   }
+
+  h1 {
+    font-size: var(--heading-size, 1.5rem);
+    line-height: 1.25;
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 12px;
+  padding-block-start: var(--heading-inset, 0);
+  border-block-start: var(--section-rule, 0);
+}
+
+[data-color-mode="dark"] .container {
+  /* The official hover green falls below normal-text contrast on Soft dark. */
+  --primary-hover: var(--button-primary-bgColor-rest);
 }

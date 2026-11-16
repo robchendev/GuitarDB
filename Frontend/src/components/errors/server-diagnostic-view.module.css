@@ -1,0 +1,22 @@
+.page {
+  display: grid;
+  gap: 16px;
+  max-width: 960px;
+
+  h2 {
+    font-size: 1.125rem;
+  }
+
+  p {
+    max-width: 70ch;
+  }
+}
+
+.diagnostic {
+  max-height: 24rem;
+  padding: 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--feedback-surface);
+}

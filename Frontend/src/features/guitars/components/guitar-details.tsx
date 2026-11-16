@@ -3,13 +3,13 @@ import { Link, useLocation, useParams } from 'react-router';
 import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import { EntityDetails } from '@/components/ui/details/entity-details';
 import { ApiError } from '@/utils/errors';
 import { routeId } from '@/utils/pagination';
 
 import { getGuitarQueryOptions } from '../api/get-guitar';
 
 import { GuitarTabs } from './guitar-tabs';
-import styles from './guitar-details.module.css';
 
 const directoryState = z.object({
   directory: z.string().regex(/^\/guitars(?:[?#]|$)/),
@@ -26,46 +26,60 @@ export function GuitarDetails() {
   const state = directoryState.safeParse(location.state);
   const directory = state.success ? state.data.directory : '/guitars';
   const guitar = result.data;
+  const paragraphs =
+    guitar?.description?.split('\n').filter((paragraph) => paragraph.trim()) ??
+    [];
   if (
     id === null ||
     (result.error instanceof ApiError && result.error.status === 404)
   ) {
     return (
-      <>
-        <h1>Guitar Not Found</h1>
-        <Link to={directory}>All Guitars</Link>
-      </>
+      <EntityDetails
+        title="Guitar Not Found"
+        navigation={<Link to={directory}>All Guitars</Link>}
+      />
     );
   }
   return (
-    <>
-      <GuitarTabs id={id} directory={directory} />
-      {result.isFetching && <p role="status">Loading guitar...</p>}
-      {result.isError && (
-        <ErrorPanel
-          error={result.error}
-          retry={() => {
-            void result.refetch();
-          }}
-        />
-      )}
+    <EntityDetails
+      title={guitar?.name}
+      navigation={<GuitarTabs id={id} directory={directory} />}
+      feedback={
+        <>
+          {result.isFetching && <p role="status">Loading guitar...</p>}
+          {result.isError && (
+            <ErrorPanel
+              error={result.error}
+              retry={() => {
+                void result.refetch();
+              }}
+            />
+          )}
+        </>
+      }
+      metadata={
+        guitar && (
+          <>
+            <dt>ID</dt>
+            <dd>{guitar.id}</dd>
+            <dt>Name</dt>
+            <dd>{guitar.name}</dd>
+            <dt>Luthier</dt>
+            <dd>{guitar.luthier?.name ?? '\u2014'}</dd>
+          </>
+        )
+      }
+    >
       {guitar && (
         <>
-          <h1>{guitar.name}</h1>
-          <p>ID: {guitar.id}</p>
-          <p>Name: {guitar.name}</p>
-          <p>Luthier: {guitar.luthier?.name}</p>
-          <p>Description:</p>
-          <div className={styles.description}>
-            {guitar.description
-              ?.split('\n')
-              .filter((paragraph) => paragraph.trim())
-              .map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-          </div>
+          <h2>Description</h2>
+          {paragraphs.length ? (
+            paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+          ) : (
+            <p>{'\u2014'}</p>
+          )}
         </>
       )}
-    </>
+    </EntityDetails>
   );
 }

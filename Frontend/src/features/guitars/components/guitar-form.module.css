@@ -1,16 +1,108 @@
 .form {
-  background: var(--color-panel);
-  padding: 40px;
-  border-radius: 16px;
-  width: 600px;
-  max-width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
+  margin-block-start: var(--editor-top-inset, 16px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--editor-group-gap, 24px);
+
+  label {
+    display: block;
+    line-height: 1.5;
+    font-weight: 600;
+  }
 }
 
-@media (max-width: 480px) {
-  .form {
-    padding: 20px;
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-block-end: var(--heading-inset, 20px);
+  border-block-end: 1px solid var(--color-panel);
+
+  h1 {
+    font-size: var(--heading-size, clamp(1.5rem, 3cqi, 2rem));
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    max-width: 75ch;
+  }
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+
+.counter {
+  font-size: 0.875rem;
+}
+
+.lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+
+  & > button {
+    justify-self: start;
+  }
+}
+
+.selected {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--label-size, inherit);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+
+  span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+.conflict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+
+  button {
+    justify-self: start;
+  }
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 16px;
+  border-block-start: 1px solid var(--color-panel);
+
+  & > [role="alert"] {
+    max-width: 75ch;
+  }
+}
+
+@container (min-width: 56rem) {
+  .description textarea {
+    min-height: var(--description-height, 320px);
   }
 }

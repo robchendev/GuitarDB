@@ -46,6 +46,7 @@ export function PasswordForm({ close }: { close: () => void }) {
     <form
       className={styles.form}
       noValidate
+      aria-busy={mutation.isPending}
       onSubmit={(event) => {
         void handleSubmit((values) =>
           mutation.mutate(values, {
@@ -82,7 +83,7 @@ export function PasswordForm({ close }: { close: () => void }) {
         {...register('confirmNewPassword')}
         error={errors.confirmNewPassword?.message}
       />
-      <div>{mutation.isError && <ErrorPanel error={mutation.error} />}</div>
+      {mutation.isError && <ErrorPanel error={mutation.error} />}
       <button
         className={actions.primary}
         type="submit"

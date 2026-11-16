@@ -1,0 +1,107 @@
+@font-face {
+  font-family: "Commissioner";
+  src: url("../assets/fonts/commissioner-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.preview {
+  min-height: 100dvh;
+  background: var(--color-surface);
+}
+
+.proposal {
+  --control-radius: 2px;
+  --control-size: 0.875rem;
+  --control-padding: 0.3125rem 0.625rem;
+  --control-min-height: 2.0625rem;
+  --field-icon-size: 1.5rem;
+  --label-size: 0.875rem;
+  --label-line-height: 1.5;
+  --heading-size: 1.5rem;
+  --heading-line-height: 1.25;
+  --section-size: 1.125rem;
+  --heading-inset: 0.5rem;
+  --section-rule: 1px solid var(--color-panel);
+  --metadata-inset: 0.5rem;
+  --data-size: 0.9375rem;
+  --data-line-height: 1.6;
+  --table-border: 0;
+  --action-border: 1px solid var(--button-primary-borderColor-rest);
+  --tab-inset: 0.375rem;
+  --tab-decoration: none;
+  --tab-rule: 2px solid transparent;
+  --tab-current-background: transparent;
+  --tab-current-rule: 2px solid var(--color-focus);
+  --tab-current-weight: 600;
+  --editor-top-inset: 0;
+  --editor-group-gap: 1rem;
+  --description-height: 12rem;
+  --feedback-inset: 0.625rem 0.75rem;
+  --feedback-rule: 1px solid var(--borderColor-danger-muted);
+  --feedback-size: 1rem;
+  --feedback-action-gap: 0.75rem;
+  --dialog-border: 1px solid var(--control-border);
+  --dialog-inset: 1rem;
+  --dialog-heading-wrap: wrap;
+  --navigation-height: 3.375rem;
+  --navigation-rule: var(--borderColor-default);
+  --navigation-icon-size: 1.5rem;
+  --navigation-icon-target: 2.75rem;
+  --navigation-mobile-inset: 0.5rem;
+  --account-width: max-content;
+  --account-margin: auto;
+  --user-disclosure-size: 1rem;
+  --user-menu-width: 13rem;
+  --user-menu-max-width: calc(100vw - 1rem);
+  --menu-item-inset: 0.375rem 0.75rem;
+  --preview-page-surface: var(--bgColor-default);
+  --preview-page-width: 1184px;
+
+  font-family: "Commissioner", sans-serif;
+  font-size: 1rem;
+  font-variation-settings:
+    "FLAR" 15,
+    "VOLM" 0;
+  color: var(--color-text);
+
+  .page a {
+    color: var(--color-link);
+    text-underline-offset: 0.15em;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-focus);
+  }
+}
+
+.page {
+  max-width: var(--preview-page-width, none);
+  background: var(--preview-page-surface, var(--color-page));
+  margin-inline: auto;
+  padding: 24px 32px;
+  min-width: 0;
+
+  &:focus {
+    outline: none;
+  }
+
+  .feedback {
+    display: grid;
+    gap: var(--feedback-action-gap, 0);
+
+    & > button {
+      justify-self: start;
+    }
+  }
+
+  @media (width <= 36rem) {
+    padding: 16px;
+  }
+}

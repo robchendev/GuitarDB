@@ -13,20 +13,25 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
   const generatedId = useId();
   const id = props.id ?? generatedId;
   const [visible, setVisible] = useState(false);
+  const input = (
+    <input
+      {...props}
+      className={`${styles.input}${props.className ? ` ${props.className}` : ''}`}
+      placeholder={props.placeholder ?? label}
+      id={id}
+      type={type === 'password' && visible ? 'text' : type}
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${id}-error` : undefined}
+    />
+  );
   return (
     <div className={styles.control}>
       {label && <label htmlFor={id}>{label}</label>}
-      <div className={styles.group} data-invalid={error ? '' : undefined}>
-        <input
-          {...props}
-          placeholder={props.placeholder ?? label}
-          id={id}
-          type={type === 'password' && visible ? 'text' : type}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
-        />
-        {type === 'password' && (
+      {type === 'password' ? (
+        <div className={styles.textInput}>
+          {input}
           <button
+            className={styles.reveal}
             type="button"
             aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
             aria-pressed={visible}
@@ -38,8 +43,10 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
               <FaRegEyeSlash aria-hidden="true" />
             )}
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        input
+      )}
       {error && (
         <p id={`${id}-error`} className={styles.invalidFeedback} role="alert">
           {error}

@@ -1,48 +1,43 @@
 .table {
   table-layout: fixed;
-  min-width: 900px;
-
-  td {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
+  min-width: 60rem;
 
   th:nth-child(1) {
-    width: 6%;
-    min-width: 100px;
+    width: 6rem;
   }
 
   th:nth-child(2) {
-    width: 8%;
-    min-width: 120px;
+    width: 7rem;
   }
 
   th:nth-child(3) {
-    width: 15%;
-    min-width: 200px;
+    width: 13rem;
   }
 
   th:nth-child(4) {
-    width: 10%;
-    min-width: 150px;
+    width: 6rem;
   }
 
   th:nth-child(5) {
-    width: 20%;
-    min-width: 150px;
+    width: 14rem;
   }
 }
 
 .filters {
-  margin: 0;
+  display: grid;
+  gap: 8px;
 
   fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     border: 0;
     padding: 0;
 
     legend {
       padding: 0;
+      margin-bottom: 4px;
+      font-weight: 600;
     }
   }
 
@@ -50,5 +45,9 @@
     display: flex;
     align-items: center;
     gap: 4px;
+  }
+
+  button {
+    justify-self: start;
   }
 }

@@ -28,6 +28,12 @@ Preserve the existing UI, assets, responsive behavior and accessible labels/focu
 
 Colocate `.stories.tsx` files with real shared components. Reuse production tokens/styles and interactive states; do not add fake API flows, demo components or a test runner.
 
+## CSS and layering
+
+- Omit CSS that repeats browser defaults or existing rules. Keep pointer cursors on clickable controls.
+- Prefer element order over z-index. For overlapping absolute blue and orange boxes inside one relative parent, orange goes on top when it comes after blue.
+- Reuse an appropriate value from `src/config/z-index-record.ts` (`Z_INDEX_RECORD`). Add a value only when the existing layers cannot provide the needed order.
+
 ## Commands
 
 From the repository root, run `npm run format`, then `npm run format:check`, `npm --prefix Frontend run lint` and `npm --prefix Frontend run build`. The production build includes strict typechecking. Run `npm -C Frontend test` for frontend behavior tests.

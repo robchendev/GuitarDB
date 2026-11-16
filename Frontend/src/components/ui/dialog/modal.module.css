@@ -1,33 +1,68 @@
 .content {
-  background: var(--color-surface);
-  border: 0;
-  border-radius: 12px;
-  padding: 30px;
-  text-align: center;
-  max-width: 500px;
+  border: var(--dialog-border, 0);
+  border-radius: var(--control-radius, 8px);
+  padding: var(--dialog-inset, 24px);
+  max-width: var(--dialog-max-width, 540px);
   width: calc(100% - 32px);
   max-height: calc(100dvh - 32px);
   margin: auto;
   overflow: auto;
   box-shadow: var(--shadow-dialog);
 
+  &[open] {
+    display: grid;
+    gap: 20px;
+  }
+
   &::backdrop {
     background: var(--color-backdrop);
   }
 
   h2 {
-    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
 
   form {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
+    display: grid;
+    gap: 16px;
 
     fieldset {
       border: 0;
       padding: 0;
+      min-width: 0;
     }
+  }
+
+  button {
+    justify-self: start;
+    padding: var(--control-padding, 4px 10px);
+    border: 1px solid var(--control-border, var(--color-panel));
+    border-radius: var(--control-radius, 4px);
+    min-height: var(--control-min-height, auto);
+    font-size: var(--control-size, inherit);
+    background: var(--color-page);
+
+    &:not(:disabled):hover {
+      background: var(--color-panel);
+    }
+  }
+
+  @media (width <= 36rem) {
+    padding: var(--dialog-inset, 20px);
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: var(--dialog-heading-wrap, nowrap);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  button {
+    flex-shrink: 0;
   }
 }

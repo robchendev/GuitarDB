@@ -1,0 +1,73 @@
+import type { FormEventHandler } from 'react';
+import type { UseFormRegister } from 'react-hook-form';
+import type { z } from 'zod';
+
+import { ErrorPanel } from '@/components/errors/error-panel';
+import { Modal } from '@/components/ui/dialog/modal';
+
+import type { AdminUser, rolesSchema } from '../types/roles';
+import { availableRoles } from '../types/roles';
+
+import styles from './role-dialog.module.css';
+
+export function RoleDialogView({
+  member,
+  busy,
+  self,
+  supported,
+  register,
+  submit,
+  close,
+  roleError,
+  error,
+}: {
+  member: AdminUser;
+  busy: boolean;
+  self: boolean;
+  supported: boolean;
+  register: UseFormRegister<{ roles: z.infer<typeof rolesSchema> }>;
+  submit: FormEventHandler<HTMLFormElement>;
+  close: () => void;
+  roleError: string | undefined;
+  error?: unknown;
+}) {
+  return (
+    <Modal
+      title={`Edit roles for ${member.username ?? `user ${member.id}`}`}
+      busy={busy}
+      onClose={close}
+    >
+      {!supported && (
+        <ErrorPanel
+          error={
+            new Error('This user has unsupported roles. Reload before editing.')
+          }
+        />
+      )}
+      <form onSubmit={submit} aria-busy={busy}>
+        <fieldset disabled={busy || !supported}>
+          <legend className={styles.legend}>Active Roles</legend>
+          {availableRoles.map((role) => (
+            <label key={role} className={styles.checkbox}>
+              <input
+                type="checkbox"
+                value={role}
+                {...register('roles')}
+                disabled={self && role === 'Admin'}
+              />
+              {role}
+            </label>
+          ))}
+        </fieldset>
+        {roleError && <ErrorPanel error={new Error(roleError)} />}
+        {error !== undefined && <ErrorPanel error={error} />}
+        <button
+          type="submit"
+          disabled={busy || !supported || member.username === null}
+        >
+          Submit
+        </button>
+      </form>
+    </Modal>
+  );
+}
