@@ -188,6 +188,12 @@ export function AppNavigation({
                 Guitars
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/brands" end>
+                <MdOutlineWarehouse aria-hidden="true" />
+                Brands
+              </NavLink>
+            </li>
           </ul>
           {isAdmin && (
             <div className={styles.adminSection}>

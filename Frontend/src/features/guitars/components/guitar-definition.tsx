@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 import type { EntityDefinition } from '@/types/entities';
 
 import { getGuitarQueryOptions } from '../api/get-guitar';
@@ -12,6 +14,14 @@ const name = {
   key: 'name',
   label: 'Name',
   value: (record: { name: string }) => record.name,
+};
+const brand = {
+  key: 'brand',
+  label: 'Brand',
+  value: (record: Pick<Guitar, 'brand'>) =>
+    record.brand ? (
+      <Link to={`/brands/${record.brand.id}`}>{record.brand.name}</Link>
+    ) : null,
 };
 const luthier = {
   key: 'luthier',
@@ -38,12 +48,8 @@ export const guitarDefinition: EntityDefinition<
   history: getGuitarHistoryQueryOptions,
   useDirectory: useGuitars,
   entityId: (revision) => revision.guitarId,
-  directoryFields: [
-    { key: 'brand', label: 'Brand', value: (record) => record.brand?.name },
-    luthier,
-    country,
-  ],
-  detailFields: [name, luthier, country],
+  directoryFields: [brand, luthier, country],
+  detailFields: [name, brand, luthier, country],
   revisionFields: [
     name,
     {
@@ -51,6 +57,11 @@ export const guitarDefinition: EntityDefinition<
       label: 'Description',
       value: (record) => record.description,
       multiline: true,
+    },
+    {
+      key: 'brand',
+      label: 'Brand',
+      value: (record) => record.brand?.name,
     },
     luthier,
     country,

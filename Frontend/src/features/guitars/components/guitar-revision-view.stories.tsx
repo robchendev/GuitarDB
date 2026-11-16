@@ -10,6 +10,7 @@ const initial: GuitarRevision = {
   id: 11,
   guitarId: null,
   name: 'Stage Acoustic',
+  brand: { id: 1, name: 'Northwood Instruments' },
   description:
     'A steel-string acoustic with a spruce top and a cutaway body.\n\nThe satin-finished neck provides access to the upper frets.',
   luthier: { id: 1, name: 'River Workshop' },

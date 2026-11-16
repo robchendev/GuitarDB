@@ -89,6 +89,11 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         Status = r.RevisionMetadata.Status.ToString(),
         Name = r.Name,
         Description = r.Description,
+        Brand = r.Brand == null ? null : new BrandExcerptDto
+        {
+          Id = r.Brand.Id,
+          Name = r.Brand.Name
+        },
         Country = r.Country == null ? null : new CountryExcerptDto
         {
           Id = r.Country.Id,

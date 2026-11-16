@@ -46,6 +46,18 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: 'brands',
+            lazy: async () => ({
+              Component: (await import('./routes/brands/brands')).default,
+            }),
+          },
+          {
+            path: 'brands/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/brands/brand')).default,
+            }),
+          },
+          {
             element: <RequireAuth />,
             children: [
               {
@@ -73,6 +85,25 @@ const router = createBrowserRouter([
                     .default,
                 }),
               },
+              {
+                path: 'brands/create',
+                lazy: async () => ({
+                  Component: (await import('./routes/brands/create')).default,
+                }),
+              },
+              {
+                path: 'brands/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/brands/edit')).default,
+                }),
+              },
+              {
+                path: 'brands/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/brands/edit-revision'))
+                    .default,
+                }),
+              },
             ],
           },
           {
@@ -91,6 +122,24 @@ const router = createBrowserRouter([
             path: 'guitars/:id/revisions/:revisionId1/:revisionId2',
             lazy: async () => ({
               Component: (await import('./routes/guitars/revision')).default,
+            }),
+          },
+          {
+            path: 'brands/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/brands/history')).default,
+            }),
+          },
+          {
+            path: 'brands/:id/revisions/:revisionId1',
+            lazy: async () => ({
+              Component: (await import('./routes/brands/revision')).default,
+            }),
+          },
+          {
+            path: 'brands/:id/revisions/:revisionId1/:revisionId2',
+            lazy: async () => ({
+              Component: (await import('./routes/brands/revision')).default,
             }),
           },
           {

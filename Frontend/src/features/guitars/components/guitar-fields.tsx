@@ -1,22 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
-import { TextInput } from '@/components/ui/form/text-input';
 import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
 
 import type { Values } from '../types/editor';
 
 export function GuitarFields() {
-  const {
-    register,
-    trigger,
-    getValues,
-    setValue,
-    formState: { errors },
-  } = useFormContext<Values>();
-  const button = useRef<HTMLButtonElement>(null);
+  const { getValues, setValue } = useFormContext<Values>();
   const [lookup, setLookup] = useState<string | null>(null);
   const [selected, setSelected] = useState(() => {
     const id = getValues('luthierId');
@@ -25,35 +17,27 @@ export function GuitarFields() {
   const result = useQuery({
     ...getLuthiersQueryOptions(lookup ?? ''),
     enabled: lookup !== null,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   return (
     <EntityLookup
       label="Luthier"
       plural="luthiers"
-      buttonRef={button}
-      input={
-        <TextInput
-          label="Luthier"
-          {...register('luthierSearch')}
-          error={errors.luthierSearch?.message}
-        />
-      }
       selected={selected}
-      visible={lookup !== null}
+      query={lookup}
       pending={result.isFetching}
       error={result.error}
       results={result.data}
-      onSearch={() => {
-        void trigger('luthierSearch').then((valid) => {
-          if (valid) setLookup(getValues('luthierSearch'));
-        });
+      onSearch={(name) => {
+        if (name === lookup) void result.refetch();
+        else setLookup(name);
       }}
-      onAssign={(luthier) => {
+      onSelect={(luthier) => {
         setSelected(luthier);
-        setValue('luthierId', luthier.id, { shouldDirty: true });
-        setValue('luthierSearch', luthier.name);
+        setValue('luthierId', luthier?.id ?? null, { shouldDirty: true });
+        setValue('luthierSearch', luthier?.name ?? '');
         setLookup(null);
-        button.current?.focus();
       }}
     />
   );
