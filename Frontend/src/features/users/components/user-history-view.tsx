@@ -6,7 +6,11 @@ import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { EntityDirectory } from '@/components/ui/directory/entity-directory';
-import { brandRevisionPath, revisionPath } from '@/config/paths';
+import {
+  brandRevisionPath,
+  luthierRevisionPath,
+  revisionPath,
+} from '@/config/paths';
 import type { Pagination } from '@/types/pagination';
 import { readableDate } from '@/utils/dates';
 
@@ -16,7 +20,11 @@ import { statuses, statusFilterSchema } from '../types/revisions';
 import styles from './user-history.module.css';
 
 function RevisionLink({ revision }: { revision: UserRevision }) {
-  if (revision.entityType !== 'Guitar' && revision.entityType !== 'Brand')
+  if (
+    revision.entityType !== 'Guitar' &&
+    revision.entityType !== 'Brand' &&
+    revision.entityType !== 'Luthier'
+  )
     return (
       <span>
         r{revision.id} ({revision.entityType} page unavailable)
@@ -34,7 +42,9 @@ function RevisionLink({ revision }: { revision: UserRevision }) {
   const path =
     revision.entityType === 'Brand'
       ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
-      : revisionPath({ guitarId: revision.entityId, id: revision.id });
+      : revision.entityType === 'Luthier'
+        ? luthierRevisionPath({ luthierId: revision.entityId, id: revision.id })
+        : revisionPath({ guitarId: revision.entityId, id: revision.id });
   return (
     <Link
       to={`${path}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}

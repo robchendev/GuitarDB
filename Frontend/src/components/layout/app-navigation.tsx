@@ -194,6 +194,12 @@ export function AppNavigation({
                 Brands
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/luthiers" end>
+                <MdOutlineWarehouse aria-hidden="true" />
+                Luthiers
+              </NavLink>
+            </li>
           </ul>
           {isAdmin && (
             <div className={styles.adminSection}>

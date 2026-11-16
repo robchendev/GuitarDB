@@ -152,7 +152,10 @@ describe('user revision histories', () => {
       '/guitars/new/revisions/13',
     );
     expect(screen.getByText('r12 (guitar deleted)')).toBeVisible();
-    expect(screen.getByText('r14 (Luthier page unavailable)')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'r14' })).toHaveAttribute(
+      'href',
+      '/luthiers/7/revisions/14',
+    );
     expect(screen.getByRole('link', { name: 'r15' })).toHaveAttribute(
       'href',
       '/brands/7/revisions/15/10',
@@ -163,7 +166,6 @@ describe('user revision histories', () => {
     );
     expect(screen.getByText('r17 (brand deleted)')).toBeVisible();
     expect(screen.queryByRole('link', { name: 'r12' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'r14' })).not.toBeInTheDocument();
   });
 
   it('updates URL paging and renders the new page rather than retaining old rows', async () => {
