@@ -19,6 +19,7 @@ export function EntityLookup<T extends LookupOption>({
   error,
   results,
   onAssign,
+  onClear,
 }: {
   label: string;
   plural: string;
@@ -31,6 +32,7 @@ export function EntityLookup<T extends LookupOption>({
   error: Error | null;
   results: readonly T[] | undefined;
   onAssign: (option: T) => void;
+  onClear?: () => void;
 }) {
   return (
     <div className={styles.lookup}>
@@ -46,6 +48,11 @@ export function EntityLookup<T extends LookupOption>({
       >
         Search {label}
       </button>
+      {selected && onClear && (
+        <button className={actions.secondary} type="button" onClick={onClear}>
+          Clear {label}
+        </button>
+      )}
       {visible && (
         <div className={styles.results}>
           {pending && <p role="status">Searching {plural}...</p>}

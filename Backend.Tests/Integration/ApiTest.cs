@@ -136,8 +136,8 @@ public abstract class ApiTest : IAsyncLifetime
   }
 
   protected static object Content(string name = "Test model", string? description = "Original description",
-    string? countryId = null, int? luthierId = null, uint? rowVersion = null, string comment = "Explain this change")
-    => new { name, description, countryId, luthierId, rowVersion, comment };
+    string? countryId = null, int? luthierId = null, uint? rowVersion = null, string comment = "Explain this change", int? brandId = null)
+    => new { name, description, countryId, brandId, luthierId, rowVersion, comment };
 
   protected static async Task<JsonElement> Submit(HttpClient author, string type, object? content = null, int? entityId = null)
     => await Read<JsonElement>(await author.PostAsJsonAsync(

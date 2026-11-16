@@ -206,7 +206,11 @@ public sealed class RevisionTests : ApiTest
     foreach (var input in invalid)
       await Status(await author.PostAsJsonAsync($"/api/{type}/create", input, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     if (type == "guitars")
+    {
       await Status(await author.PostAsJsonAsync("/api/guitars/create", Content(luthierId: int.MaxValue), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+      await Status(await author.PostAsJsonAsync("/api/guitars/create", Content(brandId: int.MaxValue), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+      await Status(await author.PostAsJsonAsync("/api/guitars/create", Content(brandId: 0), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    }
     await InDatabase(async db => Assert.Empty(await db.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
     var accepted = await Submit(author, type, Content(countryId: null));
     Assert.Equal(JsonValueKind.Null, accepted.GetProperty("country").ValueKind);

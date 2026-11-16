@@ -11,6 +11,7 @@ type GuitarInput = {
   name: string;
   description: string;
   comment: string;
+  brandId: number | null;
   luthierId: number | null;
   countryId: string | null;
 };

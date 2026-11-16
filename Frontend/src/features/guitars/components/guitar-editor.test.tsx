@@ -87,6 +87,7 @@ describe('guitar submission', () => {
       description: 'A meaningful description',
       comment: 'Initial revision!',
       luthierId: null,
+      brandId: null,
       countryId: null,
     });
     pending.resolve(json({ ...revision, guitarId: null, name: 'New guitar' }));
@@ -220,6 +221,122 @@ describe('guitar submission', () => {
     expect(requestBody(mutation?.[1])).toMatchObject({ luthierId: 3 });
   });
 
+  it.each(['create', 'edit', 'revision'] as const)(
+    'explicitly assigns a Brand in the %s form without submitting lookup text',
+    async (mode) => {
+      const fetch = vi
+        .mocked(globalThis.fetch)
+        .mockImplementation((_input, options) =>
+          Promise.resolve(
+            options?.method === 'POST' || options?.method === 'PATCH'
+              ? json(revision)
+              : json([{ id: 3, name: 'Chosen brand' }]),
+          ),
+        );
+      const user = userEvent.setup();
+      renderRoute(
+        <GuitarForm
+          mode={mode}
+          id={mode === 'revision' ? 11 : mode === 'edit' ? 7 : null}
+          initial={
+            mode === 'revision' ? revision : mode === 'edit' ? guitar : null
+          }
+          reload={vi.fn()}
+          reloading={false}
+        />,
+      );
+      if (mode === 'create') {
+        await user.type(
+          screen.getByRole('textbox', { name: 'Name' }),
+          'New guitar',
+        );
+      }
+      await user.type(screen.getByRole('textbox', { name: 'Brand' }), 'Chosen');
+      expect(screen.getByText('Selected brand: None')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Search Brand' }));
+      await user.click(
+        await screen.findByRole('button', { name: 'Assign Chosen brand' }),
+      );
+      expect(screen.getByText('Selected brand: Chosen brand')).toBeVisible();
+      expect(
+        screen.getByRole('button', { name: 'Search Brand' }),
+      ).toHaveFocus();
+      if (mode === 'edit') {
+        await user.type(
+          screen.getByRole('textbox', { name: /Comment/ }),
+          'Correct the brand',
+        );
+      }
+      await user.click(
+        screen.getByRole('button', {
+          name:
+            mode === 'create'
+              ? 'Create guitar'
+              : mode === 'edit'
+                ? 'Edit guitar'
+                : 'Edit guitar revision',
+        }),
+      );
+      await waitFor(() =>
+        expect(
+          fetch.mock.calls.some(
+            ([, options]) =>
+              options?.method === 'POST' || options?.method === 'PATCH',
+          ),
+        ).toBe(true),
+      );
+      const mutation = fetch.mock.calls.find(
+        ([, options]) =>
+          options?.method === 'POST' || options?.method === 'PATCH',
+      );
+      const payload = requestBody(mutation?.[1]);
+      expect(payload).toMatchObject({
+        brandId: 3,
+        countryId: null,
+        luthierId: null,
+      });
+      expect(payload).not.toHaveProperty('brandSearch');
+      if (mode === 'revision')
+        expect(payload).toMatchObject({ rowVersion: 42 });
+    },
+  );
+
+  it('clears only the loaded Brand and preserves other relationships in the proposal', async () => {
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          brand: { id: 2, name: 'Existing brand' },
+          country: { id: 'US', name: 'United States' },
+          luthier: { id: 3, name: 'Existing maker' },
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    const submit = screen.getByRole('button', { name: 'Edit guitar' });
+    expect(submit).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Clear Brand' }));
+    expect(screen.getByRole('textbox', { name: 'Brand' })).toHaveValue('');
+    expect(screen.getByText('Selected brand: None')).toBeVisible();
+    expect(submit).toBeEnabled();
+    await user.type(
+      screen.getByRole('textbox', { name: /Comment/ }),
+      'Remove incorrect brand',
+    );
+    await user.click(submit);
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      brandId: null,
+      countryId: 'US',
+      luthierId: 3,
+    });
+  });
+
   it('detects country-only edits and clearing while retaining the existing luthier', async () => {
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
     const user = userEvent.setup();
@@ -260,6 +377,7 @@ describe('guitar submission', () => {
       description: guitar.description,
       comment: 'Clear the unverified manufacturing country',
       countryId: null,
+      brandId: null,
       luthierId: 3,
     });
   });

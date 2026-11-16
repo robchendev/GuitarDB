@@ -13,24 +13,28 @@ const ca = { id: 'CA', name: 'Canada' };
 
 describe('revision comparison views', () => {
   it.each([
-    [null, us],
-    [us, ca],
-    [us, null],
+    ['Country', null, us],
+    ['Country', us, ca],
+    ['Country', us, null],
+    ['Brand', null, { id: 1, name: 'First brand' }],
+    ['Brand', { id: 1, name: 'First brand' }, { id: 2, name: 'Second brand' }],
+    ['Brand', { id: 1, name: 'First brand' }, null],
   ])(
-    'renders country addition, replacement or removal using actual old/new columns %#',
-    async (beforeCountry, afterCountry) => {
+    'renders %s addition, replacement or removal using actual old/new columns %#',
+    async (label, beforeCountry, afterCountry) => {
+      const field = label.toLowerCase();
       setCurrentUser(sessionUser());
       const older = {
         ...revision,
         id: 10,
         version: 1,
         status: 'Committed',
-        country: beforeCountry,
+        [field]: beforeCountry,
       };
       const newer = {
         ...revision,
         parentRevisionId: 10,
-        country: afterCountry,
+        [field]: afterCountry,
       };
       vi.mocked(fetch).mockImplementation((input) => {
         const url = new URL(requestUrl(input));
@@ -45,7 +49,7 @@ describe('revision comparison views', () => {
                 createdAt: { old: older.createdAt, new: newer.createdAt },
                 createdBy: { old: 'Author', new: 'Author' },
                 comment: { old: older.comment, new: newer.comment },
-                country: { old: beforeCountry, new: afterCountry },
+                [field]: { old: beforeCountry, new: afterCountry },
               },
             }),
           );
@@ -62,9 +66,7 @@ describe('revision comparison views', () => {
         name: 'Guitar revision',
       });
       const country = within(table).getByRole('row', {
-        name: new RegExp(
-          `Country${beforeCountry ? ` ${beforeCountry.name}` : ''}${afterCountry ? ` ${afterCountry.name}` : ''}`,
-        ),
+        name: new RegExp(`^${label} `),
       });
       const cells = within(country).getAllByRole('cell');
       expect(cells.map((cell) => cell.textContent)).toEqual([
