@@ -255,6 +255,7 @@ it('submitting an edit refreshes active revision history without publishing the 
     description: 'Original paragraph',
     comment: proposal.comment,
     countryId: null,
+    brandId: null,
     luthierId: null,
   });
   expect(

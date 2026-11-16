@@ -124,6 +124,8 @@ export function GuitarFormPreview(props: PreviewProps) {
           ? 'Correct the catalog description'
           : '',
     luthierId: maker?.id ?? null,
+    brandId: null,
+    brandSearch: '',
     luthierSearch: maker?.name ?? '',
     countryId: mode === 'create' ? null : 'US',
   };

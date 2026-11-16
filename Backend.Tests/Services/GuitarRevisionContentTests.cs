@@ -14,9 +14,10 @@ public sealed class GuitarRevisionContentTests : IDisposable
 {
   private readonly DataContext context = new(new DbContextOptionsBuilder<DataContext>().Options);
   private readonly Mock<IGuitarRepository> guitars = new(MockBehavior.Strict);
+  private readonly Mock<IBrandRepository> brands = new(MockBehavior.Strict);
   private readonly Mock<ILuthierRepository> luthiers = new(MockBehavior.Strict);
   private readonly Mock<ICountryRepository> countries = new(MockBehavior.Strict);
-  private GuitarRevisionContent Content => new(context, guitars.Object, luthiers.Object, countries.Object);
+  private GuitarRevisionContent Content => new(context, guitars.Object, brands.Object, luthiers.Object, countries.Object);
 
   public void Dispose() => context.Dispose();
 
@@ -42,11 +43,14 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [InlineData("clear-country")]
   [InlineData("luthier")]
   [InlineData("clear-luthier")]
+  [InlineData("brand")]
+  [InlineData("clear-brand")]
   public void Actual_content_and_relationship_changes_are_detected_for_catalog_and_snapshot(string field)
   {
     var entity = new Guitar { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
     var snapshot = new GuitarRevision(11) { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
     var input = Input();
+    entity.BrandId = snapshot.BrandId = input.BrandId = 3;
     switch (field)
     {
       case "name": input.Name = "Another model"; break;
@@ -55,22 +59,25 @@ public sealed class GuitarRevisionContentTests : IDisposable
       case "clear-country": input.CountryId = null; break;
       case "luthier": input.LuthierId = 5; break;
       case "clear-luthier": input.LuthierId = null; break;
+      case "brand": input.BrandId = 5; break;
+      case "clear-brand": input.BrandId = null; break;
     }
     Assert.True(Content.HasChanges(entity, input));
     Assert.True(Content.HasChanges(snapshot, input));
   }
 
   [Fact]
-  public void Snapshot_mapping_preserves_identity_and_brand_without_mutating_the_catalog()
+  public void Snapshot_mapping_captures_the_proposed_brand_without_mutating_the_catalog()
   {
     var entity = new Guitar { Id = 8, Name = "Unchanged catalog", Description = "Original", BrandId = 3, CountryId = "US", LuthierId = 4 };
     var input = Input(" \r\n ");
     input.Name = "Edited model";
+    input.BrandId = 5;
     input.CountryId = null;
     var snapshot = Content.CreateSnapshot(21, entity, input);
     Assert.Equal(21, snapshot.Id);
     Assert.Equal(8, snapshot.GuitarId);
-    Assert.Equal(3, snapshot.BrandId);
+    Assert.Equal(5, snapshot.BrandId);
     Assert.Equal("Edited model", snapshot.Name);
     Assert.Null(snapshot.Description);
     Assert.Null(snapshot.CountryId);
@@ -78,32 +85,36 @@ public sealed class GuitarRevisionContentTests : IDisposable
     Assert.Equal("Unchanged catalog", entity.Name);
     Assert.Equal("Original", entity.Description);
     Assert.Equal("US", entity.CountryId);
+    Assert.Equal(3, entity.BrandId);
 
     var initial = Content.CreateSnapshot(22, null, input);
     Assert.Null(initial.GuitarId);
-    Assert.Null(initial.BrandId);
+    Assert.Equal(5, initial.BrandId);
     var created = Content.CreateEntity(snapshot);
     Assert.Equal("Edited model", created.Name);
-    Assert.Equal(3, created.BrandId);
+    Assert.Equal(5, created.BrandId);
     Assert.Null(created.Description);
     Assert.Null(created.CountryId);
     Assert.Equal(4, created.LuthierId);
   }
 
-  [Fact]
-  public void Editing_and_applying_content_preserve_brand_and_uneditable_construction_fields()
+  [Theory]
+  [InlineData(5)]
+  [InlineData(null)]
+  public void Editing_and_applying_content_update_brand_and_preserve_uneditable_construction_fields(int? brandId)
   {
     var snapshot = new GuitarRevision(11) { GuitarId = 8, BrandId = 3, NumberOfStrings = 6 };
     var input = Input("  Preserve significant whitespace  ");
     input.CountryId = null;
     input.LuthierId = null;
+    input.BrandId = brandId;
     Content.UpdateSnapshot(snapshot, input);
     Assert.Equal("Model", snapshot.Name);
     Assert.Equal(input.Description, snapshot.Description);
     Assert.Null(snapshot.CountryId);
     Assert.Null(snapshot.LuthierId);
     Assert.Equal(8, snapshot.GuitarId);
-    Assert.Equal(3, snapshot.BrandId);
+    Assert.Equal(brandId, snapshot.BrandId);
     Assert.Equal(6, snapshot.NumberOfStrings);
     var target = new Guitar { Id = 8, BrandId = 9, NumberOfStrings = 7, CountryId = "US", LuthierId = 4 };
     Content.Apply(snapshot, target);
@@ -112,7 +123,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
     Assert.Equal(input.Description, target.Description);
     Assert.Null(target.CountryId);
     Assert.Null(target.LuthierId);
-    Assert.Equal(9, target.BrandId);
+    Assert.Equal(brandId, target.BrandId);
     Assert.Equal(7, target.NumberOfStrings);
     Assert.Same(target, snapshot.Guitar);
   }
@@ -125,15 +136,26 @@ public sealed class GuitarRevisionContentTests : IDisposable
   {
     var input = Input();
     input.CountryId = countryId;
+    input.BrandId = brandId;
+    if (brandId != null) brands.Setup(r => r.ExistsByIdAsync(brandId.Value)).ReturnsAsync(true);
     if (countryId != null)
       countries.Setup(r => r.GetByIdAsync(countryId)).ReturnsAsync(new CountryExcerptDto { Id = countryId, Name = "Country" });
     guitars.Setup(r => r.ExistsAsync(It.Is<GuitarExistsParams>(p =>
       p.Name == input.Name && p.BrandId == brandId && p.LuthierId == 4 && p.ExcludeId == 8))).ReturnsAsync(false);
     luthiers.Setup(r => r.ExistsByIdAsync(4)).ReturnsAsync(true);
-    Assert.Null(await Content.ValidateAsync(input, new Guitar { Id = 8, BrandId = brandId }));
+    Assert.Null(await Content.ValidateAsync(input, new Guitar { Id = 8, BrandId = 99 }));
+    Assert.Null(await Content.ValidateApprovalAsync(new GuitarRevision(11)
+    {
+      GuitarId = 8,
+      Name = input.Name,
+      CountryId = countryId,
+      BrandId = brandId,
+      LuthierId = 4
+    }));
     guitars.VerifyAll();
     luthiers.VerifyAll();
     countries.VerifyAll();
+    brands.VerifyAll();
     if (countryId == null) countries.VerifyNoOtherCalls();
   }
 
@@ -142,6 +164,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [InlineData("country", "Country ID ZZ does not exist.")]
   [InlineData("duplicate", "Guitar 'Model' already exists.")]
   [InlineData("luthier", "Luthier ID 4 does not exist.")]
+  [InlineData("brand", "Brand ID 5 does not exist.")]
   public async Task Validation_returns_the_application_error_before_a_snapshot_can_be_created(string invalid, string expected)
   {
     var input = Input();
@@ -151,6 +174,11 @@ public sealed class GuitarRevisionContentTests : IDisposable
     {
       input.CountryId = "ZZ";
       countries.Setup(r => r.GetByIdAsync("ZZ")).ReturnsAsync((CountryExcerptDto?)null);
+    }
+    else if (invalid == "brand")
+    {
+      input.BrandId = 5;
+      brands.Setup(r => r.ExistsByIdAsync(5)).ReturnsAsync(false);
     }
     else
     {
