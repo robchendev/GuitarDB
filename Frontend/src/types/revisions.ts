@@ -1,10 +1,6 @@
 import { z } from 'zod';
 
-export const revisionFieldLabels = {
-  name: 'Name',
-  description: 'Description',
-  comment: 'Comment',
-};
+import type { revisionFieldLabels } from '@/constants/revision-field-labels';
 
 export type RevisionFieldLabels = typeof revisionFieldLabels;
 

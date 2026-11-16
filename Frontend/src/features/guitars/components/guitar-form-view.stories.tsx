@@ -11,9 +11,9 @@ import {
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { ApiError } from '@/utils/errors';
 
+import { guitarFieldLabels } from '../constants/field-labels';
 import type { Mode, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
-import { guitarFieldLabels } from '../types/guitar';
 
 type PreviewProps = {
   mode: Mode;

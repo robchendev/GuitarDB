@@ -11,9 +11,9 @@ import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
 import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
 
 import { useSaveGuitar } from '../api/save-guitar';
+import { guitarFieldLabels } from '../constants/field-labels';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
-import { guitarFieldLabels } from '../types/guitar';
 
 import { GuitarRelationshipField } from './guitar-relationship-field';
 

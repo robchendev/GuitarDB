@@ -3,7 +3,9 @@ import { z } from 'zod';
 import type { EntityFormProps } from '@/types/entities';
 import { createRevisionContentSchema } from '@/types/revisions';
 
-import { brandFieldLabels, type Brand } from './brand';
+import { brandFieldLabels } from '../constants/field-labels';
+
+import type { Brand } from './brand';
 import type { BrandRevision } from './revisions';
 
 export const formSchema = createRevisionContentSchema(brandFieldLabels).extend({

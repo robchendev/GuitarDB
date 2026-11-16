@@ -9,9 +9,9 @@ import { RevisionFields } from '@/components/entities/revision-fields';
 import { luthierRevisionPath } from '@/config/paths';
 
 import { useSaveLuthier } from '../api/save-luthier';
+import { luthierFieldLabels } from '../constants/field-labels';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
-import { luthierFieldLabels } from '../types/luthier';
 
 export function LuthierForm({
   mode,

@@ -5,7 +5,8 @@ import { useLuthiers } from '../api/get-luthiers';
 import { getLuthierRevisionQueryOptions } from '../api/get-revision';
 import { getLuthierDiffQueryOptions } from '../api/get-revision-diff';
 import { getLuthierHistoryQueryOptions } from '../api/get-revision-history';
-import { luthierFieldLabels, type Luthier } from '../types/luthier';
+import { luthierFieldLabels } from '../constants/field-labels';
+import type { Luthier } from '../types/luthier';
 import type { LuthierDiff, LuthierRevision } from '../types/revisions';
 
 const country = {
