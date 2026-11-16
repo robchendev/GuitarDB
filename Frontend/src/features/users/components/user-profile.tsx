@@ -1,13 +1,21 @@
 import { useOutletContext } from 'react-router';
 
+import { EntityDetails } from '@/components/ui/details/entity-details';
+
 import type { Member } from '../types/user';
 
 export function UserProfile() {
   const member = useOutletContext<Member>();
   return (
-    <>
-      <h1>{member.username ?? 'Username unavailable'}</h1>
-      <p>ID: {member.id}</p>
-    </>
+    <EntityDetails
+      title={member.username ?? 'Username unavailable'}
+      navigation={null}
+      metadata={
+        <>
+          <dt>ID</dt>
+          <dd>{member.id}</dd>
+        </>
+      }
+    />
   );
 }

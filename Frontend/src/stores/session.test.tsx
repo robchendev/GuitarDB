@@ -38,10 +38,12 @@ describe('application session lifecycle', () => {
   it.each(['{', '{}', JSON.stringify({ ...sessionUser(), token: 'bad' })])(
     'refuses and removes malformed stored session %s',
     (value) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       localStorage.setItem('user', value);
       syncSession();
       expect(getSession().user).toBeNull();
-      expect(getSession().notice).toContain('saved session is invalid');
+      expect(getSession().roles).toEqual([]);
+      expect(warn).toHaveBeenCalledOnce();
       expect(localStorage.getItem('user')).toBeNull();
     },
   );
@@ -60,13 +62,14 @@ describe('application session lifecycle', () => {
       vi.advanceTimersByTime(3_600_001);
     });
     expect(getSession().user).toBeNull();
-    expect(getSession().notice).toContain('expired');
+    expect(localStorage.getItem('user')).toBeNull();
     expect(queryClient.getQueryData(['private-revisions'])).toBeUndefined();
     expect(getServerDiagnostic()).toBeNull();
     hook.unmount();
   });
 
   it('expires in-memory sessions and removes expired saved data', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.useFakeTimers();
     const user = sessionUser();
     setCurrentUser(user);
@@ -75,7 +78,8 @@ describe('application session lifecycle', () => {
     expect(getSession().user).toBeNull();
     localStorage.setItem('user', JSON.stringify(user));
     syncSession();
-    expect(getSession().notice).toContain('expired');
+    expect(getSession().expiresAt).toBe(0);
+    expect(warn).toHaveBeenCalledOnce();
     expect(localStorage.getItem('user')).toBeNull();
   });
 
@@ -99,6 +103,7 @@ describe('application session lifecycle', () => {
   });
 
   it('surfaces storage read, write and removal failures without pretending to persist sign-in', () => {
+    let warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
@@ -107,19 +112,23 @@ describe('application session lifecycle', () => {
     );
     expect(getSession().user).toBeNull();
     vi.restoreAllMocks();
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     setCurrentUser(sessionUser());
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
     syncSession();
-    expect(getSession().notice).toContain('Browser storage is unavailable');
+    expect(getSession().user).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      'Browser storage is unavailable. Sign-in requires local storage.',
+    );
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('blocked');
     });
     signOut();
     expect(getSession().user).toBeNull();
-    expect(getSession().notice).toContain(
-      'browser storage could not be cleared',
+    expect(warn).toHaveBeenLastCalledWith(
+      "Signed out here, but browser storage could not be cleared. Close other GuitarDB tabs and clear this site's storage.",
     );
   });
 });

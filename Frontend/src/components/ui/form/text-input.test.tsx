@@ -24,6 +24,7 @@ it('password visibility preserves the value and never submits the surrounding fo
     'aria-pressed',
     'true',
   );
+  expect(screen.getByRole('button', { name: 'Hide password' })).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'Hide password' }));
   expect(password).toHaveAttribute('type', 'password');
   expect(password).toHaveValue('Entered-password-42');

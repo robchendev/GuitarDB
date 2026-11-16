@@ -1,14 +1,97 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Backend.Data;
 using Backend.Entities;
 using Backend.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backend.Tests.Integration;
 
 public sealed class QueryAndDeletionTests : ApiTest
 {
+  private readonly ReadCounter reads = new();
+  protected override void ConfigureServices(IServiceCollection services)
+    => services.AddDbContext<DataContext>(options => options.AddInterceptors(reads));
+
+  [Fact]
+  public async Task Guitar_pages_and_details_return_assigned_relationship_names_and_explicit_nulls_without_per_row_queries()
+  {
+    var brand = new Brand { Name = "Workshop Brand" };
+    var luthier = new Luthier { Name = "Independent Builder" };
+    Guitar[] guitars =
+    [
+      new() { Name = "Projection both", Brand = brand, Luthier = luthier },
+      new() { Name = "Projection brand", Brand = brand },
+      new() { Name = "Projection luthier", Luthier = luthier },
+      new() { Name = "Projection neither" }
+    ];
+    await InDatabase(async db =>
+    {
+      db.Guitars.AddRange(guitars);
+      db.Guitars.Add(new Guitar { Name = "Unrelated", Brand = brand, Luthier = luthier });
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+
+    var ordered = guitars.OrderByDescending(guitar => guitar.Id).ToArray();
+    for (var page = 1; page <= 2; page++)
+    {
+      reads.Reset();
+      var response = await Anonymous.GetAsync(
+        $"/api/guitars?name=PROJECTION&page={page}&pageSize=2", TestContext.Current.CancellationToken);
+      var items = await Read<JsonElement[]>(response);
+      Assert.Equal(2, reads.Count);
+      Assert.Equal(2, items.Length);
+      for (var index = 0; index < items.Length; index++)
+      {
+        var expected = ordered[(page - 1) * 2 + index];
+        Assert.Equal(expected.Id, items[index].GetProperty("id").GetInt32());
+        Assert.Equal(expected.Name, items[index].GetProperty("name").GetString());
+        AssertExcerpt(items[index].GetProperty("brand"), expected.Brand?.Id, expected.Brand?.Name);
+        AssertExcerpt(items[index].GetProperty("luthier"), expected.Luthier?.Id, expected.Luthier?.Name);
+      }
+      var pagination = JsonSerializer.Deserialize<JsonElement>(response.Headers.GetValues("Pagination").Single());
+      Assert.Equal(page, pagination.GetProperty("currentPage").GetInt32());
+      Assert.Equal(2, pagination.GetProperty("itemsPerPage").GetInt32());
+      Assert.Equal(4, pagination.GetProperty("totalItems").GetInt32());
+      Assert.Equal(2, pagination.GetProperty("totalPages").GetInt32());
+    }
+
+    reads.Reset();
+    var detail = await Read<JsonElement>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitars[0].Id}", TestContext.Current.CancellationToken));
+    Assert.Equal(1, reads.Count);
+    AssertExcerpt(detail.GetProperty("brand"), brand.Id, brand.Name);
+    AssertExcerpt(detail.GetProperty("luthier"), luthier.Id, luthier.Name);
+
+    static void AssertExcerpt(JsonElement excerpt, int? id, string? name)
+    {
+      if (id == null)
+        Assert.Equal(JsonValueKind.Null, excerpt.ValueKind);
+      else
+      {
+        Assert.Equal(id.Value, excerpt.GetProperty("id").GetInt32());
+        Assert.Equal(name, excerpt.GetProperty("name").GetString());
+      }
+    }
+  }
+
+  private sealed class ReadCounter : DbCommandInterceptor
+  {
+    public int Count { get; private set; }
+    public void Reset() => Count = 0;
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+      DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+      CancellationToken cancellationToken = default)
+    {
+      Count++;
+      return ValueTask.FromResult(result);
+    }
+  }
+
   [Theory]
   [InlineData("guitars")]
   [InlineData("brands")]

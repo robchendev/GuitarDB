@@ -4,7 +4,7 @@ import { revisionMetadataSchema } from '@/types/revisions';
 
 import { guitarSchema } from './guitar';
 
-export const guitarRevisionSchema = guitarSchema.extend({
+export const guitarRevisionSchema = guitarSchema.omit({ brand: true }).extend({
   ...revisionMetadataSchema.shape,
   guitarId: z.number().int().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),

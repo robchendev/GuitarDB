@@ -13,6 +13,7 @@ type Props = {
   maxLength: number;
   onSearch: (value: string) => void;
   inline?: boolean;
+  variant?: 'default' | 'directory';
 };
 
 export function DirectorySearch({
@@ -21,8 +22,10 @@ export function DirectorySearch({
   maxLength,
   onSearch,
   inline = false,
+  variant = 'default',
 }: Props) {
   const inputId = useId();
+  const grouped = inline || variant === 'directory';
   const schema = z.object({
     query: z
       .string()
@@ -40,8 +43,9 @@ export function DirectorySearch({
   const input = (
     <TextInput
       id={inputId}
-      label={inline ? '' : label}
+      label={grouped ? '' : label}
       placeholder={inline ? '' : label}
+      autoComplete="off"
       {...register('query')}
       error={errors.query?.message}
     />
@@ -64,13 +68,13 @@ export function DirectorySearch({
   );
   return (
     <form
-      className={`${styles.directorySearch}${inline ? ` ${styles.inline}` : ''}`}
+      className={`${styles.directorySearch}${inline ? ` ${styles.inline}` : ''}${variant === 'directory' ? ` ${styles.directory}` : ''}`}
       noValidate
       onSubmit={(event) => {
         void handleSubmit(({ query }) => onSearch(query))(event);
       }}
     >
-      {inline ? (
+      {grouped ? (
         <>
           <label htmlFor={inputId}>{label}</label>
           <div className={styles.searchBar}>

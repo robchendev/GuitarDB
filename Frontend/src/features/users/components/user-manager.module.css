@@ -1,9 +1,23 @@
 .table {
-  th:nth-child(2) {
-    width: 30%;
+  min-width: 600px;
+
+  th:first-child {
+    width: 5rem;
   }
 
-  th:nth-child(3) {
-    width: 40%;
+  th:last-child {
+    width: 8rem;
+  }
+
+  td:last-child button {
+    padding: 4px 10px;
+    border: 1px solid var(--color-panel);
+    border-radius: 4px;
+    background: var(--color-surface);
+    white-space: nowrap;
+
+    &:not(:disabled):hover {
+      background: var(--color-page);
+    }
   }
 }

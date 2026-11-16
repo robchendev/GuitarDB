@@ -57,17 +57,35 @@ export function deferred<T>() {
   return { promise, resolve };
 }
 
+export function abortableResponse(
+  promise: Promise<Response>,
+  signal: AbortSignal | null | undefined,
+) {
+  return new Promise<Response>((resolve, reject) => {
+    signal?.addEventListener(
+      'abort',
+      () => reject(new DOMException('Aborted', 'AbortError')),
+      { once: true },
+    );
+    void promise.then(resolve, reject);
+  });
+}
+
 export const guitar = {
   id: 7,
   name: 'Test guitar',
   description: 'Original paragraph',
+  brand: null,
   luthier: null,
   country: null,
 };
 
 export const revision = {
-  ...guitar,
   id: 11,
+  name: guitar.name,
+  description: guitar.description,
+  luthier: guitar.luthier,
+  country: guitar.country,
   guitarId: 7,
   status: 'Pending',
   rowVersion: 42,

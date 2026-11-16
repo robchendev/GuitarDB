@@ -35,6 +35,8 @@ describe('guitar submission', () => {
         },
       ],
     );
+    expect(screen.getByText('0/2000')).toBeVisible();
+    expect(screen.getByText('16/300')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
     expect(await screen.findByText('Please enter a name')).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
@@ -42,10 +44,19 @@ describe('guitar submission', () => {
       screen.getByRole('textbox', { name: 'Name' }),
       'New guitar',
     );
-    await user.type(
-      screen.getByRole('textbox', { name: 'Description' }),
-      'A meaningful description',
-    );
+    const description = screen.getByRole('textbox', { name: 'Description' });
+    await user.type(description, 'A meaningful description');
+    expect(screen.getByText('24/2000')).toBeVisible();
+    const comment = screen.getByRole('textbox', {
+      name: 'Comment (briefly describe why this change is needed)',
+    });
+    await user.clear(comment);
+    await user.click(screen.getByRole('button', { name: 'Create guitar' }));
+    expect(await screen.findByText('Please enter a comment')).toBeVisible();
+    expect(comment).toHaveAccessibleDescription('Please enter a comment');
+    expect(fetch).not.toHaveBeenCalled();
+    await user.type(comment, 'Initial revision!');
+    expect(screen.getByText('17/300')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(
@@ -59,7 +70,7 @@ describe('guitar submission', () => {
     expect(requestBody(options)).toEqual({
       name: 'New guitar',
       description: 'A meaningful description',
-      comment: 'Initial revision',
+      comment: 'Initial revision!',
       luthierId: null,
       countryId: null,
     });
@@ -173,6 +184,9 @@ describe('guitar submission', () => {
       await screen.findByRole('button', { name: 'Assign Chosen maker' }),
     );
     expect(screen.getByText('Selected luthier: Chosen maker')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Search Luthier' }),
+    ).toHaveFocus();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),
       'Assign the correct maker',
@@ -187,6 +201,69 @@ describe('guitar submission', () => {
       ([, options]) => options?.method === 'POST',
     );
     expect(requestBody(mutation?.[1])).toMatchObject({ luthierId: 3 });
+  });
+
+  it('retains existing unexposed country and luthier values in an edit submission', async () => {
+    setCurrentUser(sessionUser());
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          country: { id: 'US', name: 'United States' },
+          luthier: { id: 3, name: 'Existing maker' },
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      ' corrected',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: /Comment/ }),
+      'Correct the description',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    const [url, options] = fetch.mock.calls[0]!;
+    expect(requestUrl(url)).toContain('/api/guitars/7/create-revision');
+    expect(options?.method).toBe('POST');
+    expect(requestBody(options)).toEqual({
+      name: guitar.name,
+      description: `${guitar.description} corrected`,
+      comment: 'Correct the description',
+      countryId: 'US',
+      luthierId: 3,
+    });
+  });
+
+  it('shows associated lookup validation without searching or submitting the form', async () => {
+    setCurrentUser(sessionUser());
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={guitar}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    const lookup = screen.getByRole('textbox', { name: 'Luthier' });
+    await user.click(lookup);
+    await user.paste('x'.repeat(101));
+    await user.click(screen.getByRole('button', { name: 'Search Luthier' }));
+    const error = await screen.findByRole('alert');
+    expect(error).toBeVisible();
+    expect(error).not.toBeEmptyDOMElement();
+    expect(lookup).toHaveAttribute('aria-invalid', 'true');
+    expect(lookup).toHaveAttribute('aria-describedby', error.id);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it.each([

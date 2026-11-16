@@ -1,0 +1,62 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { guitar, json } from '@/testing/fixtures';
+import { renderRoute } from '@/testing/render';
+
+import { GuitarDetails } from './guitar-details';
+
+describe('guitar detail content', () => {
+  it('associates the existing metadata with its labels and preserves description paragraphs', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      json({
+        ...guitar,
+        luthier: { id: 3, name: 'River Workshop' },
+        description: 'First paragraph\n\nSecond paragraph',
+      }),
+    );
+    renderRoute(<GuitarDetails />, '/guitars/7', '/guitars/:id');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: guitar.name }),
+    ).toBeVisible();
+    for (const [label, value] of [
+      ['ID', '7'],
+      ['Name', guitar.name],
+      ['Luthier', 'River Workshop'],
+    ] as const) {
+      const term = screen.getByText(label, { selector: 'dt' });
+      expect(term.nextElementSibling?.tagName).toBe('DD');
+      expect(term.nextElementSibling).toHaveTextContent(value);
+    }
+    const description = screen.getByRole('heading', {
+      level: 2,
+      name: 'Description',
+    });
+    expect(description.parentElement?.querySelectorAll('p')).toHaveLength(2);
+    expect(screen.getByText('First paragraph')).toBeVisible();
+    expect(screen.getByText('Second paragraph')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/guitars/7/edit',
+    );
+    expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute(
+      'href',
+      '/guitars/7/revisions',
+    );
+  });
+
+  it.each([null, ' \n\t'])(
+    'shows explicit empty values instead of ambiguous blank metadata: %s',
+    async (description) => {
+      vi.mocked(fetch).mockResolvedValue(json({ ...guitar, description }));
+      renderRoute(<GuitarDetails />, '/guitars/7', '/guitars/:id');
+      await screen.findByRole('heading', { level: 1, name: guitar.name });
+      expect(
+        screen.getByText('Luthier', { selector: 'dt' }).nextElementSibling,
+      ).toHaveTextContent('\u2014');
+      expect(
+        screen.getByRole('heading', { name: 'Description' }).nextElementSibling,
+      ).toHaveTextContent('\u2014');
+    },
+  );
+});

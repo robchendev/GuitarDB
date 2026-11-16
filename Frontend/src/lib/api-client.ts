@@ -127,7 +127,7 @@ async function performRequest<T>(
       token &&
       getSession().user?.token === token
     ) {
-      signOut('Your session is no longer authorized. Please sign in again.');
+      signOut();
     }
     throw new ApiError(response.status, await responseError(response, token));
   }

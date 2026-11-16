@@ -11,7 +11,6 @@ const emptySession: Session = {
   user: null,
   roles: [],
   expiresAt: 0,
-  notice: null,
 };
 
 const claimsSchema = z.object({
@@ -42,7 +41,6 @@ function decodeUser(value: unknown): Session {
         : [claims.role]
       : [],
     expiresAt: claims.exp * 1000,
-    notice: null,
   };
 }
 
@@ -51,10 +49,10 @@ function readStoredSession(): Session {
   try {
     stored = localStorage.getItem('user');
   } catch {
-    return {
-      ...emptySession,
-      notice: 'Browser storage is unavailable. Sign-in requires local storage.',
-    };
+    console.warn(
+      'Browser storage is unavailable. Sign-in requires local storage.',
+    );
+    return emptySession;
   }
   if (!stored) return emptySession;
   try {
@@ -69,7 +67,8 @@ function readStoredSession(): Session {
     } catch {
       notice += ' The saved session could not be removed from browser storage.';
     }
-    return { ...emptySession, notice };
+    console.warn(notice);
+    return emptySession;
   }
 }
 
@@ -113,14 +112,15 @@ export function setCurrentUser(value: unknown) {
   updateSession(next);
 }
 
-export function signOut(notice: string | null = null) {
+export function signOut() {
   try {
     localStorage.removeItem('user');
   } catch {
-    notice =
-      "Signed out here, but browser storage could not be cleared. Close other GuitarDB tabs and clear this site's storage.";
+    console.warn(
+      "Signed out here, but browser storage could not be cleared. Close other GuitarDB tabs and clear this site's storage.",
+    );
   }
-  updateSession({ ...emptySession, notice });
+  updateSession({ ...emptySession });
 }
 
 export function syncSession() {
@@ -128,8 +128,7 @@ export function syncSession() {
   if (
     next.user?.token !== session.user?.token ||
     next.user?.id !== session.user?.id ||
-    next.user?.username !== session.user?.username ||
-    next.notice
+    next.user?.username !== session.user?.username
   ) {
     updateSession(next);
   }
@@ -137,6 +136,6 @@ export function syncSession() {
 
 export function expireSession() {
   if (session.user && session.expiresAt <= Date.now()) {
-    signOut('Your session has expired. Please sign in again.');
+    signOut();
   }
 }

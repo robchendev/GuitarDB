@@ -8,16 +8,30 @@
 
 .ephemeral,
 .primary {
-  border: 0;
-  padding: 0 16px;
+  border: var(--action-border, 0);
+  padding: var(--control-padding, 0 16px);
   font-weight: 500;
-  border-radius: 999px;
-  min-height: 40px;
+  border-radius: var(--control-radius, 999px);
+  min-height: var(--control-min-height, 40px);
+  font-size: var(--control-size, inherit);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--color-text);
   text-decoration: none;
+}
+
+.secondary {
+  min-height: var(--control-min-height, auto);
+  padding: var(--control-padding, 4px 10px);
+  border: 1px solid var(--control-border, var(--color-panel));
+  border-radius: var(--control-radius, 4px);
+  background: var(--color-surface);
+  font-size: var(--control-size, inherit);
+
+  &:not(:disabled):hover {
+    background: var(--color-page);
+  }
 }
 
 .ephemeral {
@@ -29,9 +43,10 @@
 }
 
 .primary {
-  background: var(--color-page);
+  background: var(--primary-background, var(--color-page));
+  color: var(--primary-color, var(--color-text));
 
   &:not(:disabled):hover {
-    background: var(--color-surface);
+    background: var(--primary-hover, var(--color-surface));
   }
 }
