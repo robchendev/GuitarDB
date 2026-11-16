@@ -1,17 +1,19 @@
 import { diffWords } from 'diff';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { z } from 'zod';
 
 import table from '@/components/ui/table/table.module.css';
-import { revisionPath } from '@/config/paths';
+import type {
+  EntityDiff,
+  EntityField,
+  EntityFrame as Frame,
+  EntityRevision,
+} from '@/types/entities';
+import { alignParagraphs } from '@/utils/align-paragraphs';
 import { readableDate } from '@/utils/dates';
 
-import type { GuitarRevision, guitarDiffSchema } from '../types/revisions';
-import { alignParagraphs } from '../utils/align-paragraphs';
-
-import { GuitarTabs } from './guitar-tabs';
-import styles from './guitar-revision-page.module.css';
+import { EntityFrame } from './entity-frame';
+import styles from './entity-revision.module.css';
 
 function DiffText({
   before,
@@ -19,11 +21,16 @@ function DiffText({
   newer,
   multiline = false,
 }: {
-  before: string | null;
-  after: string | null;
+  before: ReactNode;
+  after: ReactNode;
   newer: boolean;
   multiline?: boolean;
 }) {
+  if (
+    (before != null && typeof before !== 'string') ||
+    (after != null && typeof after !== 'string')
+  )
+    return <>{(newer ? after : before) ?? '\u2014'}</>;
   const lines = multiline
     ? alignParagraphs(before ?? '', after ?? '')
     : [[before ?? '', after ?? '']];
@@ -54,7 +61,8 @@ function DiffText({
   );
 }
 
-function Paragraphs({ value }: { value: string | null | undefined }) {
+function Paragraphs({ value }: { value: ReactNode }) {
+  if (typeof value !== 'string') return <>{value}</>;
   return (
     <div className={styles.multiline}>
       {value
@@ -67,7 +75,9 @@ function Paragraphs({ value }: { value: string | null | undefined }) {
   );
 }
 
-export function GuitarRevisionView({
+export function EntityRevisionView<R extends EntityRevision>({
+  entity,
+  entityId,
   snapshot,
   older,
   newer,
@@ -77,58 +87,63 @@ export function GuitarRevisionView({
   ready,
   feedback,
 }: {
-  snapshot: GuitarRevision;
-  older: GuitarRevision | undefined;
-  newer: GuitarRevision;
+  entity: Frame & { revisionFields: EntityField<R>[] };
+  entityId: number | null;
+  snapshot: R;
+  older: R | undefined;
+  newer: R;
   compared: boolean;
-  changes: z.infer<typeof guitarDiffSchema>['changes'] | undefined;
+  changes: EntityDiff['changes'] | undefined;
   editable: boolean;
   ready: boolean;
   feedback?: ReactNode;
 }) {
-  const textRows = [
+  const metadata: {
+    label: string;
+    value: (revision: EntityRevision) => ReactNode;
+  }[] = [
+    { label: 'Revision ID', value: (revision) => revision.id },
+    { label: 'Version', value: (revision) => revision.version ?? 'pending' },
     {
-      label: 'Name',
-      before: older?.name ?? null,
-      after: newer.name,
-      changed: Boolean(changes?.name),
+      label: 'Author',
+      value: (revision) =>
+        revision.createdBy ? (
+          <Link to={`/users/${encodeURIComponent(revision.createdBy)}`}>
+            @{revision.createdBy}
+          </Link>
+        ) : null,
     },
+    { label: 'Date', value: (revision) => readableDate(revision.createdAt) },
     {
-      label: 'Description',
-      before: older?.description ?? null,
-      after: newer.description,
-      changed: Boolean(changes?.description),
-      multiline: true,
-    },
-    {
-      label: 'Luthier',
-      before: older?.luthier?.name ?? null,
-      after: newer.luthier?.name ?? null,
-      changed: Boolean(changes?.luthier),
-    },
-    {
-      label: 'Country',
-      before: older?.country?.name ?? null,
-      after: newer.country?.name ?? null,
-      changed: Boolean(changes?.country),
+      label: 'Comment',
+      value: (revision) => <Paragraphs value={revision.comment} />,
     },
   ];
+  const textRows = entity.revisionFields.map((field) => ({
+    ...field,
+    before: older ? field.value(older) : null,
+    after: field.value(newer),
+    changed: changes !== undefined && Object.hasOwn(changes, field.key),
+  }));
   return (
     <div className={styles.page}>
-      <GuitarTabs id={snapshot.guitarId} />
+      <EntityFrame entity={entity} id={entityId} />
       <header className={styles.heading}>
         <div>
           <h1>Revision #{snapshot.id}</h1>
           <p className={styles.context}>
-            {snapshot.guitarId === null
-              ? 'New guitar proposal'
-              : `Guitar #${snapshot.guitarId}`}
+            {entityId === null
+              ? `New ${entity.label.toLowerCase()} proposal`
+              : `${entity.label} #${entityId}`}
             {' · '}
             {newer.status}
           </p>
         </div>
         {ready && editable && (
-          <Link className={styles.edit} to={`${revisionPath(newer)}/edit`}>
+          <Link
+            className={styles.edit}
+            to={`${entity.path}/${entityId ?? 'new'}/revisions/${newer.id}/edit`}
+          >
             Edit This Revision
           </Link>
         )}
@@ -138,7 +153,7 @@ export function GuitarRevisionView({
         <div className={table.scroll}>
           <table
             className={`${table.base} ${styles.table}`}
-            aria-label="Guitar revision"
+            aria-label={`${entity.label} revision`}
           >
             <colgroup>
               <col className={styles.fieldColumn} />
@@ -160,55 +175,19 @@ export function GuitarRevisionView({
               </tr>
             </thead>
             <tbody className={styles.metadata}>
-              <tr>
-                <th scope="row">Revision ID</th>
-                <td>{older?.id ?? '\u2014'}</td>
-                <td>{newer.id}</td>
-              </tr>
-              <tr>
-                <th scope="row">Version</th>
-                <td>{older ? (older.version ?? 'pending') : '\u2014'}</td>
-                <td>{newer.version ?? 'pending'}</td>
-              </tr>
-              <tr>
-                <th scope="row">Author</th>
-                <td>
-                  {older?.createdBy ? (
-                    <Link to={`/users/${encodeURIComponent(older.createdBy)}`}>
-                      @{older.createdBy}
-                    </Link>
-                  ) : (
-                    '\u2014'
-                  )}
-                </td>
-                <td>
-                  {newer.createdBy && (
-                    <Link to={`/users/${encodeURIComponent(newer.createdBy)}`}>
-                      @{newer.createdBy}
-                    </Link>
-                  )}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Date</th>
-                <td>{older ? readableDate(older.createdAt) : '\u2014'}</td>
-                <td>{readableDate(newer.createdAt)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Comment</th>
-                <td>
-                  {older ? <Paragraphs value={older.comment} /> : '\u2014'}
-                </td>
-                <td>
-                  <Paragraphs value={newer.comment} />
-                </td>
-              </tr>
+              {metadata.map((field) => (
+                <tr key={field.label}>
+                  <th scope="row">{field.label}</th>
+                  <td>{older ? (field.value(older) ?? '\u2014') : '\u2014'}</td>
+                  <td>{field.value(newer)}</td>
+                </tr>
+              ))}
             </tbody>
             <tbody>
               {textRows
-                .filter((row) => (compared ? row.changed : row.after !== null))
+                .filter((row) => (compared ? row.changed : row.after != null))
                 .map((row) => (
-                  <tr key={row.label}>
+                  <tr key={row.key}>
                     <th scope="row">{row.label}</th>
                     <td>
                       {compared ? (

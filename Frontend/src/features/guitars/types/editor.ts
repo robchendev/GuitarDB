@@ -1,22 +1,12 @@
 import { z } from 'zod';
 
+import type { EditorMode, EntityFormProps } from '@/types/entities';
+import { revisionContentSchema } from '@/types/revisions';
+
 import type { Guitar } from './guitar';
 import type { GuitarRevision } from './revisions';
 
-export const formSchema = z.object({
-  name: z
-    .string()
-    .min(1, 'Please enter a name')
-    .max(100, 'Name must be at most 100 characters')
-    .refine((value) => value.trim().length > 0, 'Please enter a name'),
-  description: z
-    .string()
-    .max(2000, 'Description must be at most 2000 characters'),
-  comment: z
-    .string()
-    .min(1, 'Please enter a comment')
-    .max(300, 'Comment must be at most 300 characters')
-    .refine((value) => value.trim().length > 0, 'Please enter a comment'),
+export const formSchema = revisionContentSchema.extend({
   luthierId: z.number().int().positive().nullable(),
   luthierSearch: z
     .string()
@@ -26,12 +16,6 @@ export const formSchema = z.object({
 
 export type Values = z.infer<typeof formSchema>;
 
-export type Mode = 'create' | 'edit' | 'revision';
+export type Mode = EditorMode;
 
-export type FormProps = {
-  mode: Mode;
-  id: number | null;
-  initial: Guitar | GuitarRevision | null;
-  reload: () => void;
-  reloading: boolean;
-};
+export type FormProps = EntityFormProps<Guitar, GuitarRevision>;

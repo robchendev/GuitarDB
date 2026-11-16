@@ -1,0 +1,92 @@
+import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
+
+import { EntityDetails as Details } from '@/components/ui/details/entity-details';
+import type {
+  EntityDefinition,
+  EntityDiff,
+  EntityRecord,
+  EntityRevision,
+} from '@/types/entities';
+import { ApiError } from '@/utils/errors';
+import { routeId } from '@/utils/pagination';
+
+import { EntityFrame } from './entity-frame';
+import { QueryFeedback } from './query-feedback';
+
+export function EntityDetails<
+  T extends EntityRecord,
+  R extends EntityRevision,
+  D extends EntityDiff,
+>({ entity }: { entity: EntityDefinition<T, R, D> }) {
+  const { id: rawId } = useParams();
+  const id = routeId(rawId);
+  const result = useQuery({
+    ...entity.get(id ?? 0),
+    enabled: id !== null,
+  });
+  const location = useLocation();
+  const record = result.data;
+  const state: unknown = location.state;
+  const candidate =
+    state && typeof state === 'object' && 'directory' in state
+      ? state.directory
+      : null;
+  const directory =
+    typeof candidate === 'string' &&
+    (candidate === entity.path ||
+      candidate.startsWith(`${entity.path}?`) ||
+      candidate.startsWith(`${entity.path}#`))
+      ? candidate
+      : entity.path;
+  if (
+    id === null ||
+    (result.error instanceof ApiError && result.error.status === 404)
+  ) {
+    return (
+      <Details
+        title={`${entity.label} Not Found`}
+        navigation={<Link to={directory}>All {entity.plural}</Link>}
+      />
+    );
+  }
+  return (
+    <Details
+      title={record?.name}
+      navigation={<EntityFrame entity={entity} id={id} directory={directory} />}
+      feedback={
+        <QueryFeedback
+          query={result}
+          loading={`Loading ${entity.label.toLowerCase()}...`}
+        />
+      }
+      metadata={
+        record && (
+          <>
+            <dt>ID</dt>
+            <dd>{record.id}</dd>
+            {entity.detailFields.map((field) => (
+              <Field
+                key={field.key}
+                label={field.label}
+                value={field.value(record)}
+              />
+            ))}
+          </>
+        )
+      }
+    >
+      {record && entity.content?.(record)}
+    </Details>
+  );
+}
+
+function Field({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value ?? '\u2014'}</dd>
+    </>
+  );
+}

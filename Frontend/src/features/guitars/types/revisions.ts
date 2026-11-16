@@ -35,3 +35,5 @@ export const guitarDiffSchema = z.object({
     country: change(z.object({ id: z.string(), name: z.string() })).optional(),
   }),
 });
+
+export type GuitarDiff = z.infer<typeof guitarDiffSchema>;

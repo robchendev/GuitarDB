@@ -2,10 +2,10 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { request } from '@/lib/api-client';
 
-import { guitarRevisionSchema } from '../types/revisions';
+import { guitarRevisionSchema, type GuitarRevision } from '../types/revisions';
 
 export function getGuitarRevisionQueryOptions(id: number | null) {
-  return queryOptions({
+  return queryOptions<GuitarRevision>({
     queryKey: ['guitars', 'revision', id] as const,
     enabled: id !== null,
     queryFn: async ({ signal }) =>
