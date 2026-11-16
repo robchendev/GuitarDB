@@ -58,8 +58,39 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: 'luthiers',
+            lazy: async () => ({
+              Component: (await import('./routes/luthiers/luthiers')).default,
+            }),
+          },
+          {
+            path: 'luthiers/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/luthiers/luthier')).default,
+            }),
+          },
+          {
             element: <RequireAuth />,
             children: [
+              {
+                path: 'luthiers/create',
+                lazy: async () => ({
+                  Component: (await import('./routes/luthiers/create')).default,
+                }),
+              },
+              {
+                path: 'luthiers/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/luthiers/edit')).default,
+                }),
+              },
+              {
+                path: 'luthiers/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/luthiers/edit-revision'))
+                    .default,
+                }),
+              },
               {
                 path: 'settings',
                 lazy: async () => ({
@@ -140,6 +171,24 @@ const router = createBrowserRouter([
             path: 'brands/:id/revisions/:revisionId1/:revisionId2',
             lazy: async () => ({
               Component: (await import('./routes/brands/revision')).default,
+            }),
+          },
+          {
+            path: 'luthiers/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/luthiers/history')).default,
+            }),
+          },
+          {
+            path: 'luthiers/:id/revisions/:revisionId1',
+            lazy: async () => ({
+              Component: (await import('./routes/luthiers/revision')).default,
+            }),
+          },
+          {
+            path: 'luthiers/:id/revisions/:revisionId1/:revisionId2',
+            lazy: async () => ({
+              Component: (await import('./routes/luthiers/revision')).default,
             }),
           },
           {
