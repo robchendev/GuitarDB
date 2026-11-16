@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
 import { QueryFeedback } from '@/components/entities/query-feedback';
@@ -18,6 +19,7 @@ export function CountrySelect({
   selectedCountry?: Country | null;
   onChange: (id: string | null) => void;
 }) {
+  const [query, setQuery] = useState('');
   const result = useQuery(getCountriesQueryOptions());
   const countries =
     selectedCountry &&
@@ -32,7 +34,11 @@ export function CountrySelect({
         placeholder="Search for a country..."
         selected={countries.find((country) => country.id === value) ?? null}
         onSelect={(country) => onChange(country?.id ?? null)}
-        results={countries}
+        query={query}
+        onSearch={setQuery}
+        results={countries.filter((country) =>
+          country.name.toLowerCase().includes(query.toLowerCase()),
+        )}
         pending={result.isFetching}
         error={null}
         disabled={!result.data}
