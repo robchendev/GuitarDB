@@ -1,14 +1,21 @@
 import { useId, useState } from 'react';
-import Select from 'react-select';
+import Select, { createFilter } from 'react-select';
 
 import field from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 
 import styles from './entity-lookup.module.css';
 
-export type LookupOption = { id: number; name: string };
+export type LookupOption<TId extends number | string = number> = {
+  id: TId;
+  name: string;
+};
 
-export function EntityLookup<T extends LookupOption>({
+type LookupSearch =
+  | { query: string | null; onSearch: (name: string) => void }
+  | { query?: never; onSearch?: never };
+
+export function EntityLookup<T extends LookupOption<number | string>>({
   label,
   plural,
   selected,
@@ -19,26 +26,35 @@ export function EntityLookup<T extends LookupOption>({
   pending,
   error,
   disabled = false,
+  placeholder = `Search for a ${label.toLowerCase()}...`,
 }: {
   label: string;
   plural: string;
   selected: T | null;
   onSelect: (option: T | null) => void;
-  query: string | null;
-  onSearch: (name: string) => void;
   results: readonly T[] | undefined;
   pending: boolean;
   error: Error | null;
   disabled?: boolean;
-}) {
+  placeholder?: string;
+} & LookupSearch) {
   const id = useId();
   const [draft, setDraft] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const search = draft.trim();
-  const matches = query !== null && query === search;
+  const matches = !onSearch || (query !== null && query === search);
   const message = validationError ?? (matches ? error?.message : undefined);
-  const options = matches && !pending && !error ? (results ?? []) : [];
+  const filter = createFilter<T>();
+  const options = (matches && !pending && !error ? (results ?? []) : []).filter(
+    (option) =>
+      onSearch
+        ? true
+        : filter(
+            { label: option.name, value: String(option.id), data: option },
+            draft,
+          ),
+  );
   return (
     <div className={styles.picker}>
       <label htmlFor={id}>{label}</label>
@@ -56,6 +72,11 @@ export function EntityLookup<T extends LookupOption>({
           if (action.action === 'input-change') {
             setDraft(value);
             setValidationError(null);
+          } else if (
+            !onSearch &&
+            ['menu-close', 'input-blur'].includes(action.action)
+          ) {
+            setDraft('');
           }
         }}
         menuIsOpen={menuOpen}
@@ -63,6 +84,14 @@ export function EntityLookup<T extends LookupOption>({
         onMenuClose={() => setMenuOpen(false)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
+          if (!onSearch) {
+            if (!menuOpen || !options.length) {
+              event.preventDefault();
+              event.stopPropagation();
+              setMenuOpen(true);
+            }
+            return;
+          }
           if (options.length > 0 && !message) {
             if (!menuOpen) {
               event.preventDefault();
@@ -82,13 +111,14 @@ export function EntityLookup<T extends LookupOption>({
           onSearch(search);
         }}
         options={options}
+        filterOption={onSearch ? undefined : null}
         isLoading={matches && pending}
         getOptionLabel={(option) => option.name}
         getOptionValue={(option) => String(option.id)}
         isClearable
         blurInputOnSelect={false}
         isDisabled={disabled}
-        placeholder={`Search for a ${label.toLowerCase()}...`}
+        placeholder={placeholder}
         loadingMessage={() => 'Loading...'}
         noOptionsMessage={() =>
           message ?? (matches ? `No ${plural} found.` : 'Press Enter to search')
