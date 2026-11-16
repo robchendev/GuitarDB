@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { queryClient } from '@/lib/react-query';
 import { setCurrentUser } from '@/stores/session';
@@ -20,8 +20,18 @@ import { guitarDefinition } from './guitar-definition';
 import { GuitarForm } from './guitar-form';
 
 describe('guitar submission', () => {
-  it('validates input locally and submits the actual initial revision payload once while pending', async () => {
+  beforeEach(() => {
     setCurrentUser(sessionUser());
+    queryClient.setQueryData(
+      ['countries', 'lookup'],
+      [
+        { id: 'CN', name: 'China' },
+        { id: 'US', name: 'United States' },
+      ],
+    );
+  });
+
+  it('validates input locally and submits the actual initial revision payload once while pending', async () => {
     const user = userEvent.setup();
     const pending = deferred<Response>();
     const fetch = vi.mocked(globalThis.fetch).mockReturnValue(pending.promise);
@@ -87,7 +97,6 @@ describe('guitar submission', () => {
   });
 
   it('uses the loaded row version despite query refresh and blocks 409 resubmission until explicit reload', async () => {
-    setCurrentUser(sessionUser());
     const fetch = vi
       .mocked(globalThis.fetch)
       .mockImplementation((input, options) => {
@@ -166,7 +175,6 @@ describe('guitar submission', () => {
   });
 
   it('looks up and explicitly assigns a luthier instead of submitting the search text', async () => {
-    setCurrentUser(sessionUser());
     const fetch = vi
       .mocked(globalThis.fetch)
       .mockImplementation((_input, options) =>
@@ -212,8 +220,7 @@ describe('guitar submission', () => {
     expect(requestBody(mutation?.[1])).toMatchObject({ luthierId: 3 });
   });
 
-  it('retains existing unexposed country and luthier values in an edit submission', async () => {
-    setCurrentUser(sessionUser());
+  it('detects country-only edits and clearing while retaining the existing luthier', async () => {
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
     const user = userEvent.setup();
     renderRoute(
@@ -229,13 +236,19 @@ describe('guitar submission', () => {
         reloading={false}
       />,
     );
-    await user.type(
-      screen.getByRole('textbox', { name: 'Description' }),
-      ' corrected',
-    );
+    const country = screen.getByRole('combobox', { name: 'Made in' });
+    const submit = screen.getByRole('button', { name: 'Edit guitar' });
+    expect(country).toHaveValue('US');
+    expect(submit).toBeDisabled();
+    await user.selectOptions(country, 'CN');
+    expect(submit).toBeEnabled();
+    await user.selectOptions(country, 'US');
+    expect(submit).toBeDisabled();
+    await user.selectOptions(country, '');
+    expect(submit).toBeEnabled();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),
-      'Correct the description',
+      'Clear the unverified manufacturing country',
     );
     await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
@@ -244,15 +257,14 @@ describe('guitar submission', () => {
     expect(options?.method).toBe('POST');
     expect(requestBody(options)).toEqual({
       name: guitar.name,
-      description: `${guitar.description} corrected`,
-      comment: 'Correct the description',
-      countryId: 'US',
+      description: guitar.description,
+      comment: 'Clear the unverified manufacturing country',
+      countryId: null,
       luthierId: 3,
     });
   });
 
   it('shows associated lookup validation without searching or submitting the form', async () => {
-    setCurrentUser(sessionUser());
     const user = userEvent.setup();
     renderRoute(
       <GuitarForm
@@ -290,7 +302,6 @@ describe('guitar submission', () => {
   ])(
     'does not expose editing for wrong author, terminal snapshot or wrong guitar %#',
     async (snapshot, path, message) => {
-      setCurrentUser(sessionUser());
       vi.mocked(fetch).mockResolvedValue(json(snapshot));
       renderRoute(
         <EntityEditor
