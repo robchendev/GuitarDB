@@ -7,11 +7,13 @@ import { setCurrentUser } from '@/stores/session';
 import {
   deferred,
   guitar,
+  guitarSpecificationInput,
   json,
   requestBody,
   requestUrl,
   revision,
   sessionUser,
+  specificationOptions,
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 import { EntityEditor } from '@/components/entities/entity-editor';
@@ -22,6 +24,7 @@ import { GuitarForm } from './guitar-form';
 describe('guitar submission', () => {
   beforeEach(() => {
     setCurrentUser(sessionUser());
+    queryClient.setQueryData(['guitar-specifications'], specificationOptions);
     queryClient.setQueryData(
       ['countries', 'lookup'],
       [
@@ -83,6 +86,7 @@ describe('guitar submission', () => {
     expect(requestUrl(url)).toContain('/api/guitars/create');
     expect(options?.method).toBe('POST');
     expect(requestBody(options)).toEqual({
+      ...guitarSpecificationInput,
       name: 'New guitar',
       description: 'A meaningful description',
       comment: 'Initial revision!',
@@ -448,6 +452,7 @@ describe('guitar submission', () => {
     expect(requestUrl(url)).toContain('/api/guitars/7/create-revision');
     expect(options?.method).toBe('POST');
     expect(requestBody(options)).toEqual({
+      ...guitarSpecificationInput,
       name: guitar.name,
       description: guitar.description,
       comment: 'Clear the unverified manufacturing country',

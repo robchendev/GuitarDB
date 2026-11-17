@@ -101,13 +101,17 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [Theory]
   [InlineData(5)]
   [InlineData(null)]
-  public void Editing_and_applying_content_update_brand_and_preserve_uneditable_construction_fields(int? brandId)
+  public void Editing_and_applying_content_update_brand_and_specifications_but_preserve_uneditable_materials(int? brandId)
   {
-    var snapshot = new GuitarRevision(11) { GuitarId = 8, BrandId = 3, NumberOfStrings = 6 };
+    var snapshot = new GuitarRevision(11) { GuitarId = 8, BrandId = 3, NumberOfStrings = 6, TopMaterialId = 6 };
     var input = Input("  Preserve significant whitespace  ");
     input.CountryId = null;
     input.LuthierId = null;
     input.BrandId = brandId;
+    input.NumberOfStrings = 8;
+    input.NumberOfFrets = 0;
+    input.ScaleLength = 650.123m;
+    input.IsLeftHanded = false;
     Content.UpdateSnapshot(snapshot, input);
     Assert.Equal("Model", snapshot.Name);
     Assert.Equal(input.Description, snapshot.Description);
@@ -115,8 +119,12 @@ public sealed class GuitarRevisionContentTests : IDisposable
     Assert.Null(snapshot.LuthierId);
     Assert.Equal(8, snapshot.GuitarId);
     Assert.Equal(brandId, snapshot.BrandId);
-    Assert.Equal(6, snapshot.NumberOfStrings);
-    var target = new Guitar { Id = 8, BrandId = 9, NumberOfStrings = 7, CountryId = "US", LuthierId = 4 };
+    Assert.Equal(8, snapshot.NumberOfStrings);
+    Assert.Equal(0, snapshot.NumberOfFrets);
+    Assert.Equal(650.123m, snapshot.ScaleLength);
+    Assert.False(snapshot.IsLeftHanded);
+    Assert.Equal(6, snapshot.TopMaterialId);
+    var target = new Guitar { Id = 8, BrandId = 9, NumberOfStrings = 7, TopMaterialId = 7, CountryId = "US", LuthierId = 4 };
     Content.Apply(snapshot, target);
     Content.Link(snapshot, target);
     Assert.Equal("Model", target.Name);
@@ -124,7 +132,11 @@ public sealed class GuitarRevisionContentTests : IDisposable
     Assert.Null(target.CountryId);
     Assert.Null(target.LuthierId);
     Assert.Equal(brandId, target.BrandId);
-    Assert.Equal(7, target.NumberOfStrings);
+    Assert.Equal(8, target.NumberOfStrings);
+    Assert.Equal(0, target.NumberOfFrets);
+    Assert.Equal(650.123m, target.ScaleLength);
+    Assert.False(target.IsLeftHanded);
+    Assert.Equal(7, target.TopMaterialId);
     Assert.Same(target, snapshot.Guitar);
   }
 

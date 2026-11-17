@@ -16,6 +16,7 @@ import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
 
 import { GuitarRelationshipField } from './guitar-relationship-field';
+import { GuitarSpecifications } from './guitar-specifications';
 
 export function GuitarForm({
   mode,
@@ -49,6 +50,14 @@ export function GuitarForm({
         luthierId: loaded?.luthier?.id ?? null,
         luthierSearch: loaded?.luthier?.name ?? '',
         countryId: loaded?.country?.id ?? null,
+        guitarTypeId: loaded?.guitarType?.id ?? null,
+        guitarBodyShapeId: loaded?.guitarBodyShape?.id ?? null,
+        guitarBracingTypeId: loaded?.guitarBracingType?.id ?? null,
+        numberOfStrings: loaded?.numberOfStrings ?? null,
+        numberOfFrets: loaded?.numberOfFrets ?? null,
+        scaleLength: loaded?.scaleLength ?? null,
+        isLeftHanded: loaded?.isLeftHanded ?? null,
+        weightGrams: loaded?.weightGrams ?? null,
       }}
       unchanged={(values) =>
         Boolean(loaded) &&
@@ -56,7 +65,16 @@ export function GuitarForm({
         values.description === (loaded?.description ?? '') &&
         values.brandId === (loaded?.brand?.id ?? null) &&
         values.luthierId === (loaded?.luthier?.id ?? null) &&
-        values.countryId === (loaded?.country?.id ?? null)
+        values.countryId === (loaded?.country?.id ?? null) &&
+        values.guitarTypeId === (loaded?.guitarType?.id ?? null) &&
+        values.guitarBodyShapeId === (loaded?.guitarBodyShape?.id ?? null) &&
+        values.guitarBracingTypeId ===
+          (loaded?.guitarBracingType?.id ?? null) &&
+        values.numberOfStrings === (loaded?.numberOfStrings ?? null) &&
+        values.numberOfFrets === (loaded?.numberOfFrets ?? null) &&
+        values.scaleLength === (loaded?.scaleLength ?? null) &&
+        values.isLeftHanded === (loaded?.isLeftHanded ?? null) &&
+        values.weightGrams === (loaded?.weightGrams ?? null)
       }
       pending={mutation.isPending}
       error={mutation.error}
@@ -71,6 +89,14 @@ export function GuitarForm({
             brandId: input.brandId,
             luthierId: input.luthierId,
             countryId: input.countryId,
+            guitarTypeId: input.guitarTypeId,
+            guitarBodyShapeId: input.guitarBodyShapeId,
+            guitarBracingTypeId: input.guitarBracingTypeId,
+            numberOfStrings: input.numberOfStrings,
+            numberOfFrets: input.numberOfFrets,
+            scaleLength: input.scaleLength,
+            isLeftHanded: input.isLeftHanded,
+            weightGrams: input.weightGrams,
           },
           {
             onSuccess: (snapshot) => {
@@ -105,6 +131,7 @@ export function GuitarForm({
             />
           )}
         />
+        <GuitarSpecifications initial={loaded} />
       </RevisionFields>
     </EntityForm>
   );

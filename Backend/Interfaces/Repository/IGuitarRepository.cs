@@ -8,6 +8,10 @@ public interface IGuitarRepository
 {
   Task<GuitarDto?> GetByIdAsync(int id);
   Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters);
+  Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync();
+  Task<bool> GuitarTypeExistsAsync(int id);
+  Task<bool> GuitarBodyShapeExistsAsync(int id);
+  Task<bool> GuitarBracingTypeExistsAsync(int id);
   Task<bool> ExistsAsync(GuitarExistsParams parameters);
   Task<bool> DeleteAsync(int id);
   Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null);

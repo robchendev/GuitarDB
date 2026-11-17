@@ -17,6 +17,7 @@ import { getSession, setCurrentUser } from '@/stores/session';
 import {
   abortableResponse,
   guitar,
+  guitarSpecificationInput,
   deferred,
   json,
   page,
@@ -24,6 +25,7 @@ import {
   requestUrl,
   revision,
   sessionUser,
+  specificationOptions,
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
@@ -148,6 +150,7 @@ it('switching directory entities cancels the pending page and does not show anot
 
 it('submitting an edit refreshes active revision history without publishing the proposed catalog name', async () => {
   setCurrentUser(sessionUser());
+  queryClient.setQueryData(['guitar-specifications'], specificationOptions);
   const proposal = {
     ...revision,
     name: 'Proposed guitar name',
@@ -251,6 +254,7 @@ it('submitting an edit refreshes active revision history without publishing the 
     ([, options]) => options?.method === 'POST',
   );
   expect(requestBody(mutation?.[1])).toEqual({
+    ...guitarSpecificationInput,
     name: proposal.name,
     description: 'Original paragraph',
     comment: proposal.comment,
