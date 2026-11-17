@@ -1,10 +1,15 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import type { FieldPathByValue } from 'react-hook-form';
+import { MdArrowDropDown } from 'react-icons/md';
 
+import { EntityLookup } from '@/components/entities/entity-lookup';
 import fieldStyles from '@/components/ui/form/field.module.css';
+import { lookupLabel, matchesLookup } from '@/utils/lookup';
 
 import type { Values } from '../types/editor';
+
+import styles from './guitar-specifications.module.css';
 
 export function GuitarCatalogField({
   name,
@@ -23,53 +28,89 @@ export function GuitarCatalogField({
 }) {
   const { control } = useFormContext<Values>();
   const id = useId();
+  const [active, setActive] = useState(false);
+  const [query, setQuery] = useState('');
   return (
     <Controller
       control={control}
       name={name}
-      render={({ field, fieldState }) => (
-        <div className={fieldStyles.control}>
-          <label htmlFor={id}>{label}</label>
-          <select
-            className={fieldStyles.input}
-            id={id}
-            name={field.name}
-            ref={field.ref}
-            onBlur={field.onBlur}
-            value={field.value ?? ''}
-            disabled={disabled}
-            onChange={(event) => {
-              const value =
-                event.target.value === '' ? null : Number(event.target.value);
-              field.onChange(value);
-              if (value === null) onClear?.();
-            }}
-            aria-invalid={Boolean(fieldState.error)}
-            aria-describedby={fieldState.error ? `${id}-error` : undefined}
-          >
-            <option value="">Not specified</option>
-            {selected &&
-              selected.id === field.value &&
-              !options.some((option) => option.id === selected.id) && (
-                <option value={selected.id}>{selected.name}</option>
+      render={({ field, fieldState }) => {
+        const option =
+          options.find((option) => option.id === field.value) ??
+          (selected?.id === field.value ? selected : null);
+        // Keep unopened catalog fields lightweight in large forms.
+        if (!active)
+          return (
+            <div className={fieldStyles.control}>
+              <label id={`${id}-label`} htmlFor={id}>
+                {label}
+              </label>
+              <button
+                id={id}
+                type="button"
+                role="combobox"
+                aria-expanded="false"
+                aria-haspopup="listbox"
+                aria-controls={`${id}-options`}
+                aria-labelledby={`${id}-label`}
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={fieldState.error ? `${id}-error` : undefined}
+                className={`${fieldStyles.input} ${styles.catalogButton}`}
+                disabled={disabled}
+                ref={field.ref}
+                onFocus={() => setActive(true)}
+              >
+                {lookupLabel(option) ?? 'Not specified'}
+                <MdArrowDropDown aria-hidden="true" />
+              </button>
+              <div
+                id={`${id}-options`}
+                role="listbox"
+                aria-label={label}
+                hidden
+              />
+              {!disabled && (
+                <input
+                  type="hidden"
+                  name={field.name}
+                  value={field.value ?? ''}
+                />
               )}
-            {options.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-          {fieldState.error && (
-            <p
-              id={`${id}-error`}
-              className={fieldStyles.invalidFeedback}
-              role="alert"
-            >
-              {fieldState.error.message}
-            </p>
-          )}
-        </div>
-      )}
+              {fieldState.error && (
+                <p
+                  id={`${id}-error`}
+                  className={fieldStyles.invalidFeedback}
+                  role="alert"
+                >
+                  {fieldState.error.message}
+                </p>
+              )}
+            </div>
+          );
+        return (
+          <EntityLookup
+            focusOnMount
+            label={label}
+            plural="matches"
+            name={field.name}
+            selectRef={field.ref}
+            onBlur={field.onBlur}
+            selected={option}
+            onSelect={(option) => {
+              field.onChange(option?.id ?? null);
+              setQuery('');
+              if (option === null) onClear?.();
+            }}
+            query={query}
+            onSearch={setQuery}
+            results={options.filter((option) => matchesLookup(option, query))}
+            pending={false}
+            error={null}
+            fieldError={fieldState.error?.message}
+            disabled={disabled}
+          />
+        );
+      }}
     />
   );
 }

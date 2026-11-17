@@ -4,7 +4,7 @@ import { Navigate, useParams } from 'react-router';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { useAuth } from '@/lib/auth';
 import type {
-  EntityDefinition,
+  EntityContentDefinition,
   EntityDiff,
   EntityRecord,
   EntityRevision as Revision,
@@ -18,7 +18,7 @@ export function EntityRevision<
   T extends EntityRecord,
   R extends Revision,
   D extends EntityDiff,
->({ entity }: { entity: EntityDefinition<T, R, D> }) {
+>({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
   const params = useParams();
   const firstId = routeId(params.revisionId1);
   const entityId = routeId(params.id);

@@ -6,7 +6,7 @@ import { PaginationControls } from '@/components/ui/table/pagination-controls';
 import table from '@/components/ui/table/table.module.css';
 import { usePagination } from '@/hooks/use-pagination';
 import type {
-  EntityDefinition,
+  EntityContentDefinition,
   EntityDiff,
   EntityRecord,
   EntityRevision,
@@ -22,7 +22,7 @@ export function EntityHistory<
   T extends EntityRecord,
   R extends EntityRevision,
   D extends EntityDiff,
->({ entity }: { entity: EntityDefinition<T, R, D> }) {
+>({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
   const { id } = useParams();
   const entityId = routeId(id);
   const pagination = usePagination();

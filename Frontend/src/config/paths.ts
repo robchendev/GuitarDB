@@ -2,6 +2,7 @@ import type {
   BrandRevisionReference,
   GuitarRevisionReference,
   LuthierRevisionReference,
+  GuitaristRevisionReference,
 } from '@/types/revisions';
 
 export function revisionPath(snapshot: GuitarRevisionReference) {
@@ -16,6 +17,10 @@ export function luthierRevisionPath(snapshot: LuthierRevisionReference) {
   return `/luthiers/${snapshot.luthierId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
+export function guitaristRevisionPath(snapshot: GuitaristRevisionReference) {
+  return `/guitarists/${snapshot.guitaristId ?? 'new'}/revisions/${snapshot.id}`;
+}
+
 export function safeRedirect(value: string | null) {
   if (!value || !/^\/(?!\/)/.test(value) || /[\\\s]/.test(value)) return '/';
   const url = new URL(value, window.location.origin);
@@ -24,6 +29,7 @@ export function safeRedirect(value: string | null) {
     /^\/guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/brands(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
     /^\/settings\/?$/,
     /^\/admin(?:\/(?:users|guitars|server-error))?\/?$/,

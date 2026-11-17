@@ -243,7 +243,7 @@ describe('catalog directory navigation', () => {
     );
     renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     const assigned = await screen.findByRole('row', {
-      name: 'Assigned model Workshop Brand Independent Builder United States',
+      name: 'Assigned model Workshop Brand (#4) Independent Builder (#9) United States (#US)',
     });
     const table = screen.getByRole('table');
     expect(
@@ -257,19 +257,19 @@ describe('catalog directory navigation', () => {
         .map((cell) => cell.textContent),
     ).toEqual([
       'Assigned model',
-      'Workshop Brand',
-      'Independent Builder',
-      'United States',
+      'Workshop Brand (#4)',
+      'Independent Builder (#9)',
+      'United States (#US)',
     ]);
     expect(within(assigned).getAllByRole('link')).toHaveLength(3);
     expect(
       within(assigned).getByRole('link', { name: 'Assigned model' }),
     ).toHaveAttribute('href', '/guitars/7');
     expect(
-      within(assigned).getByRole('link', { name: 'Workshop Brand' }),
+      within(assigned).getByRole('link', { name: 'Workshop Brand (#4)' }),
     ).toHaveAttribute('href', '/brands/4');
     expect(
-      within(assigned).getByRole('link', { name: 'Independent Builder' }),
+      within(assigned).getByRole('link', { name: 'Independent Builder (#9)' }),
     ).toHaveAttribute('href', '/luthiers/9');
     const unassigned = screen.getByRole('row', {
       name: 'Unassigned model \u2014 \u2014 \u2014',

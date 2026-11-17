@@ -73,6 +73,26 @@ const router = createBrowserRouter([
             element: <RequireAuth />,
             children: [
               {
+                path: 'guitarists/create',
+                lazy: async () => ({
+                  Component: (await import('./routes/guitarists/create'))
+                    .default,
+                }),
+              },
+              {
+                path: 'guitarists/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/guitarists/edit')).default,
+                }),
+              },
+              {
+                path: 'guitarists/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/guitarists/edit-revision'))
+                    .default,
+                }),
+              },
+              {
                 path: 'luthiers/create',
                 lazy: async () => ({
                   Component: (await import('./routes/luthiers/create')).default,
@@ -195,6 +215,38 @@ const router = createBrowserRouter([
             path: 'users',
             lazy: async () => ({
               Component: (await import('./routes/users/users')).default,
+            }),
+          },
+          {
+            path: 'guitarists',
+            lazy: async () => ({
+              Component: (await import('./routes/guitarists/guitarists'))
+                .default,
+            }),
+          },
+          {
+            path: 'guitarists/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/guitarists/guitarist'))
+                .default,
+            }),
+          },
+          {
+            path: 'guitarists/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/guitarists/history')).default,
+            }),
+          },
+          {
+            path: 'guitarists/:id/revisions/:revisionId1',
+            lazy: async () => ({
+              Component: (await import('./routes/guitarists/revision')).default,
+            }),
+          },
+          {
+            path: 'guitarists/:id/revisions/:revisionId1/:revisionId2',
+            lazy: async () => ({
+              Component: (await import('./routes/guitarists/revision')).default,
             }),
           },
           {

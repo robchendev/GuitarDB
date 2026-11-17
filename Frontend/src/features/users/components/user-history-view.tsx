@@ -9,6 +9,7 @@ import { EntityDirectory } from '@/components/ui/directory/entity-directory';
 import {
   brandRevisionPath,
   luthierRevisionPath,
+  guitaristRevisionPath,
   revisionPath,
 } from '@/config/paths';
 import type { Pagination } from '@/types/pagination';
@@ -23,7 +24,8 @@ function RevisionLink({ revision }: { revision: UserRevision }) {
   if (
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
-    revision.entityType !== 'Luthier'
+    revision.entityType !== 'Luthier' &&
+    revision.entityType !== 'Guitarist'
   )
     return (
       <span>
@@ -44,7 +46,12 @@ function RevisionLink({ revision }: { revision: UserRevision }) {
       ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
       : revision.entityType === 'Luthier'
         ? luthierRevisionPath({ luthierId: revision.entityId, id: revision.id })
-        : revisionPath({ guitarId: revision.entityId, id: revision.id });
+        : revision.entityType === 'Guitarist'
+          ? guitaristRevisionPath({
+              guitaristId: revision.entityId,
+              id: revision.id,
+            })
+          : revisionPath({ guitarId: revision.entityId, id: revision.id });
   return (
     <Link
       to={`${path}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}

@@ -1,0 +1,133 @@
+import type { EntityDefinition } from '@/types/entities';
+import { lookupLabel } from '@/utils/lookup';
+
+import { getGuitaristQueryOptions } from '../api/get-guitarist';
+import { useGuitarists } from '../api/get-guitarists';
+import { getGuitaristRevisionQueryOptions } from '../api/get-revision';
+import { getGuitaristDiffQueryOptions } from '../api/get-revision-diff';
+import { getGuitaristHistoryQueryOptions } from '../api/get-revision-history';
+import { guitaristFieldLabels } from '../constants/field-labels';
+import { genderName } from '../constants/genders';
+import type { Guitarist, GuitaristSummary } from '../types/guitarist';
+import type { GuitaristDiff, GuitaristRevision } from '../types/revisions';
+
+import { GuitaristLinkList } from './guitarist-link-list';
+
+const country = {
+  key: 'country',
+  label: guitaristFieldLabels.country,
+  value: (record: Pick<Guitarist, 'country'>) => lookupLabel(record.country),
+};
+
+const gender = {
+  key: 'gender',
+  label: guitaristFieldLabels.gender,
+  value: (record: Pick<Guitarist, 'gender'>) => genderName(record.gender),
+};
+
+function linkedEntries(
+  entries: { id: number; name: string; isPrimary?: boolean }[],
+  path: string,
+  label: string,
+) {
+  return entries.length === 0 ? null : (
+    <GuitaristLinkList entries={entries} path={path} label={label} />
+  );
+}
+
+function compareEntries(
+  before: { id: number; name: string; isPrimary?: boolean }[],
+  after: { id: number; name: string; isPrimary?: boolean }[],
+  path: string,
+  label: string,
+) {
+  const oldById = new Map(before.map((entry) => [entry.id, entry]));
+  const newById = new Map(after.map((entry) => [entry.id, entry]));
+  return {
+    before: linkedEntries(
+      before.filter(
+        (entry) =>
+          !newById.has(entry.id) ||
+          newById.get(entry.id)?.isPrimary !== entry.isPrimary,
+      ),
+      path,
+      label,
+    ),
+    after: linkedEntries(
+      after.filter(
+        (entry) =>
+          !oldById.has(entry.id) ||
+          oldById.get(entry.id)?.isPrimary !== entry.isPrimary,
+      ),
+      path,
+      label,
+    ),
+  };
+}
+
+const relationships = [
+  {
+    key: 'guitars',
+    label: guitaristFieldLabels.guitars,
+    value: (record: Guitarist) =>
+      linkedEntries(record.guitars, '/guitars', guitaristFieldLabels.guitars),
+    compare: (before: Guitarist, after: Guitarist) =>
+      compareEntries(
+        before.guitars,
+        after.guitars,
+        '/guitars',
+        guitaristFieldLabels.guitars,
+      ),
+  },
+  {
+    key: 'brands',
+    label: guitaristFieldLabels.brands,
+    value: (record: Guitarist) =>
+      linkedEntries(record.brands, '/brands', guitaristFieldLabels.brands),
+    compare: (before: Guitarist, after: Guitarist) =>
+      compareEntries(
+        before.brands,
+        after.brands,
+        '/brands',
+        guitaristFieldLabels.brands,
+      ),
+  },
+  {
+    key: 'luthiers',
+    label: guitaristFieldLabels.luthiers,
+    value: (record: Guitarist) =>
+      linkedEntries(
+        record.luthiers,
+        '/luthiers',
+        guitaristFieldLabels.luthiers,
+      ),
+    compare: (before: Guitarist, after: Guitarist) =>
+      compareEntries(
+        before.luthiers,
+        after.luthiers,
+        '/luthiers',
+        guitaristFieldLabels.luthiers,
+      ),
+  },
+];
+
+export const guitaristDefinition: EntityDefinition<
+  Guitarist,
+  GuitaristRevision,
+  GuitaristDiff,
+  GuitaristSummary
+> = {
+  label: 'Guitarist',
+  plural: 'Guitarists',
+  path: '/guitarists',
+  fieldLabels: guitaristFieldLabels,
+  get: getGuitaristQueryOptions,
+  revision: getGuitaristRevisionQueryOptions,
+  diff: getGuitaristDiffQueryOptions,
+  history: getGuitaristHistoryQueryOptions,
+  useDirectory: useGuitarists,
+  entityId: (revision) => revision.guitaristId,
+  directoryFields: [country],
+  detailFields: [country, gender, ...relationships],
+  revisionFields: [country, gender, ...relationships],
+};

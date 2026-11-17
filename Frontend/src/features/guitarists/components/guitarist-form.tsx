@@ -1,0 +1,158 @@
+import { useMemo, useState } from 'react';
+import { Controller } from 'react-hook-form';
+import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router';
+
+import { CountrySelect } from '@/components/catalog/country-select';
+import { EntityForm } from '@/components/entities/entity-form';
+import { RevisionFields } from '@/components/entities/revision-fields';
+import fieldStyles from '@/components/ui/form/field.module.css';
+import { guitaristRevisionPath } from '@/config/paths';
+
+import { useSaveGuitarist } from '../api/save-guitarist';
+import { guitaristFieldLabels } from '../constants/field-labels';
+import { genders } from '../constants/genders';
+import type { FormProps, Values } from '../types/editor';
+import { formSchema } from '../types/editor';
+
+import { GuitaristRelationships } from './guitarist-relationships';
+
+export function GuitaristForm({
+  mode,
+  id,
+  initial,
+  reload,
+  reloading,
+}: FormProps) {
+  const [loaded] = useState(initial);
+  const loadedGuitars = useMemo(
+    () =>
+      new Map(
+        loaded?.guitars.map((guitar) => [guitar.id, guitar.isPrimary]) ?? [],
+      ),
+    [loaded],
+  );
+  const loadedBrands = useMemo(
+    () => new Set(loaded?.brands.map((brand) => brand.id) ?? []),
+    [loaded],
+  );
+  const loadedLuthiers = useMemo(
+    () => new Set(loaded?.luthiers.map((luthier) => luthier.id) ?? []),
+    [loaded],
+  );
+  const rowVersion =
+    loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
+  const mutation = useSaveGuitarist(mode, id, rowVersion);
+  const navigate = useNavigate();
+  return (
+    <EntityForm<Values>
+      label="Guitarist"
+      mode={mode}
+      id={id}
+      schema={formSchema}
+      defaultValues={{
+        name: loaded?.name ?? '',
+        description: loaded?.description ?? '',
+        comment:
+          mode === 'create'
+            ? 'Initial revision'
+            : loaded && 'comment' in loaded
+              ? loaded.comment
+              : '',
+        countryId: loaded?.country?.id ?? null,
+        gender: loaded?.gender ?? null,
+        guitars:
+          loaded?.guitars.map((guitar) => ({
+            guitarId: guitar.id,
+            isPrimary: guitar.isPrimary,
+          })) ?? [],
+        brandIds: loaded?.brands.map((brand) => brand.id) ?? [],
+        luthierIds: loaded?.luthiers.map((luthier) => luthier.id) ?? [],
+      }}
+      unchanged={(values) =>
+        Boolean(loaded) &&
+        values.name === loaded?.name &&
+        values.description === (loaded?.description ?? '') &&
+        values.countryId === (loaded?.country?.id ?? null) &&
+        values.gender === (loaded?.gender ?? null) &&
+        values.guitars.length === loaded?.guitars.length &&
+        values.guitars.every(
+          (guitar) => loadedGuitars.get(guitar.guitarId) === guitar.isPrimary,
+        ) &&
+        values.brandIds.length === loaded?.brands.length &&
+        values.brandIds.every((id) => loadedBrands.has(id)) &&
+        values.luthierIds.length === loaded?.luthiers.length &&
+        values.luthierIds.every((id) => loadedLuthiers.has(id))
+      }
+      pending={mutation.isPending}
+      error={mutation.error}
+      reload={reload}
+      reloading={reloading}
+      onSubmit={(input) => {
+        mutation.mutate(input, {
+          onSuccess: (snapshot) => {
+            toast.success(
+              mode === 'revision'
+                ? `Guitarist revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+                : `Guitarist revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitarist ${mode === 'create' ? 'Creation' : 'Update'}.`,
+            );
+            void navigate(guitaristRevisionPath(snapshot));
+          },
+        });
+      }}
+    >
+      <RevisionFields labels={guitaristFieldLabels}>
+        <Controller<Values, 'countryId'>
+          name="countryId"
+          render={({ field }) => (
+            <CountrySelect
+              label={guitaristFieldLabels.country}
+              value={field.value}
+              selectedCountry={loaded?.country ?? null}
+              onChange={field.onChange}
+            />
+          )}
+        />
+        <Controller<Values, 'gender'>
+          name="gender"
+          render={({ field, fieldState }) => (
+            <div className={fieldStyles.control}>
+              <label>
+                {guitaristFieldLabels.gender}
+                <select
+                  {...field}
+                  className={fieldStyles.input}
+                  value={field.value ?? ''}
+                  onChange={(event) =>
+                    field.onChange(
+                      event.target.value === ''
+                        ? null
+                        : Number(event.target.value),
+                    )
+                  }
+                  aria-invalid={Boolean(fieldState.error)}
+                  aria-describedby={
+                    fieldState.error ? 'guitarist-gender-error' : undefined
+                  }
+                >
+                  <option value="">Not specified</option>
+                  {genders.map((gender) => (
+                    <option key={gender.id} value={gender.id}>
+                      {gender.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {fieldState.error && (
+                <p id="guitarist-gender-error" role="alert">
+                  {fieldState.error.message}
+                </p>
+              )}
+            </div>
+          )}
+        />
+        <GuitaristRelationships initial={loaded} />
+      </RevisionFields>
+    </EntityForm>
+  );
+}
