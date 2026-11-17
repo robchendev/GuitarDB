@@ -49,6 +49,9 @@ public static class HostExtensions
       await Seed.SeedTable<GuitarType>(context, "GuitarTypes.json");
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
+      await Seed.SeedTable<Material>(context, "Materials.json");
+      await Seed.SeedTable<MaterialConstruction>(context, "MaterialConstructions.json");
+      await Seed.SeedTable<MaterialGrade>(context, "MaterialGrades.json");
       await Seed.SeedTable<Brand>(context, "Brands.json");
       await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");
       await Seed.SeedTable<Luthier>(context, "Luthiers.json");

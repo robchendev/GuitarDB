@@ -110,6 +110,34 @@ public class GuitarService(
       diff.Changes["isLeftHanded"] = new Change { Old = oldRevision.IsLeftHanded, New = newRevision.IsLeftHanded };
     if (oldRevision.WeightGrams != newRevision.WeightGrams)
       diff.Changes["weightGrams"] = new Change { Old = oldRevision.WeightGrams, New = newRevision.WeightGrams };
+    MaterialChange("fingerboardMaterial", oldRevision.FingerboardMaterial, newRevision.FingerboardMaterial);
+    MaterialChange("fingerboardMaterialConstruction", oldRevision.FingerboardMaterialConstruction, newRevision.FingerboardMaterialConstruction);
+    MaterialChange("fingerboardMaterialGrade", oldRevision.FingerboardMaterialGrade, newRevision.FingerboardMaterialGrade);
+    MaterialChange("neckMaterial", oldRevision.NeckMaterial, newRevision.NeckMaterial);
+    MaterialChange("neckMaterialConstruction", oldRevision.NeckMaterialConstruction, newRevision.NeckMaterialConstruction);
+    MaterialChange("neckMaterialGrade", oldRevision.NeckMaterialGrade, newRevision.NeckMaterialGrade);
+    MaterialChange("topMaterial", oldRevision.TopMaterial, newRevision.TopMaterial);
+    MaterialChange("topMaterialConstruction", oldRevision.TopMaterialConstruction, newRevision.TopMaterialConstruction);
+    MaterialChange("topMaterialGrade", oldRevision.TopMaterialGrade, newRevision.TopMaterialGrade);
+    MaterialChange("backMaterial", oldRevision.BackMaterial, newRevision.BackMaterial);
+    MaterialChange("backMaterialConstruction", oldRevision.BackMaterialConstruction, newRevision.BackMaterialConstruction);
+    MaterialChange("backMaterialGrade", oldRevision.BackMaterialGrade, newRevision.BackMaterialGrade);
+    MaterialChange("sidesMaterial", oldRevision.SidesMaterial, newRevision.SidesMaterial);
+    MaterialChange("sidesMaterialConstruction", oldRevision.SidesMaterialConstruction, newRevision.SidesMaterialConstruction);
+    MaterialChange("sidesMaterialGrade", oldRevision.SidesMaterialGrade, newRevision.SidesMaterialGrade);
+    MaterialChange("bridgeMaterial", oldRevision.BridgeMaterial, newRevision.BridgeMaterial);
+    MaterialChange("bridgeMaterialConstruction", oldRevision.BridgeMaterialConstruction, newRevision.BridgeMaterialConstruction);
+    MaterialChange("bridgeMaterialGrade", oldRevision.BridgeMaterialGrade, newRevision.BridgeMaterialGrade);
+    MaterialChange("bindingMaterial", oldRevision.BindingMaterial, newRevision.BindingMaterial);
+    MaterialChange("saddleMaterial", oldRevision.SaddleMaterial, newRevision.SaddleMaterial);
+    MaterialChange("nutMaterial", oldRevision.NutMaterial, newRevision.NutMaterial);
+    MaterialChange("bridgePinMaterial", oldRevision.BridgePinMaterial, newRevision.BridgePinMaterial);
     return diff;
+
+    void MaterialChange(string field, CatalogExcerptDto? oldValue, CatalogExcerptDto? newValue)
+    {
+      if (oldValue?.Id != newValue?.Id)
+        diff.Changes[field] = new Change { Old = oldValue, New = newValue };
+    }
   }
 }
