@@ -10,6 +10,7 @@ import {
 } from '@/components/entities/entity-lookup';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { ApiError } from '@/utils/errors';
+import { guitarSpecificationInput } from '@/testing/fixtures';
 
 import { guitarFieldLabels } from '../constants/field-labels';
 import type { Mode, Values } from '../types/editor';
@@ -147,6 +148,7 @@ export function GuitarFormPreview(props: PreviewProps) {
   const [reloadNotice, setReloadNotice] = useState(false);
   const maker = mode === 'create' ? null : makers[longContent ? 2 : 0]!;
   const loaded: Values = {
+    ...guitarSpecificationInput,
     name:
       mode === 'create'
         ? ''

@@ -11,6 +11,7 @@ import {
   guitarFieldLabels,
   guitarHandednessLabels,
 } from '../constants/field-labels';
+import { guitarMaterialFields } from '../constants/material-fields';
 import type { Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
@@ -82,6 +83,13 @@ const specifications: EntityField<Guitar>[] = [
     value: (record) => record.weightGrams,
   },
 ];
+const materials: EntityField<Guitar>[] = guitarMaterialFields.map(
+  ({ key }) => ({
+    key,
+    label: guitarFieldLabels[key],
+    value: (record) => record[key]?.name,
+  }),
+);
 
 export const guitarDefinition: EntityDefinition<
   Guitar,
@@ -99,7 +107,7 @@ export const guitarDefinition: EntityDefinition<
   useDirectory: useGuitars,
   entityId: (revision) => revision.guitarId,
   directoryFields: [brand, luthier, country],
-  detailFields: [brand, luthier, country, ...specifications],
+  detailFields: [brand, luthier, country, ...specifications, ...materials],
   revisionFields: [
     {
       ...brand,
@@ -111,5 +119,6 @@ export const guitarDefinition: EntityDefinition<
     },
     country,
     ...specifications,
+    ...materials,
   ],
 };

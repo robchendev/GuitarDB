@@ -4,6 +4,7 @@ import type { EditorMode, EntityFormProps } from '@/types/entities';
 import { createRevisionContentSchema } from '@/types/revisions';
 
 import { guitarFieldLabels } from '../constants/field-labels';
+import { guitarMaterialFields } from '../constants/material-fields';
 
 import type { Guitar } from './guitar';
 import type { GuitarRevision } from './revisions';
@@ -21,8 +22,8 @@ function specificationCount(label: string, minimum: number) {
     .nullable();
 }
 
-export const formSchema = createRevisionContentSchema(guitarFieldLabels).extend(
-  {
+export const formSchema = createRevisionContentSchema(guitarFieldLabels)
+  .extend({
     brandId: z.number().int().positive().nullable(),
     brandSearch: relationshipSearch(guitarFieldLabels.brand),
     luthierId: z.number().int().positive().nullable(),
@@ -47,8 +48,44 @@ export const formSchema = createRevisionContentSchema(guitarFieldLabels).extend(
       .nullable(),
     isLeftHanded: z.boolean().nullable(),
     weightGrams: specificationCount(guitarFieldLabels.weightGrams, 1),
-  },
-);
+    fingerboardMaterialId: z.number().int().positive().nullable(),
+    fingerboardMaterialConstructionId: z.number().int().positive().nullable(),
+    fingerboardMaterialGradeId: z.number().int().positive().nullable(),
+    neckMaterialId: z.number().int().positive().nullable(),
+    neckMaterialConstructionId: z.number().int().positive().nullable(),
+    neckMaterialGradeId: z.number().int().positive().nullable(),
+    topMaterialId: z.number().int().positive().nullable(),
+    topMaterialConstructionId: z.number().int().positive().nullable(),
+    topMaterialGradeId: z.number().int().positive().nullable(),
+    backMaterialId: z.number().int().positive().nullable(),
+    backMaterialConstructionId: z.number().int().positive().nullable(),
+    backMaterialGradeId: z.number().int().positive().nullable(),
+    sidesMaterialId: z.number().int().positive().nullable(),
+    sidesMaterialConstructionId: z.number().int().positive().nullable(),
+    sidesMaterialGradeId: z.number().int().positive().nullable(),
+    bridgeMaterialId: z.number().int().positive().nullable(),
+    bridgeMaterialConstructionId: z.number().int().positive().nullable(),
+    bridgeMaterialGradeId: z.number().int().positive().nullable(),
+    bindingMaterialId: z.number().int().positive().nullable(),
+    saddleMaterialId: z.number().int().positive().nullable(),
+    nutMaterialId: z.number().int().positive().nullable(),
+    bridgePinMaterialId: z.number().int().positive().nullable(),
+  })
+  .superRefine((values, context) => {
+    for (const field of guitarMaterialFields) {
+      if (
+        'requires' in field &&
+        values[`${field.key}Id`] !== null &&
+        values[field.requires] === null
+      ) {
+        context.addIssue({
+          code: 'custom',
+          path: [`${field.key}Id`],
+          message: `${guitarFieldLabels[field.key]} requires a material`,
+        });
+      }
+    }
+  });
 
 export type Values = z.infer<typeof formSchema>;
 

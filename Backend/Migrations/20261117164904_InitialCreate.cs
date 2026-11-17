@@ -418,9 +418,15 @@ namespace Backend.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_guitars", x => x.id);
+                    table.CheckConstraint("ck_back_material", "back_material_id IS NOT NULL OR (back_material_construction_id IS NULL AND back_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_bridge_material", "bridge_material_id IS NOT NULL OR (bridge_material_construction_id IS NULL AND bridge_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_fingerboard_material", "fingerboard_material_id IS NOT NULL OR (fingerboard_material_construction_id IS NULL AND fingerboard_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_neck_material", "neck_material_id IS NOT NULL OR (neck_material_construction_id IS NULL AND neck_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
                     table.CheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
                     table.CheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+                    table.CheckConstraint("ck_sides_material", "sides_material_id IS NOT NULL OR (sides_material_construction_id IS NULL AND sides_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_top_material", "top_material_id IS NOT NULL OR (top_material_construction_id IS NULL AND top_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                     table.ForeignKey(
                         name: "fk_guitars_brands_brand_id",
@@ -642,9 +648,15 @@ namespace Backend.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_guitar_revisions", x => x.id);
+                    table.CheckConstraint("ck_back_material", "back_material_id IS NOT NULL OR (back_material_construction_id IS NULL AND back_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_bridge_material", "bridge_material_id IS NOT NULL OR (bridge_material_construction_id IS NULL AND bridge_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_fingerboard_material", "fingerboard_material_id IS NOT NULL OR (fingerboard_material_construction_id IS NULL AND fingerboard_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_neck_material", "neck_material_id IS NOT NULL OR (neck_material_construction_id IS NULL AND neck_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
                     table.CheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
                     table.CheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+                    table.CheckConstraint("ck_sides_material", "sides_material_id IS NOT NULL OR (sides_material_construction_id IS NULL AND sides_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_top_material", "top_material_id IS NOT NULL OR (top_material_construction_id IS NULL AND top_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                     table.ForeignKey(
                         name: "fk_guitar_revisions_brands_brand_id",

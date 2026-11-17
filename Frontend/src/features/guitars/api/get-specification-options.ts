@@ -9,6 +9,9 @@ const specificationOptionsSchema = z.object({
   guitarTypes: catalogExcerptSchema.array(),
   bodyShapes: catalogExcerptSchema.array(),
   bracingTypes: catalogExcerptSchema.array(),
+  materials: catalogExcerptSchema.array(),
+  materialConstructions: catalogExcerptSchema.array(),
+  materialGrades: catalogExcerptSchema.array(),
 });
 
 export function getSpecificationOptionsQueryOptions() {

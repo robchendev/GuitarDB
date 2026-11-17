@@ -12,11 +12,13 @@ import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
 
 import { useSaveGuitar } from '../api/save-guitar';
 import { guitarFieldLabels } from '../constants/field-labels';
+import { guitarMaterialFields } from '../constants/material-fields';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
 
 import { GuitarRelationshipField } from './guitar-relationship-field';
 import { GuitarSpecifications } from './guitar-specifications';
+import { GuitarMaterials } from './guitar-materials';
 
 export function GuitarForm({
   mode,
@@ -58,6 +60,34 @@ export function GuitarForm({
         scaleLength: loaded?.scaleLength ?? null,
         isLeftHanded: loaded?.isLeftHanded ?? null,
         weightGrams: loaded?.weightGrams ?? null,
+        fingerboardMaterialId: loaded?.fingerboardMaterial?.id ?? null,
+        fingerboardMaterialConstructionId:
+          loaded?.fingerboardMaterialConstruction?.id ?? null,
+        fingerboardMaterialGradeId:
+          loaded?.fingerboardMaterialGrade?.id ?? null,
+        neckMaterialId: loaded?.neckMaterial?.id ?? null,
+        neckMaterialConstructionId:
+          loaded?.neckMaterialConstruction?.id ?? null,
+        neckMaterialGradeId: loaded?.neckMaterialGrade?.id ?? null,
+        topMaterialId: loaded?.topMaterial?.id ?? null,
+        topMaterialConstructionId: loaded?.topMaterialConstruction?.id ?? null,
+        topMaterialGradeId: loaded?.topMaterialGrade?.id ?? null,
+        backMaterialId: loaded?.backMaterial?.id ?? null,
+        backMaterialConstructionId:
+          loaded?.backMaterialConstruction?.id ?? null,
+        backMaterialGradeId: loaded?.backMaterialGrade?.id ?? null,
+        sidesMaterialId: loaded?.sidesMaterial?.id ?? null,
+        sidesMaterialConstructionId:
+          loaded?.sidesMaterialConstruction?.id ?? null,
+        sidesMaterialGradeId: loaded?.sidesMaterialGrade?.id ?? null,
+        bridgeMaterialId: loaded?.bridgeMaterial?.id ?? null,
+        bridgeMaterialConstructionId:
+          loaded?.bridgeMaterialConstruction?.id ?? null,
+        bridgeMaterialGradeId: loaded?.bridgeMaterialGrade?.id ?? null,
+        bindingMaterialId: loaded?.bindingMaterial?.id ?? null,
+        saddleMaterialId: loaded?.saddleMaterial?.id ?? null,
+        nutMaterialId: loaded?.nutMaterial?.id ?? null,
+        bridgePinMaterialId: loaded?.bridgePinMaterial?.id ?? null,
       }}
       unchanged={(values) =>
         Boolean(loaded) &&
@@ -74,41 +104,65 @@ export function GuitarForm({
         values.numberOfFrets === (loaded?.numberOfFrets ?? null) &&
         values.scaleLength === (loaded?.scaleLength ?? null) &&
         values.isLeftHanded === (loaded?.isLeftHanded ?? null) &&
-        values.weightGrams === (loaded?.weightGrams ?? null)
+        values.weightGrams === (loaded?.weightGrams ?? null) &&
+        guitarMaterialFields.every(
+          ({ key }) => values[`${key}Id`] === (loaded?.[key]?.id ?? null),
+        )
       }
       pending={mutation.isPending}
       error={mutation.error}
       reload={reload}
       reloading={reloading}
       onSubmit={(input) => {
-        mutation.mutate(
-          {
-            name: input.name,
-            description: input.description,
-            comment: input.comment,
-            brandId: input.brandId,
-            luthierId: input.luthierId,
-            countryId: input.countryId,
-            guitarTypeId: input.guitarTypeId,
-            guitarBodyShapeId: input.guitarBodyShapeId,
-            guitarBracingTypeId: input.guitarBracingTypeId,
-            numberOfStrings: input.numberOfStrings,
-            numberOfFrets: input.numberOfFrets,
-            scaleLength: input.scaleLength,
-            isLeftHanded: input.isLeftHanded,
-            weightGrams: input.weightGrams,
+        const content = {
+          name: input.name,
+          description: input.description,
+          comment: input.comment,
+          brandId: input.brandId,
+          luthierId: input.luthierId,
+          countryId: input.countryId,
+          guitarTypeId: input.guitarTypeId,
+          guitarBodyShapeId: input.guitarBodyShapeId,
+          guitarBracingTypeId: input.guitarBracingTypeId,
+          numberOfStrings: input.numberOfStrings,
+          numberOfFrets: input.numberOfFrets,
+          scaleLength: input.scaleLength,
+          isLeftHanded: input.isLeftHanded,
+          weightGrams: input.weightGrams,
+          fingerboardMaterialId: input.fingerboardMaterialId,
+          fingerboardMaterialConstructionId:
+            input.fingerboardMaterialConstructionId,
+          fingerboardMaterialGradeId: input.fingerboardMaterialGradeId,
+          neckMaterialId: input.neckMaterialId,
+          neckMaterialConstructionId: input.neckMaterialConstructionId,
+          neckMaterialGradeId: input.neckMaterialGradeId,
+          topMaterialId: input.topMaterialId,
+          topMaterialConstructionId: input.topMaterialConstructionId,
+          topMaterialGradeId: input.topMaterialGradeId,
+          backMaterialId: input.backMaterialId,
+          backMaterialConstructionId: input.backMaterialConstructionId,
+          backMaterialGradeId: input.backMaterialGradeId,
+          sidesMaterialId: input.sidesMaterialId,
+          sidesMaterialConstructionId: input.sidesMaterialConstructionId,
+          sidesMaterialGradeId: input.sidesMaterialGradeId,
+          bridgeMaterialId: input.bridgeMaterialId,
+          bridgeMaterialConstructionId: input.bridgeMaterialConstructionId,
+          bridgeMaterialGradeId: input.bridgeMaterialGradeId,
+          bindingMaterialId: input.bindingMaterialId,
+          saddleMaterialId: input.saddleMaterialId,
+          nutMaterialId: input.nutMaterialId,
+          bridgePinMaterialId: input.bridgePinMaterialId,
+        };
+        mutation.mutate(content, {
+          onSuccess: (snapshot) => {
+            toast.success(
+              mode === 'revision'
+                ? `Guitar revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+                : `Guitar revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitar ${mode === 'create' ? 'Creation' : 'Update'}.`,
+            );
+            void navigate(revisionPath(snapshot));
           },
-          {
-            onSuccess: (snapshot) => {
-              toast.success(
-                mode === 'revision'
-                  ? `Guitar revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                  : `Guitar revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitar ${mode === 'create' ? 'Creation' : 'Update'}.`,
-              );
-              void navigate(revisionPath(snapshot));
-            },
-          },
-        );
+        });
       }}
     >
       <RevisionFields labels={guitarFieldLabels}>
@@ -132,6 +186,7 @@ export function GuitarForm({
           )}
         />
         <GuitarSpecifications initial={loaded} />
+        <GuitarMaterials initial={loaded} />
       </RevisionFields>
     </EntityForm>
   );

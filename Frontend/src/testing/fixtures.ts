@@ -71,6 +71,31 @@ export function abortableResponse(
   });
 }
 
+export const guitarMaterials = {
+  fingerboardMaterial: null,
+  fingerboardMaterialConstruction: null,
+  fingerboardMaterialGrade: null,
+  neckMaterial: null,
+  neckMaterialConstruction: null,
+  neckMaterialGrade: null,
+  topMaterial: null,
+  topMaterialConstruction: null,
+  topMaterialGrade: null,
+  backMaterial: null,
+  backMaterialConstruction: null,
+  backMaterialGrade: null,
+  sidesMaterial: null,
+  sidesMaterialConstruction: null,
+  sidesMaterialGrade: null,
+  bridgeMaterial: null,
+  bridgeMaterialConstruction: null,
+  bridgeMaterialGrade: null,
+  bindingMaterial: null,
+  saddleMaterial: null,
+  nutMaterial: null,
+  bridgePinMaterial: null,
+};
+
 export const guitarSpecificationInput = {
   guitarTypeId: null,
   guitarBodyShapeId: null,
@@ -80,15 +105,41 @@ export const guitarSpecificationInput = {
   scaleLength: null,
   isLeftHanded: null,
   weightGrams: null,
+  fingerboardMaterialId: null,
+  fingerboardMaterialConstructionId: null,
+  fingerboardMaterialGradeId: null,
+  neckMaterialId: null,
+  neckMaterialConstructionId: null,
+  neckMaterialGradeId: null,
+  topMaterialId: null,
+  topMaterialConstructionId: null,
+  topMaterialGradeId: null,
+  backMaterialId: null,
+  backMaterialConstructionId: null,
+  backMaterialGradeId: null,
+  sidesMaterialId: null,
+  sidesMaterialConstructionId: null,
+  sidesMaterialGradeId: null,
+  bridgeMaterialId: null,
+  bridgeMaterialConstructionId: null,
+  bridgeMaterialGradeId: null,
+  bindingMaterialId: null,
+  saddleMaterialId: null,
+  nutMaterialId: null,
+  bridgePinMaterialId: null,
 };
 
 export const specificationOptions = {
   guitarTypes: [],
   bodyShapes: [],
   bracingTypes: [],
+  materials: [],
+  materialConstructions: [],
+  materialGrades: [],
 };
 
 export const guitar = {
+  ...guitarMaterials,
   id: 7,
   name: 'Test guitar',
   description: 'Original paragraph',
