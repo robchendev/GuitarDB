@@ -10,6 +10,11 @@ namespace Backend.Controllers;
 public class BrandsController(IBrandService brandsService) : BaseApiController
 {
   [AllowAnonymous]
+  [HttpGet("lookup")]
+  public async Task<IActionResult> Lookup([FromQuery] BrandSearchParams parameters)
+    => Ok(await brandsService.LookupAsync(parameters));
+
+  [AllowAnonymous]
   [HttpGet]
   [ProducesResponseType(200)]
   public async Task<IActionResult> GetAll([FromQuery] BrandSearchParams brandParams)

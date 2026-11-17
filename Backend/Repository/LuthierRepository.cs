@@ -2,6 +2,7 @@ using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
+using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,16 +28,27 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       .SingleOrDefaultAsync();
   }
 
-  public async Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams luthierParams)
+  private IQueryable<Luthier> Search(LuthierSearchParams luthierParams)
   {
     var query = context.Luthiers.AsQueryable();
+    if (luthierParams.Id != null)
+      query = query.Where(l => l.Id == luthierParams.Id);
     if (!string.IsNullOrWhiteSpace(luthierParams.Name))
     {
       var normalizedName = luthierParams.Name.ToLower();
       query = query.Where(l => l.Name.ToLower().Contains(normalizedName));
     }
 
-    var dtoQuery = query.Select(l => new LuthierDto
+    return query;
+  }
+
+  public Task<List<CatalogExcerptDto>> LookupAsync(LuthierSearchParams parameters)
+    => Search(parameters).OrderByDescending(l => l.Id).Take(20)
+      .Select(l => new CatalogExcerptDto { Id = l.Id, Name = l.Name }).ToListAsync();
+
+  public async Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams luthierParams)
+  {
+    var dtoQuery = Search(luthierParams).Select(l => new LuthierDto
     {
       Id = l.Id,
       Name = l.Name,

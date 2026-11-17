@@ -10,6 +10,11 @@ namespace Backend.Controllers;
 public class GuitarsController(IGuitarService guitarsService) : BaseApiController
 {
   [AllowAnonymous]
+  [HttpGet("lookup")]
+  public async Task<IActionResult> Lookup([FromQuery] GuitarSearchParams parameters)
+    => Ok(await guitarsService.LookupAsync(parameters));
+
+  [AllowAnonymous]
   [HttpGet("specifications")]
   [ProducesResponseType(200)]
   public async Task<IActionResult> GetSpecificationOptions()
