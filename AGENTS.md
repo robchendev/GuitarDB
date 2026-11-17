@@ -35,7 +35,9 @@ Read `scripts/agent-tools.sources.json` for pins and licenses; reload client dis
 - Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
 - Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
 - Keep agent-only execution rules in `AGENTS.md` or skills.
-- Commit messages look like `[tag] short description`, e.g. `[feat] guitar revision history page`.
+- Use Conventional Commits, such as `feat: add guitar revision history`, `fix: preserve selected guitars`, or `docs: clarify setup`.
+- Make small, focused commits as you work on a feature. Commit each coherent, verified change; do not wait until the entire feature is finished or bundle unrelated changes into large catch-up commits.
+- Local commits do not require separate approval. The existing approval requirements apply to pushes, not local commits.
 - Branches/PRs are named after the issue they address, e.g. issue #123 → branch `123-short-description`.
 - Nullable reference types and implicit usings are enabled on the backend; follow existing `IEntityTypeConfiguration<T>` patterns under `Backend/Data/Configurations/` for any new entity, and the existing Controller → Service → Repository layering for new features.
 - Use functional React components and hooks, with React Hook Form/Zod for forms.
