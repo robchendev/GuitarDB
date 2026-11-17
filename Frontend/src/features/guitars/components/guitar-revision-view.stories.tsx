@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
+import { guitarMaterials } from '@/testing/fixtures';
 
 import type { GuitarRevision } from '../types/revisions';
 import { EntityRevisionView } from '@/components/entities/entity-revision-view';
@@ -7,6 +8,7 @@ import { EntityRevisionView } from '@/components/entities/entity-revision-view';
 import { guitarDefinition } from './guitar-definition';
 
 const initial: GuitarRevision = {
+  ...guitarMaterials,
   id: 11,
   guitarId: null,
   name: 'Stage Acoustic',

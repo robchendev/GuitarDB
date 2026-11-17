@@ -1,8 +1,9 @@
 using Backend.Entities.Catalog;
+using Backend.Interfaces.Entities;
 
 namespace Backend.Entities.Abstract;
 
-public abstract class BaseGuitarEntity
+public abstract class BaseGuitarEntity : IGuitarMaterials
 {
   // SHARED META INFO 
   public string Name { get; set; } = string.Empty;

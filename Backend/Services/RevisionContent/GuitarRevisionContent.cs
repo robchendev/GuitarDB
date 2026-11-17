@@ -7,6 +7,7 @@ using Backend.Entities.Abstract;
 using Backend.Entities.Revision;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
+using Backend.Interfaces.Entities;
 
 namespace Backend.Services.RevisionContent;
 
@@ -32,12 +33,34 @@ public class GuitarRevisionContent(
   public async Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
     => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id)
       ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
-        input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams);
+        input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
+      ?? await ValidateMaterialsAsync(input);
 
   public async Task<string?> ValidateApprovalAsync(GuitarRevision revision)
     => await ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId)
       ?? await ValidateSpecificationsAsync(revision.GuitarTypeId, revision.GuitarBodyShapeId, revision.GuitarBracingTypeId,
-        revision.NumberOfStrings, revision.NumberOfFrets, revision.ScaleLength, revision.WeightGrams);
+        revision.NumberOfStrings, revision.NumberOfFrets, revision.ScaleLength, revision.WeightGrams)
+      ?? await ValidateMaterialsAsync(revision);
+
+  private async Task<string?> ValidateMaterialsAsync(IGuitarMaterials content)
+  {
+    var selections = GuitarMaterialContent.Selections(content);
+    foreach (var selection in selections)
+    {
+      if (selection.Material == null && (selection.Construction != null || selection.Grade != null))
+        return $"{selection.Part} material is required when construction or grade is specified.";
+    }
+    var materials = selections.Select(s => s.Material).OfType<int>().Distinct().ToArray();
+    var constructions = selections.Select(s => s.Construction).OfType<int>().Distinct().ToArray();
+    var grades = selections.Select(s => s.Grade).OfType<int>().Distinct().ToArray();
+    if (materials.Length > 0 && !await guitars.MaterialsExistAsync(materials))
+      return "One or more material IDs do not exist.";
+    if (constructions.Length > 0 && !await guitars.MaterialConstructionsExistAsync(constructions))
+      return "One or more material construction IDs do not exist.";
+    if (grades.Length > 0 && !await guitars.MaterialGradesExistAsync(grades))
+      return "One or more material grade IDs do not exist.";
+    return null;
+  }
 
   private async Task<string?> ValidateSpecificationsAsync(
     int? typeId, int? bodyShapeId, int? bracingTypeId, int? strings, int? frets, decimal? scaleLength, int? weightGrams)
@@ -98,7 +121,8 @@ public class GuitarRevisionContent(
       || content.NumberOfFrets != input.NumberOfFrets
       || content.ScaleLength != input.ScaleLength
       || content.IsLeftHanded != input.IsLeftHanded
-      || content.WeightGrams != input.WeightGrams;
+      || content.WeightGrams != input.WeightGrams
+      || GuitarMaterialContent.HasChanges(content, input);
 
   public GuitarRevision CreateSnapshot(int metadataId, Guitar? entity, GuitarCreateRevisionDto input)
   {
@@ -125,6 +149,7 @@ public class GuitarRevisionContent(
     revision.ScaleLength = input.ScaleLength;
     revision.IsLeftHanded = input.IsLeftHanded;
     revision.WeightGrams = input.WeightGrams;
+    GuitarMaterialContent.Copy(input, revision);
   }
 
   public Guitar CreateEntity(GuitarRevision revision)
@@ -149,6 +174,7 @@ public class GuitarRevisionContent(
     entity.ScaleLength = revision.ScaleLength;
     entity.IsLeftHanded = revision.IsLeftHanded;
     entity.WeightGrams = revision.WeightGrams;
+    GuitarMaterialContent.Copy(revision, entity);
   }
 
   public void Link(GuitarRevision revision, Guitar entity) => revision.Guitar = entity;

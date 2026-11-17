@@ -14,6 +14,7 @@ import {
 import type { Values } from '../types/editor';
 import type { Guitar } from '../types/guitar';
 
+import { GuitarCatalogField } from './guitar-catalog-field';
 import styles from './guitar-specifications.module.css';
 
 const lookups = [
@@ -59,63 +60,13 @@ export function GuitarSpecifications({
       />
       <div className={styles.fields}>
         {lookups.map((lookup) => (
-          <Controller
+          <GuitarCatalogField
             key={lookup.field}
-            control={control}
             name={lookup.field}
-            render={({ field, fieldState }) => {
-              const options = result.data?.[lookup.options] ?? [];
-              const selected = initial?.[lookup.property];
-              const fieldId = `${id}-${lookup.field}`;
-              return (
-                <div className={fieldStyles.control}>
-                  <label htmlFor={fieldId}>
-                    {guitarFieldLabels[lookup.property]}
-                  </label>
-                  <select
-                    className={fieldStyles.input}
-                    id={fieldId}
-                    name={field.name}
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    value={field.value ?? ''}
-                    disabled={!result.data}
-                    onChange={(event) =>
-                      field.onChange(
-                        event.target.value === ''
-                          ? null
-                          : Number(event.target.value),
-                      )
-                    }
-                    aria-invalid={Boolean(fieldState.error)}
-                    aria-describedby={
-                      fieldState.error ? `${fieldId}-error` : undefined
-                    }
-                  >
-                    <option value="">Not specified</option>
-                    {selected &&
-                      selected.id === field.value &&
-                      !options.some((option) => option.id === selected.id) && (
-                        <option value={selected.id}>{selected.name}</option>
-                      )}
-                    {options.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
-                  {fieldState.error && (
-                    <p
-                      id={`${fieldId}-error`}
-                      className={fieldStyles.invalidFeedback}
-                      role="alert"
-                    >
-                      {fieldState.error.message}
-                    </p>
-                  )}
-                </div>
-              );
-            }}
+            label={guitarFieldLabels[lookup.property]}
+            options={result.data?.[lookup.options] ?? []}
+            selected={initial?.[lookup.property] ?? null}
+            disabled={!result.data}
           />
         ))}
         {integers.map(({ field, min }) => (
