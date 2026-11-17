@@ -46,6 +46,9 @@ public static class HostExtensions
       await Seed.SeedUsers(services.GetRequiredService<UserManager<User>>(), password);
       await Seed.SeedTable<RevisionMetadata>(context, "RevisionMetadatas.json");
       await Seed.SeedTable<Country>(context, "Countries.json");
+      await Seed.SeedTable<GuitarType>(context, "GuitarTypes.json");
+      await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
+      await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
       await Seed.SeedTable<Brand>(context, "Brands.json");
       await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");
       await Seed.SeedTable<Luthier>(context, "Luthiers.json");

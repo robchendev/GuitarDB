@@ -304,6 +304,7 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     country_id = table.Column<string>(type: "text", nullable: true)
@@ -324,6 +325,7 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     country_id = table.Column<string>(type: "text", nullable: true)
@@ -376,6 +378,7 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     luthier_id = table.Column<int>(type: "integer", nullable: true),
@@ -386,7 +389,7 @@ namespace Backend.Migrations
                     guitar_bracing_type_id = table.Column<int>(type: "integer", nullable: true),
                     number_of_strings = table.Column<int>(type: "integer", nullable: true),
                     number_of_frets = table.Column<int>(type: "integer", nullable: true),
-                    scale_length = table.Column<decimal>(type: "numeric", nullable: true),
+                    scale_length = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
                     is_left_handed = table.Column<bool>(type: "boolean", nullable: true),
                     weight_grams = table.Column<int>(type: "integer", nullable: true),
                     fingerboard_material_id = table.Column<int>(type: "integer", nullable: true),
@@ -415,6 +418,10 @@ namespace Backend.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_guitars", x => x.id);
+                    table.CheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+                    table.CheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+                    table.CheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+                    table.CheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                     table.ForeignKey(
                         name: "fk_guitars_brands_brand_id",
                         column: x => x.brand_id,
@@ -606,7 +613,7 @@ namespace Backend.Migrations
                     guitar_bracing_type_id = table.Column<int>(type: "integer", nullable: true),
                     number_of_strings = table.Column<int>(type: "integer", nullable: true),
                     number_of_frets = table.Column<int>(type: "integer", nullable: true),
-                    scale_length = table.Column<decimal>(type: "numeric", nullable: true),
+                    scale_length = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
                     is_left_handed = table.Column<bool>(type: "boolean", nullable: true),
                     weight_grams = table.Column<int>(type: "integer", nullable: true),
                     fingerboard_material_id = table.Column<int>(type: "integer", nullable: true),
@@ -635,6 +642,10 @@ namespace Backend.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_guitar_revisions", x => x.id);
+                    table.CheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+                    table.CheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+                    table.CheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+                    table.CheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                     table.ForeignKey(
                         name: "fk_guitar_revisions_brands_brand_id",
                         column: x => x.brand_id,
@@ -889,10 +900,11 @@ namespace Backend.Migrations
                 column: "country_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_brands_name_country_id",
+                name: "ix_brands_normalized_name_country_id",
                 table: "brands",
-                columns: new[] { "name", "country_id" },
-                unique: true);
+                columns: new[] { "normalized_name", "country_id" },
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
                 name: "ix_guitar_revisions_back_material_construction_id",
@@ -1125,12 +1137,6 @@ namespace Backend.Migrations
                 column: "luthier_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_guitars_name_brand_id",
-                table: "guitars",
-                columns: new[] { "name", "brand_id" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "ix_guitars_neck_material_construction_id",
                 table: "guitars",
                 column: "neck_material_construction_id");
@@ -1144,6 +1150,21 @@ namespace Backend.Migrations
                 name: "ix_guitars_neck_material_id",
                 table: "guitars",
                 column: "neck_material_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_guitars_normalized_name_brand_id",
+                table: "guitars",
+                columns: new[] { "normalized_name", "brand_id" },
+                unique: true,
+                filter: "brand_id IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_guitars_normalized_name_luthier_id",
+                table: "guitars",
+                columns: new[] { "normalized_name", "luthier_id" },
+                unique: true,
+                filter: "brand_id IS NULL")
+                .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
                 name: "ix_guitars_nut_material_id",
@@ -1201,10 +1222,11 @@ namespace Backend.Migrations
                 column: "country_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_luthiers_name_country_id",
+                name: "ix_luthiers_normalized_name_country_id",
                 table: "luthiers",
-                columns: new[] { "name", "country_id" },
-                unique: true);
+                columns: new[] { "normalized_name", "country_id" },
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
                 name: "ix_revision_metadatas_created_by_id",

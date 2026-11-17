@@ -14,6 +14,14 @@ type GuitarInput = {
   brandId: number | null;
   luthierId: number | null;
   countryId: string | null;
+  guitarTypeId: number | null;
+  guitarBodyShapeId: number | null;
+  guitarBracingTypeId: number | null;
+  numberOfStrings: number | null;
+  numberOfFrets: number | null;
+  scaleLength: number | null;
+  isLeftHanded: boolean | null;
+  weightGrams: number | null;
 };
 
 export function useSaveGuitar(

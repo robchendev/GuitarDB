@@ -10,6 +10,21 @@ namespace Backend.Repository;
 
 public class GuitarRepository(DataContext context) : IGuitarRepository
 {
+  public async Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync()
+    => new()
+    {
+      GuitarTypes = await context.GuitarTypes.OrderBy(t => t.Name).ThenBy(t => t.Id)
+        .Select(t => new CatalogExcerptDto { Id = t.Id, Name = t.Name }).ToListAsync(),
+      BodyShapes = await context.GuitarBodyShapes.OrderBy(s => s.Name).ThenBy(s => s.Id)
+        .Select(s => new CatalogExcerptDto { Id = s.Id, Name = s.Name }).ToListAsync(),
+      BracingTypes = await context.GuitarBracingTypes.OrderBy(t => t.Name).ThenBy(t => t.Id)
+        .Select(t => new CatalogExcerptDto { Id = t.Id, Name = t.Name }).ToListAsync()
+    };
+
+  public Task<bool> GuitarTypeExistsAsync(int id) => context.GuitarTypes.AnyAsync(t => t.Id == id);
+  public Task<bool> GuitarBodyShapeExistsAsync(int id) => context.GuitarBodyShapes.AnyAsync(s => s.Id == id);
+  public Task<bool> GuitarBracingTypeExistsAsync(int id) => context.GuitarBracingTypes.AnyAsync(t => t.Id == id);
+
   public async Task<GuitarDto?> GetByIdAsync(int id)
   {
     return await Project(context.Guitars.Where(g => g.Id == id))
@@ -52,6 +67,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         Id = g.Country.Id,
         Name = g.Country.Name
       },
+      GuitarType = g.GuitarType == null ? null : new CatalogExcerptDto { Id = g.GuitarType.Id, Name = g.GuitarType.Name },
+      GuitarBodyShape = g.GuitarBodyShape == null ? null : new CatalogExcerptDto { Id = g.GuitarBodyShape.Id, Name = g.GuitarBodyShape.Name },
+      GuitarBracingType = g.GuitarBracingType == null ? null : new CatalogExcerptDto { Id = g.GuitarBracingType.Id, Name = g.GuitarBracingType.Name },
+      NumberOfStrings = g.NumberOfStrings,
+      NumberOfFrets = g.NumberOfFrets,
+      ScaleLength = g.ScaleLength,
+      IsLeftHanded = g.IsLeftHanded,
+      WeightGrams = g.WeightGrams,
     });
 
   public async Task<bool> DeleteAsync(int id)
@@ -104,6 +127,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
           Id = r.Luthier.Id,
           Name = r.Luthier.Name
         },
+        GuitarType = r.GuitarType == null ? null : new CatalogExcerptDto { Id = r.GuitarType.Id, Name = r.GuitarType.Name },
+        GuitarBodyShape = r.GuitarBodyShape == null ? null : new CatalogExcerptDto { Id = r.GuitarBodyShape.Id, Name = r.GuitarBodyShape.Name },
+        GuitarBracingType = r.GuitarBracingType == null ? null : new CatalogExcerptDto { Id = r.GuitarBracingType.Id, Name = r.GuitarBracingType.Name },
+        NumberOfStrings = r.NumberOfStrings,
+        NumberOfFrets = r.NumberOfFrets,
+        ScaleLength = r.ScaleLength,
+        IsLeftHanded = r.IsLeftHanded,
+        WeightGrams = r.WeightGrams,
         Comment = r.RevisionMetadata.Comment,
         CreatedAt = r.RevisionMetadata.CreatedAt,
         UpdatedAt = r.RevisionMetadata.UpdatedAt,

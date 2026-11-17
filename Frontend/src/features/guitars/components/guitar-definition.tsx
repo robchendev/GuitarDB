@@ -1,13 +1,16 @@
 import { Link } from 'react-router';
 
-import type { EntityDefinition } from '@/types/entities';
+import type { EntityDefinition, EntityField } from '@/types/entities';
 
 import { getGuitarQueryOptions } from '../api/get-guitar';
 import { useGuitars } from '../api/get-guitars';
 import { getGuitarRevisionQueryOptions } from '../api/get-revision';
 import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
 import { getGuitarHistoryQueryOptions } from '../api/get-revision-history';
-import { guitarFieldLabels } from '../constants/field-labels';
+import {
+  guitarFieldLabels,
+  guitarHandednessLabels,
+} from '../constants/field-labels';
 import type { Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
@@ -32,6 +35,53 @@ const country = {
   label: guitarFieldLabels.country,
   value: (record: Pick<Guitar, 'country'>) => record.country?.name,
 };
+const specifications: EntityField<Guitar>[] = [
+  {
+    key: 'guitarType',
+    label: guitarFieldLabels.guitarType,
+    value: (record) => record.guitarType?.name,
+  },
+  {
+    key: 'guitarBodyShape',
+    label: guitarFieldLabels.guitarBodyShape,
+    value: (record) => record.guitarBodyShape?.name,
+  },
+  {
+    key: 'guitarBracingType',
+    label: guitarFieldLabels.guitarBracingType,
+    value: (record) => record.guitarBracingType?.name,
+  },
+  {
+    key: 'numberOfStrings',
+    label: guitarFieldLabels.numberOfStrings,
+    value: (record) => record.numberOfStrings,
+  },
+  {
+    key: 'numberOfFrets',
+    label: guitarFieldLabels.numberOfFrets,
+    value: (record) => record.numberOfFrets,
+  },
+  {
+    key: 'scaleLength',
+    label: guitarFieldLabels.scaleLength,
+    value: (record) => record.scaleLength,
+  },
+  {
+    key: 'isLeftHanded',
+    label: guitarFieldLabels.isLeftHanded,
+    value: (record) =>
+      record.isLeftHanded === null
+        ? null
+        : record.isLeftHanded
+          ? guitarHandednessLabels.left
+          : guitarHandednessLabels.right,
+  },
+  {
+    key: 'weightGrams',
+    label: guitarFieldLabels.weightGrams,
+    value: (record) => record.weightGrams,
+  },
+];
 
 export const guitarDefinition: EntityDefinition<
   Guitar,
@@ -49,7 +99,7 @@ export const guitarDefinition: EntityDefinition<
   useDirectory: useGuitars,
   entityId: (revision) => revision.guitarId,
   directoryFields: [brand, luthier, country],
-  detailFields: [brand, luthier, country],
+  detailFields: [brand, luthier, country, ...specifications],
   revisionFields: [
     {
       ...brand,
@@ -60,5 +110,6 @@ export const guitarDefinition: EntityDefinition<
       value: (record) => record.luthier?.name,
     },
     country,
+    ...specifications,
   ],
 };

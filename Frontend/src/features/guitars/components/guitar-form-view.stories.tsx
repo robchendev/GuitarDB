@@ -168,6 +168,14 @@ export function GuitarFormPreview(props: PreviewProps) {
     brandSearch: mode === 'create' ? '' : brands[0]!.name,
     luthierSearch: maker?.name ?? '',
     countryId: mode === 'create' ? null : 'US',
+    guitarTypeId: null,
+    guitarBodyShapeId: null,
+    guitarBracingTypeId: null,
+    numberOfStrings: null,
+    numberOfFrets: null,
+    scaleLength: null,
+    isLeftHanded: null,
+    weightGrams: null,
   };
   return (
     <div style={{ maxWidth: 1120 }}>
