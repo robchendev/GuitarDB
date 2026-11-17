@@ -20,6 +20,9 @@ public class GuitarService(
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
+  public Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync()
+    => repository.GetSpecificationOptionsAsync();
+
   public async Task<ServiceResult<GuitarDto>> GetByIdAsync(int id)
   {
     var entity = await repository.GetByIdAsync(id);
@@ -91,6 +94,22 @@ public class GuitarService(
       diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
     if (oldRevision.Luthier?.Id != newRevision.Luthier?.Id)
       diff.Changes["luthier"] = new Change { Old = oldRevision.Luthier, New = newRevision.Luthier };
+    if (oldRevision.GuitarType?.Id != newRevision.GuitarType?.Id)
+      diff.Changes["guitarType"] = new Change { Old = oldRevision.GuitarType, New = newRevision.GuitarType };
+    if (oldRevision.GuitarBodyShape?.Id != newRevision.GuitarBodyShape?.Id)
+      diff.Changes["guitarBodyShape"] = new Change { Old = oldRevision.GuitarBodyShape, New = newRevision.GuitarBodyShape };
+    if (oldRevision.GuitarBracingType?.Id != newRevision.GuitarBracingType?.Id)
+      diff.Changes["guitarBracingType"] = new Change { Old = oldRevision.GuitarBracingType, New = newRevision.GuitarBracingType };
+    if (oldRevision.NumberOfStrings != newRevision.NumberOfStrings)
+      diff.Changes["numberOfStrings"] = new Change { Old = oldRevision.NumberOfStrings, New = newRevision.NumberOfStrings };
+    if (oldRevision.NumberOfFrets != newRevision.NumberOfFrets)
+      diff.Changes["numberOfFrets"] = new Change { Old = oldRevision.NumberOfFrets, New = newRevision.NumberOfFrets };
+    if (oldRevision.ScaleLength != newRevision.ScaleLength)
+      diff.Changes["scaleLength"] = new Change { Old = oldRevision.ScaleLength, New = newRevision.ScaleLength };
+    if (oldRevision.IsLeftHanded != newRevision.IsLeftHanded)
+      diff.Changes["isLeftHanded"] = new Change { Old = oldRevision.IsLeftHanded, New = newRevision.IsLeftHanded };
+    if (oldRevision.WeightGrams != newRevision.WeightGrams)
+      diff.Changes["weightGrams"] = new Change { Old = oldRevision.WeightGrams, New = newRevision.WeightGrams };
     return diff;
   }
 }

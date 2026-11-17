@@ -12,6 +12,15 @@ function relationshipSearch(label: string) {
   return z.string().max(100, `${label} name must be at most 100 characters`);
 }
 
+function specificationCount(label: string, minimum: number) {
+  return z
+    .number()
+    .int(`${label} must be a whole number`)
+    .min(minimum, `${label} must be at least ${minimum}`)
+    .max(2_147_483_647, `${label} must not exceed 2147483647`)
+    .nullable();
+}
+
 export const formSchema = createRevisionContentSchema(guitarFieldLabels).extend(
   {
     brandId: z.number().int().positive().nullable(),
@@ -19,6 +28,25 @@ export const formSchema = createRevisionContentSchema(guitarFieldLabels).extend(
     luthierId: z.number().int().positive().nullable(),
     luthierSearch: relationshipSearch(guitarFieldLabels.luthier),
     countryId: z.string().nullable(),
+    guitarTypeId: z.number().int().positive().nullable(),
+    guitarBodyShapeId: z.number().int().positive().nullable(),
+    guitarBracingTypeId: z.number().int().positive().nullable(),
+    numberOfStrings: specificationCount(guitarFieldLabels.numberOfStrings, 1),
+    numberOfFrets: specificationCount(guitarFieldLabels.numberOfFrets, 0),
+    scaleLength: z
+      .number()
+      .min(0.001, `${guitarFieldLabels.scaleLength} must be at least 0.001`)
+      .max(
+        9999.999,
+        `${guitarFieldLabels.scaleLength} must not exceed 9999.999`,
+      )
+      .multipleOf(
+        0.001,
+        `${guitarFieldLabels.scaleLength} must have at most 3 decimal places`,
+      )
+      .nullable(),
+    isLeftHanded: z.boolean().nullable(),
+    weightGrams: specificationCount(guitarFieldLabels.weightGrams, 1),
   },
 );
 

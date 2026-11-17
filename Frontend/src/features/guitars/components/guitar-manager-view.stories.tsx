@@ -30,6 +30,14 @@ function ManagerPreview({ state, dialog, longContent }: Props) {
     brand: null,
     luthier: null,
     country: null,
+    guitarType: null,
+    guitarBodyShape: null,
+    guitarBracingType: null,
+    numberOfStrings: null,
+    numberOfFrets: null,
+    scaleLength: null,
+    isLeftHanded: null,
+    weightGrams: null,
   }));
   const [selected, setSelected] = useState<Guitar | null>(
     dialog === 'closed' ? null : (guitars[0] ?? null),

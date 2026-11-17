@@ -7,6 +7,7 @@ namespace Backend.Interfaces.Services;
 public interface IGuitarService
 {
   Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters);
+  Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync();
   Task<ServiceResult<GuitarDto>> GetByIdAsync(int id);
   Task<ServiceResult<object>> DeleteAsync(int id);
   Task<ServiceResult<GuitarRevisionSnapshotDto>> CreateInitialRevisionAsync(GuitarCreateRevisionDto input, RevisionActor actor);
