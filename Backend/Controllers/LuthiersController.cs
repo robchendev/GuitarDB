@@ -10,6 +10,11 @@ namespace Backend.Controllers;
 public class LuthiersController(ILuthierService luthiersService) : BaseApiController
 {
   [AllowAnonymous]
+  [HttpGet("lookup")]
+  public async Task<IActionResult> Lookup([FromQuery] LuthierSearchParams parameters)
+    => Ok(await luthiersService.LookupAsync(parameters));
+
+  [AllowAnonymous]
   [HttpGet]
   [ProducesResponseType(200)]
   public async Task<IActionResult> GetAll([FromQuery] LuthierSearchParams luthierParams)

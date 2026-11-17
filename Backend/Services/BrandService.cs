@@ -20,6 +20,9 @@ public class BrandService(
   public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
+  public Task<List<CatalogExcerptDto>> LookupAsync(BrandSearchParams parameters)
+    => repository.LookupAsync(parameters);
+
   public async Task<ServiceResult<BrandDto>> GetByIdAsync(int id)
   {
     var entity = await repository.GetByIdAsync(id);

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261117164904_InitialCreate")]
+    [Migration("20261117200131_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -489,6 +489,55 @@ namespace Backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Entities.Guitarist", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CountryId")
+                        .HasColumnType("text")
+                        .HasColumnName("country_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<short?>("Gender")
+                        .HasColumnType("smallint")
+                        .HasColumnName("gender");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(btrim(name))", true);
+
+                    b.HasKey("Id")
+                        .HasName("pk_guitarists");
+
+                    b.HasIndex("CountryId")
+                        .HasDatabaseName("ix_guitarists_country_id");
+
+                    b.HasIndex("NormalizedName")
+                        .HasDatabaseName("ix_guitarists_normalized_name");
+
+                    b.ToTable("guitarists", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_guitarists_gender", "gender IN (1, 2, 3)");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
                 {
                     b.Property<int>("Id")
@@ -834,6 +883,59 @@ namespace Backend.Migrations
                             t.HasCheckConstraint("ck_top_material", "top_material_id IS NOT NULL OR (top_material_construction_id IS NULL AND top_material_grade_id IS NULL)");
 
                             t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.GuitaristRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CountryId")
+                        .HasColumnType("text")
+                        .HasColumnName("country_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<short?>("Gender")
+                        .HasColumnType("smallint")
+                        .HasColumnName("gender");
+
+                    b.Property<int?>("GuitaristId")
+                        .HasColumnType("integer")
+                        .HasColumnName("guitarist_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(btrim(name))", true);
+
+                    b.HasKey("Id")
+                        .HasName("pk_guitarist_revisions");
+
+                    b.HasIndex("CountryId")
+                        .HasDatabaseName("ix_guitarist_revisions_country_id");
+
+                    b.HasIndex("GuitaristId")
+                        .HasDatabaseName("ix_guitarist_revisions_guitarist_id");
+
+                    b.HasIndex("NormalizedName")
+                        .HasDatabaseName("ix_guitarist_revisions_normalized_name");
+
+                    b.ToTable("guitarist_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_guitarist_revisions_gender", "gender IN (1, 2, 3)");
                         });
                 });
 
@@ -1489,6 +1591,120 @@ namespace Backend.Migrations
                     b.Navigation("TopMaterialGrade");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Guitarist", b =>
+                {
+                    b.HasOne("Backend.Entities.Catalog.Country", "Country")
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_guitarists_countries_country_id");
+
+                    b.OwnsMany("Backend.Entities.GuitaristBrand", "Brands", b1 =>
+                        {
+                            b1.Property<int>("GuitaristId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_id");
+
+                            b1.Property<int>("BrandId")
+                                .HasColumnType("integer")
+                                .HasColumnName("brand_id");
+
+                            b1.HasKey("GuitaristId", "BrandId");
+
+                            b1.HasIndex("BrandId")
+                                .HasDatabaseName("ix_guitarists_brands_brand_id");
+
+                            b1.ToTable("guitarists_brands", (string)null);
+
+                            b1.HasOne("Backend.Entities.Brand", "Brand")
+                                .WithMany()
+                                .HasForeignKey("BrandId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarists_brands_brands_brand_id");
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristId")
+                                .HasConstraintName("fk_guitarists_brands_guitarists_guitarist_id");
+
+                            b1.Navigation("Brand");
+                        });
+
+                    b.OwnsMany("Backend.Entities.GuitaristGuitar", "Guitars", b1 =>
+                        {
+                            b1.Property<int>("GuitaristId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_id");
+
+                            b1.Property<int>("GuitarId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitar_id");
+
+                            b1.Property<bool>("IsPrimary")
+                                .HasColumnType("boolean")
+                                .HasColumnName("is_primary");
+
+                            b1.HasKey("GuitaristId", "GuitarId");
+
+                            b1.HasIndex("GuitarId")
+                                .HasDatabaseName("ix_guitarists_guitars_guitar_id");
+
+                            b1.ToTable("guitarists_guitars", (string)null);
+
+                            b1.HasOne("Backend.Entities.Guitar", "Guitar")
+                                .WithMany()
+                                .HasForeignKey("GuitarId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarists_guitars_guitars_guitar_id");
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristId")
+                                .HasConstraintName("fk_guitarists_guitars_guitarists_guitarist_id");
+
+                            b1.Navigation("Guitar");
+                        });
+
+                    b.OwnsMany("Backend.Entities.GuitaristLuthier", "Luthiers", b1 =>
+                        {
+                            b1.Property<int>("GuitaristId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_id");
+
+                            b1.Property<int>("LuthierId")
+                                .HasColumnType("integer")
+                                .HasColumnName("luthier_id");
+
+                            b1.HasKey("GuitaristId", "LuthierId");
+
+                            b1.HasIndex("LuthierId")
+                                .HasDatabaseName("ix_guitarists_luthiers_luthier_id");
+
+                            b1.ToTable("guitarists_luthiers", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristId")
+                                .HasConstraintName("fk_guitarists_luthiers_guitarists_guitarist_id");
+
+                            b1.HasOne("Backend.Entities.Luthier", "Luthier")
+                                .WithMany()
+                                .HasForeignKey("LuthierId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarists_luthiers_luthiers_luthier_id");
+
+                            b1.Navigation("Luthier");
+                        });
+
+                    b.Navigation("Brands");
+
+                    b.Navigation("Country");
+
+                    b.Navigation("Guitars");
+
+                    b.Navigation("Luthiers");
+                });
+
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
@@ -1742,6 +1958,140 @@ namespace Backend.Migrations
                     b.Navigation("TopMaterialGrade");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.GuitaristRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.Catalog.Country", "Country")
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_guitarist_revisions_countries_country_id");
+
+                    b.HasOne("Backend.Entities.Guitarist", "Guitarist")
+                        .WithMany("Revisions")
+                        .HasForeignKey("GuitaristId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_guitarist_revisions_guitarists_guitarist_id");
+
+                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
+                        .WithOne("GuitaristRevision")
+                        .HasForeignKey("Backend.Entities.Revision.GuitaristRevision", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guitarist_revisions_revision_metadatas_id");
+
+                    b.OwnsMany("Backend.Entities.GuitaristBrand", "Brands", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("BrandId")
+                                .HasColumnType("integer")
+                                .HasColumnName("brand_id");
+
+                            b1.HasKey("GuitaristRevisionId", "BrandId")
+                                .HasName("pk_guitarist_revisions_brands");
+
+                            b1.HasIndex("BrandId")
+                                .HasDatabaseName("ix_guitarist_revisions_brands_brand_id");
+
+                            b1.ToTable("guitarist_revisions_brands", (string)null);
+
+                            b1.HasOne("Backend.Entities.Brand", "Brand")
+                                .WithMany()
+                                .HasForeignKey("BrandId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarist_revisions_brands_brands_brand_id");
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revisions_brands_guitarist_revisions_guitarist_re");
+
+                            b1.Navigation("Brand");
+                        });
+
+                    b.OwnsMany("Backend.Entities.GuitaristGuitar", "Guitars", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("GuitarId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitar_id");
+
+                            b1.Property<bool>("IsPrimary")
+                                .HasColumnType("boolean")
+                                .HasColumnName("is_primary");
+
+                            b1.HasKey("GuitaristRevisionId", "GuitarId")
+                                .HasName("pk_guitarist_revisions_guitars");
+
+                            b1.HasIndex("GuitarId")
+                                .HasDatabaseName("ix_guitarist_revisions_guitars_guitar_id");
+
+                            b1.ToTable("guitarist_revisions_guitars", (string)null);
+
+                            b1.HasOne("Backend.Entities.Guitar", "Guitar")
+                                .WithMany()
+                                .HasForeignKey("GuitarId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarist_revisions_guitars_guitars_guitar_id");
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revisions_guitars_guitarist_revisions_guitarist_r");
+
+                            b1.Navigation("Guitar");
+                        });
+
+                    b.OwnsMany("Backend.Entities.GuitaristLuthier", "Luthiers", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("LuthierId")
+                                .HasColumnType("integer")
+                                .HasColumnName("luthier_id");
+
+                            b1.HasKey("GuitaristRevisionId", "LuthierId")
+                                .HasName("pk_guitarist_revisions_luthiers");
+
+                            b1.HasIndex("LuthierId")
+                                .HasDatabaseName("ix_guitarist_revisions_luthiers_luthier_id");
+
+                            b1.ToTable("guitarist_revisions_luthiers", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revisions_luthiers_guitarist_revisions_guitarist_");
+
+                            b1.HasOne("Backend.Entities.Luthier", "Luthier")
+                                .WithMany()
+                                .HasForeignKey("LuthierId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarist_revisions_luthiers_luthiers_luthier_id");
+
+                            b1.Navigation("Luthier");
+                        });
+
+                    b.Navigation("Brands");
+
+                    b.Navigation("Country");
+
+                    b.Navigation("Guitarist");
+
+                    b.Navigation("Guitars");
+
+                    b.Navigation("Luthiers");
+
+                    b.Navigation("RevisionMetadata");
+                });
+
             modelBuilder.Entity("Backend.Entities.Revision.LuthierRevision", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
@@ -1934,6 +2284,11 @@ namespace Backend.Migrations
                     b.Navigation("SoundProfileVotes");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Guitarist", b =>
+                {
+                    b.Navigation("Revisions");
+                });
+
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
                 {
                     b.Navigation("Guitars");
@@ -1946,6 +2301,8 @@ namespace Backend.Migrations
                     b.Navigation("BrandRevision");
 
                     b.Navigation("GuitarRevision");
+
+                    b.Navigation("GuitaristRevision");
 
                     b.Navigation("LuthierRevision");
                 });

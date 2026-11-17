@@ -39,6 +39,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IUserRepository, UserRepository>();
     services.AddScoped<IGuitarRepository, GuitarRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
+    services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
     services.AddScoped<ICountryRepository, CountryRepository>();
     services.AddScoped<IRevisionMetadataRepository, RevisionMetadataRepository>();
@@ -49,12 +50,14 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IAdminService, AdminService>();
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ILuthierService, LuthierService>();
+    services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();
     services.AddScoped<ICountryService, CountryService>();
     services.AddScoped<IRevisionService, RevisionService>();
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
+    services.AddRevisionContent<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto, GuitaristRevisionContent>();
 
     // API Documentation
     services.AddSwaggerGen(c =>

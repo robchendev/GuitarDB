@@ -13,12 +13,18 @@ public abstract class PaginationParams
 
 public class GuitarSearchParams : PaginationParams
 {
+  [Range(1, int.MaxValue)]
+  public int? Id { get; set; }
+
   [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
   public string? Name { get; set; }
 }
 
 public class LuthierSearchParams : PaginationParams
 {
+  [Range(1, int.MaxValue)]
+  public int? Id { get; set; }
+
   [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
   public string? Name { get; set; }
 
@@ -27,8 +33,20 @@ public class LuthierSearchParams : PaginationParams
 
 public class BrandSearchParams : PaginationParams
 {
+  [Range(1, int.MaxValue)]
+  public int? Id { get; set; }
+
   [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
   public string? Name { get; set; }
 
   // TODO: country search
+}
+
+public class GuitaristSearchParams : PaginationParams
+{
+  [Range(1, int.MaxValue)]
+  public int? Id { get; set; }
+
+  [MaxLength(100)]
+  public string? Name { get; set; }
 }

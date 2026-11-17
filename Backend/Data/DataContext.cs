@@ -24,6 +24,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<Guitar> Guitars { get; set; }
   public DbSet<Luthier> Luthiers { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
+  public DbSet<Guitarist> Guitarists { get; set; }
 
   // catalog entities (do not have navigation nor revision)
   public DbSet<GuitarBodyShape> GuitarBodyShapes { get; set; }
@@ -42,6 +43,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<GuitarRevision> GuitarRevisions { get; set; }
   public DbSet<LuthierRevision> LuthierRevisions { get; set; }
   public DbSet<BrandRevision> BrandRevisions { get; set; }
+  public DbSet<GuitaristRevision> GuitaristRevisions { get; set; }
 
   protected override void OnModelCreating(ModelBuilder builder)
   {

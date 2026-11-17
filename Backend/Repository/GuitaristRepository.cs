@@ -1,0 +1,126 @@
+using System.Data;
+using Backend.Common;
+using Backend.Common.Params;
+using Backend.Data;
+using Backend.DTOs;
+using Backend.Enums;
+using Backend.Interfaces.Repository;
+using Microsoft.EntityFrameworkCore;
+
+namespace Backend.Repository;
+
+public class GuitaristRepository(DataContext context) : IGuitaristRepository
+{
+  public Task<GuitaristDto?> GetByIdAsync(int id)
+    => Project(context.Guitarists.Where(g => g.Id == id)).SingleOrDefaultAsync();
+
+  public Task<PagedList<GuitaristSummaryDto>> GetAllAsync(GuitaristSearchParams parameters)
+  {
+    var query = context.Guitarists.AsQueryable();
+    if (parameters.Id != null)
+      query = query.Where(g => g.Id == parameters.Id);
+    if (!string.IsNullOrWhiteSpace(parameters.Name))
+    {
+      var name = parameters.Name.Trim().ToLowerInvariant();
+      query = query.Where(g => EF.Property<string>(g, "NormalizedName").Contains(name));
+    }
+    return PagedList<GuitaristSummaryDto>.CreateAsync(
+      query.Select(g => new GuitaristSummaryDto
+      {
+        Id = g.Id,
+        Name = g.Name,
+        Description = g.Description,
+        Country = g.Country == null ? null : new CountryExcerptDto { Id = g.Country.Id, Name = g.Country.Name }
+      }).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
+  }
+
+  private static IQueryable<GuitaristDto> Project(IQueryable<Entities.Guitarist> query)
+    => query.AsNoTracking().AsSplitQuery().Select(g => new GuitaristDto
+    {
+      Id = g.Id,
+      Name = g.Name,
+      Description = g.Description,
+      Gender = g.Gender,
+      Country = g.Country == null ? null : new CountryExcerptDto { Id = g.Country.Id, Name = g.Country.Name },
+      Guitars = g.Guitars.OrderBy(l => l.GuitarId).Select(l => new GuitaristGuitarDto
+      {
+        Id = l.GuitarId,
+        Name = l.Guitar.Name,
+        IsPrimary = l.IsPrimary
+      }).ToList(),
+      Brands = g.Brands.OrderBy(l => l.BrandId).Select(l => new CatalogExcerptDto { Id = l.BrandId, Name = l.Brand.Name }).ToList(),
+      Luthiers = g.Luthiers.OrderBy(l => l.LuthierId).Select(l => new CatalogExcerptDto { Id = l.LuthierId, Name = l.Luthier.Name }).ToList()
+    });
+
+  public async Task<bool> DeleteAsync(int id)
+  {
+    var entity = await context.Guitarists.AsSplitQuery().SingleOrDefaultAsync(g => g.Id == id);
+    if (entity == null) return false;
+    context.Guitarists.Remove(entity);
+    return true;
+  }
+
+  public async Task<GuitaristRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
+  {
+    // Keep the content and its approval token consistent across the collection reads.
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var snapshot = await context.GuitaristRevisions.AsNoTracking().AsSplitQuery()
+      .Where(r => r.Id == revisionId).VisibleTo(userIsModerator, userId)
+      .Select(r => new GuitaristRevisionSnapshotDto
+      {
+        Id = r.Id,
+        GuitaristId = r.GuitaristId,
+        Name = r.Name,
+        Description = r.Description,
+        Gender = r.Gender,
+        Country = r.Country == null ? null : new CountryExcerptDto { Id = r.Country.Id, Name = r.Country.Name },
+        Guitars = r.Guitars.OrderBy(l => l.GuitarId).Select(l => new GuitaristGuitarDto
+        {
+          Id = l.GuitarId,
+          Name = l.Guitar.Name,
+          IsPrimary = l.IsPrimary
+        }).ToList(),
+        Brands = r.Brands.OrderBy(l => l.BrandId).Select(l => new CatalogExcerptDto { Id = l.BrandId, Name = l.Brand.Name }).ToList(),
+        Luthiers = r.Luthiers.OrderBy(l => l.LuthierId).Select(l => new CatalogExcerptDto { Id = l.LuthierId, Name = l.Luthier.Name }).ToList(),
+        Version = r.RevisionMetadata.Version,
+        ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
+        RowVersion = r.RevisionMetadata.RowVersion,
+        Status = r.RevisionMetadata.Status.ToString(),
+        Comment = r.RevisionMetadata.Comment,
+        CreatedAt = r.RevisionMetadata.CreatedAt,
+        UpdatedAt = r.RevisionMetadata.UpdatedAt,
+        CreatedBy = r.RevisionMetadata.CreatedBy == null ? null : r.RevisionMetadata.CreatedBy.UserName,
+        CreatedById = r.RevisionMetadata.CreatedById,
+        UpdatedBy = r.RevisionMetadata.UpdatedBy == null ? null : r.RevisionMetadata.UpdatedBy.UserName,
+        UpdatedById = r.RevisionMetadata.UpdatedById
+      }).SingleOrDefaultAsync();
+    await transaction.CommitAsync();
+    return snapshot;
+  }
+
+  public Task<PagedList<GuitaristDuplicateCandidateDto>> GetDuplicateCandidatesAsync(
+    string name, int revisionId, GuitaristSearchParams parameters)
+  {
+    var normalized = name.Trim().ToLowerInvariant();
+    var existing = context.Guitarists.Where(g => EF.Property<string>(g, "NormalizedName") == normalized)
+      .Select(g => new GuitaristDuplicateCandidateDto
+      {
+        GuitaristId = g.Id,
+        RevisionId = null,
+        Name = g.Name,
+        Description = g.Description
+      });
+    var pending = context.GuitaristRevisions.Where(r => r.Id != revisionId && r.GuitaristId == null
+      && r.RevisionMetadata.Status == RevisionStatus.Pending && EF.Property<string>(r, "NormalizedName") == normalized)
+      .Select(r => new GuitaristDuplicateCandidateDto
+      {
+        GuitaristId = null,
+        RevisionId = r.Id,
+        Name = r.Name,
+        Description = r.Description
+      });
+    return PagedList<GuitaristDuplicateCandidateDto>.CreateAsync(
+      existing.Concat(pending).OrderBy(c => c.GuitaristId == null).ThenBy(c => c.GuitaristId).ThenBy(c => c.RevisionId),
+      parameters.Page, parameters.PageSize);
+  }
+}

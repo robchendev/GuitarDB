@@ -38,7 +38,8 @@ public static class HostExtensions
     if (seedDevelopmentData)
     {
       if (await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
-        || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync())
+        || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync()
+        || await context.Guitarists.AnyAsync())
         throw new InvalidOperationException("Development seeding requires an empty catalog and user database. Existing data was not changed.");
 
       var password = services.GetRequiredService<IConfiguration>()["DevelopmentSeedPassword"]

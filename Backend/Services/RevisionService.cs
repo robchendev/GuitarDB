@@ -31,7 +31,7 @@ public class RevisionService(
       TEntity? entity = null;
       if (entityId != null)
       {
-        entity = await context.Set<TEntity>().SingleOrDefaultAsync(e => e.Id == entityId);
+        entity = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
         if (entity == null)
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
       }
@@ -73,7 +73,7 @@ public class RevisionService(
     where TInput : BaseRevisionDto
     => ExecuteAsync(actor, false, async userId =>
     {
-      var revision = await context.Set<TRevision>().Include(r => r.RevisionMetadata)
+      var revision = await context.Set<TRevision>().AsSplitQuery().Include(r => r.RevisionMetadata)
         .SingleOrDefaultAsync(r => r.Id == revisionId);
       if (revision == null)
         return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' does not exist");
@@ -95,7 +95,7 @@ public class RevisionService(
       TEntity? entity = null;
       if (entityId != null)
       {
-        entity = await context.Set<TEntity>().SingleOrDefaultAsync(e => e.Id == entityId);
+        entity = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
         if (entity == null)
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
       }
@@ -123,7 +123,7 @@ public class RevisionService(
     where TInput : BaseRevisionDto
     => ExecuteAsync(actor, true, async userId =>
     {
-      var revision = await context.Set<TRevision>().Include(r => r.RevisionMetadata)
+      var revision = await context.Set<TRevision>().AsSplitQuery().Include(r => r.RevisionMetadata)
         .SingleOrDefaultAsync(r => r.Id == revisionId);
       if (revision == null)
         return ServiceResult<int>.Failure(400, $"Revision for {content.EntityType} Revision ID '{revisionId}' does not exist, is the entity type wrong?");
@@ -153,7 +153,7 @@ public class RevisionService(
       }
       else
       {
-        var existing = await context.Set<TEntity>().SingleOrDefaultAsync(e => e.Id == entityId);
+        var existing = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
         if (existing == null)
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
 
