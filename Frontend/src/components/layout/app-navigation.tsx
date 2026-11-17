@@ -200,6 +200,12 @@ export function AppNavigation({
                 Luthiers
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/guitarists" end>
+                <MdOutlinePerson2 aria-hidden="true" />
+                Guitarists
+              </NavLink>
+            </li>
           </ul>
           {isAdmin && (
             <div className={styles.adminSection}>

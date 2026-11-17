@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import type { EntityDefinition, EntityField } from '@/types/entities';
+import { lookupLabel } from '@/utils/lookup';
 
 import { getGuitarQueryOptions } from '../api/get-guitar';
 import { useGuitars } from '../api/get-guitars';
@@ -20,7 +21,7 @@ const brand = {
   label: guitarFieldLabels.brand,
   value: (record: Pick<Guitar, 'brand'>) =>
     record.brand ? (
-      <Link to={`/brands/${record.brand.id}`}>{record.brand.name}</Link>
+      <Link to={`/brands/${record.brand.id}`}>{lookupLabel(record.brand)}</Link>
     ) : null,
 };
 const luthier = {
@@ -28,29 +29,31 @@ const luthier = {
   label: guitarFieldLabels.luthier,
   value: (record: Pick<Guitar, 'luthier'>) =>
     record.luthier ? (
-      <Link to={`/luthiers/${record.luthier.id}`}>{record.luthier.name}</Link>
+      <Link to={`/luthiers/${record.luthier.id}`}>
+        {lookupLabel(record.luthier)}
+      </Link>
     ) : null,
 };
 const country = {
   key: 'country',
   label: guitarFieldLabels.country,
-  value: (record: Pick<Guitar, 'country'>) => record.country?.name,
+  value: (record: Pick<Guitar, 'country'>) => lookupLabel(record.country),
 };
 const specifications: EntityField<Guitar>[] = [
   {
     key: 'guitarType',
     label: guitarFieldLabels.guitarType,
-    value: (record) => record.guitarType?.name,
+    value: (record) => lookupLabel(record.guitarType),
   },
   {
     key: 'guitarBodyShape',
     label: guitarFieldLabels.guitarBodyShape,
-    value: (record) => record.guitarBodyShape?.name,
+    value: (record) => lookupLabel(record.guitarBodyShape),
   },
   {
     key: 'guitarBracingType',
     label: guitarFieldLabels.guitarBracingType,
-    value: (record) => record.guitarBracingType?.name,
+    value: (record) => lookupLabel(record.guitarBracingType),
   },
   {
     key: 'numberOfStrings',
@@ -87,7 +90,7 @@ const materials: EntityField<Guitar>[] = guitarMaterialFields.map(
   ({ key }) => ({
     key,
     label: guitarFieldLabels[key],
-    value: (record) => record[key]?.name,
+    value: (record) => lookupLabel(record[key]),
   }),
 );
 
@@ -111,11 +114,11 @@ export const guitarDefinition: EntityDefinition<
   revisionFields: [
     {
       ...brand,
-      value: (record) => record.brand?.name,
+      value: (record) => lookupLabel(record.brand),
     },
     {
       ...luthier,
-      value: (record) => record.luthier?.name,
+      value: (record) => lookupLabel(record.luthier),
     },
     country,
     ...specifications,

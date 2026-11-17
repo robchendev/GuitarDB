@@ -1,0 +1,29 @@
+import { z } from 'zod';
+
+export const genderSchema = z
+  .union([z.literal(1), z.literal(2), z.literal(3)])
+  .nullable();
+export const relationshipSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+});
+export const guitarLinkSchema = relationshipSchema.extend({
+  isPrimary: z.boolean(),
+});
+
+export const guitaristSummarySchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  description: z.string().nullable(),
+  country: z.object({ id: z.string(), name: z.string() }).nullable(),
+});
+
+export const guitaristSchema = guitaristSummarySchema.extend({
+  gender: genderSchema,
+  guitars: guitarLinkSchema.array(),
+  brands: relationshipSchema.array(),
+  luthiers: relationshipSchema.array(),
+});
+
+export type Guitarist = z.infer<typeof guitaristSchema>;
+export type GuitaristSummary = z.infer<typeof guitaristSummarySchema>;

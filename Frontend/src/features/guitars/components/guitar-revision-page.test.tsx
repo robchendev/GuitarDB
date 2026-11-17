@@ -70,8 +70,8 @@ describe('revision comparison views', () => {
       });
       const cells = within(country).getAllByRole('cell');
       expect(cells.map((cell) => cell.textContent)).toEqual([
-        beforeCountry?.name ?? '',
-        afterCountry?.name ?? '',
+        beforeCountry ? `${beforeCountry.name} (#${beforeCountry.id})` : '',
+        afterCountry ? `${afterCountry.name} (#${afterCountry.id})` : '',
       ]);
       expect(
         screen.getByRole('link', { name: 'Edit This Revision' }),

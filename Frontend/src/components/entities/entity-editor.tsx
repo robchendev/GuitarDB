@@ -6,7 +6,7 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import { useAuth } from '@/lib/auth';
 import type {
   EditorMode,
-  EntityDefinition,
+  EntityContentDefinition,
   EntityDiff,
   EntityFormProps,
   EntityRecord,
@@ -26,7 +26,7 @@ export function EntityEditor<
   mode,
   form: Form,
 }: {
-  entity: EntityDefinition<T, R, D>;
+  entity: EntityContentDefinition<T, R, D>;
   mode: EditorMode;
   form: ComponentType<EntityFormProps<T, R>>;
 }) {

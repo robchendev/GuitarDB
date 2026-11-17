@@ -7,6 +7,7 @@ import {
   getCountriesQueryOptions,
   type Country,
 } from '@/lib/catalog/get-countries';
+import { matchesLookup } from '@/utils/lookup';
 
 export function CountrySelect({
   label,
@@ -31,14 +32,12 @@ export function CountrySelect({
       <EntityLookup
         label={label}
         plural="countries"
-        placeholder="Search for a country..."
+        placeholder="Search country by name or #ID..."
         selected={countries.find((country) => country.id === value) ?? null}
         onSelect={(country) => onChange(country?.id ?? null)}
         query={query}
         onSearch={setQuery}
-        results={countries.filter((country) =>
-          country.name.toLowerCase().includes(query.toLowerCase()),
-        )}
+        results={countries.filter((country) => matchesLookup(country, query))}
         pending={result.isFetching}
         error={null}
         disabled={!result.data}

@@ -1,4 +1,5 @@
 import type { EntityDefinition } from '@/types/entities';
+import { lookupLabel } from '@/utils/lookup';
 
 import { getBrandQueryOptions } from '../api/get-brand';
 import { useBrands } from '../api/get-brands';
@@ -12,7 +13,7 @@ import type { BrandDiff, BrandRevision } from '../types/revisions';
 const country = {
   key: 'country',
   label: brandFieldLabels.country,
-  value: (record: Pick<Brand, 'country'>) => record.country?.name,
+  value: (record: Pick<Brand, 'country'>) => lookupLabel(record.country),
 };
 
 export const brandDefinition: EntityDefinition<

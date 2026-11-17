@@ -44,7 +44,9 @@ it.each(['Country', 'Made in'])(
     const country = await screen.findByRole('combobox', { name: label });
     await waitFor(() => expect(country).toBeEnabled());
     await user.click(country);
-    expect(await screen.findByRole('option', { name: 'China' })).toBeVisible();
+    expect(
+      await screen.findByRole('option', { name: 'China (#CN)' }),
+    ).toBeVisible();
     await user.type(country, 'China');
     expect(screen.getByLabelText('Country ID')).toHaveTextContent('US');
     await user.keyboard('{Enter}');
@@ -73,7 +75,7 @@ it('preserves the loaded Country through lookup loading, failure and retry even 
   renderRoute(<CountryField label="Made in" initial={us} />);
   const country = screen.getByLabelText('Made in', { selector: 'input' });
   expect(country).toBeDisabled();
-  expect(screen.getByText('United States')).toBeVisible();
+  expect(screen.getByText('United States (#US)')).toBeVisible();
   await act(async () => {
     pending.resolve(json('Unavailable', 503));
     await pending.promise;
@@ -86,9 +88,9 @@ it('preserves the loaded Country through lookup loading, failure and retry even 
   await waitFor(() => expect(country).toBeEnabled());
   await user.click(country);
   expect(
-    await screen.findByRole('option', { name: 'United States' }),
+    await screen.findByRole('option', { name: 'United States (#US)' }),
   ).toBeVisible();
-  await user.click(screen.getByRole('option', { name: 'China' }));
+  await user.click(screen.getByRole('option', { name: 'China (#CN)' }));
   expect(screen.getByLabelText('Country ID')).toHaveTextContent('CN');
   expect(fetch).toHaveBeenCalledTimes(2);
 });
