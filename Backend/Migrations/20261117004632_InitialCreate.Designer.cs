@@ -12,15 +12,15 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261109191739_RemoveUnusedPostGis")]
-    partial class RemoveUnusedPostGis
+    [Migration("20261117004632_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.8")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -49,15 +49,23 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
                     b.HasKey("Id")
                         .HasName("pk_brands");
 
                     b.HasIndex("CountryId")
                         .HasDatabaseName("ix_brands_country_id");
 
-                    b.HasIndex("Name", "CountryId")
+                    b.HasIndex("NormalizedName", "CountryId")
                         .IsUnique()
-                        .HasDatabaseName("ix_brands_name_country_id");
+                        .HasDatabaseName("ix_brands_normalized_name_country_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NormalizedName", "CountryId"), false);
 
                     b.ToTable("brands", (string)null);
                 });
@@ -303,6 +311,12 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("neck_material_id");
 
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
                     b.Property<int?>("NumberOfFrets")
                         .HasColumnType("integer")
                         .HasColumnName("number_of_frets");
@@ -320,7 +334,8 @@ namespace Backend.Migrations
                         .HasColumnName("saddle_material_id");
 
                     b.Property<decimal?>("ScaleLength")
-                        .HasColumnType("numeric")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
                         .HasColumnName("scale_length");
 
                     b.Property<int?>("SidesMaterialConstructionId")
@@ -438,11 +453,28 @@ namespace Backend.Migrations
                     b.HasIndex("TopMaterialId")
                         .HasDatabaseName("ix_guitars_top_material_id");
 
-                    b.HasIndex("Name", "BrandId")
+                    b.HasIndex("NormalizedName", "BrandId")
                         .IsUnique()
-                        .HasDatabaseName("ix_guitars_name_brand_id");
+                        .HasDatabaseName("ix_guitars_normalized_name_brand_id")
+                        .HasFilter("brand_id IS NOT NULL");
 
-                    b.ToTable("guitars", (string)null);
+                    b.HasIndex("NormalizedName", "LuthierId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_guitars_normalized_name_luthier_id")
+                        .HasFilter("brand_id IS NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NormalizedName", "LuthierId"), false);
+
+                    b.ToTable("guitars", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
@@ -469,15 +501,23 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
                     b.HasKey("Id")
                         .HasName("pk_luthiers");
 
                     b.HasIndex("CountryId")
                         .HasDatabaseName("ix_luthiers_country_id");
 
-                    b.HasIndex("Name", "CountryId")
+                    b.HasIndex("NormalizedName", "CountryId")
                         .IsUnique()
-                        .HasDatabaseName("ix_luthiers_name_country_id");
+                        .HasDatabaseName("ix_luthiers_normalized_name_country_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NormalizedName", "CountryId"), false);
 
                     b.ToTable("luthiers", (string)null);
                 });
@@ -639,7 +679,8 @@ namespace Backend.Migrations
                         .HasColumnName("saddle_material_id");
 
                     b.Property<decimal?>("ScaleLength")
-                        .HasColumnType("numeric")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
                         .HasColumnName("scale_length");
 
                     b.Property<int?>("SidesMaterialConstructionId")
@@ -760,7 +801,16 @@ namespace Backend.Migrations
                     b.HasIndex("TopMaterialId")
                         .HasDatabaseName("ix_guitar_revisions_top_material_id");
 
-                    b.ToTable("guitar_revisions", (string)null);
+                    b.ToTable("guitar_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.LuthierRevision", b =>

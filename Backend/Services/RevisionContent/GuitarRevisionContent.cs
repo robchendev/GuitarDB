@@ -29,11 +29,35 @@ public class GuitarRevisionContent(
 
   public int? GetEntityId(GuitarRevision revision) => revision.GuitarId;
 
-  public Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
-    => ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id);
+  public async Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
+    => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id)
+      ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
+        input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams);
 
-  public Task<string?> ValidateApprovalAsync(GuitarRevision revision)
-    => ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId);
+  public async Task<string?> ValidateApprovalAsync(GuitarRevision revision)
+    => await ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId)
+      ?? await ValidateSpecificationsAsync(revision.GuitarTypeId, revision.GuitarBodyShapeId, revision.GuitarBracingTypeId,
+        revision.NumberOfStrings, revision.NumberOfFrets, revision.ScaleLength, revision.WeightGrams);
+
+  private async Task<string?> ValidateSpecificationsAsync(
+    int? typeId, int? bodyShapeId, int? bracingTypeId, int? strings, int? frets, decimal? scaleLength, int? weightGrams)
+  {
+    if (strings < 1)
+      return "Number of strings must be greater than 0.";
+    if (frets < 0)
+      return "Number of frets must be 0 or greater.";
+    if (scaleLength is decimal scale && (scale < 0.001m || scale > 9999.999m || decimal.Round(scale, 3) != scale))
+      return "Scale length must be between 0.001 and 9999.999 mm with at most 3 decimal places.";
+    if (weightGrams < 1)
+      return "Weight must be greater than 0 grams.";
+    if (typeId != null && !await guitars.GuitarTypeExistsAsync(typeId.Value))
+      return $"Guitar type ID {typeId} does not exist.";
+    if (bodyShapeId != null && !await guitars.GuitarBodyShapeExistsAsync(bodyShapeId.Value))
+      return $"Body shape ID {bodyShapeId} does not exist.";
+    if (bracingTypeId != null && !await guitars.GuitarBracingTypeExistsAsync(bracingTypeId.Value))
+      return $"Bracing type ID {bracingTypeId} does not exist.";
+    return null;
+  }
 
   private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId)
   {
@@ -66,18 +90,25 @@ public class GuitarRevisionContent(
     => content.Name != input.Name
       || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description)
       || content.BrandId != input.BrandId
-      || content.CountryId != input.CountryId || content.LuthierId != input.LuthierId;
+      || content.CountryId != input.CountryId || content.LuthierId != input.LuthierId
+      || content.GuitarTypeId != input.GuitarTypeId
+      || content.GuitarBodyShapeId != input.GuitarBodyShapeId
+      || content.GuitarBracingTypeId != input.GuitarBracingTypeId
+      || content.NumberOfStrings != input.NumberOfStrings
+      || content.NumberOfFrets != input.NumberOfFrets
+      || content.ScaleLength != input.ScaleLength
+      || content.IsLeftHanded != input.IsLeftHanded
+      || content.WeightGrams != input.WeightGrams;
 
   public GuitarRevision CreateSnapshot(int metadataId, Guitar? entity, GuitarCreateRevisionDto input)
-    => new(metadataId)
+  {
+    var revision = new GuitarRevision(metadataId)
     {
-      GuitarId = entity?.Id,
-      BrandId = input.BrandId,
-      Name = input.Name,
-      Description = RevisionText.NormalizeDescription(input.Description),
-      CountryId = input.CountryId,
-      LuthierId = input.LuthierId
+      GuitarId = entity?.Id
     };
+    UpdateSnapshot(revision, input);
+    return revision;
+  }
 
   public void UpdateSnapshot(GuitarRevision revision, GuitarCreateRevisionDto input)
   {
@@ -86,6 +117,14 @@ public class GuitarRevisionContent(
     revision.BrandId = input.BrandId;
     revision.CountryId = input.CountryId;
     revision.LuthierId = input.LuthierId;
+    revision.GuitarTypeId = input.GuitarTypeId;
+    revision.GuitarBodyShapeId = input.GuitarBodyShapeId;
+    revision.GuitarBracingTypeId = input.GuitarBracingTypeId;
+    revision.NumberOfStrings = input.NumberOfStrings;
+    revision.NumberOfFrets = input.NumberOfFrets;
+    revision.ScaleLength = input.ScaleLength;
+    revision.IsLeftHanded = input.IsLeftHanded;
+    revision.WeightGrams = input.WeightGrams;
   }
 
   public Guitar CreateEntity(GuitarRevision revision)
@@ -102,6 +141,14 @@ public class GuitarRevisionContent(
     entity.BrandId = revision.BrandId;
     entity.CountryId = revision.CountryId;
     entity.LuthierId = revision.LuthierId;
+    entity.GuitarTypeId = revision.GuitarTypeId;
+    entity.GuitarBodyShapeId = revision.GuitarBodyShapeId;
+    entity.GuitarBracingTypeId = revision.GuitarBracingTypeId;
+    entity.NumberOfStrings = revision.NumberOfStrings;
+    entity.NumberOfFrets = revision.NumberOfFrets;
+    entity.ScaleLength = revision.ScaleLength;
+    entity.IsLeftHanded = revision.IsLeftHanded;
+    entity.WeightGrams = revision.WeightGrams;
   }
 
   public void Link(GuitarRevision revision, Guitar entity) => revision.Guitar = entity;

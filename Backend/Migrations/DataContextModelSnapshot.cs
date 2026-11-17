@@ -331,7 +331,8 @@ namespace Backend.Migrations
                         .HasColumnName("saddle_material_id");
 
                     b.Property<decimal?>("ScaleLength")
-                        .HasColumnType("numeric")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
                         .HasColumnName("scale_length");
 
                     b.Property<int?>("SidesMaterialConstructionId")
@@ -461,7 +462,16 @@ namespace Backend.Migrations
 
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NormalizedName", "LuthierId"), false);
 
-                    b.ToTable("guitars", (string)null);
+                    b.ToTable("guitars", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
@@ -666,7 +676,8 @@ namespace Backend.Migrations
                         .HasColumnName("saddle_material_id");
 
                     b.Property<decimal?>("ScaleLength")
-                        .HasColumnType("numeric")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
                         .HasColumnName("scale_length");
 
                     b.Property<int?>("SidesMaterialConstructionId")
@@ -787,7 +798,16 @@ namespace Backend.Migrations
                     b.HasIndex("TopMaterialId")
                         .HasDatabaseName("ix_guitar_revisions_top_material_id");
 
-                    b.ToTable("guitar_revisions", (string)null);
+                    b.ToTable("guitar_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.LuthierRevision", b =>

@@ -5,8 +5,6 @@ using Backend.Extensions;
 using Backend.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -254,48 +252,4 @@ public sealed class InitializationTests
     Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 
-  [Fact]
-  public async Task Identity_migration_upgrade_and_rollback_preserve_existing_rows()
-  {
-    await using var database = new TestDatabase();
-    await database.CreateAsync(migrate: false);
-    await using var context = database.CreateContext();
-    var migrator = context.GetService<IMigrator>();
-    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis", cancellationToken: TestContext.Current.CancellationToken);
-    await context.Database.ExecuteSqlRawAsync("INSERT INTO brands (name) VALUES ('Existing brand')", cancellationToken: TestContext.Current.CancellationToken);
-    await migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
-    var existing = await context.Brands.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
-    Assert.Equal("Existing brand", existing.Name);
-    var id = existing.Id;
-    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis", cancellationToken: TestContext.Current.CancellationToken);
-    await using var connection = new NpgsqlConnection(database.ConnectionString);
-    await connection.OpenAsync(cancellationToken: TestContext.Current.CancellationToken);
-    await using var query = new NpgsqlCommand("SELECT name FROM brands WHERE id = @id", connection);
-    query.Parameters.AddWithValue("id", id);
-    Assert.Equal("Existing brand", await query.ExecuteScalarAsync(cancellationToken: TestContext.Current.CancellationToken));
-    await migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
-    context.ChangeTracker.Clear();
-    Assert.Equal(id, (await context.Brands.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Id);
-  }
-
-  [Fact]
-  public async Task Identity_migration_refuses_conflicting_existing_rows_without_deleting_them()
-  {
-    await using var database = new TestDatabase();
-    await database.CreateAsync(migrate: false);
-    await using var context = database.CreateContext();
-    var migrator = context.GetService<IMigrator>();
-    await migrator.MigrateAsync("20261109191739_RemoveUnusedPostGis", cancellationToken: TestContext.Current.CancellationToken);
-    await context.Database.ExecuteSqlRawAsync("INSERT INTO brands (name) VALUES ('Conflict'), ('CONFLICT')", cancellationToken: TestContext.Current.CancellationToken);
-    var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Equal(PostgresErrorCodes.UniqueViolation, error.SqlState);
-    await using var connection = new NpgsqlConnection(database.ConnectionString);
-    await connection.OpenAsync(cancellationToken: TestContext.Current.CancellationToken);
-    await using var command = new NpgsqlCommand("SELECT name FROM brands ORDER BY id", connection);
-    await using var reader = await command.ExecuteReaderAsync(cancellationToken: TestContext.Current.CancellationToken);
-    var names = new List<string>();
-    while (await reader.ReadAsync(cancellationToken: TestContext.Current.CancellationToken)) names.Add(reader.GetString(0));
-    Assert.Equal(new[] { "Conflict", "CONFLICT" }, names);
-    Assert.Contains("20261112183213_AlignCatalogIdentity", await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
-  }
 }

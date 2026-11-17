@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { revisionMetadataSchema } from '@/types/revisions';
 
-import { guitarSchema } from './guitar';
+import { catalogExcerptSchema, guitarSchema } from './guitar';
 
 export const guitarRevisionSchema = guitarSchema.extend({
   ...revisionMetadataSchema.shape,
@@ -36,6 +36,14 @@ export const guitarDiffSchema = z.object({
       z.object({ id: z.number().int(), name: z.string() }),
     ).optional(),
     country: change(z.object({ id: z.string(), name: z.string() })).optional(),
+    guitarType: change(catalogExcerptSchema).optional(),
+    guitarBodyShape: change(catalogExcerptSchema).optional(),
+    guitarBracingType: change(catalogExcerptSchema).optional(),
+    numberOfStrings: change(z.number().int()).optional(),
+    numberOfFrets: change(z.number().int()).optional(),
+    scaleLength: change(z.number()).optional(),
+    isLeftHanded: change(z.boolean()).optional(),
+    weightGrams: change(z.number().int()).optional(),
   }),
 });
 

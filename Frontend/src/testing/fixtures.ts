@@ -71,6 +71,23 @@ export function abortableResponse(
   });
 }
 
+export const guitarSpecificationInput = {
+  guitarTypeId: null,
+  guitarBodyShapeId: null,
+  guitarBracingTypeId: null,
+  numberOfStrings: null,
+  numberOfFrets: null,
+  scaleLength: null,
+  isLeftHanded: null,
+  weightGrams: null,
+};
+
+export const specificationOptions = {
+  guitarTypes: [],
+  bodyShapes: [],
+  bracingTypes: [],
+};
+
 export const guitar = {
   id: 7,
   name: 'Test guitar',
@@ -78,15 +95,19 @@ export const guitar = {
   brand: null,
   luthier: null,
   country: null,
+  guitarType: null,
+  guitarBodyShape: null,
+  guitarBracingType: null,
+  numberOfStrings: null,
+  numberOfFrets: null,
+  scaleLength: null,
+  isLeftHanded: null,
+  weightGrams: null,
 };
 
 export const revision = {
+  ...guitar,
   id: 11,
-  name: guitar.name,
-  description: guitar.description,
-  brand: guitar.brand,
-  luthier: guitar.luthier,
-  country: guitar.country,
   guitarId: 7,
   status: 'Pending',
   rowVersion: 42,
