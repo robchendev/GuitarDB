@@ -4,25 +4,11 @@ import { request } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
 
 import { guitarRevisionSchema } from '../types/revisions';
+import type { Values } from '../types/editor';
 
 import { invalidateGuitarQueries } from './query-keys';
 
-type GuitarInput = {
-  name: string;
-  description: string;
-  comment: string;
-  brandId: number | null;
-  luthierId: number | null;
-  countryId: string | null;
-  guitarTypeId: number | null;
-  guitarBodyShapeId: number | null;
-  guitarBracingTypeId: number | null;
-  numberOfStrings: number | null;
-  numberOfFrets: number | null;
-  scaleLength: number | null;
-  isLeftHanded: boolean | null;
-  weightGrams: number | null;
-};
+type GuitarInput = Omit<Values, 'brandSearch' | 'luthierSearch'>;
 
 export function useSaveGuitar(
   mode: 'create' | 'edit' | 'revision',

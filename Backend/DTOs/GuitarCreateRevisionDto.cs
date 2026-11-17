@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Backend.DTOs.Abstract;
+using Backend.Interfaces.Entities;
 
 namespace Backend.DTOs;
 
-public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject
+public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject, IGuitarMaterials
 {
   [Required(ErrorMessage = "Name is required.")]
   [MaxLength(100, ErrorMessage = "Name must be at most 100 characters long.")]
@@ -44,6 +45,51 @@ public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject
 
   [Range(1, int.MaxValue)]
   public int? WeightGrams { get; set; }
+
+  [Range(1, int.MaxValue)]
+  public int? FingerboardMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? FingerboardMaterialConstructionId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? FingerboardMaterialGradeId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? NeckMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? NeckMaterialConstructionId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? NeckMaterialGradeId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? TopMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? TopMaterialConstructionId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? TopMaterialGradeId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BackMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BackMaterialConstructionId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BackMaterialGradeId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? SidesMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? SidesMaterialConstructionId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? SidesMaterialGradeId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BridgeMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BridgeMaterialConstructionId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BridgeMaterialGradeId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BindingMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? SaddleMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? NutMaterialId { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BridgePinMaterialId { get; set; }
 
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
   {

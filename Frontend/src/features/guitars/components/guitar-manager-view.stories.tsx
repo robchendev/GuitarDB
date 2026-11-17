@@ -5,6 +5,7 @@ import { action } from 'storybook/actions';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
+import { guitarMaterials } from '@/testing/fixtures';
 
 import { guitarFieldLabels } from '../constants/field-labels';
 import type { Guitar } from '../types/guitar';
@@ -21,6 +22,7 @@ type Props = {
 
 function ManagerPreview({ state, dialog, longContent }: Props) {
   const guitars: Guitar[] = Array.from({ length: 12 }, (_, i) => ({
+    ...guitarMaterials,
     id: i + 1,
     name:
       longContent && i === 0
