@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom';
 
 import { RequireAdmin } from '@/components/auth/require-admin';
 import { RequireAuth } from '@/components/auth/require-auth';
+import { RequireModerator } from '@/components/auth/require-moderator';
 import {
   getServerDiagnostic,
   subscribeServerDiagnostics,
@@ -272,6 +273,19 @@ const router = createBrowserRouter([
                 path: 'revisions',
                 lazy: async () => ({
                   Component: (await import('./routes/users/revisions')).default,
+                }),
+              },
+            ],
+          },
+          {
+            path: 'moderation',
+            element: <RequireModerator />,
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('./routes/moderation/queue'))
+                    .default,
                 }),
               },
             ],

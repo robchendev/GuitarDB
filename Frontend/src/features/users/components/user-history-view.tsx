@@ -1,17 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router';
 import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import { RevisionLink } from '@/components/entities/revision-link';
 import { EntityDirectory } from '@/components/ui/directory/entity-directory';
-import {
-  brandRevisionPath,
-  luthierRevisionPath,
-  guitaristRevisionPath,
-  revisionPath,
-} from '@/config/paths';
 import type { Pagination } from '@/types/pagination';
 import { readableDate } from '@/utils/dates';
 
@@ -19,47 +13,6 @@ import type { UserRevision } from '../types/revisions';
 import { statuses, statusFilterSchema } from '../types/revisions';
 
 import styles from './user-history.module.css';
-
-function RevisionLink({ revision }: { revision: UserRevision }) {
-  if (
-    revision.entityType !== 'Guitar' &&
-    revision.entityType !== 'Brand' &&
-    revision.entityType !== 'Luthier' &&
-    revision.entityType !== 'Guitarist'
-  )
-    return (
-      <span>
-        r{revision.id} ({revision.entityType} page unavailable)
-      </span>
-    );
-  if (
-    revision.entityId === null &&
-    (revision.status === 'Committed' || revision.parentRevisionId !== null)
-  )
-    return (
-      <span>
-        r{revision.id} ({revision.entityType.toLowerCase()} deleted)
-      </span>
-    );
-  const path =
-    revision.entityType === 'Brand'
-      ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
-      : revision.entityType === 'Luthier'
-        ? luthierRevisionPath({ luthierId: revision.entityId, id: revision.id })
-        : revision.entityType === 'Guitarist'
-          ? guitaristRevisionPath({
-              guitaristId: revision.entityId,
-              id: revision.id,
-            })
-          : revisionPath({ guitarId: revision.entityId, id: revision.id });
-  return (
-    <Link
-      to={`${path}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
-    >
-      r{revision.id}
-    </Link>
-  );
-}
 
 export function StatusFilters({
   applied,
