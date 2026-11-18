@@ -134,6 +134,7 @@ export function GuitaristRelationships({
           <label>
             <input
               type="checkbox"
+              aria-label={`Primary guitar: ${lookupLabel(item)}`}
               checked={guitarFlags.get(item.id) ?? false}
               onChange={(event) =>
                 setValue(
@@ -147,7 +148,7 @@ export function GuitaristRelationships({
                 )
               }
             />{' '}
-            Primary guitar: {lookupLabel(item)}
+            Primary
           </label>
         )}
         error={errors.guitars?.message ?? errors.guitars?.root?.message}

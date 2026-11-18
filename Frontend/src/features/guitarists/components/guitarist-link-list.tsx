@@ -5,6 +5,8 @@ import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
 import { lookupLabel, matchesLookup } from '@/utils/lookup';
 
+import styles from './guitarist-link-list.module.css';
+
 type Entry = { id: number; name: string; isPrimary?: boolean };
 
 export function GuitaristLinkList({
@@ -58,24 +60,31 @@ export function GuitaristLinkList({
           : `${offset + 1}-${Math.min(offset + 20, matches.length)} of ${matches.length}`}
         {search ? ` (${entries.length} total linked)` : ' linked'}
       </p>
-      <ul>
+      <ul className={styles.list}>
         {matches.slice(offset, offset + 20).map((entry) => (
-          <li key={entry.id}>
-            {path ? (
-              <Link to={`${path}/${entry.id}`}>{lookupLabel(entry)}</Link>
-            ) : (
-              lookupLabel(entry)
-            )}
-            {entry.isPrimary ? ' (Primary)' : ''} {extra?.(entry)}{' '}
-            {onRemove && (
-              <button
-                type="button"
-                className={actions.secondary}
-                aria-label={`Remove ${label.toLowerCase()} ${lookupLabel(entry)}`}
-                onClick={() => onRemove(entry.id)}
-              >
-                Remove
-              </button>
+          <li key={entry.id} className={styles.row}>
+            <span className={styles.name}>
+              {path ? (
+                <Link to={`${path}/${entry.id}`}>{lookupLabel(entry)}</Link>
+              ) : (
+                lookupLabel(entry)
+              )}
+              {!extra && entry.isPrimary ? ' (Primary)' : ''}
+            </span>
+            {(extra || onRemove) && (
+              <div className={styles.controls}>
+                {extra?.(entry)}
+                {onRemove && (
+                  <button
+                    type="button"
+                    className={actions.secondary}
+                    aria-label={`Remove ${label.toLowerCase()} ${lookupLabel(entry)}`}
+                    onClick={() => onRemove(entry.id)}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
             )}
           </li>
         ))}
