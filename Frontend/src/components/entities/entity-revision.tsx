@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, useParams } from 'react-router';
+import { useState, type ComponentType, type ReactNode } from 'react';
+import { Navigate, useLocation, useParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { useAuth } from '@/lib/auth';
@@ -8,6 +9,7 @@ import type {
   EntityDiff,
   EntityRecord,
   EntityRevision as Revision,
+  RevisionReviewProps,
 } from '@/types/entities';
 import { routeId } from '@/utils/pagination';
 
@@ -18,13 +20,24 @@ export function EntityRevision<
   T extends EntityRecord,
   R extends Revision,
   D extends EntityDiff,
->({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
+>({
+  entity,
+  review: Review,
+  children,
+}: {
+  entity: EntityContentDefinition<T, R, D>;
+  review?: ComponentType<RevisionReviewProps>;
+  children?: ReactNode;
+}) {
   const params = useParams();
+  const location = useLocation();
+  const navigationState: unknown = location.state;
   const firstId = routeId(params.revisionId1);
   const entityId = routeId(params.id);
   const secondId =
     params.revisionId2 === undefined ? undefined : routeId(params.revisionId2);
   const { user } = useAuth();
+  const [generation, setGeneration] = useState(0);
   const first = useQuery(entity.revision(firstId));
   const comparisonId =
     secondId === undefined ? (first.data?.parentRevisionId ?? null) : secondId;
@@ -57,6 +70,7 @@ export function EntityRevision<
       <Navigate
         replace
         to={`${entity.path}/${snapshotEntityId}/revisions/${snapshot.id}`}
+        state={navigationState}
       />
     );
   if (params.id !== 'new' && entityId !== snapshotEntityId)
@@ -91,26 +105,58 @@ export function EntityRevision<
   const editable =
     newer?.createdById === user?.id &&
     ['Draft', 'Pending'].includes(newer?.status ?? '');
+  const ready = !compared || (diff.isSuccess && second.isSuccess);
+  const proposal = newer ?? snapshot;
+  const currentComparison =
+    proposal.parentRevisionId === null
+      ? !compared
+      : older?.id === proposal.parentRevisionId;
   return (
-    <EntityRevisionView
-      entity={entity}
-      entityId={snapshotEntityId}
-      snapshot={snapshot}
-      older={older}
-      newer={newer ?? snapshot}
-      compared={compared}
-      changes={diff.data?.changes}
-      editable={editable}
-      ready={!compared || (diff.isSuccess && second.isSuccess)}
-      feedback={
-        <>
-          {compared && (diff.isPending || second.isPending) && (
-            <p role="status">Loading comparison...</p>
-          )}
-          <QueryFeedback query={diff} />
-          <QueryFeedback query={second} />
-        </>
-      }
-    />
+    <>
+      <EntityRevisionView
+        entity={entity}
+        entityId={snapshotEntityId}
+        snapshot={snapshot}
+        older={older}
+        newer={newer ?? snapshot}
+        compared={compared}
+        changes={diff.data?.changes}
+        editable={editable}
+        ready={ready}
+        feedback={
+          <>
+            {compared && (diff.isPending || second.isPending) && (
+              <p role="status">Loading comparison...</p>
+            )}
+            <QueryFeedback query={diff} />
+            <QueryFeedback query={second} />
+          </>
+        }
+      />
+      {children}
+      {Review && (
+        <Review
+          key={`${(newer ?? snapshot).id}-${generation}`}
+          revision={newer ?? snapshot}
+          entityId={snapshotEntityId}
+          path={entity.path}
+          label={entity.label}
+          ready={ready && currentComparison}
+          reloading={
+            first.isFetching ||
+            (compared && (second.isFetching || diff.isFetching))
+          }
+          reload={() => {
+            void Promise.all([
+              first.refetch(),
+              ...(compared ? [second.refetch(), diff.refetch()] : []),
+            ]).then((results) => {
+              if (results.every((result) => result.isSuccess))
+                setGeneration((current) => current + 1);
+            });
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -21,6 +21,7 @@ export default function Shell() {
       <AppNavigation
         username={user?.username ?? null}
         isAdmin={roles.includes('Admin')}
+        isModerator={roles.includes('Moderator')}
         onSignOut={() => {
           void navigate('/', { flushSync: true });
           signOut();

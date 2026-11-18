@@ -1,4 +1,5 @@
 using Backend.Common.Params;
+using Backend.DTOs;
 using Backend.Extensions;
 using Backend.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -28,7 +29,7 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [ProducesResponseType(200)]
   [ProducesResponseType(401)]
   [ProducesResponseType(403)]
-  public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] RevisionParams revisionParams)
+  public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] PendingRevisionParams revisionParams)
     => (await revisions.GetPendingRevisionMetadatasAsync(revisionParams)).ToPagedActionResult(Response);
 
   [Authorize]
@@ -45,9 +46,9 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [ProducesResponseType(403)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> RejectRevisionMetadata(int id)
+  public async Task<IActionResult> RejectRevisionMetadata(int id, ConcurrencyDto request)
   {
-    var result = await revisions.RejectAsync(id, Actor);
+    var result = await revisions.RejectAsync(id, request.RowVersion, Actor);
     return result.IsSuccess ? NoContent() : result.ToActionResult();
   }
 }
