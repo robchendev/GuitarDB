@@ -175,6 +175,16 @@ public sealed class QueryAndDeletionTests : ApiTest
     var filtered = await Read<JsonElement[]>(await author.GetAsync($"/api/users/{registered.Id}/revisions?status=Pending,Rejected", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(6, filtered.Length);
     Assert.DoesNotContain(filtered, item => item.GetProperty("status").GetString() == "Committed");
+    var queueResponse = await moderator.GetAsync("/api/revisions/pending?entityType=brand&name=pEnDiNg%20MoDeL&pageSize=1", cancellationToken: TestContext.Current.CancellationToken);
+    var queue = await Read<JsonElement[]>(queueResponse);
+    Assert.Equal("Brand", Assert.Single(queue).GetProperty("entityType").GetString());
+    Assert.Equal("Pending model", queue[0].GetProperty("entityName").GetString());
+    Assert.Equal(1, JsonDocument.Parse(queueResponse.Headers.GetValues("Pagination").Single()).RootElement.GetProperty("totalItems").GetInt32());
+    var namePage = await moderator.GetAsync("/api/revisions/pending?name=pending&page=2&pageSize=1", cancellationToken: TestContext.Current.CancellationToken);
+    Assert.Equal("Brand", Assert.Single(await Read<JsonElement[]>(namePage)).GetProperty("entityType").GetString());
+    Assert.Equal(3, JsonDocument.Parse(namePage.Headers.GetValues("Pagination").Single()).RootElement.GetProperty("totalItems").GetInt32());
+    Assert.Empty(await Read<JsonElement[]>(await moderator.GetAsync("/api/revisions/pending?entityType=Brand&name=missing", cancellationToken: TestContext.Current.CancellationToken)));
+    await Status(await moderator.GetAsync($"/api/revisions/pending?name={new string('x', 101)}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     foreach (var invalid in new[] { "999", "NoSuchStatus", "Pending,999" })
       await Status(await author.GetAsync($"/api/users/{registered.Id}/revisions?status={invalid}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await Status(await moderator.GetAsync($"/api/revisions/{int.MaxValue}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NotFound);

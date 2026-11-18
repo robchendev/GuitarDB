@@ -29,7 +29,7 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [ProducesResponseType(200)]
   [ProducesResponseType(401)]
   [ProducesResponseType(403)]
-  public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] RevisionParams revisionParams)
+  public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] PendingRevisionParams revisionParams)
     => (await revisions.GetPendingRevisionMetadatasAsync(revisionParams)).ToPagedActionResult(Response);
 
   [Authorize]
