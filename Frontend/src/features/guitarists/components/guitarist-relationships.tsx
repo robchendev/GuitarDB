@@ -3,7 +3,7 @@ import {
   type QueryKey,
   type UseQueryOptions,
 } from '@tanstack/react-query';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import {
@@ -20,6 +20,8 @@ import type { Values } from '../types/editor';
 import type { Guitarist } from '../types/guitarist';
 
 import { GuitaristLinkList } from './guitarist-link-list';
+
+type SelectedEntry = LookupOption & { removed: boolean };
 
 function RelationshipList<TKey extends QueryKey>({
   label,
@@ -40,9 +42,12 @@ function RelationshipList<TKey extends QueryKey>({
   extra?: (item: LookupOption) => ReactNode;
   error?: string | undefined;
 }) {
-  const [selected, setSelected] = useState(initial);
+  const [selected, setSelected] = useState<SelectedEntry[]>(() =>
+    initial.map((item) => ({ ...item, removed: false })),
+  );
   const selectedIds = useMemo(
-    () => new Set(selected.map((item) => item.id)),
+    () =>
+      new Set(selected.filter((item) => !item.removed).map((item) => item.id)),
     [selected],
   );
   const [query, setQuery] = useState<string | null>(null);
@@ -52,9 +57,9 @@ function RelationshipList<TKey extends QueryKey>({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const update = (items: LookupOption[]) => {
+  const update = (items: SelectedEntry[]) => {
     setSelected(items);
-    onChange(items);
+    onChange(items.filter((item) => !item.removed));
   };
   return (
     <fieldset>
@@ -74,7 +79,18 @@ function RelationshipList<TKey extends QueryKey>({
         error={result.error}
         placeholder={`Search ${singular} by name or #ID...`}
         onSelect={(item) => {
-          if (item && !selectedIds.has(item.id)) update([...selected, item]);
+          if (item && !selectedIds.has(item.id)) {
+            const existing = selected.some((current) => current.id === item.id);
+            update(
+              existing
+                ? selected.map((current) =>
+                    current.id === item.id
+                      ? { ...current, name: item.name, removed: false }
+                      : current,
+                  )
+                : [...selected, { ...item, removed: false }],
+            );
+          }
           setQuery(null);
         }}
       />
@@ -83,7 +99,20 @@ function RelationshipList<TKey extends QueryKey>({
           entries={selected}
           label={label}
           extra={extra}
-          onRemove={(id) => update(selected.filter((item) => item.id !== id))}
+          onRemove={(id) =>
+            update(
+              selected.map((item) =>
+                item.id === id ? { ...item, removed: true } : item,
+              ),
+            )
+          }
+          onRestore={(id) =>
+            update(
+              selected.map((item) =>
+                item.id === id ? { ...item, removed: false } : item,
+              ),
+            )
+          }
         />
       )}
       {error && <p role="alert">{error}</p>}
@@ -103,6 +132,7 @@ export function GuitaristRelationships({
     formState: { errors },
   } = useFormContext<Values>();
   const guitars = useWatch({ control, name: 'guitars' });
+  const rememberedFlags = useRef(new Map<number, boolean>());
   const guitarFlags = useMemo(
     () => new Map(guitars.map((guitar) => [guitar.guitarId, guitar.isPrimary])),
     [guitars],
@@ -115,17 +145,26 @@ export function GuitaristRelationships({
         initial={initial?.guitars ?? []}
         queryOptions={getGuitarsQueryOptions}
         onChange={(items) => {
+          const currentGuitars = getValues('guitars');
           const current = new Map(
-            getValues('guitars').map((guitar) => [
-              guitar.guitarId,
-              guitar.isPrimary,
-            ]),
+            currentGuitars.map((guitar) => [guitar.guitarId, guitar.isPrimary]),
           );
+          for (const guitar of currentGuitars)
+            rememberedFlags.current.set(guitar.guitarId, guitar.isPrimary);
+          const nextIds = new Set(items.map((item) => item.id));
+          const primaryId =
+            currentGuitars.find(
+              (guitar) => guitar.isPrimary && nextIds.has(guitar.guitarId),
+            )?.guitarId ??
+            items.find(
+              (item) =>
+                !current.has(item.id) && rememberedFlags.current.get(item.id),
+            )?.id;
           setValue(
             'guitars',
             items.map((item) => ({
               guitarId: item.id,
-              isPrimary: current.get(item.id) ?? false,
+              isPrimary: item.id === primaryId,
             })),
             { shouldDirty: true },
           );

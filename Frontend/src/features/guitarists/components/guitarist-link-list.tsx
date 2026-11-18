@@ -7,19 +7,26 @@ import { lookupLabel, matchesLookup } from '@/utils/lookup';
 
 import styles from './guitarist-link-list.module.css';
 
-type Entry = { id: number; name: string; isPrimary?: boolean };
+type Entry = {
+  id: number;
+  name: string;
+  isPrimary?: boolean;
+  removed?: boolean;
+};
 
 export function GuitaristLinkList({
   entries,
   label,
   path,
   onRemove,
+  onRestore,
   extra,
 }: {
   entries: readonly Entry[];
   label: string;
   path?: string;
   onRemove?: (id: number) => void;
+  onRestore?: (id: number) => void;
   extra?: ((entry: Entry) => ReactNode) | undefined;
 }) {
   const searchId = useId();
@@ -29,6 +36,11 @@ export function GuitaristLinkList({
     () => entries.filter((entry) => matchesLookup(entry, search)),
     [entries, search],
   );
+  const removedCount = useMemo(
+    () => entries.filter((entry) => entry.removed).length,
+    [entries],
+  );
+  const linkedCount = entries.length - removedCount;
   const pages = Math.max(1, Math.ceil(matches.length / 20));
   const currentPage = Math.min(page, pages);
   const offset = (currentPage - 1) * 20;
@@ -57,37 +69,59 @@ export function GuitaristLinkList({
       <p role="status">
         {matches.length === 0
           ? 'No matching links.'
-          : `${offset + 1}-${Math.min(offset + 20, matches.length)} of ${matches.length}`}
-        {search ? ` (${entries.length} total linked)` : ' linked'}
+          : `${offset + 1}-${Math.min(offset + 20, matches.length)} of ${matches.length} ${removedCount ? 'entries' : 'linked'}`}
+        {removedCount
+          ? ` (${linkedCount} linked, ${removedCount} removed)`
+          : search
+            ? ` (${entries.length} total linked)`
+            : ''}
       </p>
       <ul className={styles.list}>
-        {matches.slice(offset, offset + 20).map((entry) => (
-          <li key={entry.id} className={styles.row}>
-            <span className={styles.name}>
-              {path ? (
-                <Link to={`${path}/${entry.id}`}>{lookupLabel(entry)}</Link>
-              ) : (
-                lookupLabel(entry)
-              )}
-              {!extra && entry.isPrimary ? ' (Primary)' : ''}
-            </span>
-            {(extra || onRemove) && (
-              <div className={styles.controls}>
-                {extra?.(entry)}
-                {onRemove && (
-                  <button
-                    type="button"
-                    className={actions.secondary}
-                    aria-label={`Remove ${label.toLowerCase()} ${lookupLabel(entry)}`}
-                    onClick={() => onRemove(entry.id)}
-                  >
-                    Remove
-                  </button>
+        {matches.slice(offset, offset + 20).map((entry) => {
+          const removed = entry.removed === true;
+          const name = path ? (
+            <Link to={`${path}/${entry.id}`}>{lookupLabel(entry)}</Link>
+          ) : (
+            lookupLabel(entry)
+          );
+          const action = removed ? onRestore : onRemove;
+          return (
+            <li key={entry.id} className={styles.row}>
+              <span className={styles.name}>
+                {removed ? (
+                  <>
+                    <del>{name}</del>
+                    <span className={styles.status}>Removed</span>
+                  </>
+                ) : (
+                  <>
+                    {name}
+                    {!extra && entry.isPrimary ? ' (Primary)' : ''}
+                  </>
                 )}
-              </div>
-            )}
-          </li>
-        ))}
+              </span>
+              {(extra || action) && (
+                <div className={styles.controls}>
+                  {!removed && extra?.(entry)}
+                  {action && (
+                    <button
+                      type="button"
+                      className={actions.secondary}
+                      aria-label={
+                        removed
+                          ? `Undo removal of ${lookupLabel(entry)} from ${label.toLowerCase()}`
+                          : `Remove ${label.toLowerCase()} ${lookupLabel(entry)}`
+                      }
+                      onClick={() => action(entry.id)}
+                    >
+                      {removed ? 'Undo' : 'Remove'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {pages > 1 && (
         <div className={actions.bottomRow}>

@@ -21,6 +21,13 @@
   overflow-wrap: anywhere;
 }
 
+.status {
+  margin-inline-start: 8px;
+  color: var(--fgColor-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
 .controls {
   display: flex;
   align-items: center;
