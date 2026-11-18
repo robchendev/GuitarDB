@@ -8,6 +8,7 @@ import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import fieldStyles from '@/components/ui/form/field.module.css';
 import { guitaristRevisionPath } from '@/config/paths';
+import { draftOptions } from '@/lib/drafts';
 
 import { useSaveGuitarist } from '../api/save-guitarist';
 import { guitaristFieldLabels } from '../constants/field-labels';
@@ -50,6 +51,16 @@ export function GuitaristForm({
       mode={mode}
       id={id}
       schema={formSchema}
+      draft={draftOptions<Values>(
+        'guitarists',
+        mode,
+        loaded,
+        loaded && 'guitaristId' in loaded
+          ? loaded.guitaristId
+          : mode === 'edit'
+            ? id
+            : null,
+      )}
       defaultValues={{
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
@@ -88,9 +99,10 @@ export function GuitaristForm({
       error={mutation.error}
       reload={reload}
       reloading={reloading}
-      onSubmit={(input) => {
+      onSubmit={(input, markSubmitted) => {
         mutation.mutate(input, {
           onSuccess: (snapshot) => {
+            markSubmitted();
             toast.success(
               mode === 'revision'
                 ? `Guitarist revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
