@@ -25,6 +25,7 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
   public int? GetEntityId(GuitaristRevision revision) => revision.GuitaristId;
 
   public Task<string?> ValidateAsync(GuitaristCreateRevisionDto input, Guitarist? entity) => ValidateContentAsync(input);
+  public Task<string?> ValidateDraftAsync(GuitaristCreateRevisionDto input, Guitarist? entity) => ValidateContentAsync(input, true);
 
   public Task<string?> ValidateApprovalAsync(GuitaristRevision revision)
     => ValidateContentAsync(new GuitaristCreateRevisionDto
@@ -39,9 +40,9 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       LuthierIds = revision.Luthiers.Select(l => l.LuthierId).ToList()
     });
 
-  private async Task<string?> ValidateContentAsync(GuitaristCreateRevisionDto input)
+  private async Task<string?> ValidateContentAsync(GuitaristCreateRevisionDto input, bool draft = false)
   {
-    if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 100)
+    if ((!draft && string.IsNullOrWhiteSpace(input.Name)) || input.Name.Length > 100)
       return "Name must contain between 1 and 100 characters.";
     if (input.Description?.Length > 2000)
       return "Description must be at most 2000 characters long.";

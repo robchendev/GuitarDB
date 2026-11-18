@@ -12,7 +12,7 @@ namespace Backend.Repository;
 public class GuitaristRepository(DataContext context) : IGuitaristRepository
 {
   public Task<GuitaristDto?> GetByIdAsync(int id)
-    => Project(context.Guitarists.Where(g => g.Id == id)).SingleOrDefaultAsync();
+    => Project(context.Guitarists.Where(g => g.Id == id), true).SingleOrDefaultAsync();
 
   public Task<PagedList<GuitaristSummaryDto>> GetAllAsync(GuitaristSearchParams parameters)
   {
@@ -34,10 +34,12 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       }).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
   }
 
-  private static IQueryable<GuitaristDto> Project(IQueryable<Entities.Guitarist> query)
+  private static IQueryable<GuitaristDto> Project(IQueryable<Entities.Guitarist> query, bool includeBase = false)
     => query.AsNoTracking().AsSplitQuery().Select(g => new GuitaristDto
     {
       Id = g.Id,
+      BaseRevisionId = includeBase ? g.Revisions.Where(r => r.RevisionMetadata.Status == RevisionStatus.Committed)
+        .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault() : null,
       Name = g.Name,
       Description = g.Description,
       Gender = g.Gender,

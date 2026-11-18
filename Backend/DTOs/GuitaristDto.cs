@@ -6,4 +6,5 @@ namespace Backend.DTOs;
 public class GuitaristDto : BaseGuitaristDto, IHasId
 {
   public required int Id { get; set; }
+  public int? BaseRevisionId { get; set; }
 }

@@ -33,8 +33,11 @@ public class BrandsController(IBrandService brandsService) : BaseApiController
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateInitialRevision(BrandCreateRevisionDto createBrandRevisionDto)
-    => (await brandsService.CreateInitialRevisionAsync(createBrandRevisionDto, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateInitialRevision(BrandCreateRevisionDto createBrandRevisionDto, [FromQuery] bool draft = false)
+  {
+    createBrandRevisionDto.SaveAsDraft = draft;
+    return (await brandsService.CreateInitialRevisionAsync(createBrandRevisionDto, Actor)).ToActionResult();
+  }
 
   [Authorize]
   [HttpPost("{id:int}/create-revision")]
@@ -42,8 +45,11 @@ public class BrandsController(IBrandService brandsService) : BaseApiController
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateRevision(int id, BrandCreateRevisionDto createBrandRevision)
-    => (await brandsService.CreateRevisionAsync(id, createBrandRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateRevision(int id, BrandCreateRevisionDto createBrandRevision, [FromQuery] bool draft = false)
+  {
+    createBrandRevision.SaveAsDraft = draft;
+    return (await brandsService.CreateRevisionAsync(id, createBrandRevision, Actor)).ToActionResult();
+  }
 
   [Authorize(Policy = "RequireAdminRole")]
   [HttpDelete("{id:int}")]
@@ -80,8 +86,11 @@ public class BrandsController(IBrandService brandsService) : BaseApiController
   [ProducesResponseType(401)]
   [ProducesResponseType(403)]
   [ProducesResponseType(409)]
-  public async Task<IActionResult> UpdateRevision(int revisionId, BrandCreateRevisionDto createBrandRevision)
-    => (await brandsService.UpdateRevisionAsync(revisionId, createBrandRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> UpdateRevision(int revisionId, BrandCreateRevisionDto createBrandRevision, [FromQuery] bool submit = false)
+  {
+    createBrandRevision.SubmitDraft = submit;
+    return (await brandsService.UpdateRevisionAsync(revisionId, createBrandRevision, Actor)).ToActionResult();
+  }
 
   [AllowAnonymous]
   [HttpGet("{brandId:int}/revisions/diff")]

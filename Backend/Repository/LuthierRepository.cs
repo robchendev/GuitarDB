@@ -17,6 +17,8 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       .Select(l => new LuthierDto
       {
         Id = l.Id,
+        BaseRevisionId = l.Revisions.Where(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed)
+          .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault(),
         Name = l.Name,
         Description = l.Description,
         Country = l.Country == null ? null : new CountryExcerptDto
