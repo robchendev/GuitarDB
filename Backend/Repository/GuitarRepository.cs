@@ -43,9 +43,11 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       .SingleOrDefaultAsync();
   }
 
-  public async Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams guitarParams)
+  private IQueryable<Guitar> Search(GuitarSearchParams guitarParams)
   {
     var query = context.Guitars.AsQueryable();
+    if (guitarParams.Id != null)
+      query = query.Where(g => g.Id == guitarParams.Id);
 
     if (!string.IsNullOrWhiteSpace(guitarParams.Name))
     {
@@ -53,10 +55,15 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    var dtoQuery = Project(query).OrderByDescending(g => g.Id);
-
-    return await PagedList<GuitarDto>.CreateAsync(dtoQuery, guitarParams.Page, guitarParams.PageSize);
+    return query;
   }
+
+  public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
+    => PagedList<GuitarDto>.CreateAsync(Project(Search(parameters)).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
+
+  public Task<List<CatalogExcerptDto>> LookupAsync(GuitarSearchParams parameters)
+    => Search(parameters).OrderByDescending(g => g.Id).Take(20)
+      .Select(g => new CatalogExcerptDto { Id = g.Id, Name = g.Name }).ToListAsync();
 
   private static IQueryable<GuitarDto> Project(IQueryable<Guitar> query)
     => query.Select(g => new GuitarDto

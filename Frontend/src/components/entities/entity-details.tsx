@@ -4,7 +4,7 @@ import { Link, useLocation, useParams } from 'react-router';
 
 import { EntityDetails as Details } from '@/components/ui/details/entity-details';
 import type {
-  EntityDefinition,
+  EntityContentDefinition,
   EntityDiff,
   EntityRecord,
   EntityRevision,
@@ -19,7 +19,7 @@ export function EntityDetails<
   T extends EntityRecord,
   R extends EntityRevision,
   D extends EntityDiff,
->({ entity }: { entity: EntityDefinition<T, R, D> }) {
+>({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
   const { id: rawId } = useParams();
   const id = routeId(rawId);
   const result = useQuery({

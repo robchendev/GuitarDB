@@ -1,8 +1,9 @@
-import { useId, useState } from 'react';
-import Select from 'react-select';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import Select, { type SelectInstance } from 'react-select';
 
 import field from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
+import { lookupLabel } from '@/utils/lookup';
 
 import styles from './entity-lookup.module.css';
 
@@ -22,7 +23,13 @@ export function EntityLookup<T extends LookupOption<number | string>>({
   pending,
   error,
   disabled = false,
-  placeholder = `Search for a ${label.toLowerCase()}...`,
+  placeholder = `Search ${label.toLowerCase()} by name or #ID...`,
+  isOptionDisabled,
+  name,
+  selectRef,
+  onBlur,
+  fieldError,
+  focusOnMount = false,
 }: {
   label: string;
   plural: string;
@@ -35,19 +42,42 @@ export function EntityLookup<T extends LookupOption<number | string>>({
   error: Error | null;
   disabled?: boolean;
   placeholder?: string;
+  isOptionDisabled?: (option: T) => boolean;
+  name?: string;
+  selectRef?: (instance: SelectInstance<T> | null) => void;
+  onBlur?: () => void;
+  fieldError?: string | undefined;
+  focusOnMount?: boolean;
 }) {
   const id = useId();
+  const select = useRef<SelectInstance<T>>(null);
+  const assignRef = useCallback(
+    (instance: SelectInstance<T> | null) => {
+      select.current = instance;
+      selectRef?.(instance);
+    },
+    [selectRef],
+  );
+  useLayoutEffect(() => {
+    if (focusOnMount) select.current?.focus();
+  }, [focusOnMount]);
   const [draft, setDraft] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const search = draft.trim();
   const matches = query !== null && query === search;
-  const message = validationError ?? (matches ? error?.message : undefined);
-  const options = matches && !pending && !error ? (results ?? []) : [];
+  const searchError = validationError ?? (matches ? error?.message : undefined);
+  const message = searchError ?? fieldError;
+  const options =
+    matches && !pending && !error ? (results ?? []).slice(0, 20) : [];
   return (
     <div className={styles.picker}>
       <label htmlFor={id}>{label}</label>
       <Select<T>
+        openMenuOnFocus={focusOnMount}
+        {...(name === undefined ? {} : { name })}
+        ref={assignRef}
+        {...(onBlur ? { onBlur } : {})}
         inputId={id}
         instanceId={id}
         value={selected}
@@ -68,10 +98,14 @@ export function EntityLookup<T extends LookupOption<number | string>>({
         onMenuClose={() => setMenuOpen(false)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
-          if (options.length > 0 && !message) {
+          if (options.length > 0 && !searchError) {
             if (!menuOpen) {
               event.preventDefault();
               setMenuOpen(true);
+            }
+            if (isOptionDisabled && options.every(isOptionDisabled)) {
+              event.preventDefault();
+              event.stopPropagation();
             }
             return;
           }
@@ -83,13 +117,20 @@ export function EntityLookup<T extends LookupOption<number | string>>({
             setValidationError(`${label} name must be at most 100 characters`);
             return;
           }
+          if (search === '#') {
+            setValidationError('Enter an ID after #.');
+            return;
+          }
           setValidationError(null);
           onSearch(search);
         }}
         options={options}
         isLoading={matches && pending}
-        getOptionLabel={(option) => option.name}
+        getOptionLabel={lookupLabel}
         getOptionValue={(option) => String(option.id)}
+        filterOption={null}
+        {...(isOptionDisabled ? { isOptionDisabled } : {})}
+        maxMenuHeight={280}
         isClearable
         blurInputOnSelect={false}
         isDisabled={disabled}
@@ -100,6 +141,7 @@ export function EntityLookup<T extends LookupOption<number | string>>({
         }
         aria-invalid={Boolean(message)}
         aria-errormessage={message ? `${id}-error` : undefined}
+        aria-describedby={message ? `${id}-error` : undefined}
         unstyled
         menuPortalTarget={document.body}
         menuPosition="fixed"
@@ -119,8 +161,8 @@ export function EntityLookup<T extends LookupOption<number | string>>({
           dropdownIndicator: () => styles.indicator ?? '',
           menu: () => styles.menu ?? '',
           menuList: () => styles.list ?? '',
-          option: ({ isFocused, isSelected }) =>
-            `${styles.option}${isFocused ? ` ${styles.optionFocused}` : ''}${isSelected ? ` ${styles.optionSelected}` : ''}`,
+          option: ({ isFocused, isSelected, isDisabled }) =>
+            `${styles.option}${isFocused ? ` ${styles.optionFocused}` : ''}${isSelected ? ` ${styles.optionSelected}` : ''}${isDisabled ? ` ${styles.optionDisabled}` : ''}`,
           loadingMessage: () => styles.message ?? '',
           noOptionsMessage: () => styles.message ?? '',
         }}

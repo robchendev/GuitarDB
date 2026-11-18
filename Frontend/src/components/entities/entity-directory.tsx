@@ -19,14 +19,17 @@ export function EntityDirectoryPage<
   T extends EntityRecord,
   R extends EntityRevision,
   D extends EntityDiff,
+  DirectoryRecord extends EntityRecord = T,
 >({
   entity,
   management,
 }: {
-  entity: EntityDefinition<T, R, D>;
-  management?: { dialog: (record: T, close: () => void) => ReactNode };
+  entity: EntityDefinition<T, R, D, DirectoryRecord>;
+  management?: {
+    dialog: (record: DirectoryRecord, close: () => void) => ReactNode;
+  };
 }) {
-  const [selected, setSelected] = useState<T | null>(null);
+  const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
   const pagination = usePagination();

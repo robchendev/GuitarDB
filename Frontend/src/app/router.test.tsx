@@ -243,11 +243,9 @@ it('submitting an edit refreshes active revision history without publishing the 
   const user = userEvent.setup();
   expect(form.getByRole('button', { name: 'Edit guitar' })).toBeDisabled();
   await user.clear(form.getByRole('textbox', { name: 'Name' }));
-  await user.type(form.getByRole('textbox', { name: 'Name' }), proposal.name);
-  await user.type(
-    form.getByRole('textbox', { name: /Comment/ }),
-    proposal.comment,
-  );
+  await user.paste(proposal.name);
+  await user.click(form.getByRole('textbox', { name: /Comment/ }));
+  await user.paste(proposal.comment);
   await user.click(form.getByRole('button', { name: 'Edit guitar' }));
   expect(await form.findByText('Update revision destination')).toBeVisible();
   const mutation = fetch.mock.calls.find(

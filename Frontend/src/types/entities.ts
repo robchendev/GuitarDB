@@ -35,6 +35,7 @@ export type EntityField<T> = {
   label: string;
   value: (entity: T) => ReactNode;
   multiline?: boolean;
+  compare?: (before: T, after: T) => { before: ReactNode; after: ReactNode };
 };
 export type EntityFrame = {
   label: string;
@@ -46,6 +47,7 @@ export type EntityDefinition<
   T extends EntityRecord,
   R extends EntityRevision,
   D extends EntityDiff,
+  DirectoryRecord extends EntityRecord = T,
 > = EntityFrame & {
   get: (id: number) => UseQueryOptions<T>;
   revision: (id: number | null) => UseQueryOptions<R>;
@@ -62,9 +64,15 @@ export type EntityDefinition<
     params: PageParams & { name: string },
     enabled: boolean,
     retain: boolean,
-  ) => UseQueryResult<EntityPage<T>>;
+  ) => UseQueryResult<EntityPage<DirectoryRecord>>;
   entityId: (revision: R) => number | null;
-  directoryFields: EntityField<T>[];
+  directoryFields: EntityField<DirectoryRecord>[];
   detailFields: EntityField<T>[];
   revisionFields: EntityField<R>[];
 };
+
+export type EntityContentDefinition<
+  T extends EntityRecord,
+  R extends EntityRevision,
+  D extends EntityDiff,
+> = Omit<EntityDefinition<T, R, D>, 'useDirectory' | 'directoryFields'>;

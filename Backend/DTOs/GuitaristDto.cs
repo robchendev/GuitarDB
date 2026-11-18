@@ -1,0 +1,9 @@
+using Backend.Common.Interfaces;
+using Backend.DTOs.Abstract;
+
+namespace Backend.DTOs;
+
+public class GuitaristDto : BaseGuitaristDto, IHasId
+{
+  public required int Id { get; set; }
+}

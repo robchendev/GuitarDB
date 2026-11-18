@@ -1,4 +1,5 @@
 import type { EntityDefinition } from '@/types/entities';
+import { lookupLabel } from '@/utils/lookup';
 
 import { getLuthierQueryOptions } from '../api/get-luthier';
 import { useLuthiers } from '../api/get-luthiers';
@@ -12,7 +13,7 @@ import type { LuthierDiff, LuthierRevision } from '../types/revisions';
 const country = {
   key: 'country',
   label: luthierFieldLabels.country,
-  value: (record: Pick<Luthier, 'country'>) => record.country?.name,
+  value: (record: Pick<Luthier, 'country'>) => lookupLabel(record.country),
 };
 
 export const luthierDefinition: EntityDefinition<
