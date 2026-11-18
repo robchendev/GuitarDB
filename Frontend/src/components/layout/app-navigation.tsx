@@ -104,6 +104,9 @@ export function AppNavigation({
               <summary>@{username}</summary>
               <ul>
                 <li>
+                  <Link to="/drafts">My drafts</Link>
+                </li>
+                <li>
                   <Link to={`/users/${encodeURIComponent(username)}`}>
                     <MdOutlinePerson2 aria-hidden="true" />
                     Profile
