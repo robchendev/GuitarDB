@@ -186,7 +186,7 @@ public class RevisionService(
       return ServiceResult<int>.Success(200, entity.Id);
     });
 
-  public Task<ServiceResult<int>> RejectAsync(int revisionId, RevisionActor actor)
+  public Task<ServiceResult<int>> RejectAsync(int revisionId, uint rowVersion, RevisionActor actor)
     => ExecuteAsync(actor, true, async userId =>
     {
       var metadata = await context.RevisionMetadatas.SingleOrDefaultAsync(r => r.Id == revisionId);
@@ -194,6 +194,8 @@ public class RevisionService(
         return ServiceResult<int>.Failure(404, $"Entity Revision ID '{revisionId}' not found");
       if (metadata.Status != RevisionStatus.Pending)
         return ServiceResult<int>.Failure(403, $"Cannot reject Entity Revision ID '{revisionId}' because its status is not 'Pending'.");
+      if (metadata.RowVersion != rowVersion)
+        return ServiceResult<int>.Failure(409, $"Cannot reject Entity Revision ID '{revisionId}' because it has changed since the reviewed version was loaded.");
 
       metadata.Status = RevisionStatus.Rejected;
       StampUpdate(metadata, userId);

@@ -27,7 +27,7 @@ public interface IRevisionService
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto;
 
-  Task<ServiceResult<int>> RejectAsync(int revisionId, RevisionActor actor);
+  Task<ServiceResult<int>> RejectAsync(int revisionId, uint rowVersion, RevisionActor actor);
   Task<PagedList<RevisionMetadataExcerptDto>> GetRevisionExcerptsAsync(
     IRevisionIdentitySource source, RevisionParams parameters, int? entityId, RevisionActor actor);
   Task<ServiceResult<RevisionMetadataDto>> GetRevisionMetadataAsync(int id);

@@ -9,6 +9,14 @@ namespace Backend.Services;
 
 public class UserService(IUserRepository userRepository) : IUserService
 {
+  public async Task<ServiceResult<UserRevisionStatisticsDto>> GetRevisionStatisticsAsync(int id)
+  {
+    var statistics = await userRepository.GetRevisionStatisticsAsync(id);
+    return statistics == null
+      ? ServiceResult<UserRevisionStatisticsDto>.Failure(404, $"User {id} not found")
+      : ServiceResult<UserRevisionStatisticsDto>.Success(200, statistics);
+  }
+
   public async Task<PagedList<MemberDto>> GetUsersAsync(UserParams userParams, HttpResponse response)
   {
     var users = await userRepository.GetMembersAsync(userParams);
