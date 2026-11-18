@@ -35,10 +35,10 @@ export function ModerationQueue() {
       }
       page={pagination.page}
       pageSize={pagination.pageSize}
-      pagination={revisions.data?.pagination}
+      pagination={revisions.isError ? undefined : revisions.data?.pagination}
       loading={revisions.isFetching}
       onPage={pagination.setPage}
-      itemCount={revisions.data?.items.length}
+      itemCount={revisions.isError ? undefined : revisions.data?.items.length}
       emptyMessage="No pending revisions."
       headings={
         <>
@@ -61,7 +61,7 @@ export function ModerationQueue() {
       {revisions.data?.items.map((revision) => (
         <tr key={revision.id}>
           <td>
-            <RevisionLink revision={revision} />
+            <RevisionLink revision={revision} compare={false} />
           </td>
           <td>{revision.entityType}</td>
           <td>{revision.entityName}</td>

@@ -15,6 +15,15 @@ export type EntityRevision = RevisionMetadata & {
   rowVersion: number;
   createdById: number | null;
 };
+export type RevisionReviewProps = {
+  revision: EntityRevision;
+  entityId: number | null;
+  path: string;
+  label: string;
+  ready: boolean;
+  reload: () => void;
+  reloading: boolean;
+};
 export type EntityDiff = {
   changes: {
     id: { old: number | null; new: number | null };

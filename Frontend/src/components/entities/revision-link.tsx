@@ -8,7 +8,13 @@ import {
 } from '@/config/paths';
 import type { CatalogRevision } from '@/types/revisions';
 
-export function RevisionLink({ revision }: { revision: CatalogRevision }) {
+export function RevisionLink({
+  revision,
+  compare = true,
+}: {
+  revision: CatalogRevision;
+  compare?: boolean;
+}) {
   if (
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
@@ -42,7 +48,7 @@ export function RevisionLink({ revision }: { revision: CatalogRevision }) {
           : revisionPath({ guitarId: revision.entityId, id: revision.id });
   return (
     <Link
-      to={`${path}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+      to={`${path}${compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
     >
       r{revision.id}
     </Link>
