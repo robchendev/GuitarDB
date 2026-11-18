@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { Navigate, useParams } from 'react-router';
+import { Navigate, useLocation, useParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { useAuth } from '@/lib/auth';
@@ -30,6 +30,8 @@ export function EntityRevision<
   children?: ReactNode;
 }) {
   const params = useParams();
+  const location = useLocation();
+  const navigationState: unknown = location.state;
   const firstId = routeId(params.revisionId1);
   const entityId = routeId(params.id);
   const secondId =
@@ -68,6 +70,7 @@ export function EntityRevision<
       <Navigate
         replace
         to={`${entity.path}/${snapshotEntityId}/revisions/${snapshot.id}`}
+        state={navigationState}
       />
     );
   if (params.id !== 'new' && entityId !== snapshotEntityId)

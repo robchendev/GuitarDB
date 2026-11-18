@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
@@ -57,6 +57,17 @@ function Review({
     reviewed.rowVersion,
   );
   const navigate = useNavigate();
+  const location = useLocation();
+  const state: unknown = location.state;
+  const returnTo =
+    typeof state === 'object' &&
+    state !== null &&
+    'moderationReturnTo' in state &&
+    typeof state.moderationReturnTo === 'string' &&
+    (state.moderationReturnTo === '/moderation' ||
+      state.moderationReturnTo.startsWith('/moderation?'))
+      ? state.moderationReturnTo
+      : '/moderation';
   const conflict =
     revision.status === 'Pending' &&
     (revision.rowVersion !== reviewed.rowVersion ||
@@ -68,7 +79,7 @@ function Review({
   return (
     <section className={styles.review} aria-labelledby={heading}>
       <h2 id={heading}>Moderator review</h2>
-      <Link to="/moderation">Back to pending revisions</Link>
+      <Link to={returnTo}>Back to pending revisions</Link>
       <h3>
         Submitter
         {reviewed.createdBy && (
@@ -147,7 +158,10 @@ function Review({
       {!ready && !reloading && revision.status === 'Pending' && (
         <p role="alert">
           The review comparison is incomplete or out of date.{' '}
-          <Link to={`${path}/${entityId ?? 'new'}/revisions/${revision.id}`}>
+          <Link
+            to={`${path}/${entityId ?? 'new'}/revisions/${revision.id}`}
+            state={state}
+          >
             Open current review
           </Link>{' '}
           before deciding.
@@ -203,7 +217,7 @@ function Review({
                     if (approvedId !== null)
                       void navigate(
                         `${path}/${approvedId}/revisions/${reviewed.id}`,
-                        { replace: true },
+                        { replace: true, state },
                       );
                   },
                 })
