@@ -60,7 +60,9 @@ Review findings manually; automated scans do not certify accessibility. [Tool so
 
 ## Revision workflow
 
-Committed snapshots are public. Authors can read their own uncommitted snapshots; moderators can read all. Non-moderator entity histories show committed revisions only.
+Committed snapshots are public. Private drafts are visible only to their author, including when another user is a moderator. Moderators can review submitted revisions. Drafts are excluded from public history, contributions and moderation queues.
+
+Use Save draft or the one-minute autosave to preserve changed, unfinished content. Autosave writes only when content has changed. Resume or discard saved work from My drafts. Only successfully saved changes are recoverable; explicit submission runs full validation before entering moderation.
 
 Revision edits require the loaded snapshot's `rowVersion`; creation requests do not. Reload after HTTP 409.
 
