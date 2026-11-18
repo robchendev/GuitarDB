@@ -67,8 +67,22 @@ public class RevisionMetadataRepository(
     return PageAsync(query, parameters);
   }
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetPendingRevisionMetadatasAsync(RevisionParams parameters)
-    => PageAsync(context.RevisionMetadatas.Where(r => r.Status == RevisionStatus.Pending), parameters);
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetPendingRevisionMetadatasAsync(PendingRevisionParams parameters)
+  {
+    var query = Project(context.RevisionMetadatas.Where(r => r.Status == RevisionStatus.Pending));
+    if (!string.IsNullOrWhiteSpace(parameters.EntityType))
+    {
+      var type = parameters.EntityType.Trim().ToLowerInvariant();
+      query = query.Where(r => r.EntityType.ToLower() == type);
+    }
+    if (!string.IsNullOrWhiteSpace(parameters.Name))
+    {
+      var name = parameters.Name.Trim().ToLowerInvariant();
+      query = query.Where(r => r.EntityName.ToLower().Contains(name));
+    }
+    return PagedList<RevisionMetadataWithEntityIdentifierDto>.CreateAsync(
+      query.OrderByDescending(r => r.Id), parameters.Page, parameters.PageSize);
+  }
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
     => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed), parameters);
