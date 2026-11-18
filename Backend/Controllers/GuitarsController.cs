@@ -39,8 +39,11 @@ public class GuitarsController(IGuitarService guitarsService) : BaseApiControlle
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateInitialRevision(GuitarCreateRevisionDto createGuitarRevisionDto)
-    => (await guitarsService.CreateInitialRevisionAsync(createGuitarRevisionDto, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateInitialRevision(GuitarCreateRevisionDto createGuitarRevisionDto, [FromQuery] bool draft = false)
+  {
+    createGuitarRevisionDto.SaveAsDraft = draft;
+    return (await guitarsService.CreateInitialRevisionAsync(createGuitarRevisionDto, Actor)).ToActionResult();
+  }
 
   [Authorize]
   [HttpPost("{id:int}/create-revision")]
@@ -48,8 +51,11 @@ public class GuitarsController(IGuitarService guitarsService) : BaseApiControlle
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateRevision(int id, GuitarCreateRevisionDto createGuitarRevision)
-    => (await guitarsService.CreateRevisionAsync(id, createGuitarRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateRevision(int id, GuitarCreateRevisionDto createGuitarRevision, [FromQuery] bool draft = false)
+  {
+    createGuitarRevision.SaveAsDraft = draft;
+    return (await guitarsService.CreateRevisionAsync(id, createGuitarRevision, Actor)).ToActionResult();
+  }
 
   [Authorize(Policy = "RequireAdminRole")]
   [HttpDelete("{id:int}")]
@@ -86,8 +92,11 @@ public class GuitarsController(IGuitarService guitarsService) : BaseApiControlle
   [ProducesResponseType(401)]
   [ProducesResponseType(403)]
   [ProducesResponseType(409)]
-  public async Task<IActionResult> UpdateRevision(int revisionId, GuitarCreateRevisionDto createGuitarRevision)
-    => (await guitarsService.UpdateRevisionAsync(revisionId, createGuitarRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> UpdateRevision(int revisionId, GuitarCreateRevisionDto createGuitarRevision, [FromQuery] bool submit = false)
+  {
+    createGuitarRevision.SubmitDraft = submit;
+    return (await guitarsService.UpdateRevisionAsync(revisionId, createGuitarRevision, Actor)).ToActionResult();
+  }
 
   [AllowAnonymous]
   [HttpGet("{guitarId:int}/revisions/diff")]

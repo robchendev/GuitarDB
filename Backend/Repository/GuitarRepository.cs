@@ -39,7 +39,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
 
   public async Task<GuitarDto?> GetByIdAsync(int id)
   {
-    return await Project(context.Guitars.Where(g => g.Id == id))
+    return await Project(context.Guitars.Where(g => g.Id == id), true)
       .SingleOrDefaultAsync();
   }
 
@@ -65,10 +65,12 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => Search(parameters).OrderByDescending(g => g.Id).Take(20)
       .Select(g => new CatalogExcerptDto { Id = g.Id, Name = g.Name }).ToListAsync();
 
-  private static IQueryable<GuitarDto> Project(IQueryable<Guitar> query)
+  private static IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
     => query.Select(g => new GuitarDto
     {
       Id = g.Id,
+      BaseRevisionId = includeBase ? g.Revisions.Where(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed)
+        .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault() : null,
       Name = g.Name,
       Description = g.Description,
       Brand = g.Brand == null ? null : new BrandExcerptDto

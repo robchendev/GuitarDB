@@ -17,6 +17,8 @@ public class BrandRepository(DataContext context) : IBrandRepository
       .Select(g => new BrandDto
       {
         Id = g.Id,
+        BaseRevisionId = g.Revisions.Where(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed)
+          .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault(),
         Name = g.Name,
         Description = g.Description,
         Country = g.Country == null ? null : new CountryExcerptDto

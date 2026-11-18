@@ -18,6 +18,7 @@ public interface IRevisionContent<TEntity, TRevision, in TInput> : IRevisionIden
 {
   int? GetEntityId(TRevision revision);
   Task<string?> ValidateAsync(TInput input, TEntity? entity);
+  Task<string?> ValidateDraftAsync(TInput input, TEntity? entity) => ValidateAsync(input, entity);
   Task<string?> ValidateApprovalAsync(TRevision revision);
   bool HasChanges(TEntity entity, TInput input);
   bool HasChanges(TRevision revision, TInput input);

@@ -41,8 +41,8 @@ public class RevisionMetadataRepository(
            };
   }
 
-  public async Task<RevisionMetadataDto?> GetRevisionMetadataAsync(int id)
-    => await Project(context.RevisionMetadatas.Where(r => r.Id == id))
+  public async Task<RevisionMetadataDto?> GetRevisionMetadataAsync(int id, int? draftOwnerId = null)
+    => await Project(context.RevisionMetadatas.Where(r => r.Id == id && (r.Status != RevisionStatus.Draft || (draftOwnerId != null && r.CreatedById == draftOwnerId))))
       .Select(r => new RevisionMetadataDto
       {
         Id = r.Id,
@@ -59,9 +59,10 @@ public class RevisionMetadataRepository(
       }).SingleOrDefaultAsync();
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetUserRevisionMetadatasAsync(
-    UserRevisionParams parameters, int userId, List<RevisionStatus> statuses)
+    UserRevisionParams parameters, int userId, List<RevisionStatus> statuses, bool includeDrafts = true)
   {
     var query = context.RevisionMetadatas.Where(r => r.CreatedById == userId);
+    if (!includeDrafts) query = query.Where(r => r.Status != RevisionStatus.Draft);
     if (statuses.Count > 0)
       query = query.Where(r => statuses.Contains(r.Status));
     return PageAsync(query, parameters);
@@ -86,6 +87,9 @@ public class RevisionMetadataRepository(
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
     => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed), parameters);
+
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetDraftsAsync(RevisionParams parameters, int userId)
+    => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Draft), parameters);
 
   private Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> PageAsync(IQueryable<RevisionMetadata> query, PaginationParams parameters)
     => PagedList<RevisionMetadataWithEntityIdentifierDto>.CreateAsync(

@@ -6,7 +6,7 @@ namespace Backend.DTOs;
 
 public class GuitaristCreateRevisionDto : BaseRevisionDto, IValidatableObject
 {
-  [Required, MaxLength(100)]
+  [Required(AllowEmptyStrings = true), MaxLength(100)]
   public required string Name { get; set; }
 
   [MaxLength(2000)]

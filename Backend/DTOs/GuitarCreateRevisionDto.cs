@@ -6,7 +6,7 @@ namespace Backend.DTOs;
 
 public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject, IGuitarMaterials
 {
-  [Required(ErrorMessage = "Name is required.")]
+  [Required(AllowEmptyStrings = true, ErrorMessage = "Name is required.")]
   [MaxLength(100, ErrorMessage = "Name must be at most 100 characters long.")]
   public required string Name { get; set; } = string.Empty;
 

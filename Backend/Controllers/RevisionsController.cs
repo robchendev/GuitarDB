@@ -15,7 +15,20 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [ProducesResponseType(401)]
   [ProducesResponseType(404)]
   public async Task<IActionResult> GetRevisionMetadata(int revisionId)
-    => (await revisions.GetRevisionMetadataAsync(revisionId)).ToActionResult();
+    => (await revisions.GetRevisionMetadataAsync(revisionId, Actor)).ToActionResult();
+
+  [Authorize]
+  [HttpGet("drafts")]
+  public async Task<IActionResult> GetDrafts([FromQuery] RevisionParams parameters)
+    => (await revisions.GetDraftsAsync(parameters, Actor)).ToPagedActionResult(Response);
+
+  [Authorize]
+  [HttpDelete("{id:int}/draft")]
+  public async Task<IActionResult> DiscardDraft(int id, ConcurrencyDto request)
+  {
+    var result = await revisions.DiscardDraftAsync(id, request.RowVersion, Actor);
+    return result.IsSuccess ? NoContent() : result.ToActionResult();
+  }
 
   [Authorize]
   [HttpGet("/api/users/{userId:int}/revisions")]
