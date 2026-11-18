@@ -139,6 +139,9 @@ public sealed class QueryAndDeletionTests : ApiTest
     using var other = await Member("Other");
     using var admin = await Member("Administrator", "Admin");
     using var moderator = await Member("Reviewer", "Moderator");
+    var emptyStatistics = await Read<JsonElement>(await moderator.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken));
+    foreach (var count in new[] { "submitted", "approved", "pending", "rejected" })
+      Assert.Equal(0, emptyStatistics.GetProperty(count).GetInt32());
     foreach (var type in new[] { "guitars", "brands", "luthiers" })
     {
       await Approve(moderator, type, await Submit(author, type));

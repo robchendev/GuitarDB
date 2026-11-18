@@ -28,9 +28,9 @@ public class UserRepository(DataContext context) : IUserRepository
             select new UserRevisionStatisticsDto
             {
               CreatedAt = user.CreatedAt,
-              Pending = count == null ? 0 : count.Pending,
-              Approved = count == null ? 0 : count.Approved,
-              Rejected = count == null ? 0 : count.Rejected
+              Pending = (int?)count.Pending ?? 0,
+              Approved = (int?)count.Approved ?? 0,
+              Rejected = (int?)count.Rejected ?? 0
             }).SingleOrDefaultAsync();
   }
 
