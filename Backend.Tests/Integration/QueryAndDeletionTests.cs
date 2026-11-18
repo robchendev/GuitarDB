@@ -139,14 +139,27 @@ public sealed class QueryAndDeletionTests : ApiTest
     using var other = await Member("Other");
     using var admin = await Member("Administrator", "Admin");
     using var moderator = await Member("Reviewer", "Moderator");
+    var emptyStatistics = await Read<JsonElement>(await moderator.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken));
+    foreach (var count in new[] { "submitted", "approved", "pending", "rejected" })
+      Assert.Equal(0, emptyStatistics.GetProperty(count).GetInt32());
     foreach (var type in new[] { "guitars", "brands", "luthiers" })
     {
       await Approve(moderator, type, await Submit(author, type));
       await Submit(author, type, Content("Pending model"));
       var rejected = await Submit(author, type, Content("Rejected model"));
-      await Status(await moderator.PostAsync($"/api/revisions/{rejected.GetProperty("id")}/reject", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+      await Status(await moderator.PostAsJsonAsync($"/api/revisions/{rejected.GetProperty("id")}/reject",
+        new { rowVersion = rejected.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     }
     await Submit(other, "guitars", Content("Other user's model"));
+    var statistics = await Read<JsonElement>(await moderator.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(9, statistics.GetProperty("submitted").GetInt32());
+    Assert.Equal(3, statistics.GetProperty("approved").GetInt32());
+    Assert.Equal(3, statistics.GetProperty("pending").GetInt32());
+    Assert.Equal(3, statistics.GetProperty("rejected").GetInt32());
+    Assert.True(statistics.GetProperty("createdAt").GetDateTime() <= DateTime.UtcNow);
+    foreach (var reader in new[] { author, other, admin })
+      await Status(await reader.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await Anonymous.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     var all = await Read<JsonElement[]>(await author.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(9, all.Length);
     Assert.Equal(new[] { "Brand", "Guitar", "Luthier" }, all.Select(r => r.GetProperty("entityType").GetString()).Distinct().Order());
@@ -162,6 +175,16 @@ public sealed class QueryAndDeletionTests : ApiTest
     var filtered = await Read<JsonElement[]>(await author.GetAsync($"/api/users/{registered.Id}/revisions?status=Pending,Rejected", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(6, filtered.Length);
     Assert.DoesNotContain(filtered, item => item.GetProperty("status").GetString() == "Committed");
+    var queueResponse = await moderator.GetAsync("/api/revisions/pending?entityType=brand&name=pEnDiNg%20MoDeL&pageSize=1", cancellationToken: TestContext.Current.CancellationToken);
+    var queue = await Read<JsonElement[]>(queueResponse);
+    Assert.Equal("Brand", Assert.Single(queue).GetProperty("entityType").GetString());
+    Assert.Equal("Pending model", queue[0].GetProperty("entityName").GetString());
+    Assert.Equal(1, JsonDocument.Parse(queueResponse.Headers.GetValues("Pagination").Single()).RootElement.GetProperty("totalItems").GetInt32());
+    var namePage = await moderator.GetAsync("/api/revisions/pending?name=pending&page=2&pageSize=1", cancellationToken: TestContext.Current.CancellationToken);
+    Assert.Equal("Brand", Assert.Single(await Read<JsonElement[]>(namePage)).GetProperty("entityType").GetString());
+    Assert.Equal(3, JsonDocument.Parse(namePage.Headers.GetValues("Pagination").Single()).RootElement.GetProperty("totalItems").GetInt32());
+    Assert.Empty(await Read<JsonElement[]>(await moderator.GetAsync("/api/revisions/pending?entityType=Brand&name=missing", cancellationToken: TestContext.Current.CancellationToken)));
+    await Status(await moderator.GetAsync($"/api/revisions/pending?name={new string('x', 101)}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     foreach (var invalid in new[] { "999", "NoSuchStatus", "Pending,999" })
       await Status(await author.GetAsync($"/api/users/{registered.Id}/revisions?status={invalid}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await Status(await moderator.GetAsync($"/api/revisions/{int.MaxValue}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NotFound);

@@ -47,6 +47,16 @@ export const revisionMetadataSchema = z.object({
 
 export type RevisionMetadata = z.infer<typeof revisionMetadataSchema>;
 
+export const catalogRevisionSchema = revisionMetadataSchema.extend({
+  rowVersion: z.number().int().nonnegative(),
+  entityType: z.string(),
+  entityName: z.string(),
+  entityId: z.number().int().nullable(),
+  updatedBy: z.string().nullable(),
+});
+
+export type CatalogRevision = z.infer<typeof catalogRevisionSchema>;
+
 export type GuitarRevisionReference = { guitarId: number | null; id: number };
 export type BrandRevisionReference = { brandId: number | null; id: number };
 export type LuthierRevisionReference = { luthierId: number | null; id: number };

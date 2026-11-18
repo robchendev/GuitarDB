@@ -22,10 +22,12 @@ import styles from './app-navigation.module.css';
 export function AppNavigation({
   username,
   isAdmin,
+  isModerator = false,
   onSignOut,
 }: {
   username: string | null;
   isAdmin: boolean;
+  isModerator?: boolean;
   onSignOut: () => void;
 }) {
   const location = useLocation();
@@ -207,6 +209,19 @@ export function AppNavigation({
               </NavLink>
             </li>
           </ul>
+          {isModerator && (
+            <div className={styles.adminSection}>
+              <h3>Moderation</h3>
+              <ul>
+                <li>
+                  <NavLink to="/moderation" end>
+                    <MdOutlineAdminPanelSettings aria-hidden="true" />
+                    Pending revisions
+                  </NavLink>
+                </li>
+              </ul>
+            </div>
+          )}
           {isAdmin && (
             <div className={styles.adminSection}>
               <h3>Admin</h3>

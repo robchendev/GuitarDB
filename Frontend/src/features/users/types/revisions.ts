@@ -1,14 +1,8 @@
 import { z } from 'zod';
 
-import { revisionMetadataSchema } from '@/types/revisions';
+import { catalogRevisionSchema } from '@/types/revisions';
 
-export const userRevisionSchema = revisionMetadataSchema.extend({
-  rowVersion: z.number().int().nonnegative(),
-  entityType: z.string(),
-  entityName: z.string(),
-  entityId: z.number().int().nullable(),
-  updatedBy: z.string().nullable(),
-});
+export const userRevisionSchema = catalogRevisionSchema;
 
 export type UserRevision = z.infer<typeof userRevisionSchema>;
 

@@ -1,0 +1,16 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+  max-width: 52rem;
+  margin-block: 16px;
+}
+
+.type {
+  flex: 0 1 10rem;
+}
+
+.name {
+  flex: 1 1 16rem;
+}

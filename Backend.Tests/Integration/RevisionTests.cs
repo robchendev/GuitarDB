@@ -97,7 +97,9 @@ public sealed class RevisionTests : ApiTest
           metadata.Status = RevisionStatus.Pending;
           await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
         });
-        await Status(await moderator.PostAsync($"/api/revisions/{id}/reject", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+        var review = await Read<JsonElement>(await moderator.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken));
+        await Status(await moderator.PostAsJsonAsync($"/api/revisions/{id}/reject",
+          new { rowVersion = review.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
       }
       else await Approve(moderator, type, changed);
       var terminal = await Read<JsonElement>(await author.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken));
@@ -133,7 +135,8 @@ public sealed class RevisionTests : ApiTest
     Assert.Equal("Test model", historyResponse.Headers.GetValues($"{type switch { "guitars" => "Guitar", "brands" => "Brand", _ => "Luthier" }}-Name").Single());
     Assert.Equal(2, (await Read<JsonElement[]>(await moderator.GetAsync($"/api/{type}/{entityId}/revisions", cancellationToken: TestContext.Current.CancellationToken))).Length);
     Assert.Single(await Read<JsonElement[]>(await moderator.GetAsync($"/api/{type}/{entityId}/revisions?committedOnly=true", cancellationToken: TestContext.Current.CancellationToken)));
-    await Status(await moderator.PostAsync($"/api/revisions/{pending.GetProperty("id")}/reject", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await Status(await moderator.PostAsJsonAsync($"/api/revisions/{pending.GetProperty("id")}/reject",
+      new { rowVersion = pending.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.Equal("Original description", (await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/{entityId}", cancellationToken: TestContext.Current.CancellationToken)))
       .GetProperty("description").GetString());
   }
@@ -157,6 +160,10 @@ public sealed class RevisionTests : ApiTest
       Content(description: "Stale edit", rowVersion: first.GetProperty("rowVersion").GetUInt32()), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Conflict);
     await Status(await moderator.PostAsJsonAsync($"/api/{type}/{entityId}/revisions/{first.GetProperty("id")}/approve",
       new { rowVersion = first.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Conflict);
+    await Status(await moderator.PostAsJsonAsync($"/api/revisions/{first.GetProperty("id")}/reject",
+      new { rowVersion = first.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Conflict);
+    Assert.Equal("Pending", (await Read<JsonElement>(await moderator.GetAsync($"/api/{type}/revisions/{first.GetProperty("id")}", cancellationToken: TestContext.Current.CancellationToken)))
+      .GetProperty("status").GetString());
     Assert.Equal("Original description", (await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/{entityId}", cancellationToken: TestContext.Current.CancellationToken)))
       .GetProperty("description").GetString());
     await Approve(moderator, type, edited, entityId);

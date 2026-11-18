@@ -2,6 +2,7 @@ using Backend.Common;
 using Backend.Common.Params;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,30 @@ namespace Backend.Data;
 
 public class UserRepository(DataContext context) : IUserRepository
 {
+  public Task<UserRevisionStatisticsDto?> GetRevisionStatisticsAsync(int id)
+  {
+    var counts = context.RevisionMetadatas.Where(r => r.CreatedById == id)
+      .GroupBy(r => r.CreatedById)
+      .Select(group => new
+      {
+        UserId = group.Key,
+        Pending = group.Count(r => r.Status == RevisionStatus.Pending),
+        Approved = group.Count(r => r.Status == RevisionStatus.Committed),
+        Rejected = group.Count(r => r.Status == RevisionStatus.Rejected)
+      });
+    return (from user in context.Users
+            where user.Id == id
+            join count in counts on user.Id equals count.UserId into matches
+            from count in matches.DefaultIfEmpty()
+            select new UserRevisionStatisticsDto
+            {
+              CreatedAt = user.CreatedAt,
+              Pending = (int?)count.Pending ?? 0,
+              Approved = (int?)count.Approved ?? 0,
+              Rejected = (int?)count.Rejected ?? 0
+            }).SingleOrDefaultAsync();
+  }
+
   public async Task<MemberDto?> GetMemberAsync(string username)
   {
     return await context.Users
