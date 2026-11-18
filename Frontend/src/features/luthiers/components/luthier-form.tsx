@@ -7,6 +7,7 @@ import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { luthierRevisionPath } from '@/config/paths';
+import { draftOptions } from '@/lib/drafts';
 
 import { useSaveLuthier } from '../api/save-luthier';
 import { luthierFieldLabels } from '../constants/field-labels';
@@ -31,6 +32,16 @@ export function LuthierForm({
       mode={mode}
       id={id}
       schema={formSchema}
+      draft={draftOptions<Values>(
+        'luthiers',
+        mode,
+        loaded,
+        loaded && 'luthierId' in loaded
+          ? loaded.luthierId
+          : mode === 'edit'
+            ? id
+            : null,
+      )}
       defaultValues={{
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
@@ -52,9 +63,10 @@ export function LuthierForm({
       error={mutation.error}
       reload={reload}
       reloading={reloading}
-      onSubmit={(input) => {
+      onSubmit={(input, markSubmitted) => {
         mutation.mutate(input, {
           onSuccess: (snapshot) => {
+            markSubmitted();
             toast.success(
               mode === 'revision'
                 ? `Luthier revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
