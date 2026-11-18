@@ -29,9 +29,9 @@ describe('guitar detail content', () => {
     for (const [label, value] of [
       ['ID', '7'],
       ['Name', guitar.name],
-      ['Brand', 'Catalog brand'],
-      ['Luthier', 'River Workshop'],
-      ['Made in', 'United States'],
+      ['Brand', 'Catalog brand (#2)'],
+      ['Luthier', 'River Workshop (#3)'],
+      ['Made in', 'United States (#US)'],
     ] as const) {
       const term = screen.getByText(label, { selector: 'dt' });
       expect(term.nextElementSibling?.tagName).toBe('DD');
@@ -41,10 +41,9 @@ describe('guitar detail content', () => {
       level: 2,
       name: 'Description',
     });
-    expect(screen.getByRole('link', { name: 'Catalog brand' })).toHaveAttribute(
-      'href',
-      '/brands/2',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Catalog brand (#2)' }),
+    ).toHaveAttribute('href', '/brands/2');
     expect(description.parentElement?.querySelectorAll('p')).toHaveLength(2);
     expect(screen.getByText('First paragraph')).toBeVisible();
     expect(screen.getByText('Second paragraph')).toBeVisible();

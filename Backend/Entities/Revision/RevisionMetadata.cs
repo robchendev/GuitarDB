@@ -6,7 +6,7 @@ namespace Backend.Entities.Revision;
 
 public class RevisionMetadata : BaseAuditableEntity
 {
-  // Shares its Id with exactly one GuitarRevision, LuthierRevision, or BrandRevision.
+  // Shares its Id with exactly one typed revision.
   public RevisionStatus Status { get; set; }
   public int? ParentRevisionId { get; set; }
   public int? Version { get; set; }
@@ -21,4 +21,5 @@ public class RevisionMetadata : BaseAuditableEntity
   public GuitarRevision? GuitarRevision { get; set; } = null!;
   public LuthierRevision? LuthierRevision { get; set; } = null!;
   public BrandRevision? BrandRevision { get; set; } = null!;
+  public GuitaristRevision? GuitaristRevision { get; set; }
 }

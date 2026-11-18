@@ -20,6 +20,9 @@ public class LuthierService(
   public Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
+  public Task<List<CatalogExcerptDto>> LookupAsync(LuthierSearchParams parameters)
+    => repository.LookupAsync(parameters);
+
   public async Task<ServiceResult<LuthierDto>> GetByIdAsync(int id)
   {
     var entity = await repository.GetByIdAsync(id);

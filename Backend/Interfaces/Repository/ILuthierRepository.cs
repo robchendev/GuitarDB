@@ -8,6 +8,7 @@ public interface ILuthierRepository
 {
   Task<LuthierDto?> GetByIdAsync(int id);
   Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters);
+  Task<List<CatalogExcerptDto>> LookupAsync(LuthierSearchParams parameters);
   Task<bool> ExistsAsync(LuthierExistsParams parameters);
   Task<bool> ExistsByIdAsync(int id);
   Task<bool> DeleteAsync(int id);

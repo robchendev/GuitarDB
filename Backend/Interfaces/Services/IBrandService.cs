@@ -7,6 +7,7 @@ namespace Backend.Interfaces.Services;
 public interface IBrandService
 {
   Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters);
+  Task<List<CatalogExcerptDto>> LookupAsync(BrandSearchParams parameters);
   Task<ServiceResult<BrandDto>> GetByIdAsync(int id);
   Task<ServiceResult<object>> DeleteAsync(int id);
   Task<ServiceResult<BrandRevisionSnapshotDto>> CreateInitialRevisionAsync(BrandCreateRevisionDto input, RevisionActor actor);

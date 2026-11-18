@@ -20,6 +20,9 @@ public class GuitarService(
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
+  public Task<List<CatalogExcerptDto>> LookupAsync(GuitarSearchParams parameters)
+    => repository.LookupAsync(parameters);
+
   public Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync()
     => repository.GetSpecificationOptionsAsync();
 

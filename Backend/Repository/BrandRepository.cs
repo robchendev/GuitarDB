@@ -2,6 +2,7 @@ using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
+using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,16 +28,27 @@ public class BrandRepository(DataContext context) : IBrandRepository
       .SingleOrDefaultAsync();
   }
 
-  public async Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams brandParams)
+  private IQueryable<Brand> Search(BrandSearchParams brandParams)
   {
     var query = context.Brands.AsQueryable();
+    if (brandParams.Id != null)
+      query = query.Where(b => b.Id == brandParams.Id);
     if (!string.IsNullOrWhiteSpace(brandParams.Name))
     {
       var normalizedName = brandParams.Name.ToLower();
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    var dtoQuery = query.Select(g => new BrandDto
+    return query;
+  }
+
+  public Task<List<CatalogExcerptDto>> LookupAsync(BrandSearchParams parameters)
+    => Search(parameters).OrderByDescending(b => b.Id).Take(20)
+      .Select(b => new CatalogExcerptDto { Id = b.Id, Name = b.Name }).ToListAsync();
+
+  public async Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams brandParams)
+  {
+    var dtoQuery = Search(brandParams).Select(g => new BrandDto
     {
       Id = g.Id,
       Name = g.Name,

@@ -63,7 +63,8 @@ describe('guitar submission', () => {
       'New guitar',
     );
     const description = screen.getByRole('textbox', { name: 'Description' });
-    await user.type(description, 'A meaningful description');
+    await user.click(description);
+    await user.paste('A meaningful description');
     expect(screen.getByText('24/2000')).toBeVisible();
     const comment = screen.getByRole('textbox', {
       name: 'Comment (briefly describe why this change is needed)',
@@ -73,7 +74,8 @@ describe('guitar submission', () => {
     expect(await screen.findByText('Please enter a comment')).toBeVisible();
     expect(comment).toHaveAccessibleDescription('Please enter a comment');
     expect(fetch).not.toHaveBeenCalled();
-    await user.type(comment, 'Initial revision!');
+    await user.click(comment);
+    await user.paste('Initial revision!');
     expect(screen.getByText('17/300')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
@@ -208,9 +210,9 @@ describe('guitar submission', () => {
     expect(fetch).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
     await user.click(
-      await screen.findByRole('option', { name: 'Chosen maker' }),
+      await screen.findByRole('option', { name: 'Chosen maker (#3)' }),
     );
-    expect(screen.getByText('Chosen maker')).toBeVisible();
+    expect(screen.getByText('Chosen maker (#3)')).toBeVisible();
     expect(lookup).toHaveFocus();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),
@@ -271,9 +273,9 @@ describe('guitar submission', () => {
       expect(fetch).not.toHaveBeenCalled();
       await user.keyboard('{Enter}');
       await user.click(
-        await screen.findByRole('option', { name: selectedName }),
+        await screen.findByRole('option', { name: `${selectedName} (#3)` }),
       );
-      expect(screen.getByText(selectedName)).toBeVisible();
+      expect(screen.getByText(`${selectedName} (#3)`)).toBeVisible();
       expect(lookup).toHaveFocus();
       if (mode === 'edit') {
         await user.type(
@@ -336,11 +338,11 @@ describe('guitar submission', () => {
     const submit = screen.getByRole('button', { name: 'Edit guitar' });
     expect(submit).toBeDisabled();
     const lookup = screen.getByRole('combobox', { name: 'Brand' });
-    expect(screen.getByText('Existing brand')).toBeVisible();
+    expect(screen.getByText('Existing brand (#2)')).toBeVisible();
     await user.click(lookup);
     await user.keyboard('{Backspace}');
     expect(lookup).toHaveValue('');
-    expect(screen.getByText('Search for a brand...')).toBeVisible();
+    expect(screen.getByText('Search brand by name or #ID...')).toBeVisible();
     expect(submit).toBeEnabled();
     await user.type(
       screen.getByRole('textbox', { name: /Comment/ }),
@@ -387,7 +389,7 @@ describe('guitar submission', () => {
         await first.promise;
       });
       expect(
-        screen.queryByRole('option', { name: 'First maker' }),
+        screen.queryByRole('option', { name: 'First maker (#2)' }),
       ).not.toBeInTheDocument();
       expect(fetch).toHaveBeenCalledOnce();
       await user.keyboard('{Enter}');
@@ -396,10 +398,10 @@ describe('guitar submission', () => {
       );
       await user.keyboard('{Enter}');
       expect(
-        await screen.findByRole('option', { name: 'Second maker' }),
+        await screen.findByRole('option', { name: 'Second maker (#3)' }),
       ).toBeVisible();
       await user.keyboard('{ArrowDown}{Enter}');
-      expect(screen.getByText('Second maker')).toBeVisible();
+      expect(screen.getByText('Second maker (#3)')).toBeVisible();
       expect(fetch).toHaveBeenCalledTimes(3);
       expect(fetch.mock.calls.every(([, options]) => !options?.method)).toBe(
         true,
@@ -426,16 +428,18 @@ describe('guitar submission', () => {
     );
     const country = screen.getByRole('combobox', { name: 'Made in' });
     const submit = screen.getByRole('button', { name: 'Edit guitar' });
-    expect(screen.getByText('United States')).toBeVisible();
+    expect(screen.getByText('United States (#US)')).toBeVisible();
     expect(submit).toBeDisabled();
     await user.type(country, 'China');
     await user.keyboard('{Enter}');
-    await user.click(await screen.findByRole('option', { name: 'China' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'China (#CN)' }),
+    );
     expect(submit).toBeEnabled();
     await user.type(country, 'United');
     await user.keyboard('{Enter}');
     await user.click(
-      await screen.findByRole('option', { name: 'United States' }),
+      await screen.findByRole('option', { name: 'United States (#US)' }),
     );
     expect(submit).toBeDisabled();
     await user.click(country);
