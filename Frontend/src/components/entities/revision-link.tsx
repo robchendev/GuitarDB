@@ -11,9 +11,11 @@ import type { CatalogRevision } from '@/types/revisions';
 export function RevisionLink({
   revision,
   compare = true,
+  returnTo,
 }: {
   revision: CatalogRevision;
   compare?: boolean;
+  returnTo?: string;
 }) {
   if (
     revision.entityType !== 'Guitar' &&
@@ -49,6 +51,7 @@ export function RevisionLink({
   return (
     <Link
       to={`${path}${compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+      {...(returnTo ? { state: { moderationReturnTo: returnTo } } : {})}
     >
       r{revision.id}
     </Link>

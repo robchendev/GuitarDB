@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { RevisionLink } from '@/components/entities/revision-link';
 import { ErrorPanel } from '@/components/errors/error-panel';
@@ -8,38 +8,89 @@ import { usePagination } from '@/hooks/use-pagination';
 import { readableDate } from '@/utils/dates';
 
 import { getPendingRevisionsQueryOptions } from '../api/get-pending-revisions';
+import { queueFilterSchema } from '../types/filters';
+
+import { ModerationFilters } from './moderation-filters';
+import styles from './moderation-queue.module.css';
 
 export function ModerationQueue() {
   const pagination = usePagination();
-  const revisions = useQuery(
-    getPendingRevisionsQueryOptions({
+  const location = useLocation();
+  const rawFilters = {
+    entityType: pagination.search.get('type') ?? '',
+    name: pagination.search.get('n') ?? '',
+  };
+  const parsed = queueFilterSchema.safeParse(rawFilters);
+  const type = queueFilterSchema.shape.entityType.safeParse(
+    rawFilters.entityType,
+  );
+  const revisions = useQuery({
+    ...getPendingRevisionsQueryOptions({
       page: pagination.page,
       pageSize: pagination.pageSize,
+      ...(parsed.success ? parsed.data : rawFilters),
     }),
-  );
+    enabled: parsed.success,
+  });
+  const unavailable = !parsed.success || revisions.isError;
   return (
     <EntityDirectory
       title="Pending revisions"
       search={
-        <p>Open a revision to compare its changes and review the submitter.</p>
+        <ModerationFilters
+          key={JSON.stringify(rawFilters)}
+          initial={{
+            entityType: type.success ? type.data : '',
+            name: rawFilters.name,
+          }}
+          apply={(filters) => {
+            if (
+              filters.entityType === rawFilters.entityType &&
+              filters.name === rawFilters.name &&
+              pagination.page === 1
+            )
+              void revisions.refetch();
+            else
+              pagination.update(
+                { type: filters.entityType, n: filters.name },
+                true,
+              );
+          }}
+        />
       }
       feedback={
-        revisions.isError && (
-          <ErrorPanel
-            error={revisions.error}
-            retry={() => {
-              void revisions.refetch();
-            }}
-          />
-        )
+        <>
+          {!parsed.success && (
+            <ErrorPanel
+              error={
+                new Error(
+                  'Choose a valid type and an entry name of at most 100 characters.',
+                )
+              }
+            />
+          )}
+          {revisions.isError && (
+            <ErrorPanel
+              error={revisions.error}
+              retry={() => {
+                void revisions.refetch();
+              }}
+            />
+          )}
+        </>
       }
       page={pagination.page}
       pageSize={pagination.pageSize}
-      pagination={revisions.isError ? undefined : revisions.data?.pagination}
+      pagination={unavailable ? undefined : revisions.data?.pagination}
       loading={revisions.isFetching}
       onPage={pagination.setPage}
-      itemCount={revisions.isError ? undefined : revisions.data?.items.length}
-      emptyMessage="No pending revisions."
+      itemCount={unavailable ? undefined : revisions.data?.items.length}
+      tableClassName={styles.table}
+      emptyMessage={
+        rawFilters.entityType || rawFilters.name
+          ? 'No pending revisions match your search.'
+          : 'No pending revisions.'
+      }
       headings={
         <>
           {[
@@ -61,7 +112,11 @@ export function ModerationQueue() {
       {revisions.data?.items.map((revision) => (
         <tr key={revision.id}>
           <td>
-            <RevisionLink revision={revision} compare={false} />
+            <RevisionLink
+              revision={revision}
+              compare={false}
+              returnTo={location.pathname + location.search}
+            />
           </td>
           <td>{revision.entityType}</td>
           <td>{revision.entityName}</td>
