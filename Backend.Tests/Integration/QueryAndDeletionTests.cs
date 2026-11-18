@@ -144,9 +144,19 @@ public sealed class QueryAndDeletionTests : ApiTest
       await Approve(moderator, type, await Submit(author, type));
       await Submit(author, type, Content("Pending model"));
       var rejected = await Submit(author, type, Content("Rejected model"));
-      await Status(await moderator.PostAsync($"/api/revisions/{rejected.GetProperty("id")}/reject", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+      await Status(await moderator.PostAsJsonAsync($"/api/revisions/{rejected.GetProperty("id")}/reject",
+        new { rowVersion = rejected.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     }
     await Submit(other, "guitars", Content("Other user's model"));
+    var statistics = await Read<JsonElement>(await moderator.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(9, statistics.GetProperty("submitted").GetInt32());
+    Assert.Equal(3, statistics.GetProperty("approved").GetInt32());
+    Assert.Equal(3, statistics.GetProperty("pending").GetInt32());
+    Assert.Equal(3, statistics.GetProperty("rejected").GetInt32());
+    Assert.True(statistics.GetProperty("createdAt").GetDateTime() <= DateTime.UtcNow);
+    foreach (var reader in new[] { author, other, admin })
+      await Status(await reader.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await Anonymous.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     var all = await Read<JsonElement[]>(await author.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(9, all.Length);
     Assert.Equal(new[] { "Brand", "Guitar", "Luthier" }, all.Select(r => r.GetProperty("entityType").GetString()).Distinct().Order());

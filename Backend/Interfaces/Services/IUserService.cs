@@ -6,6 +6,8 @@ namespace Backend.Interfaces.Services;
 
 public interface IUserService
 {
+  Task<ServiceResult<UserRevisionStatisticsDto>> GetRevisionStatisticsAsync(int id);
+
   /// <summary>
   /// Gets all users.
   /// </summary>

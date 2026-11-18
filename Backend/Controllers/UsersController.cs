@@ -8,6 +8,15 @@ namespace Backend.Controllers;
 
 public class UsersController(IUserService userService) : BaseApiController
 {
+  [Authorize(Policy = "RequireModeratorRole")]
+  [HttpGet("{userId:int}/revision-statistics")]
+  [ProducesResponseType(200)]
+  [ProducesResponseType(401)]
+  [ProducesResponseType(403)]
+  [ProducesResponseType(404)]
+  public async Task<IActionResult> GetRevisionStatistics(int userId)
+    => (await userService.GetRevisionStatisticsAsync(userId)).ToActionResult();
+
   [AllowAnonymous]
   [HttpGet]
   [ProducesResponseType(200)]

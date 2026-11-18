@@ -1,4 +1,5 @@
 using Backend.Common.Params;
+using Backend.DTOs;
 using Backend.Extensions;
 using Backend.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -45,9 +46,9 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [ProducesResponseType(403)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> RejectRevisionMetadata(int id)
+  public async Task<IActionResult> RejectRevisionMetadata(int id, ConcurrencyDto request)
   {
-    var result = await revisions.RejectAsync(id, Actor);
+    var result = await revisions.RejectAsync(id, request.RowVersion, Actor);
     return result.IsSuccess ? NoContent() : result.ToActionResult();
   }
 }
