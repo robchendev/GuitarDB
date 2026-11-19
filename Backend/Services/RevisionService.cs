@@ -1,4 +1,5 @@
 using System.Data;
+using System.ComponentModel.DataAnnotations;
 using Backend.Common;
 using Backend.Common.Interfaces;
 using Backend.Common.Params;
@@ -36,21 +37,30 @@ public class RevisionService(
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
       }
 
-      var error = await content.ValidateAsync(input, entity);
+      var error = ValidateInput(input, input.SaveAsDraft)
+        ?? (input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity));
       if (error != null)
         return ServiceResult<int>.Failure(400, error);
 
-      if (entity != null && !content.HasChanges(entity, input))
+      if (!input.SaveAsDraft && entity != null && !content.HasChanges(entity, input))
         return ServiceResult<int>.Failure(400, $"No changes detected for {content.EntityType} ID '{entityId}'. Revision not created.");
 
       var parent = entityId == null ? null : await CommittedRevisions(content, entityId.Value)
         .OrderByDescending(r => r.Version).FirstOrDefaultAsync();
       if (entityId != null && parent == null)
         return ServiceResult<int>.Failure(400, $"Revision version for {content.EntityType} ID '{entityId}' does not exist");
+      if (input.SaveAsDraft && entityId != null)
+      {
+        if (input.BaseRevisionId == null)
+          return ServiceResult<int>.Failure(400, "The starting committed revision is required to save an edit draft.");
+        parent = await CommittedRevisions(content, entityId.Value).SingleOrDefaultAsync(r => r.Id == input.BaseRevisionId);
+        if (parent == null)
+          return ServiceResult<int>.Failure(400, "The draft base must be a committed revision of the same entity.");
+      }
 
       var metadata = new RevisionMetadata
       {
-        Status = RevisionStatus.Pending,
+        Status = input.SaveAsDraft ? RevisionStatus.Draft : RevisionStatus.Pending,
         ParentRevisionId = parent?.Id,
         Comment = input.Comment,
         CreatedAt = DateTime.UtcNow,
@@ -79,6 +89,8 @@ public class RevisionService(
         return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' does not exist");
 
       var metadata = revision.RevisionMetadata;
+      if (input.SubmitDraft && metadata.Status != RevisionStatus.Draft)
+        return ServiceResult<int>.Failure(400, "Only a private draft can be submitted.");
       if (metadata.Status != RevisionStatus.Committed && metadata.CreatedById != userId)
         return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' does not exist");
       if (metadata.Status != RevisionStatus.Pending && metadata.Status != RevisionStatus.Draft)
@@ -92,6 +104,8 @@ public class RevisionService(
         return ServiceResult<int>.Failure(409, $"Revision ID '{revisionId}' has changed. Reload before editing.");
 
       var entityId = content.GetEntityId(revision);
+      if (input.SubmitDraft && entityId == null && metadata.ParentRevisionId != null)
+        return ServiceResult<int>.Failure(409, "The original public entry was deleted. This draft cannot be submitted as a new entry.");
       TEntity? entity = null;
       if (entityId != null)
       {
@@ -100,15 +114,29 @@ public class RevisionService(
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
       }
 
-      var error = await content.ValidateAsync(input, entity);
+      var savingDraft = metadata.Status == RevisionStatus.Draft && !input.SubmitDraft;
+      var error = ValidateInput(input, savingDraft)
+        ?? (savingDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity));
       if (error != null)
         return ServiceResult<int>.Failure(400, error);
-      if (entity != null && !content.HasChanges(entity, input))
+      if (!savingDraft && entity != null && !content.HasChanges(entity, input))
         return ServiceResult<int>.Failure(400, $"No changes detected for {content.EntityType} ID '{entityId}'. Revision not updated.");
-      if (!content.HasChanges(revision, input))
+      if (!savingDraft && !input.SubmitDraft && !content.HasChanges(revision, input))
         return ServiceResult<int>.Failure(400, $"No changes detected for Revision ID '{revisionId}'. Revision not updated.");
+      if (input.SubmitDraft && entityId != null)
+      {
+        var latest = await CommittedRevisions(content, entityId.Value).OrderByDescending(r => r.Version).FirstOrDefaultAsync();
+        if (latest == null)
+          return ServiceResult<int>.Failure(409, "The draft's public entry no longer exists.");
+        if (metadata.ParentRevisionId != latest.Id && input.BaseRevisionId != latest.Id)
+          return ServiceResult<int>.Failure(409, "The public entry changed after this draft was started. Review the latest committed revision before submitting.");
+        metadata.ParentRevisionId = latest.Id;
+      }
+      if (savingDraft && !content.HasChanges(revision, input) && metadata.Comment == input.Comment)
+        return ServiceResult<int>.Success(200, revisionId);
 
       content.UpdateSnapshot(revision, input);
+      if (input.SubmitDraft) metadata.Status = RevisionStatus.Pending;
       metadata.Comment = input.Comment;
       StampUpdate(metadata, userId);
       // Advance xmin even when audit values are unchanged.
@@ -170,7 +198,7 @@ public class RevisionService(
         metadata.ParentRevisionId = latest.Id;
 
         var siblings = await EntityRevisions(content, entityId)
-          .Where(r => r.Id != revisionId && (r.Status == RevisionStatus.Pending || r.Status == RevisionStatus.Draft))
+          .Where(r => r.Id != revisionId && r.Status == RevisionStatus.Pending)
           .ToListAsync();
         foreach (var sibling in siblings)
         {
@@ -205,7 +233,7 @@ public class RevisionService(
   public Task<PagedList<RevisionMetadataExcerptDto>> GetRevisionExcerptsAsync(
     IRevisionIdentitySource source, RevisionParams parameters, int? entityId, RevisionActor actor)
   {
-    var query = EntityRevisions(source, entityId);
+    var query = EntityRevisions(source, entityId).Where(r => r.Status != RevisionStatus.Draft);
 
     if (entityId == null)
       query = query.Where(r => r.Status == RevisionStatus.Pending);
@@ -226,9 +254,9 @@ public class RevisionService(
     return PagedList<RevisionMetadataExcerptDto>.CreateAsync(excerpts, parameters.Page, parameters.PageSize);
   }
 
-  public async Task<ServiceResult<RevisionMetadataDto>> GetRevisionMetadataAsync(int id)
+  public async Task<ServiceResult<RevisionMetadataDto>> GetRevisionMetadataAsync(int id, RevisionActor actor)
   {
-    var revision = await metadataRepository.GetRevisionMetadataAsync(id);
+    var revision = await metadataRepository.GetRevisionMetadataAsync(id, actor.UserId);
     return revision == null
       ? ServiceResult<RevisionMetadataDto>.Failure(404, $"Revision ID '{id}' not found.")
       : ServiceResult<RevisionMetadataDto>.Success(200, revision);
@@ -253,7 +281,7 @@ public class RevisionService(
       }
     }
 
-    var revisions = await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses);
+    var revisions = await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses, actor.UserId == userId);
     return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, revisions);
   }
 
@@ -262,6 +290,30 @@ public class RevisionService(
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
     => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId);
+
+  public async Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetDraftsAsync(RevisionParams parameters, RevisionActor actor)
+    => actor.UserId == null
+      ? ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Authentication is required.")
+      : ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, await metadataRepository.GetDraftsAsync(parameters, actor.UserId.Value));
+
+  public Task<ServiceResult<int>> DiscardDraftAsync(int id, uint rowVersion, RevisionActor actor)
+    => ExecuteAsync(actor, false, async userId =>
+    {
+      var metadata = await context.RevisionMetadatas.SingleOrDefaultAsync(r => r.Id == id && r.CreatedById == userId && r.Status == RevisionStatus.Draft);
+      if (metadata == null) return ServiceResult<int>.Failure(404, "Draft not found.");
+      if (metadata.RowVersion != rowVersion)
+        return ServiceResult<int>.Failure(409, "The draft changed. Reload before discarding it.");
+      context.RevisionMetadatas.Remove(metadata);
+      return ServiceResult<int>.Success(200, id);
+    });
+
+  private static string? ValidateInput(BaseRevisionDto input, bool draft)
+  {
+    var errors = new List<ValidationResult>();
+    if (!Validator.TryValidateObject(input, new ValidationContext(input), errors, true))
+      return string.Join(" ", errors.Select(e => e.ErrorMessage));
+    return !draft && string.IsNullOrWhiteSpace(input.Comment) ? "Comment is required." : null;
+  }
 
   private IQueryable<RevisionMetadata> CommittedRevisions(IRevisionIdentitySource source, int entityId)
     => EntityRevisions(source, entityId)

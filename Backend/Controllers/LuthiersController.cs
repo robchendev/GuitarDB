@@ -33,8 +33,11 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateInitialRevision(LuthierCreateRevisionDto createLuthierRevisionDto)
-    => (await luthiersService.CreateInitialRevisionAsync(createLuthierRevisionDto, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateInitialRevision(LuthierCreateRevisionDto createLuthierRevisionDto, [FromQuery] bool draft = false)
+  {
+    createLuthierRevisionDto.SaveAsDraft = draft;
+    return (await luthiersService.CreateInitialRevisionAsync(createLuthierRevisionDto, Actor)).ToActionResult();
+  }
 
   [Authorize]
   [HttpPost("{id:int}/create-revision")]
@@ -42,8 +45,11 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateRevision(int id, LuthierCreateRevisionDto createLuthierRevision)
-    => (await luthiersService.CreateRevisionAsync(id, createLuthierRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateRevision(int id, LuthierCreateRevisionDto createLuthierRevision, [FromQuery] bool draft = false)
+  {
+    createLuthierRevision.SaveAsDraft = draft;
+    return (await luthiersService.CreateRevisionAsync(id, createLuthierRevision, Actor)).ToActionResult();
+  }
 
   [Authorize(Policy = "RequireAdminRole")]
   [HttpDelete("{id:int}")]
@@ -80,8 +86,11 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   [ProducesResponseType(401)]
   [ProducesResponseType(403)]
   [ProducesResponseType(409)]
-  public async Task<IActionResult> UpdateRevision(int revisionId, LuthierCreateRevisionDto createLuthierRevision)
-    => (await luthiersService.UpdateRevisionAsync(revisionId, createLuthierRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> UpdateRevision(int revisionId, LuthierCreateRevisionDto createLuthierRevision, [FromQuery] bool submit = false)
+  {
+    createLuthierRevision.SubmitDraft = submit;
+    return (await luthiersService.UpdateRevisionAsync(revisionId, createLuthierRevision, Actor)).ToActionResult();
+  }
 
   [AllowAnonymous]
   [HttpGet("{luthierId:int}/revisions/diff")]

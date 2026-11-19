@@ -32,8 +32,11 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateInitialRevision(GuitaristCreateRevisionDto createGuitaristRevisionDto)
-    => (await guitaristsService.CreateInitialRevisionAsync(createGuitaristRevisionDto, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateInitialRevision(GuitaristCreateRevisionDto createGuitaristRevisionDto, [FromQuery] bool draft = false)
+  {
+    createGuitaristRevisionDto.SaveAsDraft = draft;
+    return (await guitaristsService.CreateInitialRevisionAsync(createGuitaristRevisionDto, Actor)).ToActionResult();
+  }
 
   [Authorize]
   [HttpPost("{id:int}/create-revision")]
@@ -41,8 +44,11 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
-  public async Task<IActionResult> CreateRevision(int id, GuitaristCreateRevisionDto createGuitaristRevision)
-    => (await guitaristsService.CreateRevisionAsync(id, createGuitaristRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> CreateRevision(int id, GuitaristCreateRevisionDto createGuitaristRevision, [FromQuery] bool draft = false)
+  {
+    createGuitaristRevision.SaveAsDraft = draft;
+    return (await guitaristsService.CreateRevisionAsync(id, createGuitaristRevision, Actor)).ToActionResult();
+  }
 
   [Authorize(Policy = "RequireAdminRole")]
   [HttpDelete("{id:int}")]
@@ -79,8 +85,11 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
   [ProducesResponseType(401)]
   [ProducesResponseType(403)]
   [ProducesResponseType(409)]
-  public async Task<IActionResult> UpdateRevision(int revisionId, GuitaristCreateRevisionDto createGuitaristRevision)
-    => (await guitaristsService.UpdateRevisionAsync(revisionId, createGuitaristRevision, Actor)).ToActionResult();
+  public async Task<IActionResult> UpdateRevision(int revisionId, GuitaristCreateRevisionDto createGuitaristRevision, [FromQuery] bool submit = false)
+  {
+    createGuitaristRevision.SubmitDraft = submit;
+    return (await guitaristsService.UpdateRevisionAsync(revisionId, createGuitaristRevision, Actor)).ToActionResult();
+  }
 
   [AllowAnonymous]
   [HttpGet("{guitaristId:int}/revisions/diff")]
