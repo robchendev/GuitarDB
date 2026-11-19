@@ -23,7 +23,7 @@ export function RevisionDependencies({
   if (dependencies.length === 0) return null;
   return (
     <div>
-      {dependencies.length > 20 && (
+      {(dependencies.length > 20 || search) && (
         <div className={field.control}>
           <label htmlFor={searchId}>Filter proposals by name or rID</label>
           <input
