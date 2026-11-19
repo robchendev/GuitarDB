@@ -191,21 +191,16 @@ export function GuitaristRelationships({
           for (const [key, primary] of current)
             rememberedFlags.current.set(key, primary);
           const nextIds = new Set(items.map(lookupKey));
-          const primaryKey =
+          const restored = items.find(
+            (item) =>
+              !current.has(lookupKey(item)) &&
+              rememberedFlags.current.get(lookupKey(item)),
+          );
+          const primary =
             [...current].find(
               ([key, primary]) => primary && nextIds.has(key),
             )?.[0] ??
-            items.find(
-              (item) =>
-                !current.has(lookupKey(item)) &&
-                rememberedFlags.current.get(lookupKey(item)),
-            );
-          const primary =
-            typeof primaryKey === 'string'
-              ? primaryKey
-              : primaryKey
-                ? lookupKey(primaryKey)
-                : undefined;
+            (restored && lookupKey(restored));
           setValue(
             'guitars',
             items.flatMap((item) =>
