@@ -8,6 +8,7 @@ import { EntityRevisionView } from '@/components/entities/entity-revision-view';
 import { guitarDefinition } from './guitar-definition';
 
 const initial: GuitarRevision = {
+  dependencies: [],
   ...guitarMaterials,
   id: 11,
   guitarId: null,

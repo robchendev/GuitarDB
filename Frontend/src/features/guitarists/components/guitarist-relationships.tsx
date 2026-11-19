@@ -6,14 +6,13 @@ import {
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import {
-  EntityLookup,
-  type LookupOption,
-} from '@/components/entities/entity-lookup';
+import { EntityLookup } from '@/components/entities/entity-lookup';
 import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
 import { getGuitarsQueryOptions } from '@/lib/catalog/get-guitars';
 import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
-import { lookupLabel } from '@/utils/lookup';
+import type { RelationshipOption } from '@/lib/catalog/get-lookup-options';
+import type { RevisionDependency } from '@/types/revisions';
+import { lookupKey, lookupLabel } from '@/utils/lookup';
 
 import { guitaristFieldLabels } from '../constants/field-labels';
 import type { Values } from '../types/editor';
@@ -21,7 +20,7 @@ import type { Guitarist } from '../types/guitarist';
 
 import { GuitaristLinkList } from './guitarist-link-list';
 
-type SelectedEntry = LookupOption & { removed: boolean };
+type SelectedEntry = RelationshipOption & { removed: boolean };
 
 function RelationshipList<TKey extends QueryKey>({
   label,
@@ -34,20 +33,24 @@ function RelationshipList<TKey extends QueryKey>({
 }: {
   label: string;
   singular: string;
-  initial: LookupOption[];
+  initial: RelationshipOption[];
   queryOptions: (
     name: string,
-  ) => UseQueryOptions<LookupOption[], Error, LookupOption[], TKey>;
-  onChange: (items: LookupOption[]) => void;
-  extra?: (item: LookupOption) => ReactNode;
+  ) => UseQueryOptions<RelationshipOption[], Error, RelationshipOption[], TKey>;
+  onChange: (items: RelationshipOption[]) => void;
+  extra?: (item: {
+    id: number | null;
+    revisionId?: number | null;
+    name: string;
+    status?: string | undefined;
+  }) => ReactNode;
   error?: string | undefined;
 }) {
   const [selected, setSelected] = useState<SelectedEntry[]>(() =>
     initial.map((item) => ({ ...item, removed: false })),
   );
   const selectedIds = useMemo(
-    () =>
-      new Set(selected.filter((item) => !item.removed).map((item) => item.id)),
+    () => new Set(selected.filter((item) => !item.removed).map(lookupKey)),
     [selected],
   );
   const [query, setQuery] = useState<string | null>(null);
@@ -74,17 +77,19 @@ function RelationshipList<TKey extends QueryKey>({
           else setQuery(name);
         }}
         results={result.data}
-        isOptionDisabled={(item) => selectedIds.has(item.id)}
+        isOptionDisabled={(item) => selectedIds.has(lookupKey(item))}
         pending={result.isFetching}
         error={result.error}
-        placeholder={`Search ${singular} by name or #ID...`}
+        placeholder={`Search ${singular} by name, #ID or rID...`}
         onSelect={(item) => {
-          if (item && !selectedIds.has(item.id)) {
-            const existing = selected.some((current) => current.id === item.id);
+          if (item && !selectedIds.has(lookupKey(item))) {
+            const existing = selected.some(
+              (current) => lookupKey(current) === lookupKey(item),
+            );
             update(
               existing
                 ? selected.map((current) =>
-                    current.id === item.id
+                    lookupKey(current) === lookupKey(item)
                       ? { ...current, name: item.name, removed: false }
                       : current,
                   )
@@ -99,17 +104,21 @@ function RelationshipList<TKey extends QueryKey>({
           entries={selected}
           label={label}
           extra={extra}
-          onRemove={(id) =>
+          onRemove={(entry) =>
             update(
               selected.map((item) =>
-                item.id === id ? { ...item, removed: true } : item,
+                lookupKey(item) === lookupKey(entry)
+                  ? { ...item, removed: true }
+                  : item,
               ),
             )
           }
-          onRestore={(id) =>
+          onRestore={(entry) =>
             update(
               selected.map((item) =>
-                item.id === id ? { ...item, removed: false } : item,
+                lookupKey(item) === lookupKey(entry)
+                  ? { ...item, removed: false }
+                  : item,
               ),
             )
           }
@@ -122,8 +131,10 @@ function RelationshipList<TKey extends QueryKey>({
 
 export function GuitaristRelationships({
   initial,
+  dependencies,
 }: {
   initial: Guitarist | null;
+  dependencies: RevisionDependency[];
 }) {
   const {
     control,
@@ -132,40 +143,95 @@ export function GuitaristRelationships({
     formState: { errors },
   } = useFormContext<Values>();
   const guitars = useWatch({ control, name: 'guitars' });
-  const rememberedFlags = useRef(new Map<number, boolean>());
+  const pendingGuitars = useWatch({ control, name: 'pendingGuitars' });
+  const rememberedFlags = useRef(new Map<string, boolean>());
   const guitarFlags = useMemo(
-    () => new Map(guitars.map((guitar) => [guitar.guitarId, guitar.isPrimary])),
-    [guitars],
+    () =>
+      new Map<string, boolean>([
+        ...guitars.map(
+          (guitar) => [`e${guitar.guitarId}`, guitar.isPrimary] as const,
+        ),
+        ...pendingGuitars.map(
+          (guitar) => [`r${guitar.revisionId}`, guitar.isPrimary] as const,
+        ),
+      ]),
+    [guitars, pendingGuitars],
   );
+  const pending = (field: string): RelationshipOption[] =>
+    dependencies
+      .filter((item) => item.field === field)
+      .map((item) => ({
+        id: null,
+        revisionId: item.revisionId,
+        name: item.name,
+        status: item.status,
+      }));
   return (
     <>
       <RelationshipList
         label={guitaristFieldLabels.guitars}
         singular="guitar"
-        initial={initial?.guitars ?? []}
+        initial={[
+          ...(initial?.guitars ?? []).map((item) => ({
+            ...item,
+            revisionId: null,
+          })),
+          ...pending('guitars'),
+        ]}
         queryOptions={getGuitarsQueryOptions}
         onChange={(items) => {
-          const currentGuitars = getValues('guitars');
-          const current = new Map(
-            currentGuitars.map((guitar) => [guitar.guitarId, guitar.isPrimary]),
-          );
-          for (const guitar of currentGuitars)
-            rememberedFlags.current.set(guitar.guitarId, guitar.isPrimary);
-          const nextIds = new Set(items.map((item) => item.id));
-          const primaryId =
-            currentGuitars.find(
-              (guitar) => guitar.isPrimary && nextIds.has(guitar.guitarId),
-            )?.guitarId ??
+          const current = new Map<string, boolean>([
+            ...getValues('guitars').map(
+              (g) => [`e${g.guitarId}`, g.isPrimary] as const,
+            ),
+            ...getValues('pendingGuitars').map(
+              (g) => [`r${g.revisionId}`, g.isPrimary] as const,
+            ),
+          ]);
+          for (const [key, primary] of current)
+            rememberedFlags.current.set(key, primary);
+          const nextIds = new Set(items.map(lookupKey));
+          const primaryKey =
+            [...current].find(
+              ([key, primary]) => primary && nextIds.has(key),
+            )?.[0] ??
             items.find(
               (item) =>
-                !current.has(item.id) && rememberedFlags.current.get(item.id),
-            )?.id;
+                !current.has(lookupKey(item)) &&
+                rememberedFlags.current.get(lookupKey(item)),
+            );
+          const primary =
+            typeof primaryKey === 'string'
+              ? primaryKey
+              : primaryKey
+                ? lookupKey(primaryKey)
+                : undefined;
           setValue(
             'guitars',
-            items.map((item) => ({
-              guitarId: item.id,
-              isPrimary: item.id === primaryId,
-            })),
+            items.flatMap((item) =>
+              item.id === null
+                ? []
+                : [
+                    {
+                      guitarId: item.id,
+                      isPrimary: lookupKey(item) === primary,
+                    },
+                  ],
+            ),
+            { shouldDirty: true },
+          );
+          setValue(
+            'pendingGuitars',
+            items.flatMap((item) =>
+              item.revisionId === null
+                ? []
+                : [
+                    {
+                      revisionId: item.revisionId,
+                      isPrimary: lookupKey(item) === primary,
+                    },
+                  ],
+            ),
             { shouldDirty: true },
           );
         }}
@@ -174,18 +240,30 @@ export function GuitaristRelationships({
             <input
               type="checkbox"
               aria-label={`Primary guitar: ${lookupLabel(item)}`}
-              checked={guitarFlags.get(item.id) ?? false}
-              onChange={(event) =>
+              checked={guitarFlags.get(lookupKey(item)) ?? false}
+              onChange={(event) => {
                 setValue(
                   'guitars',
                   guitars.map((guitar) => ({
                     ...guitar,
                     isPrimary:
-                      guitar.guitarId === item.id && event.target.checked,
+                      item.id !== null &&
+                      guitar.guitarId === item.id &&
+                      event.target.checked,
                   })),
                   { shouldDirty: true },
-                )
-              }
+                );
+                setValue(
+                  'pendingGuitars',
+                  pendingGuitars.map((guitar) => ({
+                    ...guitar,
+                    isPrimary:
+                      guitar.revisionId === item.revisionId &&
+                      event.target.checked,
+                  })),
+                  { shouldDirty: true },
+                );
+              }}
             />{' '}
             Primary
           </label>
@@ -195,29 +273,55 @@ export function GuitaristRelationships({
       <RelationshipList
         label={guitaristFieldLabels.brands}
         singular="brand"
-        initial={initial?.brands ?? []}
+        initial={[
+          ...(initial?.brands ?? []).map((item) => ({
+            ...item,
+            revisionId: null,
+          })),
+          ...pending('brands'),
+        ]}
         queryOptions={getBrandsQueryOptions}
-        onChange={(items) =>
+        onChange={(items) => {
           setValue(
             'brandIds',
-            items.map((item) => item.id),
+            items.flatMap((item) => (item.id === null ? [] : [item.id])),
             { shouldDirty: true },
-          )
-        }
+          );
+          setValue(
+            'brandRevisionIds',
+            items.flatMap((item) =>
+              item.revisionId === null ? [] : [item.revisionId],
+            ),
+            { shouldDirty: true },
+          );
+        }}
         error={errors.brandIds?.message ?? errors.brandIds?.root?.message}
       />
       <RelationshipList
         label={guitaristFieldLabels.luthiers}
         singular="luthier"
-        initial={initial?.luthiers ?? []}
+        initial={[
+          ...(initial?.luthiers ?? []).map((item) => ({
+            ...item,
+            revisionId: null,
+          })),
+          ...pending('luthiers'),
+        ]}
         queryOptions={getLuthiersQueryOptions}
-        onChange={(items) =>
+        onChange={(items) => {
           setValue(
             'luthierIds',
-            items.map((item) => item.id),
+            items.flatMap((item) => (item.id === null ? [] : [item.id])),
             { shouldDirty: true },
-          )
-        }
+          );
+          setValue(
+            'luthierRevisionIds',
+            items.flatMap((item) =>
+              item.revisionId === null ? [] : [item.revisionId],
+            ),
+            { shouldDirty: true },
+          );
+        }}
         error={errors.luthierIds?.message ?? errors.luthierIds?.root?.message}
       />
     </>

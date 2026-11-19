@@ -28,9 +28,12 @@ export function useSaveGuitar(
         throw new Error('Revision version is missing. Reload before editing.');
       const result = await request(path, guitarRevisionSchema, {
         method: mode === 'revision' ? 'PATCH' : 'POST',
-        body: JSON.stringify(
-          mode === 'revision' ? { ...input, rowVersion } : input,
-        ),
+        body: JSON.stringify({
+          ...input,
+          brandRevisionId: input.brandRevisionId ?? undefined,
+          luthierRevisionId: input.luthierRevisionId ?? undefined,
+          ...(mode === 'revision' ? { rowVersion } : {}),
+        }),
       });
       assertCurrentSession(token);
       return result.data;

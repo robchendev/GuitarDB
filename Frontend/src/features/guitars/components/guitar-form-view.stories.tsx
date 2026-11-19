@@ -148,6 +148,8 @@ export function GuitarFormPreview(props: PreviewProps) {
   const [reloadNotice, setReloadNotice] = useState(false);
   const maker = mode === 'create' ? null : makers[longContent ? 2 : 0]!;
   const loaded: Values = {
+    brandRevisionId: null,
+    luthierRevisionId: null,
     ...guitarSpecificationInput,
     name:
       mode === 'create'

@@ -13,6 +13,7 @@ import { alignParagraphs } from '@/utils/align-paragraphs';
 import { readableDate } from '@/utils/dates';
 
 import { EntityFrame } from './entity-frame';
+import { RevisionDependencies } from './revision-dependencies';
 import styles from './entity-revision.module.css';
 
 function DiffText({
@@ -132,6 +133,14 @@ export function EntityRevisionView<R extends EntityRevision>({
       multiline: true,
     },
     ...entity.revisionFields,
+    {
+      key: 'dependencies',
+      label: 'Referenced proposals',
+      value: (revision) =>
+        revision.dependencies?.length ? (
+          <RevisionDependencies dependencies={revision.dependencies} />
+        ) : null,
+    },
   ];
   const textRows = fields.map((field) => {
     const changed = changes !== undefined && Object.hasOwn(changes, field.key);

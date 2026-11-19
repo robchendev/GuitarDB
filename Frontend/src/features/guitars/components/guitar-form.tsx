@@ -29,6 +29,10 @@ export function GuitarForm({
   reloading,
 }: FormProps) {
   const [loaded] = useState(initial);
+  const dependencies =
+    loaded && 'dependencies' in loaded ? loaded.dependencies : [];
+  const pendingBrand = dependencies.find((item) => item.field === 'brand');
+  const pendingLuthier = dependencies.find((item) => item.field === 'luthier');
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
   const mutation = useSaveGuitar(mode, id, rowVersion);
@@ -64,9 +68,11 @@ export function GuitarForm({
               ? loaded.comment
               : '',
         brandId: loaded?.brand?.id ?? null,
-        brandSearch: loaded?.brand?.name ?? '',
+        brandRevisionId: pendingBrand?.revisionId ?? null,
+        brandSearch: loaded?.brand?.name ?? pendingBrand?.name ?? '',
         luthierId: loaded?.luthier?.id ?? null,
-        luthierSearch: loaded?.luthier?.name ?? '',
+        luthierRevisionId: pendingLuthier?.revisionId ?? null,
+        luthierSearch: loaded?.luthier?.name ?? pendingLuthier?.name ?? '',
         countryId: loaded?.country?.id ?? null,
         guitarTypeId: loaded?.guitarType?.id ?? null,
         guitarBodyShapeId: loaded?.guitarBodyShape?.id ?? null,
@@ -110,7 +116,9 @@ export function GuitarForm({
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
         values.brandId === (loaded?.brand?.id ?? null) &&
+        values.brandRevisionId === (pendingBrand?.revisionId ?? null) &&
         values.luthierId === (loaded?.luthier?.id ?? null) &&
+        values.luthierRevisionId === (pendingLuthier?.revisionId ?? null) &&
         values.countryId === (loaded?.country?.id ?? null) &&
         values.guitarTypeId === (loaded?.guitarType?.id ?? null) &&
         values.guitarBodyShapeId === (loaded?.guitarBodyShape?.id ?? null) &&
@@ -135,7 +143,9 @@ export function GuitarForm({
           description: input.description,
           comment: input.comment,
           brandId: input.brandId,
+          brandRevisionId: input.brandRevisionId,
           luthierId: input.luthierId,
+          luthierRevisionId: input.luthierRevisionId,
           countryId: input.countryId,
           guitarTypeId: input.guitarTypeId,
           guitarBodyShapeId: input.guitarBodyShapeId,
@@ -185,10 +195,12 @@ export function GuitarForm({
       <RevisionFields labels={guitarFieldLabels}>
         <GuitarRelationshipField
           relationship="brand"
+          status={pendingBrand?.status}
           queryOptions={getBrandsQueryOptions}
         />
         <GuitarRelationshipField
           relationship="luthier"
+          status={pendingLuthier?.status}
           queryOptions={getLuthiersQueryOptions}
         />
         <Controller<Values, 'countryId'>

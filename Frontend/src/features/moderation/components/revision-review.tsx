@@ -73,6 +73,10 @@ function Review({
     (revision.rowVersion !== reviewed.rowVersion ||
       (mutation.error instanceof ApiError && mutation.error.status === 409));
   const pending = mutation.isPending || reloading;
+  const blocked =
+    revision.dependencies?.some(
+      (item) => item.status !== 'Committed' || item.entityId === null,
+    ) ?? false;
   const eligible =
     ready && revision.status === 'Pending' && !conflict && !pending;
   const stats = statistics.data;
@@ -149,6 +153,12 @@ function Review({
         </>
       )}
       {mutation.isError && <ErrorPanel error={mutation.error} />}
+      {blocked && (
+        <p role="alert">
+          Referenced proposals must be public before approval. Reload the review
+          after they are approved.
+        </p>
+      )}
       {conflict && (
         <p role="alert">
           This revision changed after you opened the review. Reload and review
@@ -204,7 +214,7 @@ function Review({
               type="button"
               data-confirm
               className={actions.primary}
-              disabled={!eligible}
+              disabled={!eligible || (confirmation === 'approve' && blocked)}
               onClick={() =>
                 mutation.mutate(confirmation, {
                   onSuccess: (approvedId) => {
@@ -247,7 +257,7 @@ function Review({
             <button
               type="button"
               className={actions.primary}
-              disabled={!eligible}
+              disabled={!eligible || blocked}
               data-action="approve"
               onClick={() => {
                 lastAction.current = 'approve';
