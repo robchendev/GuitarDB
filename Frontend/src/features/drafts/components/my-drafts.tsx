@@ -74,12 +74,13 @@ export function MyDrafts() {
               <button
                 type="button"
                 className={actions.secondary}
+                aria-label={`Delete draft r${draft.id}`}
                 onClick={() => {
                   discard.reset();
                   setSelected(draft);
                 }}
               >
-                Discard draft r{draft.id}
+                Delete
               </button>
             </td>
           </tr>
@@ -87,17 +88,14 @@ export function MyDrafts() {
       </EntityDirectory>
       <dialog
         ref={dialog}
-        aria-label="Discard private draft"
+        aria-label="Delete draft"
         onCancel={(event) => {
           event.preventDefault();
           if (!discard.isPending) setSelected(null);
         }}
       >
-        <h2>Discard draft?</h2>
-        <p>
-          This permanently removes this saved draft. Public catalog content is
-          not changed.
-        </p>
+        <h2>Delete draft?</h2>
+        <p>This cannot be undone.</p>
         {discard.isError && (
           <>
             <ErrorPanel error={discard.error} />
@@ -131,7 +129,7 @@ export function MyDrafts() {
                 });
             }}
           >
-            Confirm discard
+            Delete
           </button>
         </div>
       </dialog>
