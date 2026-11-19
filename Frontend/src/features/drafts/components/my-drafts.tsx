@@ -28,12 +28,7 @@ export function MyDrafts() {
     <>
       <EntityDirectory
         title="My drafts"
-        search={
-          <p>
-            Private unfinished work. Only you can access these drafts; saving
-            does not submit or publish them.
-          </p>
-        }
+        search={null}
         page={pagination.page}
         pageSize={pagination.pageSize}
         pagination={drafts.isError ? undefined : drafts.data?.pagination}
