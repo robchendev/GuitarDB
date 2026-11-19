@@ -44,9 +44,13 @@ public class BrandRepository(DataContext context) : IBrandRepository
     return query;
   }
 
-  public Task<List<CatalogExcerptDto>> LookupAsync(BrandSearchParams parameters)
-    => Search(parameters).OrderByDescending(b => b.Id).Take(20)
-      .Select(b => new CatalogExcerptDto { Id = b.Id, Name = b.Name }).ToListAsync();
+  public Task<List<RelationshipOptionDto>> LookupAsync(BrandSearchParams parameters, int? userId = null)
+    => RelationshipLookup.ReadAsync(
+      context.Brands.Select(b => new RelationshipOptionDto { Id = b.Id, RevisionId = null, Name = b.Name }),
+      context.BrandRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
+        && r.BrandId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
+        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
+      parameters.Name, parameters.Id, parameters.RevisionId);
 
   public async Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams brandParams)
   {

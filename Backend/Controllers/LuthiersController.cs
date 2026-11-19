@@ -12,7 +12,7 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   [AllowAnonymous]
   [HttpGet("lookup")]
   public async Task<IActionResult> Lookup([FromQuery] LuthierSearchParams parameters)
-    => Ok(await luthiersService.LookupAsync(parameters));
+    => Ok(await luthiersService.LookupAsync(parameters, Actor.UserId));
 
   [AllowAnonymous]
   [HttpGet]

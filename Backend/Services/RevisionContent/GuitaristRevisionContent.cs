@@ -24,6 +24,65 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
 
   public int? GetEntityId(GuitaristRevision revision) => revision.GuitaristId;
 
+  private IQueryable<PendingTarget> GuitarTargets => context.GuitarRevisions.Select(r => new PendingTarget
+  {
+    RevisionId = r.Id,
+    EntityId = r.GuitarId,
+    ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
+    AuthorId = r.RevisionMetadata.CreatedById,
+    Status = r.RevisionMetadata.Status
+  });
+  private IQueryable<PendingTarget> BrandTargets => context.BrandRevisions.Select(r => new PendingTarget
+  {
+    RevisionId = r.Id,
+    EntityId = r.BrandId,
+    ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
+    AuthorId = r.RevisionMetadata.CreatedById,
+    Status = r.RevisionMetadata.Status
+  });
+  private IQueryable<PendingTarget> LuthierTargets => context.LuthierRevisions.Select(r => new PendingTarget
+  {
+    RevisionId = r.Id,
+    EntityId = r.LuthierId,
+    ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
+    AuthorId = r.RevisionMetadata.CreatedById,
+    Status = r.RevisionMetadata.Status
+  });
+
+  public async Task<string?> ValidateReferencesAsync(GuitaristCreateRevisionDto input, int authorId, GuitaristRevision? existing)
+    => await PendingReferences.ValidateAsync(GuitarTargets, input.PendingGuitars.Select(g => g.RevisionId).ToArray(),
+        existing?.PendingGuitars.Select(g => g.RevisionId) ?? [], authorId)
+      ?? await PendingReferences.ValidateAsync(BrandTargets, input.BrandRevisionIds.ToArray(),
+        existing?.PendingBrands.Select(g => g.RevisionId) ?? [], authorId)
+      ?? await PendingReferences.ValidateAsync(LuthierTargets, input.LuthierRevisionIds.ToArray(),
+        existing?.PendingLuthiers.Select(g => g.RevisionId) ?? [], authorId);
+
+  public async Task<string?> ResolveReferencesAsync(GuitaristRevision revision)
+  {
+    var guitarIds = revision.PendingGuitars.Select(g => g.RevisionId).ToArray();
+    var brandIds = revision.PendingBrands.Select(g => g.RevisionId).ToArray();
+    var luthierIds = revision.PendingLuthiers.Select(g => g.RevisionId).ToArray();
+    var guitars = guitarIds.Length == 0 ? [] : await GuitarTargets.Where(r => guitarIds.Contains(r.RevisionId)).ToListAsync();
+    var brands = brandIds.Length == 0 ? [] : await BrandTargets.Where(r => brandIds.Contains(r.RevisionId)).ToListAsync();
+    var luthiers = luthierIds.Length == 0 ? [] : await LuthierTargets.Where(r => luthierIds.Contains(r.RevisionId)).ToListAsync();
+    var error = PendingReferences.ApprovalError(guitars, "Guitar")
+      ?? PendingReferences.ApprovalError(brands, "Brand") ?? PendingReferences.ApprovalError(luthiers, "Luthier");
+    if (error != null) return error;
+    if (guitars.Any(r => revision.Guitars.Any(g => g.GuitarId == r.EntityId))
+      || brands.Any(r => revision.Brands.Any(b => b.BrandId == r.EntityId))
+      || luthiers.Any(r => revision.Luthiers.Any(l => l.LuthierId == r.EntityId)))
+      return "A dependency resolves to an entry already linked. Remove the duplicate before approval.";
+    var flags = revision.PendingGuitars.ToDictionary(g => g.RevisionId, g => g.IsPrimary);
+    foreach (var target in guitars)
+      revision.Guitars.Add(new GuitaristGuitar { GuitarId = target.EntityId!.Value, IsPrimary = flags[target.RevisionId] });
+    foreach (var target in brands) revision.Brands.Add(new GuitaristBrand { BrandId = target.EntityId!.Value });
+    foreach (var target in luthiers) revision.Luthiers.Add(new GuitaristLuthier { LuthierId = target.EntityId!.Value });
+    revision.PendingGuitars.Clear();
+    revision.PendingBrands.Clear();
+    revision.PendingLuthiers.Clear();
+    return null;
+  }
+
   public Task<string?> ValidateAsync(GuitaristCreateRevisionDto input, Guitarist? entity) => ValidateContentAsync(input);
   public Task<string?> ValidateDraftAsync(GuitaristCreateRevisionDto input, Guitarist? entity) => ValidateContentAsync(input, true);
 
@@ -69,16 +128,22 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
   }
 
   public bool HasChanges(Guitarist entity, GuitaristCreateRevisionDto input) => HasContentChanges(entity, input);
-  public bool HasChanges(GuitaristRevision revision, GuitaristCreateRevisionDto input) => HasContentChanges(revision, input);
+  public bool HasChanges(GuitaristRevision revision, GuitaristCreateRevisionDto input)
+    => HasContentChanges(revision, input, false)
+      || !revision.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary))
+        .SequenceEqual(input.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary)))
+      || !revision.PendingBrands.Select(b => b.RevisionId).Order().SequenceEqual(input.BrandRevisionIds.Order())
+      || !revision.PendingLuthiers.Select(l => l.RevisionId).Order().SequenceEqual(input.LuthierRevisionIds.Order());
 
-  private static bool HasContentChanges(BaseGuitaristEntity content, GuitaristCreateRevisionDto input)
+  private static bool HasContentChanges(BaseGuitaristEntity content, GuitaristCreateRevisionDto input, bool includePending = true)
     => content.Name != input.Name.Trim()
       || content.Description != RevisionText.NormalizeDescription(input.Description)
       || content.CountryId != input.CountryId || content.Gender != input.Gender
       || !content.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary))
         .SequenceEqual(input.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary)))
       || !content.Brands.Select(l => l.BrandId).Order().SequenceEqual(input.BrandIds.Order())
-      || !content.Luthiers.Select(l => l.LuthierId).Order().SequenceEqual(input.LuthierIds.Order());
+      || !content.Luthiers.Select(l => l.LuthierId).Order().SequenceEqual(input.LuthierIds.Order())
+      || (includePending && (input.PendingGuitars.Count > 0 || input.BrandRevisionIds.Count > 0 || input.LuthierRevisionIds.Count > 0));
 
   public GuitaristRevision CreateSnapshot(int metadataId, Guitarist? entity, GuitaristCreateRevisionDto input)
   {
@@ -97,6 +162,10 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       g => g.GuitarId, (current, value) => current.IsPrimary = value.IsPrimary);
     Synchronize(revision.Brands, input.BrandIds.Select(id => new GuitaristBrand { BrandId = id }), l => l.BrandId);
     Synchronize(revision.Luthiers, input.LuthierIds.Select(id => new GuitaristLuthier { LuthierId = id }), l => l.LuthierId);
+    Synchronize(revision.PendingGuitars, input.PendingGuitars.Select(g => new GuitaristPendingGuitar { RevisionId = g.RevisionId, IsPrimary = g.IsPrimary }),
+      g => g.RevisionId, (current, value) => current.IsPrimary = value.IsPrimary);
+    Synchronize(revision.PendingBrands, input.BrandRevisionIds.Select(id => new GuitaristPendingBrand { RevisionId = id }), b => b.RevisionId);
+    Synchronize(revision.PendingLuthiers, input.LuthierRevisionIds.Select(id => new GuitaristPendingLuthier { RevisionId = id }), l => l.RevisionId);
   }
 
   public Guitarist CreateEntity(GuitaristRevision revision)
