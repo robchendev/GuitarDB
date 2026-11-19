@@ -49,7 +49,7 @@ export function MyDrafts() {
         }
         headings={
           <>
-            {['Resume', 'Type', 'Entry', 'Last saved', 'Actions'].map(
+            {['Actions', 'Resume', 'Type', 'Entry', 'Last saved'].map(
               (label) => (
                 <th scope="col" key={label}>
                   {label}
@@ -61,15 +61,6 @@ export function MyDrafts() {
       >
         {drafts.data?.items.map((draft) => (
           <tr key={draft.id}>
-            <td>
-              <RevisionLink revision={draft} edit />
-            </td>
-            <td>{draft.entityType}</td>
-            <td>
-              {draft.entityName.trim() ||
-                `Untitled ${draft.entityType.toLowerCase()} draft`}
-            </td>
-            <td>{readableDate(draft.updatedAt ?? draft.createdAt)}</td>
             <td>
               <button
                 type="button"
@@ -83,6 +74,15 @@ export function MyDrafts() {
                 Delete
               </button>
             </td>
+            <td>
+              <RevisionLink revision={draft} edit />
+            </td>
+            <td>{draft.entityType}</td>
+            <td>
+              {draft.entityName.trim() ||
+                `Untitled ${draft.entityType.toLowerCase()} draft`}
+            </td>
+            <td>{readableDate(draft.updatedAt ?? draft.createdAt)}</td>
           </tr>
         ))}
       </EntityDirectory>
