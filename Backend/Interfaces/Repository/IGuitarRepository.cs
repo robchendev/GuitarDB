@@ -8,7 +8,7 @@ public interface IGuitarRepository
 {
   Task<GuitarDto?> GetByIdAsync(int id);
   Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters);
-  Task<List<CatalogExcerptDto>> LookupAsync(GuitarSearchParams parameters);
+  Task<List<RelationshipOptionDto>> LookupAsync(GuitarSearchParams parameters, int? userId = null);
   Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync();
   Task<bool> GuitarTypeExistsAsync(int id);
   Task<bool> GuitarBodyShapeExistsAsync(int id);

@@ -20,8 +20,8 @@ public class GuitarService(
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
-  public Task<List<CatalogExcerptDto>> LookupAsync(GuitarSearchParams parameters)
-    => repository.LookupAsync(parameters);
+  public Task<List<RelationshipOptionDto>> LookupAsync(GuitarSearchParams parameters, int? userId = null)
+    => repository.LookupAsync(parameters, userId);
 
   public Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync()
     => repository.GetSpecificationOptionsAsync();
@@ -87,6 +87,8 @@ public class GuitarService(
   private static RevisionDiffDto CalculateDiff(int entityId, GuitarRevisionSnapshotDto oldRevision, GuitarRevisionSnapshotDto newRevision)
   {
     var diff = RevisionDiffDto.FromSnapshots(entityId, oldRevision, newRevision);
+    if (!oldRevision.Dependencies.Select(d => (d.Field, d.RevisionId)).SequenceEqual(newRevision.Dependencies.Select(d => (d.Field, d.RevisionId))))
+      diff.Changes["dependencies"] = new Change { Old = oldRevision.Dependencies, New = newRevision.Dependencies };
     if (oldRevision.Name != newRevision.Name)
       diff.Changes["name"] = new Change { Old = oldRevision.Name, New = newRevision.Name };
     if (oldRevision.Description != newRevision.Description)

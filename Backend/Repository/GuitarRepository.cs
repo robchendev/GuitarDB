@@ -61,9 +61,13 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => PagedList<GuitarDto>.CreateAsync(Project(Search(parameters)).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
 
-  public Task<List<CatalogExcerptDto>> LookupAsync(GuitarSearchParams parameters)
-    => Search(parameters).OrderByDescending(g => g.Id).Take(20)
-      .Select(g => new CatalogExcerptDto { Id = g.Id, Name = g.Name }).ToListAsync();
+  public Task<List<RelationshipOptionDto>> LookupAsync(GuitarSearchParams parameters, int? userId = null)
+    => RelationshipLookup.ReadAsync(
+      context.Guitars.Select(g => new RelationshipOptionDto { Id = g.Id, RevisionId = null, Name = g.Name }),
+      context.GuitarRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
+        && r.GuitarId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
+        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
+      parameters.Name, parameters.Id, parameters.RevisionId);
 
   private static IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
     => query.Select(g => new GuitarDto
@@ -149,6 +153,24 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       {
         Id = r.Id,
         GuitarId = r.GuitarId,
+        PendingBrand = r.BrandRevision == null ? null : new RevisionDependencyDto
+        {
+          Field = "brand",
+          EntityType = "Brand",
+          RevisionId = r.BrandRevision.Id,
+          EntityId = r.BrandRevision.BrandId,
+          Name = r.BrandRevision.Name,
+          Status = r.BrandRevision.RevisionMetadata.Status.ToString()
+        },
+        PendingLuthier = r.LuthierRevision == null ? null : new RevisionDependencyDto
+        {
+          Field = "luthier",
+          EntityType = "Luthier",
+          RevisionId = r.LuthierRevision.Id,
+          EntityId = r.LuthierRevision.LuthierId,
+          Name = r.LuthierRevision.Name,
+          Status = r.LuthierRevision.RevisionMetadata.Status.ToString()
+        },
         Version = r.RevisionMetadata.Version,
         ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
         RowVersion = r.RevisionMetadata.RowVersion,

@@ -12,6 +12,10 @@ public class GuitaristRevision : BaseGuitaristEntity, IRevisionEntity
   public int? GuitaristId { get; set; }
   public Guitarist? Guitarist { get; set; } = null!;
 
+  public ICollection<GuitaristPendingGuitar> PendingGuitars { get; set; } = [];
+  public ICollection<GuitaristPendingBrand> PendingBrands { get; set; } = [];
+  public ICollection<GuitaristPendingLuthier> PendingLuthiers { get; set; } = [];
+
   public GuitaristRevision(int id)
   {
     if (id <= 0) throw new ArgumentException("Id must be a positive integer.", nameof(id));
