@@ -3,7 +3,7 @@ import Select, { type SelectInstance } from 'react-select';
 
 import field from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
-import { lookupLabel } from '@/utils/lookup';
+import { lookupKey, lookupLabel, type LookupReference } from '@/utils/lookup';
 
 import styles from './entity-lookup.module.css';
 
@@ -12,7 +12,7 @@ export type LookupOption<TId extends number | string = number> = {
   name: string;
 };
 
-export function EntityLookup<T extends LookupOption<number | string>>({
+export function EntityLookup<T extends LookupReference>({
   label,
   plural,
   selected,
@@ -127,7 +127,7 @@ export function EntityLookup<T extends LookupOption<number | string>>({
         options={options}
         isLoading={matches && pending}
         getOptionLabel={lookupLabel}
-        getOptionValue={(option) => String(option.id)}
+        getOptionValue={lookupKey}
         filterOption={null}
         {...(isOptionDisabled ? { isOptionDisabled } : {})}
         maxMenuHeight={280}

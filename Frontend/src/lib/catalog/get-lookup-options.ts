@@ -3,10 +3,17 @@ import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 
-const optionSchema = z.object({
-  id: z.number().int().positive(),
-  name: z.string(),
-});
+const optionSchema = z
+  .object({
+    id: z.number().int().positive().nullable(),
+    revisionId: z.number().int().positive().nullable().default(null),
+    name: z.string(),
+  })
+  .refine((value) => (value.id === null) !== (value.revisionId === null));
+
+export type RelationshipOption = z.infer<typeof optionSchema> & {
+  status?: string | undefined;
+};
 
 export function getLookupOptionsQueryOptions(
   entity: 'guitars' | 'brands' | 'luthiers',
@@ -17,7 +24,12 @@ export function getLookupOptionsQueryOptions(
     queryFn: async ({ signal }) => {
       const search = query.trim();
       const params = new URLSearchParams();
-      if (search.startsWith('#')) {
+      if (/^#?r[1-9]\d*$/i.test(search)) {
+        const id = search.replace(/^#?r/i, '');
+        if (Number(id) > 2_147_483_647)
+          throw new Error('Revision ID must not exceed 2147483647.');
+        params.set('revisionId', id);
+      } else if (search.startsWith('#')) {
         const id = search.slice(1).trim();
         if (!/^[1-9]\d*$/.test(id) || Number(id) > 2_147_483_647)
           throw new Error('Use # followed by a positive whole-number ID.');

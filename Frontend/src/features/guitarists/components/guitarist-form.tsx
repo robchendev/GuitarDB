@@ -26,6 +26,20 @@ export function GuitaristForm({
   reloading,
 }: FormProps) {
   const [loaded] = useState(initial);
+  const dependencies =
+    loaded && 'dependencies' in loaded ? loaded.dependencies : [];
+  const pendingGuitars = dependencies
+    .filter((item) => item.field === 'guitars')
+    .map((item) => ({
+      revisionId: item.revisionId,
+      isPrimary: item.isPrimary,
+    }));
+  const brandRevisionIds = dependencies
+    .filter((item) => item.field === 'brands')
+    .map((item) => item.revisionId);
+  const luthierRevisionIds = dependencies
+    .filter((item) => item.field === 'luthiers')
+    .map((item) => item.revisionId);
   const loadedGuitars = useMemo(
     () =>
       new Map(
@@ -79,6 +93,9 @@ export function GuitaristForm({
           })) ?? [],
         brandIds: loaded?.brands.map((brand) => brand.id) ?? [],
         luthierIds: loaded?.luthiers.map((luthier) => luthier.id) ?? [],
+        pendingGuitars,
+        brandRevisionIds,
+        luthierRevisionIds,
       }}
       unchanged={(values) =>
         Boolean(loaded) &&
@@ -86,6 +103,12 @@ export function GuitaristForm({
         values.description === (loaded?.description ?? '') &&
         values.countryId === (loaded?.country?.id ?? null) &&
         values.gender === (loaded?.gender ?? null) &&
+        JSON.stringify(values.pendingGuitars) ===
+          JSON.stringify(pendingGuitars) &&
+        JSON.stringify(values.brandRevisionIds) ===
+          JSON.stringify(brandRevisionIds) &&
+        JSON.stringify(values.luthierRevisionIds) ===
+          JSON.stringify(luthierRevisionIds) &&
         values.guitars.length === loaded?.guitars.length &&
         values.guitars.every(
           (guitar) => loadedGuitars.get(guitar.guitarId) === guitar.isPrimary,
@@ -163,7 +186,7 @@ export function GuitaristForm({
             </div>
           )}
         />
-        <GuitaristRelationships initial={loaded} />
+        <GuitaristRelationships initial={loaded} dependencies={dependencies} />
       </RevisionFields>
     </EntityForm>
   );

@@ -1,0 +1,85 @@
+import { useId, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+
+import actions from '@/components/ui/actions.module.css';
+import field from '@/components/ui/form/field.module.css';
+import type { RevisionDependency } from '@/types/revisions';
+import { matchesLookup } from '@/utils/lookup';
+
+export function RevisionDependencies({
+  dependencies,
+}: {
+  dependencies: RevisionDependency[];
+}) {
+  const searchId = useId();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const matches = useMemo(
+    () => dependencies.filter((item) => matchesLookup(item, search)),
+    [dependencies, search],
+  );
+  const pages = Math.max(1, Math.ceil(matches.length / 20));
+  const current = Math.min(page, pages);
+  if (dependencies.length === 0) return null;
+  return (
+    <div>
+      {dependencies.length > 20 && (
+        <div className={field.control}>
+          <label htmlFor={searchId}>Filter proposals by name or rID</label>
+          <input
+            id={searchId}
+            className={field.input}
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+      )}
+      <ul aria-label="Referenced proposals">
+        {matches.slice((current - 1) * 20, current * 20).map((item) => (
+          <li key={`${item.field}-${item.revisionId}`}>
+            {item.entityType}
+            {': '}
+            <Link
+              to={`/${item.entityType.toLowerCase()}s/new/revisions/${item.revisionId}`}
+            >
+              {item.name} (r{item.revisionId})
+            </Link>
+            {' · '}
+            {item.status === 'Committed'
+              ? item.entityId === null
+                ? 'No longer public'
+                : `Ready (#${item.entityId})`
+              : item.status}
+            {item.isPrimary ? ' · Primary' : ''}
+          </li>
+        ))}
+      </ul>
+      {matches.length === 0 && <p>No matching proposals.</p>}
+      {pages > 1 && (
+        <div className={actions.bottomRow}>
+          <button
+            type="button"
+            disabled={current === 1}
+            onClick={() => setPage(current - 1)}
+          >
+            Previous proposals
+          </button>
+          <span>
+            Page {current} of {pages}
+          </span>
+          <button
+            type="button"
+            disabled={current === pages}
+            onClick={() => setPage(current + 1)}
+          >
+            Next proposals
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
