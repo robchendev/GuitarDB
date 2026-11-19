@@ -67,17 +67,16 @@ public sealed class RevisionTests : ApiTest
     using var moderator = await Member("Reviewer", "Moderator");
     foreach (var draft in new[] { false, true })
     {
-      var pending = await Submit(author, type, Content(draft ? "Draft model" : "Pending model"));
+      var pending = draft
+        ? await Read<JsonElement>(await author.PostAsJsonAsync($"/api/{type}/create?draft=true", Content("", comment: ""), cancellationToken: TestContext.Current.CancellationToken))
+        : await Submit(author, type, Content("Pending model"));
       var id = pending.GetProperty("id").GetInt32();
       if (draft)
       {
-        await InDatabase(async db =>
-        {
-          var metadata = await db.RevisionMetadatas.SingleAsync(m => m.Id == id, cancellationToken: TestContext.Current.CancellationToken);
-          metadata.Status = RevisionStatus.Draft;
-          await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
-        });
-        pending = await Read<JsonElement>(await author.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal("Draft", pending.GetProperty("status").GetString());
+        await Status(await moderator.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+        await Status(await stranger.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+        await Status(await moderator.GetAsync($"/api/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
       }
       var changedName = draft ? "Changed draft" : "Changed pending";
       var edit = Content(changedName, rowVersion: pending.GetProperty("rowVersion").GetUInt32());
@@ -91,12 +90,9 @@ public sealed class RevisionTests : ApiTest
       Assert.NotEqual(pending.GetProperty("rowVersion").GetUInt32(), changed.GetProperty("rowVersion").GetUInt32());
       if (draft)
       {
-        await InDatabase(async db =>
-        {
-          var metadata = await db.RevisionMetadatas.SingleAsync(m => m.Id == id, cancellationToken: TestContext.Current.CancellationToken);
-          metadata.Status = RevisionStatus.Pending;
-          await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
-        });
+        var submitted = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/{type}/revisions/{id}/edit?submit=true",
+          Content(changedName, rowVersion: changed.GetProperty("rowVersion").GetUInt32()), cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal("Pending", submitted.GetProperty("status").GetString());
         var review = await Read<JsonElement>(await moderator.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken));
         await Status(await moderator.PostAsJsonAsync($"/api/revisions/{id}/reject",
           new { rowVersion = review.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NoContent);

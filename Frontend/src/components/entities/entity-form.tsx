@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import type { DefaultValues, FieldValues } from 'react-hook-form';
 import type { z } from 'zod';
@@ -8,9 +9,11 @@ import type { z } from 'zod';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import type { EditorMode } from '@/types/entities';
+import { useDraftSession, type DraftOptions } from '@/lib/drafts';
 import { ApiError } from '@/utils/errors';
 
 import styles from './entity-form.module.css';
+import { DraftNavigationGuard } from './draft-navigation-guard';
 
 export function EntityForm<
   Input extends FieldValues,
@@ -28,6 +31,7 @@ export function EntityForm<
   reload,
   reloading,
   children,
+  draft,
 }: {
   label: string;
   mode: EditorMode;
@@ -35,12 +39,13 @@ export function EntityForm<
   schema: z.ZodType<Output, Input>;
   defaultValues: DefaultValues<Input>;
   unchanged: (values: Input) => boolean;
-  onSubmit: (values: Output) => void;
+  onSubmit: (values: Output, markSubmitted: () => void) => void;
   pending: boolean;
   error: Error | null;
   reload: () => void;
   reloading: boolean;
   children: ReactNode;
+  draft?: DraftOptions<Input> | undefined;
 }) {
   const headingId = useId();
   const form = useForm<Input, unknown, Output>({
@@ -48,6 +53,8 @@ export function EntityForm<
     defaultValues,
   });
   const noChanges = useWatch({ control: form.control, compute: unchanged });
+  const drafts = useDraftSession(form.control, form.getValues, draft, pending);
+  const navigate = useNavigate();
   const conflict = error instanceof ApiError && error.status === 409;
   const action = mode === 'create' ? 'Create' : 'Edit';
   const subject = `${label.toLowerCase()}${mode === 'revision' ? ' revision' : ''}`;
@@ -62,9 +69,22 @@ export function EntityForm<
       <form
         className={styles.form}
         noValidate
-        aria-busy={pending}
+        aria-busy={pending || drafts.saving}
         aria-labelledby={headingId}
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+        onSubmit={(event) =>
+          void form.handleSubmit(async (values) => {
+            if (pending || drafts.saving || drafts.conflict) return;
+            if (!drafts.saved) {
+              onSubmit(values, drafts.prepareSubmission());
+              return;
+            }
+            if (await drafts.submit()) {
+              void navigate(
+                `/${draft?.resource}/${draft?.entityId ?? 'new'}/revisions/${drafts.saved.id}`,
+              );
+            }
+          })(event)
+        }
       >
         <header className={styles.heading}>
           <h1 id={headingId}>{title}</h1>
@@ -77,6 +97,77 @@ export function EntityForm<
         </header>
         {children}
         <footer className={styles.footer}>
+          {drafts.enabled && (
+            <section aria-label="Private draft">
+              {(drafts.saving ||
+                drafts.error ||
+                drafts.dirty ||
+                drafts.saved) && (
+                <p role="status">
+                  {drafts.saving
+                    ? 'Saving draft...'
+                    : drafts.error
+                      ? 'Draft save failed.'
+                      : drafts.dirty
+                        ? 'Unsaved changes.'
+                        : drafts.savedAt
+                          ? `Draft saved at ${new Date(drafts.savedAt).toLocaleTimeString()}.`
+                          : 'Saved draft loaded.'}
+                </p>
+              )}
+              <Link to="/drafts">My drafts</Link>
+              {drafts.saved && (
+                <>
+                  {' · '}
+                  {mode === 'revision' ? (
+                    <button
+                      type="button"
+                      className={actions.secondary}
+                      disabled={drafts.saving || reloading}
+                      onClick={reload}
+                    >
+                      Reload saved draft
+                    </button>
+                  ) : (
+                    <Link
+                      to={`/${draft?.resource}/${draft?.entityId ?? 'new'}/revisions/${drafts.saved.id}/edit`}
+                    >
+                      Open saved draft
+                    </Link>
+                  )}
+                  {mode === 'revision' && drafts.dirty && (
+                    <p>
+                      Reloading the saved draft discards your unsaved changes.
+                    </p>
+                  )}
+                </>
+              )}
+              {drafts.error && <ErrorPanel error={drafts.error} />}
+              {drafts.reviewBase !== null && drafts.saved && (
+                <div role="alert">
+                  <p>
+                    The public entry changed. Review it before proposing your
+                    draft against the latest version. No fields will be merged
+                    automatically.
+                  </p>
+                  <Link
+                    target="_blank"
+                    rel="noreferrer"
+                    to={`/${draft?.resource}/${draft?.entityId}/revisions/${drafts.saved.id}/${drafts.reviewBase}`}
+                  >
+                    Review latest changes
+                  </Link>
+                  <button
+                    type="button"
+                    className={actions.secondary}
+                    onClick={drafts.acknowledgeBase}
+                  >
+                    I reviewed the latest revision
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
           {error && <ErrorPanel error={error} />}
           {conflict && (
             <div role="alert" className={styles.conflict}>
@@ -95,16 +186,39 @@ export function EntityForm<
             </div>
           )}
           <div className={actions.bottomRow}>
+            {drafts.enabled && (
+              <button
+                type="button"
+                className={actions.secondary}
+                disabled={
+                  pending || drafts.saving || drafts.conflict || !drafts.dirty
+                }
+                onClick={() => {
+                  void drafts.save();
+                }}
+              >
+                Save draft
+              </button>
+            )}
             <button
               className={actions.primary}
               type="submit"
-              disabled={pending || conflict || noChanges}
+              disabled={
+                pending ||
+                drafts.saving ||
+                drafts.conflict ||
+                conflict ||
+                (noChanges && !drafts.saved)
+              }
             >
-              {action} {subject}
+              {drafts.saved ? 'Submit for review' : `${action} ${subject}`}
             </button>
           </div>
         </footer>
       </form>
+      {drafts.enabled && (
+        <DraftNavigationGuard shouldBlock={drafts.shouldBlock} />
+      )}
     </FormProvider>
   );
 }

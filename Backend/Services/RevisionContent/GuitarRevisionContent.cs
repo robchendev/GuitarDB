@@ -36,18 +36,24 @@ public class GuitarRevisionContent(
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
       ?? await ValidateMaterialsAsync(input);
 
+  public async Task<string?> ValidateDraftAsync(GuitarCreateRevisionDto input, Guitar? entity)
+    => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id, true)
+      ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
+        input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
+      ?? await ValidateMaterialsAsync(input, true);
+
   public async Task<string?> ValidateApprovalAsync(GuitarRevision revision)
     => await ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId)
       ?? await ValidateSpecificationsAsync(revision.GuitarTypeId, revision.GuitarBodyShapeId, revision.GuitarBracingTypeId,
         revision.NumberOfStrings, revision.NumberOfFrets, revision.ScaleLength, revision.WeightGrams)
       ?? await ValidateMaterialsAsync(revision);
 
-  private async Task<string?> ValidateMaterialsAsync(IGuitarMaterials content)
+  private async Task<string?> ValidateMaterialsAsync(IGuitarMaterials content, bool draft = false)
   {
     var selections = GuitarMaterialContent.Selections(content);
     foreach (var selection in selections)
     {
-      if (selection.Material == null && (selection.Construction != null || selection.Grade != null))
+      if (!draft && selection.Material == null && (selection.Construction != null || selection.Grade != null))
         return $"{selection.Part} material is required when construction or grade is specified.";
     }
     var materials = selections.Select(s => s.Material).OfType<int>().Distinct().ToArray();
@@ -82,15 +88,15 @@ public class GuitarRevisionContent(
     return null;
   }
 
-  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId)
+  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId, bool draft = false)
   {
-    if (string.IsNullOrWhiteSpace(name))
+    if (!draft && string.IsNullOrWhiteSpace(name))
       return "Name must be provided";
     if (countryId != null && await countries.GetByIdAsync(countryId) == null)
       return $"Country ID {countryId} does not exist.";
     if (brandId != null && !await brands.ExistsByIdAsync(brandId.Value))
       return $"Brand ID {brandId} does not exist.";
-    if (await guitars.ExistsAsync(new GuitarExistsParams
+    if (!draft && await guitars.ExistsAsync(new GuitarExistsParams
     {
       Name = name,
       BrandId = brandId,

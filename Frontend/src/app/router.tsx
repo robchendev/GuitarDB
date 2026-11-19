@@ -74,6 +74,12 @@ const router = createBrowserRouter([
             element: <RequireAuth />,
             children: [
               {
+                path: 'drafts',
+                lazy: async () => ({
+                  Component: (await import('./routes/drafts')).default,
+                }),
+              },
+              {
                 path: 'guitarists/create',
                 lazy: async () => ({
                   Component: (await import('./routes/guitarists/create'))

@@ -19,6 +19,7 @@ export const guitaristSummarySchema = z.object({
 });
 
 export const guitaristSchema = guitaristSummarySchema.extend({
+  baseRevisionId: z.number().int().positive().nullable().optional(),
   gender: genderSchema,
   guitars: guitarLinkSchema.array(),
   brands: relationshipSchema.array(),

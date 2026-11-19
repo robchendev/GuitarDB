@@ -1,0 +1,132 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { RevisionLink } from '@/components/entities/revision-link';
+import { ErrorPanel } from '@/components/errors/error-panel';
+import actions from '@/components/ui/actions.module.css';
+import { EntityDirectory } from '@/components/ui/directory/entity-directory';
+import { Modal } from '@/components/ui/dialog/modal';
+import { usePagination } from '@/hooks/use-pagination';
+import type { CatalogRevision } from '@/types/revisions';
+import { readableDate } from '@/utils/dates';
+
+import { getDraftsQueryOptions } from '../api/get-drafts';
+import { useDiscardDraft } from '../api/discard-draft';
+import styles from './my-drafts.module.css';
+
+export function MyDrafts() {
+  const pagination = usePagination();
+  const params = { page: pagination.page, pageSize: pagination.pageSize };
+  const drafts = useQuery(getDraftsQueryOptions(params));
+  const [selected, setSelected] = useState<CatalogRevision | null>(null);
+  const discard = useDiscardDraft();
+  return (
+    <>
+      <EntityDirectory
+        title="My drafts"
+        search={null}
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        pagination={drafts.isError ? undefined : drafts.data?.pagination}
+        onPage={pagination.setPage}
+        loading={drafts.isFetching}
+        itemCount={drafts.isError ? undefined : drafts.data?.items.length}
+        tableClassName={styles.table}
+        emptyMessage="No saved drafts."
+        feedback={
+          drafts.isError && (
+            <ErrorPanel
+              error={drafts.error}
+              retry={() => {
+                void drafts.refetch();
+              }}
+            />
+          )
+        }
+        headings={
+          <>
+            {['Resume', 'Entry', 'Type', 'Last saved', 'Actions'].map(
+              (label) => (
+                <th scope="col" key={label}>
+                  {label}
+                </th>
+              ),
+            )}
+          </>
+        }
+      >
+        {drafts.data?.items.map((draft) => (
+          <tr key={draft.id}>
+            <td>
+              <RevisionLink revision={draft} edit />
+            </td>
+            <td>
+              {draft.entityName.trim() ||
+                `Untitled ${draft.entityType.toLowerCase()} draft`}
+            </td>
+            <td>{draft.entityType}</td>
+            <td>{readableDate(draft.updatedAt ?? draft.createdAt)}</td>
+            <td>
+              <button
+                type="button"
+                className={actions.secondary}
+                aria-label={`Delete draft r${draft.id}`}
+                onClick={() => {
+                  discard.reset();
+                  setSelected(draft);
+                }}
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+        ))}
+      </EntityDirectory>
+      {selected && (
+        <Modal
+          title="Delete draft?"
+          busy={discard.isPending}
+          onClose={() => setSelected(null)}
+        >
+          <p>This cannot be undone.</p>
+          {discard.isError && (
+            <>
+              <ErrorPanel error={discard.error} />
+              <button
+                type="button"
+                onClick={() => {
+                  setSelected(null);
+                  discard.reset();
+                  void drafts.refetch();
+                }}
+              >
+                Reload drafts
+              </button>
+            </>
+          )}
+          <div className={actions.bottomRow}>
+            <button
+              type="button"
+              disabled={discard.isPending}
+              onClick={() => setSelected(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={discard.isPending || !selected}
+              onClick={() => {
+                if (selected)
+                  discard.mutate(selected, {
+                    onSuccess: () => setSelected(null),
+                  });
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

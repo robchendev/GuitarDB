@@ -9,6 +9,7 @@ import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
 import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
+import { draftOptions } from '@/lib/drafts';
 
 import { useSaveGuitar } from '../api/save-guitar';
 import { guitarFieldLabels } from '../constants/field-labels';
@@ -38,6 +39,21 @@ export function GuitarForm({
       mode={mode}
       id={id}
       schema={formSchema}
+      draft={draftOptions<Values>(
+        'guitars',
+        mode,
+        loaded,
+        loaded && 'guitarId' in loaded
+          ? loaded.guitarId
+          : mode === 'edit'
+            ? id
+            : null,
+        (values) => ({
+          ...values,
+          brandSearch: undefined,
+          luthierSearch: undefined,
+        }),
+      )}
       defaultValues={{
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
@@ -113,7 +129,7 @@ export function GuitarForm({
       error={mutation.error}
       reload={reload}
       reloading={reloading}
-      onSubmit={(input) => {
+      onSubmit={(input, markSubmitted) => {
         const content = {
           name: input.name,
           description: input.description,
@@ -155,6 +171,7 @@ export function GuitarForm({
         };
         mutation.mutate(content, {
           onSuccess: (snapshot) => {
+            markSubmitted();
             toast.success(
               mode === 'revision'
                 ? `Guitar revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`

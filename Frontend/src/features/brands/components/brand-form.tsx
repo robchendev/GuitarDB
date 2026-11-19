@@ -7,6 +7,7 @@ import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { brandRevisionPath } from '@/config/paths';
+import { draftOptions } from '@/lib/drafts';
 
 import { useSaveBrand } from '../api/save-brand';
 import { brandFieldLabels } from '../constants/field-labels';
@@ -25,6 +26,16 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
       mode={mode}
       id={id}
       schema={formSchema}
+      draft={draftOptions<Values>(
+        'brands',
+        mode,
+        loaded,
+        loaded && 'brandId' in loaded
+          ? loaded.brandId
+          : mode === 'edit'
+            ? id
+            : null,
+      )}
       defaultValues={{
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
@@ -46,9 +57,10 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
       error={mutation.error}
       reload={reload}
       reloading={reloading}
-      onSubmit={(input) => {
+      onSubmit={(input, markSubmitted) => {
         mutation.mutate(input, {
           onSuccess: (snapshot) => {
+            markSubmitted();
             toast.success(
               mode === 'revision'
                 ? `Brand revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`

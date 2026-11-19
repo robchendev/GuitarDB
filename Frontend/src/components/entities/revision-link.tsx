@@ -12,10 +12,12 @@ export function RevisionLink({
   revision,
   compare = true,
   returnTo,
+  edit = false,
 }: {
   revision: CatalogRevision;
   compare?: boolean;
   returnTo?: string;
+  edit?: boolean;
 }) {
   if (
     revision.entityType !== 'Guitar' &&
@@ -50,7 +52,7 @@ export function RevisionLink({
           : revisionPath({ guitarId: revision.entityId, id: revision.id });
   return (
     <Link
-      to={`${path}${compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+      to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
       {...(returnTo ? { state: { moderationReturnTo: returnTo } } : {})}
     >
       r{revision.id}
