@@ -1,3 +1,27 @@
 .table {
   min-width: 40rem;
 }
+
+@media (width <= 36rem) {
+  table.table {
+    min-width: 100%;
+    width: max-content;
+    table-layout: auto;
+
+    th,
+    td {
+      white-space: nowrap;
+    }
+
+    th:last-child,
+    td:last-child {
+      position: sticky;
+      inset-inline-end: 0;
+      box-shadow: -1px 0 var(--color-panel);
+    }
+
+    td:last-child {
+      background: var(--color-surface);
+    }
+  }
+}
