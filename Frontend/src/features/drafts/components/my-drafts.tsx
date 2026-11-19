@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { RevisionLink } from '@/components/entities/revision-link';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { EntityDirectory } from '@/components/ui/directory/entity-directory';
+import { Modal } from '@/components/ui/dialog/modal';
 import { usePagination } from '@/hooks/use-pagination';
 import type { CatalogRevision } from '@/types/revisions';
 import { readableDate } from '@/utils/dates';
@@ -18,12 +19,7 @@ export function MyDrafts() {
   const params = { page: pagination.page, pageSize: pagination.pageSize };
   const drafts = useQuery(getDraftsQueryOptions(params));
   const [selected, setSelected] = useState<CatalogRevision | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const discard = useDiscardDraft();
-  useLayoutEffect(() => {
-    if (selected) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [selected]);
   return (
     <>
       <EntityDirectory
@@ -86,53 +82,51 @@ export function MyDrafts() {
           </tr>
         ))}
       </EntityDirectory>
-      <dialog
-        ref={dialog}
-        aria-label="Delete draft"
-        onCancel={(event) => {
-          event.preventDefault();
-          if (!discard.isPending) setSelected(null);
-        }}
-      >
-        <h2>Delete draft?</h2>
-        <p>This cannot be undone.</p>
-        {discard.isError && (
-          <>
-            <ErrorPanel error={discard.error} />
+      {selected && (
+        <Modal
+          title="Delete draft?"
+          busy={discard.isPending}
+          onClose={() => setSelected(null)}
+        >
+          <p>This cannot be undone.</p>
+          {discard.isError && (
+            <>
+              <ErrorPanel error={discard.error} />
+              <button
+                type="button"
+                onClick={() => {
+                  setSelected(null);
+                  discard.reset();
+                  void drafts.refetch();
+                }}
+              >
+                Reload drafts
+              </button>
+            </>
+          )}
+          <div className={actions.bottomRow}>
             <button
               type="button"
+              disabled={discard.isPending}
+              onClick={() => setSelected(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={discard.isPending || !selected}
               onClick={() => {
-                setSelected(null);
-                discard.reset();
-                void drafts.refetch();
+                if (selected)
+                  discard.mutate(selected, {
+                    onSuccess: () => setSelected(null),
+                  });
               }}
             >
-              Reload drafts
+              Delete
             </button>
-          </>
-        )}
-        <div className={actions.bottomRow}>
-          <button
-            type="button"
-            disabled={discard.isPending}
-            onClick={() => setSelected(null)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={discard.isPending || !selected}
-            onClick={() => {
-              if (selected)
-                discard.mutate(selected, {
-                  onSuccess: () => setSelected(null),
-                });
-            }}
-          >
-            Delete
-          </button>
-        </div>
-      </dialog>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
