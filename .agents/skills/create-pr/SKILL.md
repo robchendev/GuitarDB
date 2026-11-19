@@ -11,6 +11,8 @@ description: Prepare, validate and publish a GuitarDB pull request, or update th
 2. Inspect the current branch, working tree, intended base and full proposed diff, including existing user changes. Confirm the linked issue and existing PR, if any. Do not switch branches, stash, reset, rewrite history or stage unrelated work. Obtain any missing commit/push authorization.
 3. Use the Node version required by `Frontend/package.json` and the SDK pinned by `global.json`. Use existing dependencies; restore/install only after manifest changes or a missing-dependency failure. Surface environment, authentication or permission blockers instead of claiming validation passed.
 
+Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
+
 ## Format and validate
 
 Run commands from the repository root unless stated otherwise.
@@ -36,7 +38,7 @@ Preserve accurate existing narrative and media when updating a PR. Remove obsole
 
 ## Publish and verify
 
-1. Review the final diff and stage only relevant files. Use the repository's `[tag] short description` commit convention and applicable author/attribution instructions. Check staged whitespace and exact filename/import casing; do not amend or force-push without explicit approval.
+1. Review the final diff and stage only relevant files. Use the repository's Conventional Commits format and applicable author/attribution instructions. Check staged whitespace and exact filename/import casing; do not amend or force-push without explicit approval.
 2. Immediately before publication, read the live PR and verify its repository, intended head/base and open/unmerged state. Reuse the existing PR for this branch. If it is closed, merged or unexpectedly changed, stop rather than resurrecting it or creating a duplicate.
 3. Push normally only with authorization. Verify an existing upstream belongs to this branch; give a new branch its own upstream according to `AGENTS.md`. Never silently push to the base branch, force-update refs or merge.
 4. Prefer available native PR create/update tools. Otherwise use the provider-supported CLI under the current session's tool and authentication policies, including any REST/SSO restrictions. Do not assume a host-specific tool exists in every client. Apply the current template and final prose; do not use GraphQL when the host requires the native REST updater.

@@ -39,49 +39,9 @@ Set `TokenKey` privately to a signing key of at least 64 characters, and set `AS
 - **Frontend:** `npm -C Frontend test`, `npm -C Frontend run lint`, `npm -C Frontend run build`.
 - **Backend:** Set `GUITARDB_TEST_POSTGRES` to a test PostgreSQL connection using `Database=postgres` and a role with create-database permission. In `Backend.Tests`, run `dotnet test`.
 
-## Optional agent tools
-
-With the prerequisites above installed, run:
-
-```sh
-npm run agents:setup
-npm run agents:verify
-```
-
-Open your client in this repository and review its trust/tool prompts. Rerun setup after editing shared skills in `.agents/skills`. Use Microsoft Learn only for public documentation.
-
-For browser tools, install **Chrome or Chrome for Testing** separately. To scan a running local page:
-
-```sh
-npm run audit:a11y -- http://localhost:5173/
-```
-
-Review findings manually; automated scans do not certify accessibility. [Tool sources and licenses](scripts/agent-tools.sources.json).
-
-## Revision workflow
-
-Committed snapshots are public. Private drafts are visible only to their author, including when another user is a moderator. Moderators can review submitted revisions. Drafts are excluded from public history, contributions and moderation queues.
-
-Use Save draft or the one-minute autosave to preserve changed, unfinished content. Autosave writes only when content has changed. Resume or discard saved work from My drafts. Only successfully saved changes are recoverable; explicit submission runs full validation before entering moderation.
-
-Revision edits require the loaded snapshot's `rowVersion`; creation requests do not. Reload after HTTP 409.
-
-Guitar, Luthier, and Brand revision inputs accept an optional `countryId` identifying an existing two-character Country code. Omitted or null `countryId` clears Country when the revision is approved.
-
 # Contributing
 
 Run `npm run format` to format the repo, or `npm run format:check` to check it. Use the recommended VS Code extensions for formatting on save. Frontend conventions are defined in [`Frontend/AGENTS.md`](Frontend/AGENTS.md).
-
-## Commits
-
-Please structure your commits like `[feat] some feature`, it doesnt matter what goes in `[]` as long as it makes sense.
-
-## Branching & Pull Requests
-
-Branches and Pull Requests should be named similar to the issue ticket, for example, for an issue numbered **#123** and titled **[Feat] Luthier Revision System**:
-
-- branch name: `123-luthier-revision-system`
-- pull request title: [Feat] Luthier Revision System
 
 ## Dev QoL
 
