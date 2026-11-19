@@ -99,19 +99,22 @@ export function EntityForm<
         <footer className={styles.footer}>
           {drafts.enabled && (
             <section aria-label="Private draft">
-              <p role="status">
-                {drafts.saving
-                  ? 'Saving draft...'
-                  : drafts.error
-                    ? 'Draft save failed.'
-                    : drafts.dirty
-                      ? 'Unsaved changes.'
-                      : drafts.savedAt
-                        ? `Draft saved at ${new Date(drafts.savedAt).toLocaleTimeString()}.`
-                        : drafts.saved
-                          ? 'Saved draft loaded.'
-                          : 'Changes are saved privately every minute.'}
-              </p>
+              {(drafts.saving ||
+                drafts.error ||
+                drafts.dirty ||
+                drafts.saved) && (
+                <p role="status">
+                  {drafts.saving
+                    ? 'Saving draft...'
+                    : drafts.error
+                      ? 'Draft save failed.'
+                      : drafts.dirty
+                        ? 'Unsaved changes.'
+                        : drafts.savedAt
+                          ? `Draft saved at ${new Date(drafts.savedAt).toLocaleTimeString()}.`
+                          : 'Saved draft loaded.'}
+                </p>
+              )}
               <Link to="/drafts">My drafts</Link>
               {drafts.saved && (
                 <>

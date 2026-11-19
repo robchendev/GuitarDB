@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useWatch, type FieldValues, type Control } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -180,18 +174,6 @@ export function useDraftSession<
   }, []);
 
   const enabled = options !== undefined;
-  useEffect(() => {
-    if (!enabled) return;
-    const timer = window.setInterval(() => {
-      if (
-        environment.current.serialized !== lastFingerprint.current &&
-        !environment.current.pending
-      )
-        void write(false);
-    }, 60_000);
-    return () => window.clearInterval(timer);
-  }, [enabled, write]);
-
   return {
     enabled,
     saved,
