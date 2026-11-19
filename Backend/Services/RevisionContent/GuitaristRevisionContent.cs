@@ -127,23 +127,24 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
     return null;
   }
 
-  public bool HasChanges(Guitarist entity, GuitaristCreateRevisionDto input) => HasContentChanges(entity, input);
+  public bool HasChanges(Guitarist entity, GuitaristCreateRevisionDto input)
+    => HasContentChanges(entity, input)
+      || input.PendingGuitars.Count > 0 || input.BrandRevisionIds.Count > 0 || input.LuthierRevisionIds.Count > 0;
   public bool HasChanges(GuitaristRevision revision, GuitaristCreateRevisionDto input)
-    => HasContentChanges(revision, input, false)
+    => HasContentChanges(revision, input)
       || !revision.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary))
         .SequenceEqual(input.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary)))
       || !revision.PendingBrands.Select(b => b.RevisionId).Order().SequenceEqual(input.BrandRevisionIds.Order())
       || !revision.PendingLuthiers.Select(l => l.RevisionId).Order().SequenceEqual(input.LuthierRevisionIds.Order());
 
-  private static bool HasContentChanges(BaseGuitaristEntity content, GuitaristCreateRevisionDto input, bool includePending = true)
+  private static bool HasContentChanges(BaseGuitaristEntity content, GuitaristCreateRevisionDto input)
     => content.Name != input.Name.Trim()
       || content.Description != RevisionText.NormalizeDescription(input.Description)
       || content.CountryId != input.CountryId || content.Gender != input.Gender
       || !content.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary))
         .SequenceEqual(input.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary)))
       || !content.Brands.Select(l => l.BrandId).Order().SequenceEqual(input.BrandIds.Order())
-      || !content.Luthiers.Select(l => l.LuthierId).Order().SequenceEqual(input.LuthierIds.Order())
-      || (includePending && (input.PendingGuitars.Count > 0 || input.BrandRevisionIds.Count > 0 || input.LuthierRevisionIds.Count > 0));
+      || !content.Luthiers.Select(l => l.LuthierId).Order().SequenceEqual(input.LuthierIds.Order());
 
   public GuitaristRevision CreateSnapshot(int metadataId, Guitarist? entity, GuitaristCreateRevisionDto input)
   {
