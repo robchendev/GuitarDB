@@ -712,6 +712,30 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "guitarist_revision_pending_brands",
+                columns: table => new
+                {
+                    revision_id = table.Column<int>(type: "integer", nullable: false),
+                    guitarist_revision_id = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_guitarist_revision_pending_brands", x => new { x.guitarist_revision_id, x.revision_id });
+                    table.ForeignKey(
+                        name: "fk_guitarist_revision_pending_brands_brand_revisions_revision_",
+                        column: x => x.revision_id,
+                        principalTable: "brand_revisions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_guitarist_revision_pending_brands_guitarist_revisions_guita",
+                        column: x => x.guitarist_revision_id,
+                        principalTable: "guitarist_revisions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "guitarist_revisions_brands",
                 columns: table => new
                 {
@@ -760,11 +784,105 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "guitarist_revisions_guitars",
+                columns: table => new
+                {
+                    guitar_id = table.Column<int>(type: "integer", nullable: false),
+                    guitarist_revision_id = table.Column<int>(type: "integer", nullable: false),
+                    is_primary = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_guitarist_revisions_guitars", x => new { x.guitarist_revision_id, x.guitar_id });
+                    table.ForeignKey(
+                        name: "fk_guitarist_revisions_guitars_guitarist_revisions_guitarist_r",
+                        column: x => x.guitarist_revision_id,
+                        principalTable: "guitarist_revisions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_guitarist_revisions_guitars_guitars_guitar_id",
+                        column: x => x.guitar_id,
+                        principalTable: "guitars",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "guitarists_guitars",
+                columns: table => new
+                {
+                    guitar_id = table.Column<int>(type: "integer", nullable: false),
+                    guitarist_id = table.Column<int>(type: "integer", nullable: false),
+                    is_primary = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_guitarists_guitars", x => new { x.guitarist_id, x.guitar_id });
+                    table.ForeignKey(
+                        name: "fk_guitarists_guitars_guitarists_guitarist_id",
+                        column: x => x.guitarist_id,
+                        principalTable: "guitarists",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_guitarists_guitars_guitars_guitar_id",
+                        column: x => x.guitar_id,
+                        principalTable: "guitars",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sound_profile_votes",
+                columns: table => new
+                {
+                    id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    guitar_id = table.Column<int>(type: "integer", nullable: false),
+                    tone_bright_warm = table.Column<byte>(type: "smallint", nullable: false),
+                    sustain_short_long = table.Column<byte>(type: "smallint", nullable: false),
+                    attack_slow_fast = table.Column<byte>(type: "smallint", nullable: false),
+                    clarity_muddy_clear = table.Column<byte>(type: "smallint", nullable: false),
+                    dynamic_range_small_large = table.Column<byte>(type: "smallint", nullable: false),
+                    body_thin_full = table.Column<byte>(type: "smallint", nullable: false),
+                    volume_quiet_loud = table.Column<byte>(type: "smallint", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by_id = table.Column<int>(type: "integer", nullable: true),
+                    updated_by_id = table.Column<int>(type: "integer", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_sound_profile_votes", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_sound_profile_votes_guitars_guitar_id",
+                        column: x => x.guitar_id,
+                        principalTable: "guitars",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_sound_profile_votes_users_created_by_id",
+                        column: x => x.created_by_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_sound_profile_votes_users_updated_by_id",
+                        column: x => x.updated_by_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "guitar_revisions",
                 columns: table => new
                 {
                     id = table.Column<int>(type: "integer", nullable: false),
                     guitar_id = table.Column<int>(type: "integer", nullable: true),
+                    brand_revision_id = table.Column<int>(type: "integer", nullable: true),
+                    luthier_revision_id = table.Column<int>(type: "integer", nullable: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     luthier_id = table.Column<int>(type: "integer", nullable: true),
@@ -807,6 +925,8 @@ namespace Backend.Migrations
                     table.CheckConstraint("ck_back_material", "back_material_id IS NOT NULL OR (back_material_construction_id IS NULL AND back_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_bridge_material", "bridge_material_id IS NOT NULL OR (bridge_material_construction_id IS NULL AND bridge_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_fingerboard_material", "fingerboard_material_id IS NOT NULL OR (fingerboard_material_construction_id IS NULL AND fingerboard_material_grade_id IS NULL)");
+                    table.CheckConstraint("ck_guitar_revision_brand_target", "brand_id IS NULL OR brand_revision_id IS NULL");
+                    table.CheckConstraint("ck_guitar_revision_luthier_target", "luthier_id IS NULL OR luthier_revision_id IS NULL");
                     table.CheckConstraint("ck_neck_material", "neck_material_id IS NOT NULL OR (neck_material_construction_id IS NULL AND neck_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
                     table.CheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
@@ -814,6 +934,12 @@ namespace Backend.Migrations
                     table.CheckConstraint("ck_sides_material", "sides_material_id IS NOT NULL OR (sides_material_construction_id IS NULL AND sides_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_top_material", "top_material_id IS NOT NULL OR (top_material_construction_id IS NULL AND top_material_grade_id IS NULL)");
                     table.CheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                    table.ForeignKey(
+                        name: "fk_guitar_revisions_brand_revisions_brand_revision_id",
+                        column: x => x.brand_revision_id,
+                        principalTable: "brand_revisions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "fk_guitar_revisions_brands_brand_id",
                         column: x => x.brand_id,
@@ -845,6 +971,12 @@ namespace Backend.Migrations
                         principalTable: "guitars",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_guitar_revisions_luthier_revisions_luthier_revision_id",
+                        column: x => x.luthier_revision_id,
+                        principalTable: "luthier_revisions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "fk_guitar_revisions_luthiers_luthier_id",
                         column: x => x.luthier_id,
@@ -969,95 +1101,52 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "guitarist_revisions_guitars",
+                name: "guitarist_revision_pending_luthiers",
                 columns: table => new
                 {
-                    guitar_id = table.Column<int>(type: "integer", nullable: false),
-                    guitarist_revision_id = table.Column<int>(type: "integer", nullable: false),
-                    is_primary = table.Column<bool>(type: "boolean", nullable: false)
+                    revision_id = table.Column<int>(type: "integer", nullable: false),
+                    guitarist_revision_id = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_guitarist_revisions_guitars", x => new { x.guitarist_revision_id, x.guitar_id });
+                    table.PrimaryKey("pk_guitarist_revision_pending_luthiers", x => new { x.guitarist_revision_id, x.revision_id });
                     table.ForeignKey(
-                        name: "fk_guitarist_revisions_guitars_guitarist_revisions_guitarist_r",
+                        name: "fk_guitarist_revision_pending_luthiers_guitarist_revisions_gui",
                         column: x => x.guitarist_revision_id,
                         principalTable: "guitarist_revisions",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "fk_guitarist_revisions_guitars_guitars_guitar_id",
-                        column: x => x.guitar_id,
-                        principalTable: "guitars",
+                        name: "fk_guitarist_revision_pending_luthiers_luthier_revisions_revis",
+                        column: x => x.revision_id,
+                        principalTable: "luthier_revisions",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
-                name: "guitarists_guitars",
+                name: "guitarist_revision_pending_guitars",
                 columns: table => new
                 {
-                    guitar_id = table.Column<int>(type: "integer", nullable: false),
-                    guitarist_id = table.Column<int>(type: "integer", nullable: false),
+                    revision_id = table.Column<int>(type: "integer", nullable: false),
+                    guitarist_revision_id = table.Column<int>(type: "integer", nullable: false),
                     is_primary = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_guitarists_guitars", x => new { x.guitarist_id, x.guitar_id });
+                    table.PrimaryKey("pk_guitarist_revision_pending_guitars", x => new { x.guitarist_revision_id, x.revision_id });
                     table.ForeignKey(
-                        name: "fk_guitarists_guitars_guitarists_guitarist_id",
-                        column: x => x.guitarist_id,
-                        principalTable: "guitarists",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "fk_guitarists_guitars_guitars_guitar_id",
-                        column: x => x.guitar_id,
-                        principalTable: "guitars",
+                        name: "fk_guitarist_revision_pending_guitars_guitar_revisions_revisio",
+                        column: x => x.revision_id,
+                        principalTable: "guitar_revisions",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "sound_profile_votes",
-                columns: table => new
-                {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    guitar_id = table.Column<int>(type: "integer", nullable: false),
-                    tone_bright_warm = table.Column<byte>(type: "smallint", nullable: false),
-                    sustain_short_long = table.Column<byte>(type: "smallint", nullable: false),
-                    attack_slow_fast = table.Column<byte>(type: "smallint", nullable: false),
-                    clarity_muddy_clear = table.Column<byte>(type: "smallint", nullable: false),
-                    dynamic_range_small_large = table.Column<byte>(type: "smallint", nullable: false),
-                    body_thin_full = table.Column<byte>(type: "smallint", nullable: false),
-                    volume_quiet_loud = table.Column<byte>(type: "smallint", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    created_by_id = table.Column<int>(type: "integer", nullable: true),
-                    updated_by_id = table.Column<int>(type: "integer", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_sound_profile_votes", x => x.id);
                     table.ForeignKey(
-                        name: "fk_sound_profile_votes_guitars_guitar_id",
-                        column: x => x.guitar_id,
-                        principalTable: "guitars",
+                        name: "fk_guitarist_revision_pending_guitars_guitarist_revisions_guit",
+                        column: x => x.guitarist_revision_id,
+                        principalTable: "guitarist_revisions",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "fk_sound_profile_votes_users_created_by_id",
-                        column: x => x.created_by_id,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "fk_sound_profile_votes_users_updated_by_id",
-                        column: x => x.updated_by_id,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateIndex(
@@ -1150,6 +1239,11 @@ namespace Backend.Migrations
                 column: "brand_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_guitar_revisions_brand_revision_id",
+                table: "guitar_revisions",
+                column: "brand_revision_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_guitar_revisions_bridge_material_construction_id",
                 table: "guitar_revisions",
                 column: "bridge_material_construction_id");
@@ -1215,6 +1309,11 @@ namespace Backend.Migrations
                 column: "luthier_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_guitar_revisions_luthier_revision_id",
+                table: "guitar_revisions",
+                column: "luthier_revision_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_guitar_revisions_neck_material_construction_id",
                 table: "guitar_revisions",
                 column: "neck_material_construction_id");
@@ -1268,6 +1367,21 @@ namespace Backend.Migrations
                 name: "ix_guitar_revisions_top_material_id",
                 table: "guitar_revisions",
                 column: "top_material_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_guitarist_revision_pending_brands_revision_id",
+                table: "guitarist_revision_pending_brands",
+                column: "revision_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_guitarist_revision_pending_guitars_revision_id",
+                table: "guitarist_revision_pending_guitars",
+                column: "revision_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_guitarist_revision_pending_luthiers_revision_id",
+                table: "guitarist_revision_pending_luthiers",
+                column: "revision_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_guitarist_revisions_country_id",
@@ -1561,10 +1675,13 @@ namespace Backend.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
-                name: "brand_revisions");
+                name: "guitarist_revision_pending_brands");
 
             migrationBuilder.DropTable(
-                name: "guitar_revisions");
+                name: "guitarist_revision_pending_guitars");
+
+            migrationBuilder.DropTable(
+                name: "guitarist_revision_pending_luthiers");
 
             migrationBuilder.DropTable(
                 name: "guitarist_revisions_brands");
@@ -1585,25 +1702,28 @@ namespace Backend.Migrations
                 name: "guitarists_luthiers");
 
             migrationBuilder.DropTable(
-                name: "luthier_revisions");
-
-            migrationBuilder.DropTable(
                 name: "sound_profile_votes");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
+                name: "guitar_revisions");
+
+            migrationBuilder.DropTable(
                 name: "guitarist_revisions");
+
+            migrationBuilder.DropTable(
+                name: "brand_revisions");
 
             migrationBuilder.DropTable(
                 name: "guitars");
 
             migrationBuilder.DropTable(
-                name: "guitarists");
+                name: "luthier_revisions");
 
             migrationBuilder.DropTable(
-                name: "revision_metadatas");
+                name: "guitarists");
 
             migrationBuilder.DropTable(
                 name: "brands");
@@ -1618,9 +1738,6 @@ namespace Backend.Migrations
                 name: "guitar_types");
 
             migrationBuilder.DropTable(
-                name: "luthiers");
-
-            migrationBuilder.DropTable(
                 name: "material_constructions");
 
             migrationBuilder.DropTable(
@@ -1630,10 +1747,16 @@ namespace Backend.Migrations
                 name: "materials");
 
             migrationBuilder.DropTable(
-                name: "AspNetUsers");
+                name: "luthiers");
+
+            migrationBuilder.DropTable(
+                name: "revision_metadatas");
 
             migrationBuilder.DropTable(
                 name: "countries");
+
+            migrationBuilder.DropTable(
+                name: "AspNetUsers");
         }
     }
 }
