@@ -17,9 +17,9 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
   ILogger<AdminService> logger) : IAdminService
 {
   public async Task<ServiceResult<PagedList<UserVerificationDto>>> GetVerificationsAsync(int userId, RevisionParams parameters)
-    => await userManager.FindByIdAsync(userId.ToString()) == null
-      ? ServiceResult<PagedList<UserVerificationDto>>.Failure(404, "User not found.")
-      : ServiceResult<PagedList<UserVerificationDto>>.Success(200, await verifications.GetAsync(userId, parameters));
+    => await userManager.Users.AnyAsync(user => user.Id == userId)
+      ? ServiceResult<PagedList<UserVerificationDto>>.Success(200, await verifications.GetAsync(userId, parameters))
+      : ServiceResult<PagedList<UserVerificationDto>>.Failure(404, "User not found.");
 
   public Task<ServiceResult<int>> SetVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor)
     => ChangeVerificationAsync(userId, input, actor, false);

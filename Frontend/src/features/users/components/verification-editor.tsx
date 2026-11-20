@@ -43,6 +43,18 @@ export function VerificationEditor({ member }: { member: Member }) {
   const type = useWatch({ control: form.control, name: 'entityType' });
   const targets = useQuery(getVerificationTargetsQueryOptions(type, search));
   const extended = type === 'Brand' || type === 'Luthier';
+  const changeVerification = (input: VerificationInput, remove = false) =>
+    mutation.mutate(
+      { input, remove },
+      {
+        onSuccess: () => {
+          setPage(1);
+          toast.success(
+            remove ? 'Verification revoked.' : 'Verification saved.',
+          );
+        },
+      },
+    );
   return (
     <div className={editor.form}>
       <header className={editor.heading}>
@@ -54,17 +66,7 @@ export function VerificationEditor({ member }: { member: Member }) {
         noValidate
         aria-busy={mutation.isPending}
         onSubmit={(event) =>
-          void form.handleSubmit((input) =>
-            mutation.mutate(
-              { input, remove: false },
-              {
-                onSuccess: () => {
-                  setPage(1);
-                  toast.success('Verification saved.');
-                },
-              },
-            ),
-          )(event)
+          void form.handleSubmit((input) => changeVerification(input))(event)
         }
       >
         <div className={field.control}>
@@ -181,17 +183,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                         type="button"
                         disabled={mutation.isPending}
                         aria-label={`Revoke ${grant.entityType} verification for ${grant.name}`}
-                        onClick={() =>
-                          mutation.mutate(
-                            { input: grant, remove: true },
-                            {
-                              onSuccess: () => {
-                                setPage(1);
-                                toast.success('Verification revoked.');
-                              },
-                            },
-                          )
-                        }
+                        onClick={() => changeVerification(grant, true)}
                       >
                         Revoke
                       </button>
