@@ -48,8 +48,6 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
       }
       else
       {
-        if (!await userManager.IsInRoleAsync(user, ApplicationRoles.Verified))
-          return ServiceResult<int>.Failure(400, "Assign the Verified role before granting a scope.");
         if (!await verifications.TargetExistsAsync(input.EntityType, input.EntityId))
           return ServiceResult<int>.Failure(400, "Verification requires an existing public entity.");
         if (current == null) verifications.Add(userId, input, admin.Id);
