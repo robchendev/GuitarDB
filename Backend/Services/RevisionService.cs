@@ -176,11 +176,9 @@ public class RevisionService(
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
   {
-    var roles = await context.UserRoles.Where(r => r.UserId == userId).Select(r => r.Role.Name).ToListAsync();
-    var trusted = roles.Contains(ApplicationRoles.Trusted);
-    if ((!trusted && !roles.Contains(ApplicationRoles.Verified))
-      || !await content.ReferencesReadyAsync(revision)
-      || (!trusted && !await content.IsVerifiedAsync(userId, original, revision)))
+    var trusted = await context.UserRoles.AnyAsync(r => r.UserId == userId && r.Role.Name == ApplicationRoles.Trusted);
+    if ((!trusted && !await content.IsVerifiedAsync(userId, original, revision))
+      || !await content.ReferencesReadyAsync(revision))
       return ServiceResult<int>.Success(200, revision.Id);
 
     var result = await CommitRevisionAsync(content, content.GetEntityId(revision), revision, userId);
