@@ -6,6 +6,8 @@ import field from '@/components/ui/form/field.module.css';
 import type { RevisionDependency } from '@/types/revisions';
 import { matchesLookup } from '@/utils/lookup';
 
+import styles from './revision-dependencies.module.css';
+
 export function RevisionDependencies({
   dependencies,
 }: {
@@ -38,7 +40,7 @@ export function RevisionDependencies({
           />
         </div>
       )}
-      <ul aria-label="Referenced proposals">
+      <ul className={styles.list} aria-label="Referenced proposals">
         {matches.slice((current - 1) * 20, current * 20).map((item) => (
           <li key={`${item.field}-${item.revisionId}`}>
             {item.entityType}
