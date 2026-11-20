@@ -21,4 +21,7 @@ public interface IAdminService
   /// <param name="currentUserClaims">The username of the authorized user that edits the roles.</param>
   /// <returns>List of roles.</returns>
   Task<ServiceResult<List<string>>> EditRolesAsync(string username, string roles, ClaimsPrincipal currentUserClaims);
+  Task<ServiceResult<PagedList<UserVerificationDto>>> GetVerificationsAsync(int userId, RevisionParams parameters);
+  Task<ServiceResult<int>> SetVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor);
+  Task<ServiceResult<int>> RemoveVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor);
 }

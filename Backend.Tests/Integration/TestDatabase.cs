@@ -1,5 +1,6 @@
 using Backend.Data;
 using Backend.Entities;
+using Backend.Common;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -41,9 +42,7 @@ public sealed class TestDatabase : IAsyncDisposable
     {
       await using var context = CreateContext();
       await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
-      context.Roles.AddRange(
-        new Role { Name = "Admin", NormalizedName = "ADMIN" },
-        new Role { Name = "Moderator", NormalizedName = "MODERATOR" });
+      context.Roles.AddRange(ApplicationRoles.All.Select(role => new Role { Name = role, NormalizedName = role.ToUpperInvariant() }));
       await context.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
   }

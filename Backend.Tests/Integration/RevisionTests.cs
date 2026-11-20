@@ -119,8 +119,9 @@ public sealed class RevisionTests : ApiTest
     using var moderator = await Member("Reviewer", "Moderator");
     var first = await Submit(author, type);
     var id = first.GetProperty("id").GetInt32();
-    foreach (var reader in new[] { Anonymous, stranger, admin })
+    foreach (var reader in new[] { Anonymous, stranger })
       await Status(await reader.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+    await Status(await admin.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
     await Status(await moderator.GetAsync($"/api/{type}/revisions/{id}", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
     var entityId = (await Approve(moderator, type, first)).GetProperty("id").GetInt32();
     var pending = await Submit(author, type, Content(description: "Pending update"), entityId);

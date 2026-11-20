@@ -25,6 +25,10 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<Luthier> Luthiers { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
   public DbSet<Guitarist> Guitarists { get; set; }
+  public DbSet<UserGuitarVerification> UserGuitarVerifications { get; set; }
+  public DbSet<UserBrandVerification> UserBrandVerifications { get; set; }
+  public DbSet<UserLuthierVerification> UserLuthierVerifications { get; set; }
+  public DbSet<UserGuitaristVerification> UserGuitaristVerifications { get; set; }
 
   // catalog entities (do not have navigation nor revision)
   public DbSet<GuitarBodyShape> GuitarBodyShapes { get; set; }

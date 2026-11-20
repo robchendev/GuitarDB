@@ -1,4 +1,5 @@
 using Backend.Common.Params;
+using Backend.DTOs;
 using Backend.Extensions;
 using Backend.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -22,4 +23,19 @@ public class AdminController(IAdminService adminService) : BaseApiController
   [ProducesResponseType(401)]
   public async Task<IActionResult> EditRoles(string username, string roles)
     => (await adminService.EditRolesAsync(username, roles, User)).ToActionResult();
+
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpGet("users/{userId:int}/verifications")]
+  public async Task<IActionResult> GetVerifications(int userId, [FromQuery] RevisionParams parameters)
+    => (await adminService.GetVerificationsAsync(userId, parameters)).ToPagedActionResult(Response);
+
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpPut("users/{userId:int}/verifications")]
+  public async Task<IActionResult> SetVerification(int userId, UserVerificationInput input)
+    => (await adminService.SetVerificationAsync(userId, input, User)).ToActionResult();
+
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpDelete("users/{userId:int}/verifications")]
+  public async Task<IActionResult> RemoveVerification(int userId, UserVerificationInput input)
+    => (await adminService.RemoveVerificationAsync(userId, input, User)).ToActionResult();
 }

@@ -7,6 +7,7 @@ using Backend.Entities.Abstract;
 using Backend.Entities.Revision;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services.RevisionContent;
 
@@ -26,6 +27,9 @@ public class BrandRevisionContent(
   });
 
   public int? GetEntityId(BrandRevision revision) => revision.BrandId;
+
+  public Task<bool> IsVerifiedAsync(int userId, Brand? original, BrandRevision proposal)
+    => context.UserBrandVerifications.AnyAsync(v => v.UserId == userId && v.BrandId == proposal.BrandId);
 
   public Task<string?> ValidateAsync(BrandCreateRevisionDto input, Brand? entity)
     => ValidateContentAsync(input.Name, input.CountryId, entity?.Id);

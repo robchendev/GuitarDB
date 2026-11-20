@@ -24,6 +24,22 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
 
   public int? GetEntityId(GuitaristRevision revision) => revision.GuitaristId;
 
+  public Task<bool> IsVerifiedAsync(int userId, Guitarist? original, GuitaristRevision proposal)
+    => context.UserGuitaristVerifications.AnyAsync(v => v.UserId == userId && v.GuitaristId == proposal.GuitaristId);
+
+  public Task<bool> ReferencesReadyAsync(GuitaristRevision revision)
+  {
+    var guitars = revision.PendingGuitars.Select(g => g.RevisionId).ToArray();
+    var brands = revision.PendingBrands.Select(g => g.RevisionId).ToArray();
+    var luthiers = revision.PendingLuthiers.Select(g => g.RevisionId).ToArray();
+    if (guitars.Length + brands.Length + luthiers.Length == 0) return Task.FromResult(true);
+    return context.RevisionMetadatas.Where(r => guitars.Contains(r.Id) || brands.Contains(r.Id) || luthiers.Contains(r.Id))
+      .AllAsync(r => r.Status == Enums.RevisionStatus.Committed &&
+        ((r.GuitarRevision != null && r.GuitarRevision.GuitarId != null)
+        || (r.BrandRevision != null && r.BrandRevision.BrandId != null)
+        || (r.LuthierRevision != null && r.LuthierRevision.LuthierId != null)));
+  }
+
   private IQueryable<PendingTarget> GuitarTargets => context.GuitarRevisions.Select(r => new PendingTarget
   {
     RevisionId = r.Id,
