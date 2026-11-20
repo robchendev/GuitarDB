@@ -8,6 +8,14 @@ public class GuitaristRevisionSnapshotDto : BaseGuitaristDto, IRevisionSnapshotD
   public required int Id { get; set; }
   public int? GuitaristId { get; set; }
 
+  [System.Text.Json.Serialization.JsonIgnore]
+  public List<RevisionDependencyDto> PendingGuitars { get; set; } = [];
+  [System.Text.Json.Serialization.JsonIgnore]
+  public List<RevisionDependencyDto> PendingBrands { get; set; } = [];
+  [System.Text.Json.Serialization.JsonIgnore]
+  public List<RevisionDependencyDto> PendingLuthiers { get; set; } = [];
+  public IEnumerable<RevisionDependencyDto> Dependencies => PendingGuitars.Concat(PendingBrands).Concat(PendingLuthiers);
+
   public string Comment { get; set; } = null!;
   public string Status { get; set; } = null!;
   public int? Version { get; set; }

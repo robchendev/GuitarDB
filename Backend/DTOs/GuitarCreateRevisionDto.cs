@@ -19,6 +19,12 @@ public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject, IGui
   [Range(1, int.MaxValue, ErrorMessage = "Luthier ID must be greater than 0.")]
   public int? LuthierId { get; set; }
 
+  [Range(1, int.MaxValue)]
+  public int? BrandRevisionId { get; set; }
+
+  [Range(1, int.MaxValue)]
+  public int? LuthierRevisionId { get; set; }
+
   [MinLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   [MaxLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   public string? CountryId { get; set; }
@@ -93,6 +99,10 @@ public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject, IGui
 
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
   {
+    if (BrandId != null && BrandRevisionId != null)
+      yield return new ValidationResult("Choose a public Brand or a pending Brand revision, not both.", [nameof(BrandRevisionId)]);
+    if (LuthierId != null && LuthierRevisionId != null)
+      yield return new ValidationResult("Choose a public Luthier or a pending Luthier revision, not both.", [nameof(LuthierRevisionId)]);
     if (ScaleLength is decimal scaleLength && decimal.Round(scaleLength, 3) != scaleLength)
       yield return new ValidationResult("Scale length must have at most 3 decimal places.", [nameof(ScaleLength)]);
   }

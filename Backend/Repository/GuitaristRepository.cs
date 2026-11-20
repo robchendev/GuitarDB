@@ -72,6 +72,34 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       {
         Id = r.Id,
         GuitaristId = r.GuitaristId,
+        PendingGuitars = r.PendingGuitars.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
+        {
+          Field = "guitars",
+          EntityType = "Guitar",
+          RevisionId = l.RevisionId,
+          EntityId = l.Revision.GuitarId,
+          Name = l.Revision.Name,
+          Status = l.Revision.RevisionMetadata.Status.ToString(),
+          IsPrimary = l.IsPrimary
+        }).ToList(),
+        PendingBrands = r.PendingBrands.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
+        {
+          Field = "brands",
+          EntityType = "Brand",
+          RevisionId = l.RevisionId,
+          EntityId = l.Revision.BrandId,
+          Name = l.Revision.Name,
+          Status = l.Revision.RevisionMetadata.Status.ToString()
+        }).ToList(),
+        PendingLuthiers = r.PendingLuthiers.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
+        {
+          Field = "luthiers",
+          EntityType = "Luthier",
+          RevisionId = l.RevisionId,
+          EntityId = l.Revision.LuthierId,
+          Name = l.Revision.Name,
+          Status = l.Revision.RevisionMetadata.Status.ToString()
+        }).ToList(),
         Name = r.Name,
         Description = r.Description,
         Gender = r.Gender,

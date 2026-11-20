@@ -20,8 +20,8 @@ public class BrandService(
   public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
-  public Task<List<CatalogExcerptDto>> LookupAsync(BrandSearchParams parameters)
-    => repository.LookupAsync(parameters);
+  public Task<List<RelationshipOptionDto>> LookupAsync(BrandSearchParams parameters, int? userId = null)
+    => repository.LookupAsync(parameters, userId);
 
   public async Task<ServiceResult<BrandDto>> GetByIdAsync(int id)
   {

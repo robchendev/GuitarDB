@@ -44,9 +44,13 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
     return query;
   }
 
-  public Task<List<CatalogExcerptDto>> LookupAsync(LuthierSearchParams parameters)
-    => Search(parameters).OrderByDescending(l => l.Id).Take(20)
-      .Select(l => new CatalogExcerptDto { Id = l.Id, Name = l.Name }).ToListAsync();
+  public Task<List<RelationshipOptionDto>> LookupAsync(LuthierSearchParams parameters, int? userId = null)
+    => RelationshipLookup.ReadAsync(
+      context.Luthiers.Select(l => new RelationshipOptionDto { Id = l.Id, RevisionId = null, Name = l.Name }),
+      context.LuthierRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
+        && r.LuthierId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
+        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
+      parameters.Name, parameters.Id, parameters.RevisionId);
 
   public async Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams luthierParams)
   {

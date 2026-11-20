@@ -73,6 +73,10 @@ function Review({
     (revision.rowVersion !== reviewed.rowVersion ||
       (mutation.error instanceof ApiError && mutation.error.status === 409));
   const pending = mutation.isPending || reloading;
+  const blocked =
+    revision.dependencies?.some(
+      (item) => item.status !== 'Committed' || item.entityId === null,
+    ) ?? false;
   const eligible =
     ready && revision.status === 'Pending' && !conflict && !pending;
   const stats = statistics.data;
@@ -107,48 +111,50 @@ function Review({
             />
           )}
           {stats && (
-            <>
-              <dl className={styles.statistics}>
-                <div>
-                  <dt>Account created</dt>
-                  <dd>{readableDate(stats.createdAt)}</dd>
-                </div>
-                <div>
-                  <dt>Account age</dt>
-                  <dd>
-                    {Math.max(
-                      0,
-                      Math.floor(
-                        (now - new Date(stats.createdAt).getTime()) /
-                          86_400_000,
-                      ),
-                    )}{' '}
-                    days
-                  </dd>
-                </div>
-                <div>
-                  <dt>Revisions submitted</dt>
-                  <dd>{stats.submitted}</dd>
-                </div>
-                <div>
-                  <dt>Approved</dt>
-                  <dd>{stats.approved}</dd>
-                </div>
-                <div>
-                  <dt>Pending</dt>
-                  <dd>{stats.pending}</dd>
-                </div>
-                <div>
-                  <dt>Rejected</dt>
-                  <dd>{stats.rejected}</dd>
-                </div>
-              </dl>
-              <p>Submitted revisions exclude drafts.</p>
-            </>
+            <dl className={styles.statistics}>
+              <div>
+                <dt>Account created</dt>
+                <dd>{readableDate(stats.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Account age</dt>
+                <dd>
+                  {Math.max(
+                    0,
+                    Math.floor(
+                      (now - new Date(stats.createdAt).getTime()) / 86_400_000,
+                    ),
+                  )}{' '}
+                  days
+                </dd>
+              </div>
+              <div>
+                <dt>Revisions submitted</dt>
+                <dd>{stats.submitted}</dd>
+              </div>
+              <div>
+                <dt>Approved</dt>
+                <dd>{stats.approved}</dd>
+              </div>
+              <div>
+                <dt>Pending</dt>
+                <dd>{stats.pending}</dd>
+              </div>
+              <div>
+                <dt>Rejected</dt>
+                <dd>{stats.rejected}</dd>
+              </div>
+            </dl>
           )}
         </>
       )}
       {mutation.isError && <ErrorPanel error={mutation.error} />}
+      {blocked && (
+        <p role="alert">
+          All referenced entities must be committed before this revision can be
+          approved
+        </p>
+      )}
       {conflict && (
         <p role="alert">
           This revision changed after you opened the review. Reload and review
@@ -204,7 +210,7 @@ function Review({
               type="button"
               data-confirm
               className={actions.primary}
-              disabled={!eligible}
+              disabled={!eligible || (confirmation === 'approve' && blocked)}
               onClick={() =>
                 mutation.mutate(confirmation, {
                   onSuccess: (approvedId) => {
@@ -247,7 +253,7 @@ function Review({
             <button
               type="button"
               className={actions.primary}
-              disabled={!eligible}
+              disabled={!eligible || blocked}
               data-action="approve"
               onClick={() => {
                 lastAction.current = 'approve';

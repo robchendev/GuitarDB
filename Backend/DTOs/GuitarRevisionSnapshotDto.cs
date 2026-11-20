@@ -8,6 +8,12 @@ public class GuitarRevisionSnapshotDto : BaseGuitarDto, IRevisionSnapshotDto
   public required int Id { get; set; }
   public int? GuitarId { get; set; }
 
+  [System.Text.Json.Serialization.JsonIgnore]
+  public RevisionDependencyDto? PendingBrand { get; set; }
+  [System.Text.Json.Serialization.JsonIgnore]
+  public RevisionDependencyDto? PendingLuthier { get; set; }
+  public IEnumerable<RevisionDependencyDto> Dependencies => new[] { PendingBrand, PendingLuthier }.OfType<RevisionDependencyDto>();
+
   public string Comment { get; set; } = null!;
   public string Status { get; set; } = null!;
   public int? Version { get; set; }

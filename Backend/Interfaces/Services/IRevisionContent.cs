@@ -20,6 +20,8 @@ public interface IRevisionContent<TEntity, TRevision, in TInput> : IRevisionIden
   Task<string?> ValidateAsync(TInput input, TEntity? entity);
   Task<string?> ValidateDraftAsync(TInput input, TEntity? entity) => ValidateAsync(input, entity);
   Task<string?> ValidateApprovalAsync(TRevision revision);
+  Task<string?> ValidateReferencesAsync(TInput input, int authorId, TRevision? existing) => Task.FromResult<string?>(null);
+  Task<string?> ResolveReferencesAsync(TRevision revision) => Task.FromResult<string?>(null);
   bool HasChanges(TEntity entity, TInput input);
   bool HasChanges(TRevision revision, TInput input);
   TRevision CreateSnapshot(int metadataId, TEntity? entity, TInput input);
