@@ -123,7 +123,8 @@ public sealed class InitializationTests
     }
     await using var context = database.CreateContext();
     Assert.Empty(await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Equal(2, await context.Roles.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted", "Verified" },
+      await context.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     var invalid = await Run("--SeedDevelopmentData=true", "--InitializeDatabase=false");
     Assert.NotEqual(0, invalid.ExitCode);
@@ -149,7 +150,7 @@ public sealed class InitializationTests
     await host.InitializeDatabaseAsync(seedDevelopmentData: false);
     await host.RequireInitializedDatabaseAsync();
     await using var after = database.CreateContext();
-    Assert.Equal(new[] { "Admin", "Moderator" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted", "Verified" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal("Existing", (await after.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName);
     Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
@@ -164,7 +165,8 @@ public sealed class InitializationTests
     await host.RequireInitializedDatabaseAsync();
     await using var context = database.CreateContext();
     Assert.Empty(await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Equal(2, await context.Roles.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted", "Verified" },
+      await context.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await context.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
@@ -193,7 +195,7 @@ public sealed class InitializationTests
     var admin = await users.FindByNameAsync("admin");
     Assert.NotNull(admin);
     Assert.True(await users.CheckPasswordAsync(admin, "Disposable-seed-password-42"));
-    Assert.Equal(new[] { "Admin", "Moderator" }, (await users.GetRolesAsync(admin)).Order());
+    Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, (await users.GetRolesAsync(admin)).Order());
     await using var context = database.CreateContext();
     Assert.True(await context.Users.AnyAsync(user => user.Id != admin.Id, cancellationToken: TestContext.Current.CancellationToken));
     var guitar = await context.Guitars.Include(g => g.Brand).ThenInclude(b => b!.Country)

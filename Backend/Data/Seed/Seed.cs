@@ -2,13 +2,14 @@ namespace Backend.Data.Seed;
 
 using System.Text.Json;
 using Backend.Entities;
+using Backend.Common;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 public class Seed
 {
   private const string SeedDataDir = "Data/Seed/SeedData";
-  public static IReadOnlyList<string> RequiredRoles { get; } = ["Admin", "Moderator"];
+  public static IReadOnlyList<string> RequiredRoles => ApplicationRoles.All;
 
   public static async Task SeedRoles(RoleManager<Role> roleManager)
   {
@@ -34,11 +35,12 @@ public class Seed
       }
 
       RequireSuccess(await userManager.CreateAsync(user, password));
+      RequireSuccess(await userManager.AddToRoleAsync(user, ApplicationRoles.Normal));
     }
 
     var admin = new User { UserName = "admin" };
     RequireSuccess(await userManager.CreateAsync(admin, password));
-    RequireSuccess(await userManager.AddToRolesAsync(admin, RequiredRoles));
+    RequireSuccess(await userManager.AddToRolesAsync(admin, [ApplicationRoles.Normal, ApplicationRoles.Admin, ApplicationRoles.Moderator]));
   }
 
   public static async Task SeedTable<T>(DataContext context, string seedFileName) where T : class

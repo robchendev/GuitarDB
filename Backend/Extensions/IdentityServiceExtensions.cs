@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using Backend.Common;
 using Backend.Data;
 using Backend.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -68,8 +69,8 @@ public static class IdentityServiceExtensions
       });
 
     services.AddAuthorizationBuilder()
-      .AddPolicy("RequireAdminRole", policy => policy.RequireRole("Admin"))
-      .AddPolicy("RequireModeratorRole", policy => policy.RequireRole("Moderator"));
+      .AddPolicy("RequireAdminRole", policy => policy.RequireRole(ApplicationRoles.Admin))
+      .AddPolicy("RequireModeratorRole", policy => policy.RequireRole(ApplicationRoles.Admin, ApplicationRoles.Moderator));
 
     return services;
   }

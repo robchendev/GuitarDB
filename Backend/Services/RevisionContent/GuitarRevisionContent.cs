@@ -31,6 +31,29 @@ public class GuitarRevisionContent(
 
   public int? GetEntityId(GuitarRevision revision) => revision.GuitarId;
 
+  public async Task<bool> ReferencesReadyAsync(GuitarRevision revision)
+    => (revision.BrandRevisionId == null || await context.BrandRevisions.AnyAsync(r => r.Id == revision.BrandRevisionId
+      && r.RevisionMetadata.Status == Enums.RevisionStatus.Committed && r.BrandId != null))
+      && (revision.LuthierRevisionId == null || await context.LuthierRevisions.AnyAsync(r => r.Id == revision.LuthierRevisionId
+      && r.RevisionMetadata.Status == Enums.RevisionStatus.Committed && r.LuthierId != null));
+
+  public async Task<bool> IsVerifiedAsync(int userId, Guitar? original, GuitarRevision proposal)
+  {
+    if (proposal.GuitarId != null && await context.UserGuitarVerifications.AnyAsync(v =>
+      v.UserId == userId && v.GuitarId == proposal.GuitarId)) return true;
+    var brandId = proposal.BrandId ?? (proposal.BrandRevisionId == null ? null
+      : await context.BrandRevisions.Where(r => r.Id == proposal.BrandRevisionId).Select(r => r.BrandId).SingleAsync());
+    var luthierId = proposal.LuthierId ?? (proposal.LuthierRevisionId == null ? null
+      : await context.LuthierRevisions.Where(r => r.Id == proposal.LuthierRevisionId).Select(r => r.LuthierId).SingleAsync());
+    return (original == null || await HasMakerScopeAsync(userId, original.BrandId, original.LuthierId))
+      && await HasMakerScopeAsync(userId, brandId, luthierId);
+  }
+
+  private Task<bool> HasMakerScopeAsync(int userId, int? brandId, int? luthierId)
+    => context.UserBrandVerifications.Where(v => v.UserId == userId && v.BrandId == brandId && v.Extended).Select(v => v.UserId)
+      .Concat(context.UserLuthierVerifications.Where(v => v.UserId == userId && v.LuthierId == luthierId && v.Extended).Select(v => v.UserId))
+      .AnyAsync();
+
   public async Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
     => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id,
         pending: input.BrandRevisionId != null || input.LuthierRevisionId != null)

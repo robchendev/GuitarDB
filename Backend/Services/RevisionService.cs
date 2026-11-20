@@ -74,6 +74,8 @@ public class RevisionService(
       var revision = content.CreateSnapshot(metadata.Id, entity, input);
       revision.RevisionMetadata = metadata;
       context.Set<TRevision>().Add(revision);
+      if (!input.SaveAsDraft)
+        return await AutoApproveAsync(content, entity, revision, userId);
       return ServiceResult<int>.Success(200, metadata.Id);
     });
 
@@ -143,6 +145,8 @@ public class RevisionService(
       StampUpdate(metadata, userId);
       // Advance xmin even when audit values are unchanged.
       context.Entry(metadata).Property(r => r.UpdatedAt).IsModified = true;
+      if (!savingDraft)
+        return await AutoApproveAsync(content, entity, revision, userId);
       return ServiceResult<int>.Success(200, revisionId);
     });
 
@@ -163,58 +167,86 @@ public class RevisionService(
         return ServiceResult<int>.Failure(403, $"Cannot approve Entity Revision ID '{revisionId}' because its status is not 'Pending'.");
       if (metadata.RowVersion != rowVersion)
         return ServiceResult<int>.Failure(409, $"Cannot approve Entity Revision ID '{revisionId}' because it has changed since the approved review was loaded.");
-      if (content.GetEntityId(revision) != entityId)
-        return ServiceResult<int>.Failure(400, $"{content.EntityType} ID on Revision and provided {content.EntityType} ID are different.");
-      if ((entityId == null) != (metadata.ParentRevisionId == null))
-        return ServiceResult<int>.Failure(400, "A new entity revision must have no parent; an update revision must have a parent.");
-
-      var error = await content.ResolveReferencesAsync(revision) ?? await content.ValidateApprovalAsync(revision);
-      if (error != null)
-        return ServiceResult<int>.Failure(400, error);
-
-      TEntity entity;
-      int version;
-      if (entityId == null)
-      {
-        entity = content.CreateEntity(revision);
-        context.Set<TEntity>().Add(entity);
-        content.Link(revision, entity);
-        version = 1;
-      }
-      else
-      {
-        var existing = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
-        if (existing == null)
-          return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
-
-        var committed = CommittedRevisions(content, entityId.Value);
-        if (!await committed.AnyAsync(r => r.Id == metadata.ParentRevisionId))
-          return ServiceResult<int>.Failure(400, "The parent must be a committed revision of the same entity.");
-        var latest = await committed.OrderByDescending(r => r.Version).FirstOrDefaultAsync();
-        if (latest?.Version == null || latest.Version < 1)
-          return ServiceResult<int>.Failure(400, $"Revision version for {content.EntityType} ID '{entityId}' does not exist");
-
-        entity = existing;
-        content.Apply(revision, entity);
-        version = checked(latest.Version.Value + 1);
-        metadata.ParentRevisionId = latest.Id;
-
-        var siblings = await EntityRevisions(content, entityId)
-          .Where(r => r.Id != revisionId && r.Status == RevisionStatus.Pending)
-          .ToListAsync();
-        foreach (var sibling in siblings)
-        {
-          sibling.ParentRevisionId = revisionId;
-          StampUpdate(sibling, userId);
-        }
-      }
-
-      metadata.Status = RevisionStatus.Committed;
-      metadata.Version = version;
-      StampUpdate(metadata, userId);
-      await context.SaveChangesAsync();
-      return ServiceResult<int>.Success(200, entity.Id);
+      return await CommitRevisionAsync(content, entityId, revision, userId);
     });
+
+  private async Task<ServiceResult<int>> AutoApproveAsync<TEntity, TRevision, TInput>(
+    IRevisionContent<TEntity, TRevision, TInput> content, TEntity? original, TRevision revision, int userId)
+    where TEntity : class, IHasId
+    where TRevision : class, IRevisionEntity
+    where TInput : BaseRevisionDto
+  {
+    var roles = await context.UserRoles.Where(r => r.UserId == userId).Select(r => r.Role.Name).ToListAsync();
+    var trusted = roles.Contains(ApplicationRoles.Trusted);
+    if ((!trusted && !roles.Contains(ApplicationRoles.Verified))
+      || !await content.ReferencesReadyAsync(revision)
+      || (!trusted && !await content.IsVerifiedAsync(userId, original, revision)))
+      return ServiceResult<int>.Success(200, revision.Id);
+
+    var result = await CommitRevisionAsync(content, content.GetEntityId(revision), revision, userId);
+    return result.IsSuccess ? ServiceResult<int>.Success(200, revision.Id) : result;
+  }
+
+  private async Task<ServiceResult<int>> CommitRevisionAsync<TEntity, TRevision, TInput>(
+    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TRevision revision, int userId)
+    where TEntity : class, IHasId
+    where TRevision : class, IRevisionEntity
+    where TInput : BaseRevisionDto
+  {
+    var revisionId = revision.Id;
+    var metadata = revision.RevisionMetadata;
+    if (content.GetEntityId(revision) != entityId)
+      return ServiceResult<int>.Failure(400, $"{content.EntityType} ID on Revision and provided {content.EntityType} ID are different.");
+    if ((entityId == null) != (metadata.ParentRevisionId == null))
+      return ServiceResult<int>.Failure(400, "A new entity revision must have no parent; an update revision must have a parent.");
+
+    var error = await content.ResolveReferencesAsync(revision) ?? await content.ValidateApprovalAsync(revision);
+    if (error != null)
+      return ServiceResult<int>.Failure(400, error);
+
+    TEntity entity;
+    int version;
+    if (entityId == null)
+    {
+      entity = content.CreateEntity(revision);
+      context.Set<TEntity>().Add(entity);
+      content.Link(revision, entity);
+      version = 1;
+    }
+    else
+    {
+      var existing = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
+      if (existing == null)
+        return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
+
+      var committed = CommittedRevisions(content, entityId.Value);
+      if (!await committed.AnyAsync(r => r.Id == metadata.ParentRevisionId))
+        return ServiceResult<int>.Failure(400, "The parent must be a committed revision of the same entity.");
+      var latest = await committed.OrderByDescending(r => r.Version).FirstOrDefaultAsync();
+      if (latest?.Version == null || latest.Version < 1)
+        return ServiceResult<int>.Failure(400, $"Revision version for {content.EntityType} ID '{entityId}' does not exist");
+
+      entity = existing;
+      content.Apply(revision, entity);
+      version = checked(latest.Version.Value + 1);
+      metadata.ParentRevisionId = latest.Id;
+
+      var siblings = await EntityRevisions(content, entityId)
+        .Where(r => r.Id != revisionId && r.Status == RevisionStatus.Pending)
+        .ToListAsync();
+      foreach (var sibling in siblings)
+      {
+        sibling.ParentRevisionId = revisionId;
+        StampUpdate(sibling, userId);
+      }
+    }
+
+    metadata.Status = RevisionStatus.Committed;
+    metadata.Version = version;
+    StampUpdate(metadata, userId);
+    await context.SaveChangesAsync();
+    return ServiceResult<int>.Success(200, entity.Id);
+  }
 
   public Task<ServiceResult<int>> RejectAsync(int revisionId, uint rowVersion, RevisionActor actor)
     => ExecuteAsync(actor, true, async userId =>
