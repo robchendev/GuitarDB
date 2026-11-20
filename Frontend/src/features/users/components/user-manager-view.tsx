@@ -18,7 +18,6 @@ export function UserManagerView({
   onPage,
   onPageSize,
   onSelect,
-  onVerifications,
   editingEnabled = false,
 }: {
   members: AdminUser[] | undefined;
@@ -31,7 +30,6 @@ export function UserManagerView({
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
   onSelect: (member: AdminUser) => void;
-  onVerifications?: (member: AdminUser) => void;
   editingEnabled?: boolean;
 }) {
   return (
@@ -71,16 +69,6 @@ export function UserManagerView({
             >
               Edit Roles
             </button>
-            {onVerifications && (
-              <button
-                type="button"
-                disabled={!editingEnabled || member.username === null}
-                aria-label={`Edit verifications for ${member.username ?? `user ${member.id}`}`}
-                onClick={() => onVerifications(member)}
-              >
-                Verifications
-              </button>
-            )}
           </td>
         </tr>
       ))}

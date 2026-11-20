@@ -7,7 +7,6 @@ export const availableRoles = [
   'Moderator',
   'Admin',
   'Trusted',
-  'Verified',
 ] as const;
 
 export const rolesSchema = z.array(z.enum(availableRoles));

@@ -15,6 +15,8 @@ export function UserDirectoryView({
   pagination,
   loading,
   onPage,
+  title = 'User Directory',
+  userPath = '/users',
 }: {
   members: Member[] | undefined;
   search: ReactNode;
@@ -24,10 +26,12 @@ export function UserDirectoryView({
   pagination: Pagination | undefined;
   loading: boolean;
   onPage: (page: number) => void;
+  title?: string | undefined;
+  userPath?: string | undefined;
 }) {
   return (
     <EntityDirectory
-      title="User Directory"
+      title={title}
       search={search}
       feedback={feedback}
       page={page}
@@ -43,7 +47,7 @@ export function UserDirectoryView({
         <tr key={member.id}>
           <td>
             {member.username ? (
-              <Link to={`/users/${encodeURIComponent(member.username)}`}>
+              <Link to={`${userPath}/${encodeURIComponent(member.username)}`}>
                 {member.username}
               </Link>
             ) : (
