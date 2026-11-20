@@ -11,12 +11,16 @@ import type { AdminUser } from '../types/roles';
 
 import { RoleDialog } from './role-dialog';
 import { UserManagerView } from './user-manager-view';
+import { UserDangerMode } from './user-danger-mode';
+import { VerificationDialog } from './verification-dialog';
 
 export function UserManager() {
   const pagination = usePagination();
   const username = pagination.search.get('u') ?? '';
   const location = useLocation();
   const [selected, setSelected] = useState<AdminUser | null>(null);
+  const [verified, setVerified] = useState<AdminUser | null>(null);
+  const [danger, setDanger] = useState(false);
   const result = useQuery(
     getUsersWithRolesQueryOptions(
       { page: pagination.page, pageSize: pagination.pageSize },
@@ -25,6 +29,16 @@ export function UserManager() {
   );
   return (
     <>
+      <UserDangerMode
+        enabled={danger}
+        onChange={(enabled) => {
+          setDanger(enabled);
+          if (!enabled) {
+            setSelected(null);
+            setVerified(null);
+          }
+        }}
+      />
       <UserManagerView
         members={result.data?.items}
         page={pagination.page}
@@ -34,6 +48,8 @@ export function UserManager() {
         onPage={pagination.setPage}
         onPageSize={pagination.setPageSize}
         onSelect={setSelected}
+        onVerifications={setVerified}
+        editingEnabled={danger}
         search={
           <DirectorySearch
             key={location.search}
@@ -63,8 +79,11 @@ export function UserManager() {
           </>
         }
       />
-      {selected && (
+      {danger && selected && (
         <RoleDialog member={selected} close={() => setSelected(null)} />
+      )}
+      {danger && verified && (
+        <VerificationDialog member={verified} close={() => setVerified(null)} />
       )}
     </>
   );
