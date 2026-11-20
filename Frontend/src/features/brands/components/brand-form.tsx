@@ -62,9 +62,11 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
           onSuccess: (snapshot) => {
             markSubmitted();
             toast.success(
-              mode === 'revision'
-                ? `Brand revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                : `Brand revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Brand ${mode === 'create' ? 'Creation' : 'Update'}.`,
+              snapshot.status === 'Committed'
+                ? 'Revision committed.'
+                : mode === 'revision'
+                  ? `Brand revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+                  : `Brand revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Brand ${mode === 'create' ? 'Creation' : 'Update'}.`,
             );
             void navigate(brandRevisionPath(snapshot));
           },
