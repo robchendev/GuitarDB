@@ -16,6 +16,9 @@ namespace Backend.Services;
 public class AdminService(UserManager<User> userManager, DataContext context, IUserVerificationRepository verifications,
   ILogger<AdminService> logger) : IAdminService
 {
+  public Task<PagedList<UserVerificationSummaryDto>> GetVerificationUsersAsync(UserParams parameters)
+    => verifications.GetUsersAsync(parameters);
+
   public async Task<ServiceResult<PagedList<UserVerificationDto>>> GetVerificationsAsync(int userId, RevisionParams parameters)
     => await userManager.Users.AnyAsync(user => user.Id == userId)
       ? ServiceResult<PagedList<UserVerificationDto>>.Success(200, await verifications.GetAsync(userId, parameters))
