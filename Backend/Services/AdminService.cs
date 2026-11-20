@@ -84,9 +84,15 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
   }
 
   // TODO: much of this should be in a Repository layer
-  public async Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(UserParams userParams, HttpResponse response)
+  public async Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(AdminUserParams userParams, HttpResponse response)
   {
-    var query = userManager.Users
+    var usersQuery = userManager.Users;
+    if (!string.IsNullOrWhiteSpace(userParams.Role))
+    {
+      var role = userParams.Role.Trim().ToUpperInvariant();
+      usersQuery = usersQuery.Where(user => user.UserRoles.Any(membership => membership.Role.NormalizedName == role));
+    }
+    var query = usersQuery
       .OrderByDescending(u => u.Id)
       .Select(u => new UserWithRolesDto
       {
