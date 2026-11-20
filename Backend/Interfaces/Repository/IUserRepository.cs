@@ -29,6 +29,7 @@ public interface IUserRepository
   /// <param name="userParams">The username of the user to retrieve.</param>
   /// <returns>A paginated list of <see cref="MemberDto"/> objects.</returns>
   Task<PagedList<MemberDto>> GetMembersAsync(UserParams userParams);
+  Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(AdminUserParams parameters);
 
   /// <summary>
   /// Retrieves a user by their unique username.

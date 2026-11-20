@@ -8,7 +8,7 @@ import { adminUserSchema } from '../types/roles';
 export function getUsersWithRolesQueryOptions(
   params: PageParams,
   username: string,
-  role = '',
+  role: string,
 ) {
   return queryOptions({
     queryKey: ['admin', 'users', params, username, role] as const,

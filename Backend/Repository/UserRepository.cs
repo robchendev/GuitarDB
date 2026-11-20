@@ -46,24 +46,36 @@ public class UserRepository(DataContext context) : IUserRepository
       .SingleOrDefaultAsync();
   }
 
-  public async Task<PagedList<MemberDto>> GetMembersAsync(UserParams userParams)
+  private IQueryable<User> Search(UserParams parameters)
   {
-    var query = context.Users
-      .OrderByDescending(u => u.Id)
-      .Select(user => new MemberDto
-      {
-        Username = user.UserName,
-        Id = user.Id,
-      });
-
-    if (!string.IsNullOrWhiteSpace(userParams.Username))
+    var query = context.Users.AsQueryable();
+    if (!string.IsNullOrWhiteSpace(parameters.Username))
     {
-      var normalizedName = userParams.Username.ToLower();
-      query = query
-        .Where(u => u.Username != null && u.Username.ToLower().Contains(normalizedName));
+      var username = parameters.Username.ToLower();
+      query = query.Where(user => user.UserName != null && user.UserName.ToLower().Contains(username));
     }
+    return query;
+  }
 
-    return await PagedList<MemberDto>.CreateAsync(query, userParams.Page, userParams.PageSize);
+  public Task<PagedList<MemberDto>> GetMembersAsync(UserParams parameters)
+    => PagedList<MemberDto>.CreateAsync(Search(parameters).OrderByDescending(user => user.Id)
+      .Select(user => new MemberDto { Id = user.Id, Username = user.UserName }), parameters.Page, parameters.PageSize);
+
+  public Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(AdminUserParams parameters)
+  {
+    var query = Search(parameters);
+    if (!string.IsNullOrWhiteSpace(parameters.Role))
+    {
+      var role = parameters.Role.Trim().ToUpperInvariant();
+      query = query.Where(user => user.UserRoles.Any(membership => membership.Role.NormalizedName == role));
+    }
+    return PagedList<UserWithRolesDto>.CreateAsync(query.OrderByDescending(user => user.Id)
+      .Select(user => new UserWithRolesDto
+      {
+        Id = user.Id,
+        Username = user.UserName,
+        Roles = user.UserRoles.Select(membership => membership.Role.Name!).ToList()
+      }), parameters.Page, parameters.PageSize);
   }
 
   public async Task<User?> GetUserByIdAsync(int id)

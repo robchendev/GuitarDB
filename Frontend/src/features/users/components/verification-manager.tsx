@@ -21,7 +21,6 @@ export function VerificationManager() {
   const users = useQuery({
     ...getUsersQueryOptions({ page: 1, pageSize: 20 }, search ?? ''),
     enabled: adding && search !== null && search.length <= 20,
-    placeholderData: () => undefined,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

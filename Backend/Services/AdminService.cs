@@ -13,7 +13,7 @@ using Npgsql;
 
 namespace Backend.Services;
 
-public class AdminService(UserManager<User> userManager, DataContext context, IUserVerificationRepository verifications,
+public class AdminService(UserManager<User> userManager, DataContext context, IUserRepository userRepository, IUserVerificationRepository verifications,
   ILogger<AdminService> logger) : IAdminService
 {
   public Task<PagedList<UserVerificationSummaryDto>> GetVerificationUsersAsync(UserParams parameters)
@@ -83,32 +83,9 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
     }
   }
 
-  // TODO: much of this should be in a Repository layer
   public async Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(AdminUserParams userParams, HttpResponse response)
   {
-    var usersQuery = userManager.Users;
-    if (!string.IsNullOrWhiteSpace(userParams.Role))
-    {
-      var role = userParams.Role.Trim().ToUpperInvariant();
-      usersQuery = usersQuery.Where(user => user.UserRoles.Any(membership => membership.Role.NormalizedName == role));
-    }
-    var query = usersQuery
-      .OrderByDescending(u => u.Id)
-      .Select(u => new UserWithRolesDto
-      {
-        Id = u.Id,
-        Username = u.UserName,
-        Roles = u.UserRoles.Select(r => r.Role.Name!).ToList()
-      });
-
-    if (!string.IsNullOrWhiteSpace(userParams.Username))
-    {
-      var normalizedName = userParams.Username.ToLower();
-      query = query
-        .Where(u => u.Username != null && u.Username.ToLower().Contains(normalizedName));
-    }
-
-    var users = await PagedList<UserWithRolesDto>.CreateAsync(query, userParams.Page, userParams.PageSize);
+    var users = await userRepository.GetUsersWithRolesAsync(userParams);
     response.AddPaginationHeader(users);
 
     return users;
