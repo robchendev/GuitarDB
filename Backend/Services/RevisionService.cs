@@ -38,7 +38,8 @@ public class RevisionService(
       }
 
       var error = ValidateInput(input, input.SaveAsDraft)
-        ?? (input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity));
+        ?? (input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity))
+        ?? await content.ValidateReferencesAsync(input, userId, null);
       if (error != null)
         return ServiceResult<int>.Failure(400, error);
 
@@ -116,7 +117,8 @@ public class RevisionService(
 
       var savingDraft = metadata.Status == RevisionStatus.Draft && !input.SubmitDraft;
       var error = ValidateInput(input, savingDraft)
-        ?? (savingDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity));
+        ?? (savingDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity))
+        ?? await content.ValidateReferencesAsync(input, userId, revision);
       if (error != null)
         return ServiceResult<int>.Failure(400, error);
       if (!savingDraft && entity != null && !content.HasChanges(entity, input))
@@ -166,7 +168,7 @@ public class RevisionService(
       if ((entityId == null) != (metadata.ParentRevisionId == null))
         return ServiceResult<int>.Failure(400, "A new entity revision must have no parent; an update revision must have a parent.");
 
-      var error = await content.ValidateApprovalAsync(revision);
+      var error = await content.ResolveReferencesAsync(revision) ?? await content.ValidateApprovalAsync(revision);
       if (error != null)
         return ServiceResult<int>.Failure(400, error);
 

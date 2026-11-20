@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261117200131_InitialCreate")]
+    [Migration("20261119224327_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -644,6 +644,10 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("brand_id");
 
+                    b.Property<int?>("BrandRevisionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_revision_id");
+
                     b.Property<int?>("BridgeMaterialConstructionId")
                         .HasColumnType("integer")
                         .HasColumnName("bridge_material_construction_id");
@@ -704,6 +708,10 @@ namespace Backend.Migrations
                     b.Property<int?>("LuthierId")
                         .HasColumnType("integer")
                         .HasColumnName("luthier_id");
+
+                    b.Property<int?>("LuthierRevisionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("luthier_revision_id");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -790,6 +798,9 @@ namespace Backend.Migrations
                     b.HasIndex("BrandId")
                         .HasDatabaseName("ix_guitar_revisions_brand_id");
 
+                    b.HasIndex("BrandRevisionId")
+                        .HasDatabaseName("ix_guitar_revisions_brand_revision_id");
+
                     b.HasIndex("BridgeMaterialConstructionId")
                         .HasDatabaseName("ix_guitar_revisions_bridge_material_construction_id");
 
@@ -828,6 +839,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("LuthierId")
                         .HasDatabaseName("ix_guitar_revisions_luthier_id");
+
+                    b.HasIndex("LuthierRevisionId")
+                        .HasDatabaseName("ix_guitar_revisions_luthier_revision_id");
 
                     b.HasIndex("NeckMaterialConstructionId")
                         .HasDatabaseName("ix_guitar_revisions_neck_material_construction_id");
@@ -869,6 +883,10 @@ namespace Backend.Migrations
                             t.HasCheckConstraint("ck_bridge_material", "bridge_material_id IS NOT NULL OR (bridge_material_construction_id IS NULL AND bridge_material_grade_id IS NULL)");
 
                             t.HasCheckConstraint("ck_fingerboard_material", "fingerboard_material_id IS NOT NULL OR (fingerboard_material_construction_id IS NULL AND fingerboard_material_grade_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_guitar_revision_brand_target", "brand_id IS NULL OR brand_revision_id IS NULL");
+
+                            t.HasCheckConstraint("ck_guitar_revision_luthier_target", "luthier_id IS NULL OR luthier_revision_id IS NULL");
 
                             t.HasCheckConstraint("ck_neck_material", "neck_material_id IS NOT NULL OR (neck_material_construction_id IS NULL AND neck_material_grade_id IS NULL)");
 
@@ -1769,6 +1787,12 @@ namespace Backend.Migrations
                         .HasForeignKey("BrandId")
                         .HasConstraintName("fk_guitar_revisions_brands_brand_id");
 
+                    b.HasOne("Backend.Entities.Revision.BrandRevision", "BrandRevision")
+                        .WithMany()
+                        .HasForeignKey("BrandRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_guitar_revisions_brand_revisions_brand_revision_id");
+
                     b.HasOne("Backend.Entities.Catalog.MaterialConstruction", "BridgeMaterialConstruction")
                         .WithMany()
                         .HasForeignKey("BridgeMaterialConstructionId")
@@ -1842,6 +1866,12 @@ namespace Backend.Migrations
                         .HasForeignKey("LuthierId")
                         .HasConstraintName("fk_guitar_revisions_luthiers_luthier_id");
 
+                    b.HasOne("Backend.Entities.Revision.LuthierRevision", "LuthierRevision")
+                        .WithMany()
+                        .HasForeignKey("LuthierRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_guitar_revisions_luthier_revisions_luthier_revision_id");
+
                     b.HasOne("Backend.Entities.Catalog.MaterialConstruction", "NeckMaterialConstruction")
                         .WithMany()
                         .HasForeignKey("NeckMaterialConstructionId")
@@ -1907,6 +1937,8 @@ namespace Backend.Migrations
 
                     b.Navigation("Brand");
 
+                    b.Navigation("BrandRevision");
+
                     b.Navigation("BridgeMaterial");
 
                     b.Navigation("BridgeMaterialConstruction");
@@ -1932,6 +1964,8 @@ namespace Backend.Migrations
                     b.Navigation("GuitarType");
 
                     b.Navigation("Luthier");
+
+                    b.Navigation("LuthierRevision");
 
                     b.Navigation("NeckMaterial");
 
@@ -1978,6 +2012,106 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_guitarist_revisions_revision_metadatas_id");
+
+                    b.OwnsMany("Backend.Entities.Revision.GuitaristPendingBrand", "PendingBrands", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("RevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("revision_id");
+
+                            b1.HasKey("GuitaristRevisionId", "RevisionId")
+                                .HasName("pk_guitarist_revision_pending_brands");
+
+                            b1.HasIndex("RevisionId")
+                                .HasDatabaseName("ix_guitarist_revision_pending_brands_revision_id");
+
+                            b1.ToTable("guitarist_revision_pending_brands", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revision_pending_brands_guitarist_revisions_guita");
+
+                            b1.HasOne("Backend.Entities.Revision.BrandRevision", "Revision")
+                                .WithMany()
+                                .HasForeignKey("RevisionId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarist_revision_pending_brands_brand_revisions_revision_");
+
+                            b1.Navigation("Revision");
+                        });
+
+                    b.OwnsMany("Backend.Entities.Revision.GuitaristPendingGuitar", "PendingGuitars", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("RevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("revision_id");
+
+                            b1.Property<bool>("IsPrimary")
+                                .HasColumnType("boolean")
+                                .HasColumnName("is_primary");
+
+                            b1.HasKey("GuitaristRevisionId", "RevisionId")
+                                .HasName("pk_guitarist_revision_pending_guitars");
+
+                            b1.HasIndex("RevisionId")
+                                .HasDatabaseName("ix_guitarist_revision_pending_guitars_revision_id");
+
+                            b1.ToTable("guitarist_revision_pending_guitars", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revision_pending_guitars_guitarist_revisions_guit");
+
+                            b1.HasOne("Backend.Entities.Revision.GuitarRevision", "Revision")
+                                .WithMany()
+                                .HasForeignKey("RevisionId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarist_revision_pending_guitars_guitar_revisions_revisio");
+
+                            b1.Navigation("Revision");
+                        });
+
+                    b.OwnsMany("Backend.Entities.Revision.GuitaristPendingLuthier", "PendingLuthiers", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("RevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("revision_id");
+
+                            b1.HasKey("GuitaristRevisionId", "RevisionId")
+                                .HasName("pk_guitarist_revision_pending_luthiers");
+
+                            b1.HasIndex("RevisionId")
+                                .HasDatabaseName("ix_guitarist_revision_pending_luthiers_revision_id");
+
+                            b1.ToTable("guitarist_revision_pending_luthiers", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revision_pending_luthiers_guitarist_revisions_gui");
+
+                            b1.HasOne("Backend.Entities.Revision.LuthierRevision", "Revision")
+                                .WithMany()
+                                .HasForeignKey("RevisionId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitarist_revision_pending_luthiers_luthier_revisions_revis");
+
+                            b1.Navigation("Revision");
+                        });
 
                     b.OwnsMany("Backend.Entities.GuitaristBrand", "Brands", b1 =>
                         {
@@ -2088,6 +2222,12 @@ namespace Backend.Migrations
                     b.Navigation("Guitars");
 
                     b.Navigation("Luthiers");
+
+                    b.Navigation("PendingBrands");
+
+                    b.Navigation("PendingGuitars");
+
+                    b.Navigation("PendingLuthiers");
 
                     b.Navigation("RevisionMetadata");
                 });

@@ -3,12 +3,14 @@ import { Link } from 'react-router';
 
 import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
-import { lookupLabel, matchesLookup } from '@/utils/lookup';
+import { lookupKey, lookupLabel, matchesLookup } from '@/utils/lookup';
 
 import styles from './guitarist-link-list.module.css';
 
 type Entry = {
-  id: number;
+  id: number | null;
+  revisionId?: number | null;
+  status?: string | undefined;
   name: string;
   isPrimary?: boolean;
   removed?: boolean;
@@ -25,8 +27,8 @@ export function GuitaristLinkList({
   entries: readonly Entry[];
   label: string;
   path?: string;
-  onRemove?: (id: number) => void;
-  onRestore?: (id: number) => void;
+  onRemove?: (entry: Entry) => void;
+  onRestore?: (entry: Entry) => void;
   extra?: ((entry: Entry) => ReactNode) | undefined;
 }) {
   const searchId = useId();
@@ -79,14 +81,15 @@ export function GuitaristLinkList({
       <ul className={styles.list}>
         {matches.slice(offset, offset + 20).map((entry) => {
           const removed = entry.removed === true;
-          const name = path ? (
-            <Link to={`${path}/${entry.id}`}>{lookupLabel(entry)}</Link>
-          ) : (
-            lookupLabel(entry)
-          );
+          const name =
+            path && entry.id !== null ? (
+              <Link to={`${path}/${entry.id}`}>{lookupLabel(entry)}</Link>
+            ) : (
+              lookupLabel(entry)
+            );
           const action = removed ? onRestore : onRemove;
           return (
-            <li key={entry.id} className={styles.row}>
+            <li key={lookupKey(entry)} className={styles.row}>
               <span className={styles.name}>
                 {removed ? (
                   <>
@@ -112,7 +115,7 @@ export function GuitaristLinkList({
                           ? `Undo removal of ${lookupLabel(entry)} from ${label.toLowerCase()}`
                           : `Remove ${label.toLowerCase()} ${lookupLabel(entry)}`
                       }
-                      onClick={() => action(entry.id)}
+                      onClick={() => action(entry)}
                     >
                       {removed ? 'Undo' : 'Remove'}
                     </button>

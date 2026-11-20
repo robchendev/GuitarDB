@@ -21,9 +21,21 @@ export const formSchema = createRevisionContentSchema(guitaristFieldLabels)
       .array(),
     brandIds: z.number().int().positive().array(),
     luthierIds: z.number().int().positive().array(),
+    pendingGuitars: z
+      .object({
+        revisionId: z.number().int().positive(),
+        isPrimary: z.boolean(),
+      })
+      .array(),
+    brandRevisionIds: z.number().int().positive().array(),
+    luthierRevisionIds: z.number().int().positive().array(),
   })
   .superRefine((values, ctx) => {
-    if (values.guitars.filter((guitar) => guitar.isPrimary).length > 1)
+    if (
+      [...values.guitars, ...values.pendingGuitars].filter(
+        (guitar) => guitar.isPrimary,
+      ).length > 1
+    )
       ctx.addIssue({
         code: 'custom',
         path: ['guitars'],

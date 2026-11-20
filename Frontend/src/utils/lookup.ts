@@ -1,16 +1,31 @@
-type Reference = { id: number | string; name: string };
+export type LookupReference = {
+  id?: number | string | null;
+  revisionId?: number | null;
+  name: string;
+  status?: string | undefined;
+};
 
-export function lookupLabel(option: Reference): string;
-export function lookupLabel(
-  option: Reference | null | undefined,
-): string | undefined;
-export function lookupLabel(option: Reference | null | undefined) {
-  return option ? `${option.name} (#${option.id})` : undefined;
+export function lookupKey(option: LookupReference) {
+  return option.revisionId != null ? `r${option.revisionId}` : `e${option.id}`;
 }
 
-export function matchesLookup(option: Reference, query: string) {
+export function lookupLabel(option: LookupReference): string;
+export function lookupLabel(
+  option: LookupReference | null | undefined,
+): string | undefined;
+export function lookupLabel(option: LookupReference | null | undefined) {
+  if (!option) return undefined;
+  return option.revisionId != null
+    ? `${option.name} (r${option.revisionId} · ${option.status ?? 'Pending'})`
+    : `${option.name} (#${option.id})`;
+}
+
+export function matchesLookup(option: LookupReference, query: string) {
   const search = query.trim().toLowerCase();
-  return search.startsWith('#')
-    ? String(option.id).toLowerCase() === search.slice(1).trim()
-    : option.name.toLowerCase().includes(search);
+  return /^#?r\d+$/.test(search)
+    ? String(option.revisionId) === search.replace(/^#?r/, '')
+    : search.startsWith('#')
+      ? option.id != null &&
+        String(option.id).toLowerCase() === search.slice(1).trim()
+      : option.name.toLowerCase().includes(search);
 }

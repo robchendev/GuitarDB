@@ -2,7 +2,11 @@ import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import type { PageParams, Pagination } from './pagination';
-import type { RevisionFieldLabels, RevisionMetadata } from './revisions';
+import type {
+  RevisionFieldLabels,
+  RevisionMetadata,
+  RevisionDependency,
+} from './revisions';
 
 export type EntityRecord = {
   id: number;
@@ -14,6 +18,7 @@ export type EntityRevision = RevisionMetadata & {
   description: string | null;
   rowVersion: number;
   createdById: number | null;
+  dependencies?: RevisionDependency[];
 };
 export type RevisionReviewProps = {
   revision: EntityRevision;

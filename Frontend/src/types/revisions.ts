@@ -45,6 +45,17 @@ export const revisionMetadataSchema = z.object({
   parentRevisionId: z.number().int().nullable(),
 });
 
+export const revisionDependencySchema = z.object({
+  field: z.string(),
+  entityType: z.enum(['Guitar', 'Brand', 'Luthier']),
+  revisionId: z.number().int().positive(),
+  entityId: z.number().int().positive().nullable(),
+  name: z.string(),
+  status: revisionStatusSchema,
+  isPrimary: z.boolean(),
+});
+export type RevisionDependency = z.infer<typeof revisionDependencySchema>;
+
 export type RevisionMetadata = z.infer<typeof revisionMetadataSchema>;
 
 export const catalogRevisionSchema = revisionMetadataSchema.extend({

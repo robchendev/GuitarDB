@@ -1,12 +1,16 @@
 import { z } from 'zod';
 
-import { revisionMetadataSchema } from '@/types/revisions';
+import {
+  revisionDependencySchema,
+  revisionMetadataSchema,
+} from '@/types/revisions';
 
 import { catalogExcerptSchema, guitarSchema } from './guitar';
 
 export const guitarRevisionSchema = guitarSchema.extend({
   ...revisionMetadataSchema.shape,
   guitarId: z.number().int().nullable(),
+  dependencies: revisionDependencySchema.array().default([]),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
@@ -27,6 +31,7 @@ export const guitarDiffSchema = z.object({
     createdAt: change(z.string()),
     createdBy: change(z.string()),
     comment: change(z.string()),
+    dependencies: change(revisionDependencySchema.array()).optional(),
     name: change(z.string()).optional(),
     description: change(z.string()).optional(),
     brand: change(

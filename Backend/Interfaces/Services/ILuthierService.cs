@@ -7,7 +7,7 @@ namespace Backend.Interfaces.Services;
 public interface ILuthierService
 {
   Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters);
-  Task<List<CatalogExcerptDto>> LookupAsync(LuthierSearchParams parameters);
+  Task<List<RelationshipOptionDto>> LookupAsync(LuthierSearchParams parameters, int? userId = null);
   Task<ServiceResult<LuthierDto>> GetByIdAsync(int id);
   Task<ServiceResult<object>> DeleteAsync(int id);
   Task<ServiceResult<LuthierRevisionSnapshotDto>> CreateInitialRevisionAsync(LuthierCreateRevisionDto input, RevisionActor actor);
