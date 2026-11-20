@@ -13,7 +13,7 @@ public class AdminController(IAdminService adminService) : BaseApiController
   [HttpGet("users-with-roles")]
   [ProducesResponseType(200)]
   [ProducesResponseType(401)]
-  public async Task<IActionResult> GetUsersWithRoles([FromQuery] UserParams userParams)
+  public async Task<IActionResult> GetUsersWithRoles([FromQuery] AdminUserParams userParams)
     => Ok(await adminService.GetUsersWithRolesAsync(userParams, Response));
 
   [Authorize(Policy = "RequireAdminRole")]

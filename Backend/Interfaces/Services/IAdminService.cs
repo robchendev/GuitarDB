@@ -11,7 +11,7 @@ public interface IAdminService
   /// Gets all users with roles
   /// </summary>
   /// <returns>List of <see cref="UserWithRolesDto"/> containing basic user info and their roles.</returns>
-  Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(UserParams userParams, HttpResponse response);
+  Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(AdminUserParams userParams, HttpResponse response);
 
   /// <summary>
   /// Overwrites a user's roles
