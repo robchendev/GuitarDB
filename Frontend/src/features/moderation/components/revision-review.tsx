@@ -111,52 +111,48 @@ function Review({
             />
           )}
           {stats && (
-            <>
-              <dl className={styles.statistics}>
-                <div>
-                  <dt>Account created</dt>
-                  <dd>{readableDate(stats.createdAt)}</dd>
-                </div>
-                <div>
-                  <dt>Account age</dt>
-                  <dd>
-                    {Math.max(
-                      0,
-                      Math.floor(
-                        (now - new Date(stats.createdAt).getTime()) /
-                          86_400_000,
-                      ),
-                    )}{' '}
-                    days
-                  </dd>
-                </div>
-                <div>
-                  <dt>Revisions submitted</dt>
-                  <dd>{stats.submitted}</dd>
-                </div>
-                <div>
-                  <dt>Approved</dt>
-                  <dd>{stats.approved}</dd>
-                </div>
-                <div>
-                  <dt>Pending</dt>
-                  <dd>{stats.pending}</dd>
-                </div>
-                <div>
-                  <dt>Rejected</dt>
-                  <dd>{stats.rejected}</dd>
-                </div>
-              </dl>
-              <p>Submitted revisions exclude drafts.</p>
-            </>
+            <dl className={styles.statistics}>
+              <div>
+                <dt>Account created</dt>
+                <dd>{readableDate(stats.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Account age</dt>
+                <dd>
+                  {Math.max(
+                    0,
+                    Math.floor(
+                      (now - new Date(stats.createdAt).getTime()) / 86_400_000,
+                    ),
+                  )}{' '}
+                  days
+                </dd>
+              </div>
+              <div>
+                <dt>Revisions submitted</dt>
+                <dd>{stats.submitted}</dd>
+              </div>
+              <div>
+                <dt>Approved</dt>
+                <dd>{stats.approved}</dd>
+              </div>
+              <div>
+                <dt>Pending</dt>
+                <dd>{stats.pending}</dd>
+              </div>
+              <div>
+                <dt>Rejected</dt>
+                <dd>{stats.rejected}</dd>
+              </div>
+            </dl>
           )}
         </>
       )}
       {mutation.isError && <ErrorPanel error={mutation.error} />}
       {blocked && (
         <p role="alert">
-          Referenced proposals must be public before approval. Reload the review
-          after they are approved.
+          All referenced entities must be committed before this revision can be
+          approved
         </p>
       )}
       {conflict && (
