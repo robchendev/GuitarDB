@@ -1,10 +1,5 @@
-import { UserDirectory } from '@/features/users/components/user-directory';
+import { VerificationManager } from '@/features/users/components/verification-manager';
 
 export default function VerificationManagerRoute() {
-  return (
-    <UserDirectory
-      title="Verification Manager"
-      userPath="/admin/verifications"
-    />
-  );
+  return <VerificationManager />;
 }

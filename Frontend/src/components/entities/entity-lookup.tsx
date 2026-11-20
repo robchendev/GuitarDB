@@ -30,6 +30,7 @@ export function EntityLookup<T extends LookupReference>({
   onBlur,
   fieldError,
   focusOnMount = false,
+  maxSearchLength = 100,
 }: {
   label: string;
   plural: string;
@@ -48,6 +49,7 @@ export function EntityLookup<T extends LookupReference>({
   onBlur?: () => void;
   fieldError?: string | undefined;
   focusOnMount?: boolean;
+  maxSearchLength?: number;
 }) {
   const id = useId();
   const select = useRef<SelectInstance<T>>(null);
@@ -113,8 +115,10 @@ export function EntityLookup<T extends LookupReference>({
           event.stopPropagation();
           setMenuOpen(true);
           if (matches && pending) return;
-          if (draft.length > 100) {
-            setValidationError(`${label} name must be at most 100 characters`);
+          if (draft.length > maxSearchLength) {
+            setValidationError(
+              `${label} name must be at most ${maxSearchLength} characters`,
+            );
             return;
           }
           if (search === '#') {

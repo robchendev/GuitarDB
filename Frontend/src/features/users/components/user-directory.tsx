@@ -9,13 +9,7 @@ import { getUsersQueryOptions } from '../api/get-users';
 
 import { UserDirectoryView } from './user-directory-view';
 
-export function UserDirectory({
-  title,
-  userPath,
-}: {
-  title?: string;
-  userPath?: string;
-}) {
+export function UserDirectory() {
   const pagination = usePagination();
   const username = pagination.search.get('u') ?? '';
   const location = useLocation();
@@ -27,8 +21,6 @@ export function UserDirectory({
   );
   return (
     <UserDirectoryView
-      title={title}
-      userPath={userPath}
       members={result.data?.items}
       page={pagination.page}
       pageSize={pagination.pageSize}
