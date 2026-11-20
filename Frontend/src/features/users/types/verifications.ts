@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+import { memberSchema } from './user';
+
+export const verificationUserSchema = memberSchema.extend({
+  directVerifications: z.number().int().nonnegative(),
+  extendedVerifications: z.number().int().nonnegative(),
+});
+
 export const verificationTypeSchema = z.enum([
   'Guitar',
   'Brand',

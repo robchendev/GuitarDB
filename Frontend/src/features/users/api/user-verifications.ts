@@ -49,8 +49,13 @@ export function useChangeVerification(userId: number) {
       assertCurrentSession(token);
     },
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: ['admin', 'users', userId, 'verifications'],
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['admin', 'users', userId, 'verifications'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['admin', 'verification-users'],
+        }),
+      ]),
   });
 }
