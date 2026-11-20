@@ -25,6 +25,11 @@ public class AdminController(IAdminService adminService) : BaseApiController
     => (await adminService.EditRolesAsync(username, roles, User)).ToActionResult();
 
   [Authorize(Policy = "RequireAdminRole")]
+  [HttpGet("verifications")]
+  public async Task<IActionResult> GetVerificationUsers([FromQuery] UserParams parameters)
+    => (await adminService.GetVerificationUsersAsync(parameters)).ToPagedActionResult(Response);
+
+  [Authorize(Policy = "RequireAdminRole")]
   [HttpGet("users/{userId:int}/verifications")]
   public async Task<IActionResult> GetVerifications(int userId, [FromQuery] RevisionParams parameters)
     => (await adminService.GetVerificationsAsync(userId, parameters)).ToPagedActionResult(Response);

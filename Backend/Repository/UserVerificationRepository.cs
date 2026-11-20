@@ -10,6 +10,38 @@ namespace Backend.Repository;
 
 public class UserVerificationRepository(DataContext context) : IUserVerificationRepository
 {
+  public Task<PagedList<UserVerificationSummaryDto>> GetUsersAsync(UserParams parameters)
+  {
+    var counts = context.UserGuitarVerifications.Select(v => new { v.UserId, Extended = false })
+      .Concat(context.UserGuitaristVerifications.Select(v => new { v.UserId, Extended = false }))
+      .Concat(context.UserBrandVerifications.Select(v => new { v.UserId, v.Extended }))
+      .Concat(context.UserLuthierVerifications.Select(v => new { v.UserId, v.Extended }))
+      .GroupBy(v => v.UserId)
+      .Select(group => new
+      {
+        UserId = group.Key,
+        Direct = group.Count(v => !v.Extended),
+        Extended = group.Count(v => v.Extended)
+      });
+    var users = context.Users.AsQueryable();
+    if (!string.IsNullOrWhiteSpace(parameters.Username))
+    {
+      var username = parameters.Username.Trim().ToUpperInvariant();
+      users = users.Where(user => user.NormalizedUserName != null && user.NormalizedUserName.Contains(username));
+    }
+    var query = from user in users
+                join count in counts on user.Id equals count.UserId
+                select new UserVerificationSummaryDto
+                {
+                  Id = user.Id,
+                  Username = user.UserName,
+                  DirectVerifications = count.Direct,
+                  ExtendedVerifications = count.Extended
+                };
+    return PagedList<UserVerificationSummaryDto>.CreateAsync(
+      query.OrderByDescending(user => user.Id), parameters.Page, parameters.PageSize);
+  }
+
   public Task<PagedList<UserVerificationDto>> GetAsync(int userId, RevisionParams parameters)
   {
     var query = context.UserGuitarVerifications.Where(v => v.UserId == userId)
