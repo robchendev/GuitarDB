@@ -31,7 +31,200 @@ import { renderRoute } from '@/testing/render';
 
 import { AppProvider } from './provider';
 import { AppRouter } from './router';
+import BrandRoute from './routes/brands/brand';
+import GuitarDirectoryRoute from './routes/guitars/guitars';
+import GuitarRevisionRoute from './routes/guitars/revision';
 import Shell from './routes/root';
+
+it('opens guitars by maker and combines searchable maker filters without losing search or paging context', async () => {
+  const brand = {
+    id: 4,
+    name: 'Workshop Brand',
+    description: null,
+    country: null,
+  };
+  const luthier = { id: 9, name: 'Independent Builder' };
+  const fetch = vi
+    .mocked(globalThis.fetch)
+    .mockImplementation((input, options) => {
+      const url = new URL(requestUrl(input));
+      const path = url.pathname.replace(/\/$/, '');
+      if (path === '/api/brands/4') return Promise.resolve(json(brand));
+      if (path === '/api/brands/lookup' && url.searchParams.get('id') === '4')
+        return Promise.resolve(json([brand]));
+      if (
+        path === '/api/luthiers/lookup' &&
+        (url.searchParams.get('name') === 'Independent' ||
+          url.searchParams.get('id') === '9')
+      ) {
+        expect(new Headers(options?.headers).has('Authorization')).toBe(false);
+        return Promise.resolve(json([luthier]));
+      }
+      if (path === '/api/guitars' && url.searchParams.get('brandId') === '4') {
+        return Promise.resolve(
+          page(
+            [
+              {
+                ...guitar,
+                name: url.searchParams.has('luthierId')
+                  ? 'Matching model'
+                  : url.searchParams.has('name')
+                    ? 'Searched model'
+                    : 'Brand model',
+              },
+            ],
+            Number(url.searchParams.get('page')),
+            20,
+            25,
+          ),
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+  setCurrentUser(sessionUser());
+  const { router } = renderRoute(<p>Missing route</p>, '/brands/4', '*', [
+    { path: '/brands/:id', element: <BrandRoute /> },
+    { path: '/guitars', element: <GuitarDirectoryRoute /> },
+  ]);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('link', { name: 'Guitars by this maker' }),
+  );
+  expect(
+    await screen.findByRole('link', { name: 'Brand model' }),
+  ).toBeVisible();
+  expect(await screen.findByText('Workshop Brand (#4)')).toBeVisible();
+  const name = screen.getByRole('textbox', { name: 'Name' });
+  await user.type(name, 'model');
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    await screen.findByRole('link', { name: 'Searched model' }),
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(new URLSearchParams(router.state.location.search).get('n')).toBe(
+      'model',
+    ),
+  );
+  const next = await screen.findByRole('button', { name: 'Next' });
+  await waitFor(() => expect(next).toBeEnabled());
+  await user.click(next);
+  await waitFor(() =>
+    expect(
+      Object.fromEntries(new URLSearchParams(router.state.location.search)),
+    ).toMatchObject({
+      n: 'model',
+      p: '2',
+    }),
+  );
+
+  const lookup = screen.getByRole('combobox', { name: 'Luthier' });
+  await user.type(lookup, 'Independent');
+  await user.keyboard('{Enter}');
+  const option = await screen.findByRole('option', {
+    name: 'Independent Builder (#9)',
+  });
+  expect(new URLSearchParams(router.state.location.search).get('n')).toBe(
+    'model',
+  );
+  await user.click(option);
+  expect(
+    await screen.findByRole('link', { name: 'Matching model' }),
+  ).toBeVisible();
+  const applied = new URLSearchParams(router.state.location.search);
+  expect(Object.fromEntries(applied)).toMatchObject({
+    brandId: '4',
+    luthierId: '9',
+    n: 'model',
+    p: '1',
+  });
+  expect(fetch.mock.calls.map(([input]) => requestUrl(input))).toContainEqual(
+    expect.stringContaining('name=model&brandId=4&luthierId=9'),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Clear luthier filter' }),
+  );
+  expect(
+    await screen.findByRole('link', { name: 'Searched model' }),
+  ).toBeVisible();
+  expect(new URLSearchParams(router.state.location.search).get('brandId')).toBe(
+    '4',
+  );
+  await act(() => router.navigate(-1));
+  expect(
+    await screen.findByRole('link', { name: 'Matching model' }),
+  ).toBeVisible();
+});
+
+it('requires a moderator to reload a stale decision before using the newly reviewed version', async () => {
+  const proposal = { ...revision, guitarId: null, parentRevisionId: null };
+  let rowVersion = proposal.rowVersion;
+  let rejected = false;
+  const decisions: unknown[] = [];
+  vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
+    const { pathname } = new URL(requestUrl(input));
+    if (pathname === '/api/revisions/11/reject') {
+      decisions.push(requestBody(options));
+      if (decisions.length === 1) {
+        rowVersion += 1;
+        return Promise.resolve(json('The proposal changed.', 409));
+      }
+      rejected = true;
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (pathname === '/api/guitars/revisions/11')
+      return Promise.resolve(
+        json({
+          ...proposal,
+          rowVersion,
+          status: rejected ? 'Rejected' : 'Pending',
+        }),
+      );
+    if (pathname.endsWith('/revision-statistics'))
+      return Promise.resolve(
+        json({
+          createdAt: '2026-11-01T12:00:00Z',
+          submitted: 1,
+          pending: rejected ? 0 : 1,
+          approved: 0,
+          rejected: rejected ? 1 : 0,
+        }),
+      );
+    throw new Error(`Unexpected request: ${pathname}`);
+  });
+  setCurrentUser(sessionUser(['Admin']));
+  renderRoute(
+    <GuitarRevisionRoute />,
+    '/guitars/new/revisions/11',
+    '/guitars/:id/revisions/:revisionId1',
+  );
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Reject revision' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+  expect(
+    await screen.findByText(/Reload and review its current contents/),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: 'Confirm rejection' }),
+  ).toBeDisabled();
+  expect(decisions).toEqual([{ rowVersion: proposal.rowVersion }]);
+  await user.click(screen.getByRole('button', { name: 'Reload review' }));
+  const reject = await screen.findByRole('button', { name: 'Reject revision' });
+  await waitFor(() => expect(reject).toBeEnabled());
+  await user.click(reject);
+  await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+  expect(
+    await screen.findByText(
+      'This revision is rejected and cannot be moderated.',
+    ),
+  ).toBeVisible();
+  expect(decisions).toEqual([
+    { rowVersion: proposal.rowVersion },
+    { rowVersion },
+  ]);
+});
 
 it('home resolves to the real catalog and an unknown route renders the real not-found page', async () => {
   vi.mocked(fetch).mockResolvedValue(page([]));
@@ -244,7 +437,7 @@ it('submitting an edit refreshes active revision history without publishing the 
   expect(form.getByRole('button', { name: 'Edit guitar' })).toBeDisabled();
   await user.clear(form.getByRole('textbox', { name: 'Name' }));
   await user.paste(proposal.name);
-  await user.click(form.getByRole('textbox', { name: /Comment/ }));
+  await user.click(form.getByRole('textbox', { name: 'Edit summary' }));
   await user.paste(proposal.comment);
   await user.click(form.getByRole('button', { name: 'Edit guitar' }));
   expect(await form.findByText('Update revision destination')).toBeVisible();

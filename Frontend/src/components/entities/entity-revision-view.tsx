@@ -104,7 +104,7 @@ export function EntityRevisionView<R extends EntityRevision>({
     value: (revision: EntityRevision) => ReactNode;
   }[] = [
     { label: 'Revision ID', value: (revision) => revision.id },
-    { label: 'Version', value: (revision) => revision.version ?? 'pending' },
+    { label: 'Version', value: (revision) => revision.version },
     {
       label: 'Author',
       value: (revision) =>
@@ -115,6 +115,21 @@ export function EntityRevisionView<R extends EntityRevision>({
         ) : null,
     },
     { label: 'Date', value: (revision) => readableDate(revision.createdAt) },
+    {
+      label: 'Last recorded action',
+      value: ({ updatedAt, updatedBy }) =>
+        updatedAt || updatedBy ? (
+          <>
+            {updatedAt && readableDate(updatedAt)}
+            {updatedAt && updatedBy && ' · '}
+            {updatedBy && (
+              <Link to={`/users/${encodeURIComponent(updatedBy)}`}>
+                @{updatedBy}
+              </Link>
+            )}
+          </>
+        ) : null,
+    },
     {
       label: entity.fieldLabels.comment,
       value: (revision) => <Paragraphs value={revision.comment} />,
@@ -198,11 +213,15 @@ export function EntityRevisionView<R extends EntityRevision>({
                 <th scope="col">
                   Before{' '}
                   {older
-                    ? `(Version ${older.version ?? 'pending'})`
+                    ? `(${older.version === null ? older.status : `Version ${older.version}`})`
                     : '(No previous revision)'}
                 </th>
                 <th scope="col">
-                  After (Version {newer.version ?? 'pending'})
+                  After (
+                  {newer.version === null
+                    ? newer.status
+                    : `Version ${newer.version}`}
+                  )
                 </th>
               </tr>
             </thead>
@@ -211,7 +230,7 @@ export function EntityRevisionView<R extends EntityRevision>({
                 <tr key={field.label}>
                   <th scope="row">{field.label}</th>
                   <td>{older ? (field.value(older) ?? '\u2014') : '\u2014'}</td>
-                  <td>{field.value(newer)}</td>
+                  <td>{field.value(newer) ?? '\u2014'}</td>
                 </tr>
               ))}
             </tbody>

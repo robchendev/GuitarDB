@@ -18,6 +18,7 @@ export type EntityRevision = RevisionMetadata & {
   description: string | null;
   rowVersion: number;
   createdById: number | null;
+  updatedBy?: string | null;
   dependencies?: RevisionDependency[];
 };
 export type RevisionReviewProps = {

@@ -18,7 +18,7 @@ export function TextArea({ label, error, ...props }: Props) {
         className={`${styles.input} ${styles.textarea}${props.className ? ` ${props.className}` : ''}`}
         id={id}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={error ? `${id}-error` : props['aria-describedby']}
       />
       {error && (
         <p className={styles.invalidFeedback} id={`${id}-error`} role="alert">
