@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { requestPage, retainPageData } from '@/lib/pagination';
 
-import { guitarFilterDefinitions } from '../guitar-filters';
+import { guitarFilterQuery } from '../guitar-filters';
 import type { GuitarSearchParams } from '../types/guitar';
 import { guitarSchema } from '../types/guitar';
 
@@ -23,11 +23,13 @@ export function useGuitars(
         pageSize: String(params.pageSize),
       });
       if (params.name) search.set('name', params.name);
-      for (const { key } of guitarFilterDefinitions) {
-        const value = params[key];
-        if (value !== undefined) search.set(key, String(value));
+      if (params.filters) {
+        for (const [key, value] of Object.entries(
+          guitarFilterQuery(params.filters),
+        )) {
+          search.set(key, value);
+        }
       }
-      if (params.match === 'any') search.set('match', params.match);
       return requestPage(`guitars/?${search}`, guitarSchema, params, signal);
     },
     placeholderData: (data, previousQuery) =>

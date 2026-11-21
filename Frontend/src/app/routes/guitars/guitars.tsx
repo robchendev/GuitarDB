@@ -13,9 +13,10 @@ function useFilteredGuitars(
   retain: boolean,
 ) {
   const [search] = useSearchParams();
+  const filters = readGuitarFilters(search);
   return useGuitars(
-    { ...params, ...readGuitarFilters(search) },
-    enabled,
+    { ...params, filters },
+    enabled && filters !== null,
     retain,
   );
 }
