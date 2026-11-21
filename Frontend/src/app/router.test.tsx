@@ -86,7 +86,7 @@ it('a rejected session returns to sign-in without a persistent banner and preser
     new URLSearchParams(router.state.location.search).get('redirectUrl'),
   ).toBe(destination);
   expect(getSession().user).toBeNull();
-  expect(localStorage.getItem('user')).toBeNull();
+  expect(localStorage.getItem('user')).toBe('{"signInAgainFor":1}');
   expect(queryClient.getQueryData(['private-draft'])).toBeUndefined();
   expect(screen.queryByText('Protected editor')).not.toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('Unauthorized');

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ComponentType } from 'react';
 import { useParams } from 'react-router';
 
+import { EditorSignInNotice } from '@/components/auth/editor-sign-in-notice';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { useAuth } from '@/lib/auth';
 import type {
@@ -33,21 +34,46 @@ export function EntityEditor<
   const params = useParams();
   const id = routeId(mode === 'revision' ? params.revisionId : params.id);
   const entityId = routeId(params.id);
-  const { user } = useAuth();
+  const { user, signInAgainFor } = useAuth();
+  const ownerId = user?.id ?? signInAgainFor;
   const [generation, setGeneration] = useState(0);
+  const editorKey = `${mode}-${id}-${ownerId}-${generation}`;
   const record = useQuery({
     ...entity.get(id ?? 0),
-    enabled: mode === 'edit' && id !== null,
+    enabled: Boolean(user) && mode === 'edit' && id !== null,
     refetchOnWindowFocus: false,
     staleTime: 0,
   });
   const revision = useQuery({
     ...entity.revision(id),
-    enabled: mode === 'revision' && id !== null,
+    enabled: Boolean(user) && mode === 'revision' && id !== null,
     refetchOnWindowFocus: false,
     staleTime: 0,
   });
   const query = mode === 'revision' ? revision : record;
+  // Keep the form's original snapshot across session recovery until an explicit reload.
+  const [loaded, setLoaded] = useState({
+    editorKey,
+    record: record.data,
+    revision: revision.data,
+  });
+  const loadedRecord =
+    (loaded.editorKey === editorKey ? loaded.record : undefined) ?? record.data;
+  const loadedRevision =
+    (loaded.editorKey === editorKey ? loaded.revision : undefined) ??
+    revision.data;
+  if (
+    loaded.editorKey !== editorKey ||
+    loadedRecord !== loaded.record ||
+    loadedRevision !== loaded.revision
+  )
+    setLoaded({ editorKey, record: loadedRecord, revision: loadedRevision });
+  const initial =
+    mode === 'revision'
+      ? loadedRevision
+      : mode === 'edit'
+        ? loadedRecord
+        : null;
   if (mode !== 'create' && id === null)
     return (
       <ErrorPanel
@@ -56,14 +82,14 @@ export function EntityEditor<
         }
       />
     );
-  if (mode !== 'create' && query.isPending)
+  if (mode !== 'create' && !initial) {
+    if (signInAgainFor !== null)
+      return <EditorSignInNotice userId={signInAgainFor} />;
+    if (query.isError) return <QueryFeedback query={query} />;
     return <p role="status">Loading editor...</p>;
-  if (mode !== 'create' && query.isError)
-    return <QueryFeedback query={query} />;
-  const initial =
-    mode === 'revision' ? revision.data : mode === 'edit' ? record.data : null;
-  if (mode === 'revision' && revision.data) {
-    const snapshot = revision.data;
+  }
+  if (mode === 'revision' && loadedRevision) {
+    const snapshot = loadedRevision;
     if (
       (params.id !== 'new' && entityId !== entity.entityId(snapshot)) ||
       (params.id === 'new' && entity.entityId(snapshot) !== null)
@@ -79,7 +105,7 @@ export function EntityEditor<
       );
     }
     if (
-      snapshot.createdById !== user?.id ||
+      snapshot.createdById !== ownerId ||
       !['Draft', 'Pending'].includes(snapshot.status)
     ) {
       return (
@@ -97,14 +123,14 @@ export function EntityEditor<
         <EntityFrame
           entity={entity}
           id={
-            mode === 'revision' && revision.data
-              ? entity.entityId(revision.data)
+            mode === 'revision' && loadedRevision
+              ? entity.entityId(loadedRevision)
               : id
           }
         />
       )}
       <Form
-        key={`${mode}-${id}-${generation}`}
+        key={editorKey}
         mode={mode}
         id={id}
         initial={initial ?? null}

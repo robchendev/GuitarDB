@@ -19,6 +19,8 @@ export function AuthFormView({
   onSubmit,
   pending,
   error,
+  signingInAgain = false,
+  signedInAgain = false,
 }: {
   mode: 'login' | 'register';
   redirectUrl: string;
@@ -27,9 +29,27 @@ export function AuthFormView({
   onSubmit: FormEventHandler<HTMLFormElement>;
   pending: boolean;
   error: Error | null;
+  signingInAgain?: boolean;
+  signedInAgain?: boolean;
 }) {
   const registering = mode === 'register';
   const headingId = useId();
+  if (signedInAgain)
+    return (
+      <main className={styles.container} id="main-content">
+        <div className={styles.form}>
+          <h1>Signed in</h1>
+          <p role="status">Return to the original tab to save your changes.</p>
+          <button
+            type="button"
+            className={actions.secondary}
+            onClick={() => window.close()}
+          >
+            Close this tab
+          </button>
+        </div>
+      </main>
+    );
   return (
     <main className={styles.container} id="main-content" tabIndex={-1}>
       <form
@@ -42,6 +62,7 @@ export function AuthFormView({
         <header className={styles.heading}>
           <Link to="/">GuitarDB</Link>
           <h1 id={headingId}>{registering ? 'Create account' : 'Sign in'}</h1>
+          {signingInAgain && <p>Use the account you were editing with.</p>}
         </header>
         <TextInput
           label="Username"
@@ -70,7 +91,7 @@ export function AuthFormView({
         )}
         {error && <ErrorPanel error={error} />}
         <div className={styles.footer}>
-          {!registering && (
+          {!registering && !signingInAgain && (
             <Link
               className={actions.ephemeral}
               to={`/register?${new URLSearchParams({ redirectUrl })}`}

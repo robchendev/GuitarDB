@@ -5,6 +5,12 @@ import type {
   GuitaristRevisionReference,
 } from '@/types/revisions';
 
+export const editorAuthRouteId = 'catalog-editor-auth';
+
+export function editorSignInPath(userId: number) {
+  return `/signin?${new URLSearchParams({ reauthenticate: String(userId) })}`;
+}
+
 export function revisionPath(snapshot: GuitarRevisionReference) {
   return `/guitars/${snapshot.guitarId ?? 'new'}/revisions/${snapshot.id}`;
 }
