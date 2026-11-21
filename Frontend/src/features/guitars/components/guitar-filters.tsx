@@ -10,18 +10,21 @@ import actions from '@/components/ui/actions.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import { usePagination } from '@/hooks/use-pagination';
 import { getLookupOptionsQueryOptions } from '@/lib/catalog/get-lookup-options';
-import { routeId } from '@/utils/pagination';
 
-import styles from './guitar-maker-filters.module.css';
+import {
+  guitarFilterDefinitions,
+  readGuitarFilters,
+  type GuitarFilterDefinition,
+} from '../guitar-filters';
 
-function MakerFilter({
-  label,
-  entity,
+import styles from './guitar-filters.module.css';
+
+function LookupFilter({
+  definition: { label, entity },
   value,
   onChange,
 }: {
-  label: 'Brand' | 'Luthier';
-  entity: 'brands' | 'luthiers';
+  definition: GuitarFilterDefinition;
   value: number | null;
   onChange: (id: number | null) => void;
 }) {
@@ -150,26 +153,37 @@ function MakerFilter({
   );
 }
 
-export function GuitarMakerFilters() {
+export function GuitarFilters() {
   const { search, update } = usePagination();
+  const filters = readGuitarFilters(search);
   return (
-    <div className={styles.filters} role="group" aria-label="Maker filters">
-      <MakerFilter
-        label="Brand"
-        entity="brands"
-        value={routeId(search.get('brandId') ?? undefined)}
-        onChange={(id) =>
-          update({ brandId: id === null ? '' : String(id) }, true)
+    <div className={styles.filters} role="group" aria-label="Guitar filters">
+      <select
+        className={`${actions.secondary} ${styles.match}`}
+        aria-label="Match selected filters"
+        value={filters.match ?? 'all'}
+        onChange={(event) =>
+          update(
+            { match: event.currentTarget.value === 'any' ? 'any' : '' },
+            true,
+          )
         }
-      />
-      <MakerFilter
-        label="Luthier"
-        entity="luthiers"
-        value={routeId(search.get('luthierId') ?? undefined)}
-        onChange={(id) =>
-          update({ luthierId: id === null ? '' : String(id) }, true)
-        }
-      />
+      >
+        <option value="all">Match all</option>
+        <option value="any">Match any</option>
+      </select>
+      <div className={styles.lookups}>
+        {guitarFilterDefinitions.map((definition) => (
+          <LookupFilter
+            key={definition.key}
+            definition={definition}
+            value={filters[definition.key] ?? null}
+            onChange={(id) =>
+              update({ [definition.key]: id === null ? '' : String(id) }, true)
+            }
+          />
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
@@ -5,6 +6,7 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace Backend.Repository;
 
@@ -49,18 +51,32 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     if (guitarParams.Id != null)
       query = query.Where(g => g.Id == guitarParams.Id);
 
-    if (guitarParams.BrandId is int brandId)
-      query = query.Where(g => g.BrandId == brandId);
-    if (guitarParams.LuthierId is int luthierId)
-      query = query.Where(g => g.LuthierId == luthierId);
-
     if (!string.IsNullOrWhiteSpace(guitarParams.Name))
     {
       var normalizedName = guitarParams.Name.ToLower();
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    return query;
+    return ApplyCatalogFilters(query, guitarParams);
+  }
+
+  private static IQueryable<Guitar> ApplyCatalogFilters(IQueryable<Guitar> query, GuitarSearchParams parameters)
+  {
+    List<Expression<Func<Guitar, bool>>> filters = [];
+    if (parameters.BrandId is int brandId)
+      filters.Add(guitar => guitar.BrandId == brandId);
+    if (parameters.LuthierId is int luthierId)
+      filters.Add(guitar => guitar.LuthierId == luthierId);
+    if (filters.Count == 0)
+      return query;
+
+    var guitar = Expression.Parameter(typeof(Guitar));
+    var predicate = filters
+      .Select(filter => ReplacingExpressionVisitor.Replace(filter.Parameters[0], guitar, filter.Body))
+      .Aggregate((left, right) => parameters.Match == CatalogFilterMatch.Any
+        ? Expression.OrElse(left, right)
+        : Expression.AndAlso(left, right));
+    return query.Where(Expression.Lambda<Func<Guitar, bool>>(predicate, guitar));
   }
 
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)

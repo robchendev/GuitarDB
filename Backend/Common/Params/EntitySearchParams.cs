@@ -11,6 +11,12 @@ public abstract class PaginationParams
   public int PageSize { get; set; } = 10;
 }
 
+public enum CatalogFilterMatch
+{
+  All,
+  Any
+}
+
 public class GuitarSearchParams : PaginationParams
 {
   [Range(1, int.MaxValue)]
@@ -22,6 +28,9 @@ public class GuitarSearchParams : PaginationParams
   public int? BrandId { get; set; }
   [Range(1, int.MaxValue)]
   public int? LuthierId { get; set; }
+
+  [EnumDataType(typeof(CatalogFilterMatch))]
+  public CatalogFilterMatch Match { get; set; } = CatalogFilterMatch.All;
 
   [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
   public string? Name { get; set; }

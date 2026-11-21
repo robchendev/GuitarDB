@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { GuitarFilterParams } from '../guitar-filters';
+
 export const catalogExcerptSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
@@ -47,10 +49,8 @@ export const guitarSchema = z.object({
 
 export type Guitar = z.infer<typeof guitarSchema>;
 
-export type GuitarSearchParams = {
+export type GuitarSearchParams = GuitarFilterParams & {
   page: number;
   pageSize: number;
   name: string;
-  brandId?: number | null;
-  luthierId?: number | null;
 };
