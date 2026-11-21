@@ -94,7 +94,9 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   expect(
     await screen.findByRole('link', { name: 'Brand model' }),
   ).toBeVisible();
-  expect(await screen.findByText('Workshop Brand (#4)')).toBeVisible();
+  expect(
+    await screen.findByRole('button', { name: 'Brand: Workshop Brand' }),
+  ).toBeVisible();
   const name = screen.getByRole('textbox', { name: 'Name' });
   await user.type(name, 'model');
   await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -118,9 +120,10 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     }),
   );
 
+  await user.click(screen.getByRole('button', { name: 'Luthier' }));
   const lookup = screen.getByRole('combobox', { name: 'Luthier' });
-  await user.type(lookup, 'Independent');
-  await user.keyboard('{Enter}');
+  expect(lookup).toHaveFocus();
+  await user.keyboard('Independent{Enter}');
   const option = await screen.findByRole('option', {
     name: 'Independent Builder (#9)',
   });
@@ -144,6 +147,7 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   await user.click(
     screen.getByRole('button', { name: 'Clear luthier filter' }),
   );
+  expect(screen.getByRole('button', { name: 'Luthier' })).toHaveFocus();
   expect(
     await screen.findByRole('link', { name: 'Searched model' }),
   ).toBeVisible();
