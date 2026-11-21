@@ -97,19 +97,22 @@ export function UserHistoryView({
       tableClassName={styles.table}
       headings={
         <>
-          {['Version', 'MetadataID', 'Date', 'Type', 'Name', 'Comment'].map(
-            (label) => (
-              <th key={label} scope="col">
-                {label}
-              </th>
-            ),
-          )}
+          <th scope="col">{contributions ? 'Version' : 'Version / Status'}</th>
+          {['MetadataID', 'Date', 'Type', 'Name', 'Comment'].map((label) => (
+            <th key={label} scope="col">
+              {label}
+            </th>
+          ))}
         </>
       }
     >
       {items?.map((revision) => (
         <tr key={revision.id}>
-          <td>{revision.version ? `v${revision.version}` : 'pending'}</td>
+          <td>
+            {revision.version == null
+              ? revision.status
+              : `v${revision.version}`}
+          </td>
           <td>
             <RevisionLink revision={revision} />
           </td>
