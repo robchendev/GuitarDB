@@ -26,22 +26,6 @@ function Paging() {
   );
 }
 
-it('page-size changes reset the page and back/forward restores the applied page size', async () => {
-  const { router } = renderRoute(<Paging />, '/guitars?p=4&s=10');
-  const user = userEvent.setup();
-  await user.clear(screen.getByRole('spinbutton', { name: 'Page size' }));
-  await user.type(screen.getByRole('spinbutton', { name: 'Page size' }), '25');
-  await user.click(screen.getByRole('button', { name: 'Apply' }));
-  expect(new URLSearchParams(router.state.location.search).get('p')).toBe('1');
-  expect(new URLSearchParams(router.state.location.search).get('s')).toBe('25');
-  await act(() => router.navigate(-1));
-  expect(screen.getByText('Current: 10')).toBeVisible();
-  expect(screen.getByRole('spinbutton', { name: 'Page size' })).toHaveValue(10);
-  await act(() => router.navigate(1));
-  expect(screen.getByText('Current: 25')).toBeVisible();
-  expect(screen.getByRole('spinbutton', { name: 'Page size' })).toHaveValue(25);
-});
-
 it('renders a bounded page window with honest first/last, loading and unavailable bounds', async () => {
   const onPage = vi.fn();
   const user = userEvent.setup();
@@ -192,6 +176,15 @@ it('opens one page-jump modal from either ellipsis, validates input and preserve
   expect(first).toHaveFocus();
   expect(first).toHaveAttribute('aria-expanded', 'false');
   expect(router.state.location.search).toBe(before);
+  await user.click(first);
+  await user.click(
+    within(screen.getByRole('dialog', { name: 'Go to page' })).getByRole(
+      'button',
+      { name: 'Close' },
+    ),
+  );
+  expect(first).toHaveFocus();
+  expect(router.state.location.search).toBe(before);
   await user.click(
     screen.getByRole('button', {
       name: 'Jump to page; pages 22 to 39 omitted',
@@ -225,23 +218,6 @@ it('opens one page-jump modal from either ellipsis, validates input and preserve
     'aria-current',
     'page',
   );
-  expect(fetch).not.toHaveBeenCalled();
-});
-
-it('Close cancels the modal without navigation and restores its ellipsis focus', async () => {
-  const user = userEvent.setup();
-  const { router } = renderRoute(<Paging />, '/guitars?p=20&s=5');
-  const trigger = screen.getByRole('button', {
-    name: 'Jump to page; pages 2 to 18 omitted',
-  });
-  await user.click(trigger);
-  const dialog = screen.getByRole('dialog', { name: 'Go to page' });
-  expect(
-    within(dialog).getByRole('textbox', { name: 'Page number' }),
-  ).toHaveFocus();
-  await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-  expect(trigger).toHaveFocus();
-  expect(router.state.location.search).toBe('?p=20&s=5');
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -296,4 +272,10 @@ it('keeps an invalid draft local with associated feedback until a valid size is 
   expect(screen.getByText('Current: 25')).toBeVisible();
   expect(new URLSearchParams(router.state.location.search).get('p')).toBe('1');
   expect(new URLSearchParams(router.state.location.search).get('s')).toBe('25');
+  await act(() => router.navigate(-1));
+  expect(screen.getByText('Current: 10')).toBeVisible();
+  expect(screen.getByRole('spinbutton', { name: 'Page size' })).toHaveValue(10);
+  await act(() => router.navigate(1));
+  expect(screen.getByText('Current: 25')).toBeVisible();
+  expect(screen.getByRole('spinbutton', { name: 'Page size' })).toHaveValue(25);
 });

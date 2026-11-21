@@ -138,6 +138,43 @@ public sealed class RevisionTests : ApiTest
       .GetProperty("description").GetString());
   }
 
+  [Fact]
+  public async Task Private_draft_lists_and_discard_enforce_owner_and_latest_version()
+  {
+    var ct = TestContext.Current.CancellationToken;
+    using var author = await Member();
+    using var reviewer = await Member("Administrator", "Admin");
+    var created = await Read<JsonElement>(await author.PostAsJsonAsync("/api/brands/create?draft=true", Content("Private draft"), ct));
+    var id = created.GetProperty("id").GetInt32();
+    var version = created.GetProperty("rowVersion").GetUInt32();
+    var list = await Read<JsonElement[]>(await author.GetAsync("/api/revisions/drafts", ct));
+    Assert.Equal(id, Assert.Single(list).GetProperty("id").GetInt32());
+    Assert.Empty(await Read<JsonElement[]>(await reviewer.GetAsync("/api/revisions/drafts", ct)));
+
+    async Task Discard(HttpClient client, uint rowVersion, HttpStatusCode status)
+    {
+      using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/revisions/{id}/draft")
+      {
+        Content = JsonContent.Create(new { rowVersion })
+      };
+      await Status(await client.SendAsync(request, ct), status);
+    }
+
+    await Discard(reviewer, version, HttpStatusCode.NotFound);
+    var edited = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/brands/revisions/{id}/edit",
+      Content("Reopened draft", rowVersion: version), ct));
+    await Discard(author, version, HttpStatusCode.Conflict);
+    var live = await Read<JsonElement>(await author.GetAsync($"/api/brands/revisions/{id}", ct));
+    Assert.Equal("Reopened draft", live.GetProperty("name").GetString());
+    await Discard(author, edited.GetProperty("rowVersion").GetUInt32(), HttpStatusCode.NoContent);
+    Assert.Empty(await Read<JsonElement[]>(await author.GetAsync("/api/revisions/drafts", ct)));
+    await InDatabase(async db =>
+    {
+      Assert.False(await db.RevisionMetadatas.AnyAsync(item => item.Id == id, ct));
+      Assert.False(await db.BrandRevisions.AnyAsync(item => item.Id == id, ct));
+    });
+  }
+
   [Theory]
   [InlineData("guitars")]
   [InlineData("brands")]
