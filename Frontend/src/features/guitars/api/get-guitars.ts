@@ -22,6 +22,9 @@ export function useGuitars(
         pageSize: String(params.pageSize),
       });
       if (params.name) search.set('name', params.name);
+      if (params.brandId != null) search.set('brandId', String(params.brandId));
+      if (params.luthierId != null)
+        search.set('luthierId', String(params.luthierId));
       return requestPage(`guitars/?${search}`, guitarSchema, params, signal);
     },
     placeholderData: (data, previousQuery) =>

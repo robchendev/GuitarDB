@@ -18,13 +18,19 @@ export type RelationshipOption = z.infer<typeof optionSchema> & {
 export function getLookupOptionsQueryOptions(
   entity: 'guitars' | 'brands' | 'luthiers',
   query: string,
+  publicOnly = false,
 ) {
   return queryOptions({
-    queryKey: [entity, 'lookup', query] as const,
+    queryKey: [
+      entity,
+      'lookup',
+      query,
+      ...(publicOnly ? ['public'] : []),
+    ] as const,
     queryFn: async ({ signal }) => {
       const search = query.trim();
       const params = new URLSearchParams();
-      if (/^#?r[1-9]\d*$/i.test(search)) {
+      if (!publicOnly && /^#?r[1-9]\d*$/i.test(search)) {
         const id = search.replace(/^#?r/i, '');
         if (Number(id) > 2_147_483_647)
           throw new Error('Revision ID must not exceed 2147483647.');
@@ -40,6 +46,7 @@ export function getLookupOptionsQueryOptions(
       return (
         await request(`${entity}/lookup?${params}`, optionSchema.array(), {
           signal,
+          anonymous: publicOnly,
         })
       ).data;
     },

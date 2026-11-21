@@ -151,6 +151,51 @@ public sealed class CatalogIdentityTests : ApiTest
   }
 
   [Fact]
+  public async Task Pending_maker_dependencies_resolve_atomically_and_public_filters_use_the_published_makers()
+  {
+    var ct = TestContext.Current.CancellationToken;
+    using var author = await Member();
+    using var anotherUser = await Member("OtherAuthor");
+    using var moderator = await Member("Reviewer", "Moderator");
+    var brand = await Submit(author, "brands", Content("Proposal brand"));
+    var maker = await Submit(author, "luthiers", Content("Proposal maker"));
+    var brandRevisionId = brand.GetProperty("id").GetInt32();
+    var luthierRevisionId = maker.GetProperty("id").GetInt32();
+    var input = new { name = "Shared model", comment = "From a maker catalog", brandRevisionId, luthierRevisionId };
+    await Status(await anotherUser.PostAsJsonAsync("/api/guitars/create", input, ct), HttpStatusCode.BadRequest);
+    await Status(await author.PostAsJsonAsync("/api/guitars/create",
+      new { input.name, input.comment, brandRevisionId = luthierRevisionId }, ct), HttpStatusCode.BadRequest);
+    var pending = await Submit(author, "guitars", input);
+    var id = pending.GetProperty("id").GetInt32();
+    var rowVersion = pending.GetProperty("rowVersion").GetUInt32();
+    Assert.Equal(2, pending.GetProperty("dependencies").GetArrayLength());
+    var brandId = (await Approve(moderator, "brands", brand)).GetProperty("id").GetInt32();
+    await Status(await moderator.PostAsJsonAsync($"/api/guitars/revisions/{id}/approve", new { rowVersion }, ct), HttpStatusCode.BadRequest);
+
+    var unchanged = await Read<JsonElement>(await author.GetAsync($"/api/guitars/revisions/{id}", ct));
+    Assert.Equal("Pending", unchanged.GetProperty("status").GetString());
+    Assert.Equal(rowVersion, unchanged.GetProperty("rowVersion").GetUInt32());
+    Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("brand").ValueKind);
+    Assert.Equal(2, unchanged.GetProperty("dependencies").GetArrayLength());
+    Assert.Empty(await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?brandId={brandId}", ct)));
+
+    var makerId = (await Approve(moderator, "luthiers", maker)).GetProperty("id").GetInt32();
+    var guitar = await Approve(moderator, "guitars", pending);
+    var guitarId = guitar.GetProperty("id").GetInt32();
+    Assert.Equal(brandId, guitar.GetProperty("brand").GetProperty("id").GetInt32());
+    Assert.Equal(makerId, guitar.GetProperty("luthier").GetProperty("id").GetInt32());
+    await Approve(moderator, "guitars", await Submit(author, "guitars", Content("Brand only", brandId: brandId)));
+    await Approve(moderator, "guitars", await Submit(author, "guitars", Content("Luthier only", luthierId: makerId)));
+    Assert.Equal(2, (await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?brandId={brandId}", ct))).Length);
+    Assert.Equal(2, (await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?luthierId={makerId}", ct))).Length);
+    using var page = await Anonymous.GetAsync($"/api/guitars?brandId={brandId}&luthierId={makerId}&name=shared&pageSize=1", ct);
+    Assert.Equal(guitarId, Assert.Single(await Read<JsonElement[]>(page)).GetProperty("id").GetInt32());
+    using var pagination = JsonDocument.Parse(page.Headers.GetValues("Pagination").Single());
+    Assert.Equal(1, pagination.RootElement.GetProperty("totalItems").GetInt32());
+    await Status(await Anonymous.GetAsync("/api/guitars?brandId=0", ct), HttpStatusCode.BadRequest);
+  }
+
+  [Fact]
   public async Task Database_and_repository_agree_on_distinct_guitar_owners_and_reject_duplicate_luthier_groups()
   {
     await InDatabase(async db =>
