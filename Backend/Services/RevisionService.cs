@@ -12,7 +12,6 @@ using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Backend.Services;
 
@@ -37,6 +36,13 @@ public class RevisionService(
           return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
       }
 
+      var parent = entityId == null ? null : await CommittedRevisions(content, entityId.Value)
+        .OrderByDescending(r => r.Version).FirstOrDefaultAsync();
+      if (entityId != null && parent == null)
+        return ServiceResult<int>.Failure(400, $"Revision version for {content.EntityType} ID '{entityId}' does not exist");
+      if (parent != null && !input.SaveAsDraft && input.BaseRevisionId is int expectedBase && parent.Id != expectedBase)
+        return ServiceResult<int>.Failure(409, "The public entry changed after you opened it. Review the current version before submitting.");
+
       var error = ValidateInput(input, input.SaveAsDraft)
         ?? (input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity))
         ?? await content.ValidateReferencesAsync(input, userId, null);
@@ -46,10 +52,6 @@ public class RevisionService(
       if (!input.SaveAsDraft && entity != null && !content.HasChanges(entity, input))
         return ServiceResult<int>.Failure(400, $"No changes detected for {content.EntityType} ID '{entityId}'. Revision not created.");
 
-      var parent = entityId == null ? null : await CommittedRevisions(content, entityId.Value)
-        .OrderByDescending(r => r.Version).FirstOrDefaultAsync();
-      if (entityId != null && parent == null)
-        return ServiceResult<int>.Failure(400, $"Revision version for {content.EntityType} ID '{entityId}' does not exist");
       if (input.SaveAsDraft && entityId != null)
       {
         if (input.BaseRevisionId == null)
@@ -388,34 +390,12 @@ public class RevisionService(
       logger.LogWarning(ex, "Revision command conflicted with a concurrent update.");
       return ServiceResult<int>.Failure(409, "The revision changed during this operation. Reload it before trying again.");
     }
-    catch (DbUpdateException ex) when (ex.InnerException is PostgresException pg && IsConflict(pg))
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Revision command conflicted with catalog or revision data.");
       return Conflict();
     }
-    catch (PostgresException ex) when (IsConflict(ex))
-    {
-      logger.LogWarning(ex, "Revision transaction conflicted with another operation.");
-      return Conflict();
-    }
-    catch (InvalidOperationException ex) when (IsWrappedConflict(ex))
-    {
-      logger.LogWarning(ex, "Revision execution conflicted with another operation.");
-      return Conflict();
-    }
   }
-
-  private static bool IsWrappedConflict(InvalidOperationException exception)
-    => exception.InnerException switch
-    {
-      PostgresException pg => IsConflict(pg),
-      DbUpdateException { InnerException: PostgresException pg } => IsConflict(pg),
-      _ => false
-    };
-
-  private static bool IsConflict(PostgresException exception)
-    => exception.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected
-      or PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation;
 
   private static ServiceResult<int> Conflict()
     => ServiceResult<int>.Failure(409, "Catalog or revision data changed or conflicts with this operation. Reload it before trying again.");
