@@ -24,7 +24,7 @@ export function DraftNavigationGuard({
       onClose={blocker.reset}
       initialFocus={stay}
     >
-      <p>Stay to save a draft, or leave without saving your latest changes.</p>
+      <p>If you leave, your unsaved changes will be lost.</p>
       <div className={actions.bottomRow}>
         <button
           ref={stay}

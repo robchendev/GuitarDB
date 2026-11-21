@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { RequireAdmin } from '@/components/auth/require-admin';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { RequireModerator } from '@/components/auth/require-moderator';
+import { editorAuthRouteId } from '@/config/paths';
 import {
   getServerDiagnostic,
   subscribeServerDiagnostics,
@@ -87,6 +88,18 @@ const router = createBrowserRouter([
                 }),
               },
               {
+                path: 'settings',
+                lazy: async () => ({
+                  Component: (await import('./routes/users/settings')).default,
+                }),
+              },
+            ],
+          },
+          {
+            id: editorAuthRouteId,
+            element: <RequireAuth keepEditorOpen />,
+            children: [
+              {
                 path: 'guitarists/create',
                 lazy: async () => ({
                   Component: (await import('./routes/guitarists/create'))
@@ -123,12 +136,6 @@ const router = createBrowserRouter([
                 lazy: async () => ({
                   Component: (await import('./routes/luthiers/edit-revision'))
                     .default,
-                }),
-              },
-              {
-                path: 'settings',
-                lazy: async () => ({
-                  Component: (await import('./routes/users/settings')).default,
                 }),
               },
               {

@@ -11,14 +11,18 @@ const emptySession: Session = {
   user: null,
   roles: [],
   expiresAt: 0,
+  signInAgainFor: null,
 };
 
+const recoverySchema = z.object({
+  signInAgainFor: z.number().int().positive(),
+});
 const claimsSchema = z.object({
   exp: z.number().positive(),
   role: z.union([z.string(), z.array(z.string())]).optional(),
 });
 
-function decodeUser(value: unknown): Session {
+function decodeUser(value: unknown) {
   const user = userSchema.parse(value);
   const parts = user.token.split('.');
   const payload = parts[1];
@@ -30,9 +34,6 @@ function decodeUser(value: unknown): Session {
   const claims = claimsSchema.parse(
     JSON.parse(new TextDecoder().decode(bytes)) as unknown,
   );
-  if (claims.exp * 1000 <= Date.now()) {
-    throw new Error('Your session has expired. Please sign in again.');
-  }
   return {
     user,
     roles: claims.role
@@ -41,7 +42,25 @@ function decodeUser(value: unknown): Session {
         : [claims.role]
       : [],
     expiresAt: claims.exp * 1000,
-  };
+    signInAgainFor: null,
+  } satisfies Session;
+}
+
+function suspendSession(userId: number): Session {
+  try {
+    // Replace the credential atomically so other tabs can distinguish expiry from sign-out.
+    localStorage.setItem('user', JSON.stringify({ signInAgainFor: userId }));
+  } catch {
+    console.warn('Session expiry could not be synced between tabs.');
+    try {
+      localStorage.removeItem('user');
+    } catch {
+      console.warn(
+        'The invalid credential could not be removed from browser storage.',
+      );
+    }
+  }
+  return { ...emptySession, signInAgainFor: userId };
 }
 
 function readStoredSession(): Session {
@@ -56,12 +75,16 @@ function readStoredSession(): Session {
   }
   if (!stored) return emptySession;
   try {
-    return decodeUser(JSON.parse(stored) as unknown);
-  } catch (error) {
-    let notice =
-      error instanceof Error && error.message.startsWith('Your session')
-        ? error.message
-        : 'Your saved session is invalid. Please sign in again.';
+    const value: unknown = JSON.parse(stored);
+    const recovery = recoverySchema.safeParse(value);
+    if (recovery.success)
+      return { ...emptySession, signInAgainFor: recovery.data.signInAgainFor };
+    const next = decodeUser(value);
+    if (next.expiresAt > Date.now()) return next;
+    console.warn('Your saved session has expired. Please sign in again.');
+    return suspendSession(next.user.id);
+  } catch {
+    let notice = 'Your saved session is invalid. Please sign in again.';
     try {
       localStorage.removeItem('user');
     } catch {
@@ -73,6 +96,7 @@ function readStoredSession(): Session {
 }
 
 let session = readStoredSession();
+if (!session.user) session = emptySession;
 
 const listeners = new Set<() => void>();
 
@@ -102,6 +126,9 @@ function updateSession(next: Session) {
 
 export function setCurrentUser(value: unknown) {
   const next = decodeUser(value);
+  if (next.expiresAt <= Date.now()) {
+    throw new Error('Your session has expired. Please sign in again.');
+  }
   try {
     localStorage.setItem('user', JSON.stringify(next.user));
   } catch {
@@ -123,19 +150,39 @@ export function signOut() {
   updateSession({ ...emptySession });
 }
 
-export function syncSession() {
-  const next = readStoredSession();
+function applyStoredSession(stored: Session) {
+  const previousUserId = session.user?.id ?? session.signInAgainFor;
+  const next =
+    stored.user || stored.signInAgainFor === previousUserId
+      ? stored
+      : emptySession;
   if (
     next.user?.token !== session.user?.token ||
     next.user?.id !== session.user?.id ||
-    next.user?.username !== session.user?.username
+    next.user?.username !== session.user?.username ||
+    next.signInAgainFor !== session.signInAgainFor
   ) {
     updateSession(next);
   }
 }
 
+export function syncSession() {
+  applyStoredSession(readStoredSession());
+}
+
+export function requireSignIn() {
+  if (!session.user) return;
+  const stored = readStoredSession();
+  if (stored.user?.token === session.user.token) {
+    updateSession(suspendSession(session.user.id));
+  } else {
+    // Another tab may already have signed in with a fresh token.
+    applyStoredSession(stored);
+  }
+}
+
 export function expireSession() {
   if (session.user && session.expiresAt <= Date.now()) {
-    signOut();
+    requireSignIn();
   }
 }

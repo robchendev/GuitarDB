@@ -6,8 +6,10 @@ import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import type { DefaultValues, FieldValues } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { EditorSignInNotice } from '@/components/auth/editor-sign-in-notice';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
+import { useAuth } from '@/lib/auth';
 import type { EditorMode } from '@/types/entities';
 import { useDraftSession, type DraftOptions } from '@/lib/drafts';
 import { ApiError } from '@/utils/errors';
@@ -58,6 +60,9 @@ export function EntityForm<
   const noChanges = useWatch({ control: form.control, compute: unchanged });
   const drafts = useDraftSession(form.control, form.getValues, draft, pending);
   const navigate = useNavigate();
+  const { signInAgainFor } = useAuth();
+  const locked = signInAgainFor !== null;
+  const { isDirty } = form.formState;
   const conflict = error instanceof ApiError && error.status === 409;
   const action = mode === 'create' ? 'Create' : 'Edit';
   const subject = `${label.toLowerCase()}${mode === 'revision' ? ' revision' : ''}`;
@@ -76,7 +81,7 @@ export function EntityForm<
         aria-labelledby={headingId}
         onSubmit={(event) =>
           void form.handleSubmit(async (values) => {
-            if (pending || drafts.saving || drafts.conflict) return;
+            if (locked || pending || drafts.saving || drafts.conflict) return;
             if (!drafts.saved) {
               const baseRevisionId = draft?.baseRevisionId;
               onSubmit(
@@ -131,7 +136,7 @@ export function EntityForm<
                     <button
                       type="button"
                       className={actions.secondary}
-                      disabled={drafts.saving || reloading}
+                      disabled={locked || drafts.saving || reloading}
                       onClick={reload}
                     >
                       Reload saved draft
@@ -188,7 +193,7 @@ export function EntityForm<
               <button
                 className={actions.secondary}
                 type="button"
-                disabled={reloading}
+                disabled={locked || reloading}
                 onClick={reload}
               >
                 {mode === 'edit'
@@ -197,13 +202,20 @@ export function EntityForm<
               </button>
             </div>
           )}
+          {signInAgainFor !== null && (
+            <EditorSignInNotice userId={signInAgainFor} />
+          )}
           <div className={actions.bottomRow}>
             {drafts.enabled && (
               <button
                 type="button"
                 className={actions.secondary}
                 disabled={
-                  pending || drafts.saving || drafts.conflict || !drafts.dirty
+                  locked ||
+                  pending ||
+                  drafts.saving ||
+                  drafts.conflict ||
+                  !drafts.dirty
                 }
                 onClick={() => {
                   void drafts.save();
@@ -216,6 +228,7 @@ export function EntityForm<
               className={actions.primary}
               type="submit"
               disabled={
+                locked ||
                 pending ||
                 drafts.saving ||
                 drafts.conflict ||
@@ -228,8 +241,10 @@ export function EntityForm<
           </div>
         </footer>
       </form>
-      {drafts.enabled && (
-        <DraftNavigationGuard shouldBlock={drafts.shouldBlock} />
+      {(drafts.enabled || locked) && (
+        <DraftNavigationGuard
+          shouldBlock={drafts.enabled ? drafts.shouldBlock : () => isDirty}
+        />
       )}
     </FormProvider>
   );
