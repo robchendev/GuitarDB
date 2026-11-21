@@ -139,6 +139,7 @@ export function GuitarForm({
       reloading={reloading}
       onSubmit={(input, markSubmitted) => {
         const content = {
+          baseRevisionId: input.baseRevisionId,
           name: input.name,
           description: input.description,
           comment: input.comment,

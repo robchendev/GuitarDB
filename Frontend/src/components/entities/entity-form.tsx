@@ -39,7 +39,10 @@ export function EntityForm<
   schema: z.ZodType<Output, Input>;
   defaultValues: DefaultValues<Input>;
   unchanged: (values: Input) => boolean;
-  onSubmit: (values: Output, markSubmitted: () => void) => void;
+  onSubmit: (
+    values: Output & { baseRevisionId?: number },
+    markSubmitted: () => void,
+  ) => void;
   pending: boolean;
   error: Error | null;
   reload: () => void;
@@ -75,7 +78,13 @@ export function EntityForm<
           void form.handleSubmit(async (values) => {
             if (pending || drafts.saving || drafts.conflict) return;
             if (!drafts.saved) {
-              onSubmit(values, drafts.prepareSubmission());
+              const baseRevisionId = draft?.baseRevisionId;
+              onSubmit(
+                mode === 'edit' && baseRevisionId != null
+                  ? { ...values, baseRevisionId }
+                  : values,
+                drafts.prepareSubmission(),
+              );
               return;
             }
             if (await drafts.submit()) {
@@ -90,8 +99,7 @@ export function EntityForm<
           <h1 id={headingId}>{title}</h1>
           {mode !== 'create' && (
             <p>
-              A moderator will approve or reject your changes before they are
-              committed.
+              Eligible edits can publish immediately. Other edits go to review.
             </p>
           )}
         </header>
@@ -172,8 +180,10 @@ export function EntityForm<
           {conflict && (
             <div role="alert" className={styles.conflict}>
               <p>
-                This revision changed since you loaded it. Reload before editing
-                again; this discards your unsaved changes.
+                {mode === 'edit'
+                  ? 'The public entry changed since you opened it.'
+                  : 'This revision changed since you loaded it.'}{' '}
+                Reloading discards your unsaved changes.
               </p>
               <button
                 className={actions.secondary}
@@ -181,7 +191,9 @@ export function EntityForm<
                 disabled={reloading}
                 onClick={reload}
               >
-                Reload current revision
+                {mode === 'edit'
+                  ? 'Reload current entry'
+                  : 'Reload current revision'}
               </button>
             </div>
           )}
@@ -211,7 +223,7 @@ export function EntityForm<
                 (noChanges && !drafts.saved)
               }
             >
-              {drafts.saved ? 'Submit for review' : `${action} ${subject}`}
+              {drafts.saved ? 'Submit revision' : `${action} ${subject}`}
             </button>
           </div>
         </footer>

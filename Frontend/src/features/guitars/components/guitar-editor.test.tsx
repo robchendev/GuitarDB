@@ -419,6 +419,7 @@ describe('guitar submission', () => {
         id={7}
         initial={{
           ...guitar,
+          baseRevisionId: 10,
           country: { id: 'US', name: 'United States' },
           luthier: { id: 3, name: 'Existing maker' },
         }}
@@ -460,6 +461,7 @@ describe('guitar submission', () => {
       name: guitar.name,
       description: guitar.description,
       comment: 'Clear the unverified manufacturing country',
+      baseRevisionId: 10,
       countryId: null,
       brandId: null,
       luthierId: 3,
