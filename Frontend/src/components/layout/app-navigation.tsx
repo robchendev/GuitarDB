@@ -179,7 +179,24 @@ export function AppNavigation({
             {notice}
           </p>
         )}
-        <nav aria-label="Main navigation">
+        <nav
+          aria-label="Main navigation"
+          onClickCapture={(event) => {
+            // Close the sidebar before the router can open a leave confirmation.
+            if (
+              event.button === 0 &&
+              !event.defaultPrevented &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              event.target instanceof Element &&
+              event.target.closest('a')
+            ) {
+              sidebar.current?.close();
+            }
+          }}
+        >
           <ul>
             <li>
               <NavLink to="/users" end>
