@@ -11,8 +11,14 @@ namespace Backend.Repository;
 
 public class GuitaristRepository(DataContext context) : IGuitaristRepository
 {
-  public Task<GuitaristDto?> GetByIdAsync(int id)
-    => Project(context.Guitarists.Where(g => g.Id == id), true).SingleOrDefaultAsync();
+  public async Task<GuitaristDto?> GetByIdAsync(int id)
+  {
+    // Keep the profile, base revision and relationships on the same snapshot.
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var guitarist = await Project(context.Guitarists.Where(g => g.Id == id), true).SingleOrDefaultAsync();
+    await transaction.CommitAsync();
+    return guitarist;
+  }
 
   public Task<PagedList<GuitaristSummaryDto>> GetAllAsync(GuitaristSearchParams parameters)
   {
