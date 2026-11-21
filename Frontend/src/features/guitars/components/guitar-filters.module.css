@@ -1,19 +1,47 @@
-.filters,
-.lookups {
-  display: flex;
-  flex-wrap: wrap;
+.group {
+  display: grid;
   gap: 8px;
-}
-
-.filters {
-  align-items: flex-start;
+  min-inline-size: 0;
   max-inline-size: 38rem;
 }
 
-.match {
+.row,
+.items {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.items {
+  flex: 1;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.operator,
+.add {
   --control-min-height: 32px;
 
   cursor: pointer;
+}
+
+.add {
+  inline-size: 3rem;
+  padding-inline: 0.5rem 0;
+}
+
+.arrow {
+  flex: none;
+  margin-block-start: 8px;
+  color: var(--fgColor-muted);
+}
+
+.subgroups {
+  display: grid;
+  gap: 8px;
+  margin-inline-start: 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--color-panel);
 }
 
 .filter {
@@ -22,7 +50,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 4px;
-  min-inline-size: 8rem;
+  min-inline-size: min(8rem, 100%);
   max-inline-size: min(17rem, 100%);
 }
 
@@ -78,18 +106,15 @@
 }
 
 @media (width <= 48rem) {
-  .lookups {
-    flex-basis: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .row {
+    position: relative;
   }
 
   .filter {
-    min-inline-size: 0;
-    max-inline-size: none;
+    position: static;
   }
 
-  .filter:nth-child(even) .panel {
-    inset-inline: auto 0;
+  .panel {
+    inline-size: min(18rem, 100%);
   }
 }

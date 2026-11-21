@@ -17,7 +17,7 @@ public enum CatalogFilterMatch
   Any
 }
 
-public class GuitarSearchParams : PaginationParams
+public class GuitarSearchParams : PaginationParams, IValidatableObject
 {
   [Range(1, int.MaxValue)]
   public int? RevisionId { get; set; }
@@ -32,8 +32,16 @@ public class GuitarSearchParams : PaginationParams
   [EnumDataType(typeof(CatalogFilterMatch))]
   public CatalogFilterMatch Match { get; set; } = CatalogFilterMatch.All;
 
+  public GuitarFilterGroup? Filters { get; set; }
+
   [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
   public string? Name { get; set; }
+
+  public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+  {
+    if (Filters != null && (BrandId != null || LuthierId != null || Match != CatalogFilterMatch.All))
+      yield return new ValidationResult("Use either a filter group or individual maker filters.", [nameof(Filters)]);
+  }
 }
 
 public class LuthierSearchParams : PaginationParams
