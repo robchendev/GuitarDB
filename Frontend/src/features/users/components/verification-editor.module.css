@@ -1,0 +1,31 @@
+.form,
+.grants {
+  display: grid;
+  gap: 16px;
+}
+
+.grants {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--color-panel);
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 8px;
+    border-block-end: 1px solid var(--color-panel);
+    overflow-wrap: anywhere;
+  }
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}

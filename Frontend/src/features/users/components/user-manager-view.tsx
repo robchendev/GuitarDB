@@ -18,6 +18,7 @@ export function UserManagerView({
   onPage,
   onPageSize,
   onSelect,
+  editingEnabled = false,
 }: {
   members: AdminUser[] | undefined;
   search: ReactNode;
@@ -29,6 +30,7 @@ export function UserManagerView({
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
   onSelect: (member: AdminUser) => void;
+  editingEnabled?: boolean;
 }) {
   return (
     <EntityDirectory
@@ -62,7 +64,7 @@ export function UserManagerView({
             <button
               type="button"
               aria-label={`Edit roles for ${member.username ?? `user ${member.id}`}`}
-              disabled={member.username === null}
+              disabled={!editingEnabled || member.username === null}
               onClick={() => onSelect(member)}
             >
               Edit Roles

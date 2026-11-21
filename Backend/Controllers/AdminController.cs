@@ -1,4 +1,5 @@
 using Backend.Common.Params;
+using Backend.DTOs;
 using Backend.Extensions;
 using Backend.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +13,7 @@ public class AdminController(IAdminService adminService) : BaseApiController
   [HttpGet("users-with-roles")]
   [ProducesResponseType(200)]
   [ProducesResponseType(401)]
-  public async Task<IActionResult> GetUsersWithRoles([FromQuery] UserParams userParams)
+  public async Task<IActionResult> GetUsersWithRoles([FromQuery] AdminUserParams userParams)
     => Ok(await adminService.GetUsersWithRolesAsync(userParams, Response));
 
   [Authorize(Policy = "RequireAdminRole")]
@@ -22,4 +23,24 @@ public class AdminController(IAdminService adminService) : BaseApiController
   [ProducesResponseType(401)]
   public async Task<IActionResult> EditRoles(string username, string roles)
     => (await adminService.EditRolesAsync(username, roles, User)).ToActionResult();
+
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpGet("verifications")]
+  public async Task<IActionResult> GetVerificationUsers([FromQuery] UserParams parameters)
+    => (await adminService.GetVerificationUsersAsync(parameters)).ToPagedActionResult(Response);
+
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpGet("users/{userId:int}/verifications")]
+  public async Task<IActionResult> GetVerifications(int userId, [FromQuery] RevisionParams parameters)
+    => (await adminService.GetVerificationsAsync(userId, parameters)).ToPagedActionResult(Response);
+
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpPut("users/{userId:int}/verifications")]
+  public async Task<IActionResult> SetVerification(int userId, UserVerificationInput input)
+    => (await adminService.SetVerificationAsync(userId, input, User)).ToActionResult();
+
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpDelete("users/{userId:int}/verifications")]
+  public async Task<IActionResult> RemoveVerification(int userId, UserVerificationInput input)
+    => (await adminService.RemoveVerificationAsync(userId, input, User)).ToActionResult();
 }

@@ -6,6 +6,7 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { guitaristRevisionPath } from '@/config/paths';
 import { useAuth } from '@/lib/auth';
+import { canModerate } from '@/utils/roles';
 import { routeId } from '@/utils/pagination';
 
 import { getDuplicateCandidatesQueryOptions } from '../api/get-duplicate-candidates';
@@ -15,7 +16,7 @@ export function GuitaristDuplicateCandidates() {
   const { revisionId1 } = useParams();
   const id = routeId(revisionId1);
   const { roles } = useAuth();
-  const moderator = roles.includes('Moderator') || roles.includes('Admin');
+  const moderator = canModerate(roles);
   const [page, setPage] = useState(1);
   const revision = useQuery({
     ...getGuitaristRevisionQueryOptions(id),

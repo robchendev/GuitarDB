@@ -113,7 +113,8 @@ public sealed class TransactionTests : ApiTest
       Assert.Equal(hash, user.PasswordHash);
       Assert.Equal(stamp, user.SecurityStamp);
       Assert.Null(user.UsernameUpdatedAt);
-      Assert.Empty(await db.UserRoles.Where(r => r.UserId == user.Id).ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Equal(new[] { "Normal" }, await db.UserRoles.Where(r => r.UserId == user.Id)
+        .Select(r => r.Role.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     });
     await Login("Target");
     await Status(await target.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);

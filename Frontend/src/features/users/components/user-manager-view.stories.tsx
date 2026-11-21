@@ -54,6 +54,7 @@ function ManagerPreview({ state, dialog }: Props) {
   return (
     <>
       <UserManagerView
+        editingEnabled
         members={
           state === 'loading' || state === 'error'
             ? undefined

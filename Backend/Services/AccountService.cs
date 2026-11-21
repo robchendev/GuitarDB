@@ -35,12 +35,16 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
       UserName = registerDto.Username,
     };
 
+    await using var transaction = await context.Database.BeginTransactionAsync();
     var result = await userManager.CreateAsync(user, registerDto.Password);
 
     if (!result.Succeeded)
     {
       return ServiceResult<UserDto>.Failure(400, result.Errors.First().Description);
     }
+    result = await userManager.AddToRoleAsync(user, ApplicationRoles.Normal);
+    if (!result.Succeeded) return ServiceResult<UserDto>.Failure(400, result.Errors.First().Description);
+    await transaction.CommitAsync();
 
     var userDto = new UserDto
     {

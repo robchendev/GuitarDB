@@ -127,9 +127,11 @@ export function GuitaristForm({
           onSuccess: (snapshot) => {
             markSubmitted();
             toast.success(
-              mode === 'revision'
-                ? `Guitarist revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                : `Guitarist revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitarist ${mode === 'create' ? 'Creation' : 'Update'}.`,
+              snapshot.status === 'Committed'
+                ? 'Revision committed.'
+                : mode === 'revision'
+                  ? `Guitarist revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+                  : `Guitarist revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitarist ${mode === 'create' ? 'Creation' : 'Update'}.`,
             );
             void navigate(guitaristRevisionPath(snapshot));
           },

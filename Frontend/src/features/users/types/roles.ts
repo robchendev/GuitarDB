@@ -2,7 +2,12 @@ import { z } from 'zod';
 
 import { memberSchema } from './user';
 
-export const availableRoles = ['Admin', 'Moderator'] as const;
+export const availableRoles = [
+  'Normal',
+  'Moderator',
+  'Admin',
+  'Trusted',
+] as const;
 
 export const rolesSchema = z.array(z.enum(availableRoles));
 

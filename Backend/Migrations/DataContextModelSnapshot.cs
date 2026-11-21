@@ -1266,6 +1266,134 @@ namespace Backend.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.UserBrandVerification", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("BrandId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_id");
+
+                    b.Property<bool>("Extended")
+                        .HasColumnType("boolean")
+                        .HasColumnName("extended");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<int?>("GrantedById")
+                        .HasColumnType("integer")
+                        .HasColumnName("granted_by_id");
+
+                    b.HasKey("UserId", "BrandId")
+                        .HasName("pk_user_brand_verifications");
+
+                    b.HasIndex("BrandId")
+                        .HasDatabaseName("ix_user_brand_verifications_brand_id");
+
+                    b.HasIndex("GrantedById")
+                        .HasDatabaseName("ix_user_brand_verifications_granted_by_id");
+
+                    b.ToTable("user_brand_verifications", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserGuitarVerification", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("GuitarId")
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_id");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<int?>("GrantedById")
+                        .HasColumnType("integer")
+                        .HasColumnName("granted_by_id");
+
+                    b.HasKey("UserId", "GuitarId")
+                        .HasName("pk_user_guitar_verifications");
+
+                    b.HasIndex("GrantedById")
+                        .HasDatabaseName("ix_user_guitar_verifications_granted_by_id");
+
+                    b.HasIndex("GuitarId")
+                        .HasDatabaseName("ix_user_guitar_verifications_guitar_id");
+
+                    b.ToTable("user_guitar_verifications", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserGuitaristVerification", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("GuitaristId")
+                        .HasColumnType("integer")
+                        .HasColumnName("guitarist_id");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<int?>("GrantedById")
+                        .HasColumnType("integer")
+                        .HasColumnName("granted_by_id");
+
+                    b.HasKey("UserId", "GuitaristId")
+                        .HasName("pk_user_guitarist_verifications");
+
+                    b.HasIndex("GrantedById")
+                        .HasDatabaseName("ix_user_guitarist_verifications_granted_by_id");
+
+                    b.HasIndex("GuitaristId")
+                        .HasDatabaseName("ix_user_guitarist_verifications_guitarist_id");
+
+                    b.ToTable("user_guitarist_verifications", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserLuthierVerification", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("LuthierId")
+                        .HasColumnType("integer")
+                        .HasColumnName("luthier_id");
+
+                    b.Property<bool>("Extended")
+                        .HasColumnType("boolean")
+                        .HasColumnName("extended");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<int?>("GrantedById")
+                        .HasColumnType("integer")
+                        .HasColumnName("granted_by_id");
+
+                    b.HasKey("UserId", "LuthierId")
+                        .HasName("pk_user_luthier_verifications");
+
+                    b.HasIndex("GrantedById")
+                        .HasDatabaseName("ix_user_luthier_verifications_granted_by_id");
+
+                    b.HasIndex("LuthierId")
+                        .HasDatabaseName("ix_user_luthier_verifications_luthier_id");
+
+                    b.ToTable("user_luthier_verifications", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.UserRole", b =>
                 {
                     b.Property<int>("UserId")
@@ -2320,6 +2448,122 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_asp_net_users_asp_net_users_updated_by_id");
 
                     b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserBrandVerification", b =>
+                {
+                    b.HasOne("Backend.Entities.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_brand_verifications_brands_brand_id");
+
+                    b.HasOne("Backend.Entities.User", "GrantedBy")
+                        .WithMany()
+                        .HasForeignKey("GrantedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_brand_verifications_users_granted_by_id");
+
+                    b.HasOne("Backend.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_brand_verifications_users_user_id");
+
+                    b.Navigation("Brand");
+
+                    b.Navigation("GrantedBy");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserGuitarVerification", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "GrantedBy")
+                        .WithMany()
+                        .HasForeignKey("GrantedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_guitar_verifications_users_granted_by_id");
+
+                    b.HasOne("Backend.Entities.Guitar", "Guitar")
+                        .WithMany()
+                        .HasForeignKey("GuitarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_guitar_verifications_guitars_guitar_id");
+
+                    b.HasOne("Backend.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_guitar_verifications_users_user_id");
+
+                    b.Navigation("GrantedBy");
+
+                    b.Navigation("Guitar");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserGuitaristVerification", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "GrantedBy")
+                        .WithMany()
+                        .HasForeignKey("GrantedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_guitarist_verifications_users_granted_by_id");
+
+                    b.HasOne("Backend.Entities.Guitarist", "Guitarist")
+                        .WithMany()
+                        .HasForeignKey("GuitaristId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_guitarist_verifications_guitarists_guitarist_id");
+
+                    b.HasOne("Backend.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_guitarist_verifications_users_user_id");
+
+                    b.Navigation("GrantedBy");
+
+                    b.Navigation("Guitarist");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserLuthierVerification", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "GrantedBy")
+                        .WithMany()
+                        .HasForeignKey("GrantedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_luthier_verifications_users_granted_by_id");
+
+                    b.HasOne("Backend.Entities.Luthier", "Luthier")
+                        .WithMany()
+                        .HasForeignKey("LuthierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_luthier_verifications_luthiers_luthier_id");
+
+                    b.HasOne("Backend.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_luthier_verifications_users_user_id");
+
+                    b.Navigation("GrantedBy");
+
+                    b.Navigation("Luthier");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Backend.Entities.UserRole", b =>

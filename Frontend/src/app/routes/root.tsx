@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { AppNavigation } from '@/components/layout/app-navigation';
 import { useAuth } from '@/lib/auth';
 import { signOut } from '@/stores/session';
+import { canModerate } from '@/utils/roles';
 
 import styles from './root.module.css';
 
@@ -21,7 +22,7 @@ export default function Shell() {
       <AppNavigation
         username={user?.username ?? null}
         isAdmin={roles.includes('Admin')}
-        isModerator={roles.includes('Moderator')}
+        isModerator={canModerate(roles)}
         onSignOut={() => {
           void navigate('/', { flushSync: true });
           signOut();

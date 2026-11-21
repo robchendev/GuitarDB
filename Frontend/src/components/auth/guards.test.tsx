@@ -49,7 +49,7 @@ describe('application route guards', () => {
     },
   );
 
-  it('an Admin can render admin content without having Moderator permissions', async () => {
+  it('an Admin can render admin content without a separate Moderator role', async () => {
     setCurrentUser(sessionUser(['Admin']));
     renderRoute(<Outlet />, '/admin/users', '/', [
       {

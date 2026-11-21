@@ -157,16 +157,19 @@ public sealed class QueryAndDeletionTests : ApiTest
     Assert.Equal(3, statistics.GetProperty("pending").GetInt32());
     Assert.Equal(3, statistics.GetProperty("rejected").GetInt32());
     Assert.True(statistics.GetProperty("createdAt").GetDateTime() <= DateTime.UtcNow);
-    foreach (var reader in new[] { author, other, admin })
+    foreach (var reader in new[] { author, other })
       await Status(await reader.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    Assert.True(JsonElement.DeepEquals(statistics, await Read<JsonElement>(await admin.GetAsync(
+      $"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken))));
     await Status(await Anonymous.GetAsync($"/api/users/{registered.Id}/revision-statistics", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     var all = await Read<JsonElement[]>(await author.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(9, all.Length);
     Assert.Equal(new[] { "Brand", "Guitar", "Luthier" }, all.Select(r => r.GetProperty("entityType").GetString()).Distinct().Order());
     Assert.All(all, item => Assert.Equal("Author", item.GetProperty("createdBy").GetString()));
     Assert.Equal(all.Select(r => r.GetProperty("id").GetInt32()).OrderDescending(), all.Select(r => r.GetProperty("id").GetInt32()));
-    foreach (var reader in new[] { other, admin })
-      await Status(await reader.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await other.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    Assert.Equal(9, (await Read<JsonElement[]>(await admin.GetAsync($"/api/users/{registered.Id}/revisions",
+      cancellationToken: TestContext.Current.CancellationToken))).Length);
     await Status(await Anonymous.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     Assert.Equal(9, (await Read<JsonElement[]>(await moderator.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken))).Length);
     var committed = await Read<JsonElement[]>(await other.GetAsync($"/api/revisions/committed/{registered.Id}", cancellationToken: TestContext.Current.CancellationToken));

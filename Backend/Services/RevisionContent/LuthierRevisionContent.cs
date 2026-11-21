@@ -7,6 +7,7 @@ using Backend.Entities.Abstract;
 using Backend.Entities.Revision;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services.RevisionContent;
 
@@ -26,6 +27,9 @@ public class LuthierRevisionContent(
   });
 
   public int? GetEntityId(LuthierRevision revision) => revision.LuthierId;
+
+  public Task<bool> IsVerifiedAsync(int userId, Luthier? original, LuthierRevision proposal)
+    => context.UserLuthierVerifications.AnyAsync(v => v.UserId == userId && v.LuthierId == proposal.LuthierId);
 
   public Task<string?> ValidateAsync(LuthierCreateRevisionDto input, Luthier? entity)
     => ValidateContentAsync(input.Name, input.CountryId, entity?.Id);
