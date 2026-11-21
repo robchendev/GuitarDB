@@ -4,8 +4,8 @@ import type { revisionFieldLabels } from '@/constants/revision-field-labels';
 
 export type RevisionFieldLabels = typeof revisionFieldLabels;
 
-function requiredText(label: string, maximum: number) {
-  const required = `Please enter a ${label.toLowerCase()}`;
+function requiredText(label: string, maximum: number, article = 'a') {
+  const required = `Please enter ${article} ${label.toLowerCase()}`;
   return z
     .string()
     .min(1, required)
@@ -19,7 +19,7 @@ export function createRevisionContentSchema(labels: RevisionFieldLabels) {
     description: z
       .string()
       .max(2000, `${labels.description} must be at most 2000 characters`),
-    comment: requiredText(labels.comment, 300),
+    comment: requiredText(labels.comment, 300, 'an'),
   });
 }
 
