@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { SelectInstance } from 'react-select';
 
 import {
   EntityLookup,
   type LookupOption,
 } from '@/components/entities/entity-lookup';
+import actions from '@/components/ui/actions.module.css';
 import { usePagination } from '@/hooks/use-pagination';
 import { getLookupOptionsQueryOptions } from '@/lib/catalog/get-lookup-options';
 import { routeId } from '@/utils/pagination';
@@ -22,6 +24,7 @@ function MakerFilter({
   value: number | null;
   onChange: (id: number | null) => void;
 }) {
+  const lookup = useRef<SelectInstance<LookupOption>>(null);
   const [query, setQuery] = useState<string | null>(null);
   const options = useQuery({
     ...getLookupOptionsQueryOptions(entity, query ?? '', true),
@@ -37,6 +40,9 @@ function MakerFilter({
       <EntityLookup<LookupOption>
         label={label}
         plural={entity}
+        selectRef={(instance) => {
+          lookup.current = instance;
+        }}
         selected={value === null ? null : { id: value, name: name ?? label }}
         onSelect={(option) => onChange(option?.id ?? null)}
         query={query}
@@ -56,7 +62,14 @@ function MakerFilter({
         }
       />
       {value !== null && (
-        <button type="button" onClick={() => onChange(null)}>
+        <button
+          className={`${actions.secondary} ${styles.clear}`}
+          type="button"
+          onClick={() => {
+            lookup.current?.focus();
+            onChange(null);
+          }}
+        >
           Clear {label.toLowerCase()} filter
         </button>
       )}

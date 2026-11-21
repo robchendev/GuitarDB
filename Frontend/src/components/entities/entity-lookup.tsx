@@ -156,8 +156,7 @@ export function EntityLookup<T extends LookupReference>({
           }),
         }}
         classNames={{
-          control: ({ isFocused }) =>
-            `${styles.control}${isFocused ? ` ${styles.focused}` : ''}`,
+          control: () => styles.control ?? '',
           valueContainer: () => styles.value ?? '',
           placeholder: () => styles.placeholder ?? '',
           indicatorsContainer: () => styles.indicators ?? '',

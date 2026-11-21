@@ -12,9 +12,10 @@
   cursor: text;
 }
 
-.focused {
+.control:focus-within {
   border-color: var(--color-focus);
-  outline: 2px solid var(--color-focus);
+  /* React Select suppresses the control outline with !important. */
+  outline: 2px solid var(--color-focus) !important;
   outline-offset: 2px;
 }
 
