@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useSubmit } from 'react-router';
 
 import { AppNavigation } from '@/components/layout/app-navigation';
 import { useAuth } from '@/lib/auth';
-import { signOut } from '@/stores/session';
 import { canModerate } from '@/utils/roles';
 
 import styles from './root.module.css';
@@ -11,7 +10,7 @@ import styles from './root.module.css';
 export default function Shell() {
   const { user, roles } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
+  const submit = useSubmit();
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     main.current?.focus();
@@ -24,8 +23,7 @@ export default function Shell() {
         isAdmin={roles.includes('Admin')}
         isModerator={canModerate(roles)}
         onSignOut={() => {
-          void navigate('/', { flushSync: true });
-          signOut();
+          void submit(null, { action: '/signout', method: 'post' });
         }}
       />
       <main

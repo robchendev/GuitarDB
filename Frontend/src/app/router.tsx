@@ -31,6 +31,13 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: 'signout',
+        action: () => true,
+        lazy: async () => ({
+          Component: (await import('./routes/sign-out')).default,
+        }),
+      },
+      {
         element: <Shell />,
         children: [
           { index: true, element: <Navigate replace to="/guitars" /> },
