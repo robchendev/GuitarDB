@@ -26,7 +26,7 @@ public sealed class RoleTests : ApiTest
     await InDatabase(async db =>
     {
       var actual = await db.UserRoles.Where(r => r.User.UserName == "Target").Select(r => r.Role.Name).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-      var expected = status != 200 || roles == "Empty" ? [] : roles.Split(',');
+      var expected = status != 200 ? new[] { "Normal" } : roles == "Empty" ? [] : roles.Split(',');
       Assert.Equal(expected.Order(), actual.Order());
     });
   }
@@ -50,11 +50,11 @@ public sealed class RoleTests : ApiTest
     using var admin = await Member("Administrator", "Admin");
     await Status(await admin.PostAsync("/api/admin/edit-roles/ADMINISTRATOR?roles=Moderator", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await Status(await admin.GetAsync("/api/admin/users-with-roles", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
-    await InDatabase(async db => Assert.Equal("Admin", (await db.UserRoles.Include(r => r.Role).SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Role.Name));
+    await InDatabase(async db => Assert.Contains("Admin", await db.UserRoles.Select(r => r.Role.Name).ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
   }
 
   [Fact]
-  public async Task Admin_and_moderator_are_distinct_pipeline_policies_and_forbidden_calls_do_not_write()
+  public async Task Admin_can_moderate_but_only_admins_can_edit_roles()
   {
     using var member = await Member();
     using var admin = await Member("Administrator", "Admin");
@@ -63,17 +63,18 @@ public sealed class RoleTests : ApiTest
     var id = snapshot.GetProperty("id").GetInt32();
     await Status(await Anonymous.GetAsync("/api/revisions/pending", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     await Status(await member.GetAsync("/api/revisions/pending", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
-    await Status(await admin.GetAsync("/api/revisions/pending", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await admin.GetAsync("/api/revisions/pending", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
     await Status(await moderator.GetAsync("/api/admin/users-with-roles", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await Status(await member.PostAsync("/api/admin/edit-roles/Author?roles=Admin", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await moderator.PostAsync("/api/admin/edit-roles/Author?roles=Trusted", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await Status(await admin.PostAsJsonAsync($"/api/guitars/revisions/{id}/approve",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
     await Status(await member.PostAsync($"/api/revisions/{id}/reject", null, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await InDatabase(async db =>
     {
-      Assert.Empty(await db.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
-      Assert.Equal(Backend.Enums.RevisionStatus.Pending, (await db.RevisionMetadatas.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Status);
-      Assert.Equal(2, await db.UserRoles.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Single(await db.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Equal(Backend.Enums.RevisionStatus.Committed, (await db.RevisionMetadatas.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Status);
+      Assert.Equal(5, await db.UserRoles.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     });
   }
 }

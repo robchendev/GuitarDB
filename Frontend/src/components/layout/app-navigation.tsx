@@ -236,6 +236,12 @@ export function AppNavigation({
                   </NavLink>
                 </li>
                 <li>
+                  <NavLink to="/admin/verifications" end>
+                    <MdOutlineAdminPanelSettings aria-hidden="true" />
+                    Verification Manager
+                  </NavLink>
+                </li>
+                <li>
                   <NavLink to="/admin/guitars" end>
                     <MdOutlineSquare aria-hidden="true" />
                     Guitar Manager

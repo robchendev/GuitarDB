@@ -68,9 +68,11 @@ export function LuthierForm({
           onSuccess: (snapshot) => {
             markSubmitted();
             toast.success(
-              mode === 'revision'
-                ? `Luthier revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                : `Luthier revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Luthier ${mode === 'create' ? 'Creation' : 'Update'}.`,
+              snapshot.status === 'Committed'
+                ? 'Revision committed.'
+                : mode === 'revision'
+                  ? `Luthier revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+                  : `Luthier revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Luthier ${mode === 'create' ? 'Creation' : 'Update'}.`,
             );
             void navigate(luthierRevisionPath(snapshot));
           },

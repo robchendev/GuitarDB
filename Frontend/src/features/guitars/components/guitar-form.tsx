@@ -183,9 +183,11 @@ export function GuitarForm({
           onSuccess: (snapshot) => {
             markSubmitted();
             toast.success(
-              mode === 'revision'
-                ? `Guitar revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                : `Guitar revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitar ${mode === 'create' ? 'Creation' : 'Update'}.`,
+              snapshot.status === 'Committed'
+                ? 'Revision committed.'
+                : mode === 'revision'
+                  ? `Guitar revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
+                  : `Guitar revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitar ${mode === 'create' ? 'Creation' : 'Update'}.`,
             );
             void navigate(revisionPath(snapshot));
           },

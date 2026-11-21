@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import type { RevisionReviewProps } from '@/types/entities';
 import { readableDate } from '@/utils/dates';
 import { ApiError } from '@/utils/errors';
+import { canModerate } from '@/utils/roles';
 
 import { getSubmitterStatisticsQueryOptions } from '../api/get-submitter-statistics';
 import { useReviewRevision } from '../api/review-revision';
@@ -17,7 +18,7 @@ import styles from './revision-review.module.css';
 
 export function RevisionReview(props: RevisionReviewProps) {
   const { roles } = useAuth();
-  return roles.includes('Moderator') ? <Review {...props} /> : null;
+  return canModerate(roles) ? <Review {...props} /> : null;
 }
 
 function Review({

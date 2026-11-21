@@ -397,6 +397,39 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "user_brand_verifications",
+                columns: table => new
+                {
+                    user_id = table.Column<int>(type: "integer", nullable: false),
+                    brand_id = table.Column<int>(type: "integer", nullable: false),
+                    extended = table.Column<bool>(type: "boolean", nullable: false),
+                    granted_by_id = table.Column<int>(type: "integer", nullable: true),
+                    granted_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_brand_verifications", x => new { x.user_id, x.brand_id });
+                    table.ForeignKey(
+                        name: "fk_user_brand_verifications_brands_brand_id",
+                        column: x => x.brand_id,
+                        principalTable: "brands",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_user_brand_verifications_users_granted_by_id",
+                        column: x => x.granted_by_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_user_brand_verifications_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "guitarist_revisions",
                 columns: table => new
                 {
@@ -452,6 +485,38 @@ namespace Backend.Migrations
                         name: "fk_guitarists_brands_guitarists_guitarist_id",
                         column: x => x.guitarist_id,
                         principalTable: "guitarists",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_guitarist_verifications",
+                columns: table => new
+                {
+                    user_id = table.Column<int>(type: "integer", nullable: false),
+                    guitarist_id = table.Column<int>(type: "integer", nullable: false),
+                    granted_by_id = table.Column<int>(type: "integer", nullable: true),
+                    granted_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_guitarist_verifications", x => new { x.user_id, x.guitarist_id });
+                    table.ForeignKey(
+                        name: "fk_user_guitarist_verifications_guitarists_guitarist_id",
+                        column: x => x.guitarist_id,
+                        principalTable: "guitarists",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_user_guitarist_verifications_users_granted_by_id",
+                        column: x => x.granted_by_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_user_guitarist_verifications_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "AspNetUsers",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -712,6 +777,39 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "user_luthier_verifications",
+                columns: table => new
+                {
+                    user_id = table.Column<int>(type: "integer", nullable: false),
+                    luthier_id = table.Column<int>(type: "integer", nullable: false),
+                    extended = table.Column<bool>(type: "boolean", nullable: false),
+                    granted_by_id = table.Column<int>(type: "integer", nullable: true),
+                    granted_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_luthier_verifications", x => new { x.user_id, x.luthier_id });
+                    table.ForeignKey(
+                        name: "fk_user_luthier_verifications_luthiers_luthier_id",
+                        column: x => x.luthier_id,
+                        principalTable: "luthiers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_user_luthier_verifications_users_granted_by_id",
+                        column: x => x.granted_by_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_user_luthier_verifications_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "guitarist_revision_pending_brands",
                 columns: table => new
                 {
@@ -873,6 +971,38 @@ namespace Backend.Migrations
                         principalTable: "AspNetUsers",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_guitar_verifications",
+                columns: table => new
+                {
+                    user_id = table.Column<int>(type: "integer", nullable: false),
+                    guitar_id = table.Column<int>(type: "integer", nullable: false),
+                    granted_by_id = table.Column<int>(type: "integer", nullable: true),
+                    granted_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_guitar_verifications", x => new { x.user_id, x.guitar_id });
+                    table.ForeignKey(
+                        name: "fk_user_guitar_verifications_guitars_guitar_id",
+                        column: x => x.guitar_id,
+                        principalTable: "guitars",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_user_guitar_verifications_users_granted_by_id",
+                        column: x => x.granted_by_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_user_guitar_verifications_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1654,6 +1784,46 @@ namespace Backend.Migrations
                 name: "ix_sound_profile_votes_updated_by_id",
                 table: "sound_profile_votes",
                 column: "updated_by_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_brand_verifications_brand_id",
+                table: "user_brand_verifications",
+                column: "brand_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_brand_verifications_granted_by_id",
+                table: "user_brand_verifications",
+                column: "granted_by_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_guitar_verifications_granted_by_id",
+                table: "user_guitar_verifications",
+                column: "granted_by_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_guitar_verifications_guitar_id",
+                table: "user_guitar_verifications",
+                column: "guitar_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_guitarist_verifications_granted_by_id",
+                table: "user_guitarist_verifications",
+                column: "granted_by_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_guitarist_verifications_guitarist_id",
+                table: "user_guitarist_verifications",
+                column: "guitarist_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_luthier_verifications_granted_by_id",
+                table: "user_luthier_verifications",
+                column: "granted_by_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_luthier_verifications_luthier_id",
+                table: "user_luthier_verifications",
+                column: "luthier_id");
         }
 
         /// <inheritdoc />
@@ -1703,6 +1873,18 @@ namespace Backend.Migrations
 
             migrationBuilder.DropTable(
                 name: "sound_profile_votes");
+
+            migrationBuilder.DropTable(
+                name: "user_brand_verifications");
+
+            migrationBuilder.DropTable(
+                name: "user_guitar_verifications");
+
+            migrationBuilder.DropTable(
+                name: "user_guitarist_verifications");
+
+            migrationBuilder.DropTable(
+                name: "user_luthier_verifications");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");

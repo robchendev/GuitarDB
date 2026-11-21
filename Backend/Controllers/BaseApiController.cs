@@ -7,5 +7,5 @@ namespace Backend.Controllers;
 [Route("api/[controller]")]
 public class BaseApiController : ControllerBase
 {
-  protected RevisionActor Actor => new(UserClaimsUtils.GetUserIdOrNull(User), User.IsInRole("Moderator"));
+  protected RevisionActor Actor => new(UserClaimsUtils.GetUserIdOrNull(User), ApplicationRoles.CanModerate(User));
 }

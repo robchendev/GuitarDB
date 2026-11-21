@@ -11,7 +11,7 @@ public interface IAdminService
   /// Gets all users with roles
   /// </summary>
   /// <returns>List of <see cref="UserWithRolesDto"/> containing basic user info and their roles.</returns>
-  Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(UserParams userParams, HttpResponse response);
+  Task<PagedList<UserWithRolesDto>> GetUsersWithRolesAsync(AdminUserParams userParams, HttpResponse response);
 
   /// <summary>
   /// Overwrites a user's roles
@@ -21,4 +21,8 @@ public interface IAdminService
   /// <param name="currentUserClaims">The username of the authorized user that edits the roles.</param>
   /// <returns>List of roles.</returns>
   Task<ServiceResult<List<string>>> EditRolesAsync(string username, string roles, ClaimsPrincipal currentUserClaims);
+  Task<PagedList<UserVerificationSummaryDto>> GetVerificationUsersAsync(UserParams parameters);
+  Task<ServiceResult<PagedList<UserVerificationDto>>> GetVerificationsAsync(int userId, RevisionParams parameters);
+  Task<ServiceResult<int>> SetVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor);
+  Task<ServiceResult<int>> RemoveVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor);
 }

@@ -302,6 +302,20 @@ const router = createBrowserRouter([
             children: [
               { index: true, element: null },
               {
+                path: 'verifications',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/verifications'))
+                    .default,
+                }),
+              },
+              {
+                path: 'verifications/:username',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/user-verifications'))
+                    .default,
+                }),
+              },
+              {
                 path: 'users',
                 lazy: async () => ({
                   Component: (await import('./routes/admin/users')).default,
