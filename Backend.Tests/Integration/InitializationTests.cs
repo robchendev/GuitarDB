@@ -126,6 +126,8 @@ public sealed class InitializationTests
     Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted" },
       await context.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await context.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    using (var host = Host(database)) await host.RequireInitializedDatabaseAsync();
     var invalid = await Run("--SeedDevelopmentData=true", "--InitializeDatabase=false");
     Assert.NotEqual(0, invalid.ExitCode);
     Assert.Contains("SeedDevelopmentData requires InitializeDatabase", invalid.Error);
@@ -153,22 +155,6 @@ public sealed class InitializationTests
     Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal("Existing", (await after.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName);
     Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
-  }
-
-  [Fact]
-  public async Task Explicit_initialization_migrates_an_empty_database_without_creating_sample_accounts()
-  {
-    await using var database = new TestDatabase();
-    await database.CreateAsync(migrate: false);
-    using var host = Host(database);
-    await host.InitializeDatabaseAsync(seedDevelopmentData: false);
-    await host.RequireInitializedDatabaseAsync();
-    await using var context = database.CreateContext();
-    Assert.Empty(await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted" },
-      await context.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Empty(await context.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 
   [Fact]

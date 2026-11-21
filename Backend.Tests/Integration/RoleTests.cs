@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Tests.Integration;
@@ -42,6 +43,47 @@ public sealed class RoleTests : ApiTest
     await Status(await moderator.GetAsync("/api/revisions/pending", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     using var replacement = Client((await Login("Target")).Token);
     await Status(await replacement.GetAsync("/api/revisions/pending", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
+  }
+
+  [Fact]
+  public async Task Trusted_and_scoped_publication_do_not_grant_moderation_and_revocation_invalidates_old_sessions()
+  {
+    var ct = TestContext.Current.CancellationToken;
+    using var admin = await Member("Administrator", "Admin");
+    using var trusted = await Member("TrustedEditor", "Trusted");
+    var editor = await Register("ScopedEditor");
+    using var beforeGrant = Client(editor.Token);
+    var brand = await Submit(trusted, "brands", Content("Verified brand"));
+    Assert.Equal("Committed", brand.GetProperty("status").GetString());
+    Assert.Equal("TrustedEditor", brand.GetProperty("updatedBy").GetString());
+    var brandId = brand.GetProperty("brandId").GetInt32();
+    var otherBrand = (await Submit(trusted, "brands", Content("Other brand"))).GetProperty("brandId").GetInt32();
+    await Status(await trusted.GetAsync("/api/revisions/pending", ct), HttpStatusCode.Forbidden);
+
+    var path = $"/api/admin/users/{editor.Id}/verifications";
+    var grant = new { entityType = "Brand", entityId = brandId, extended = true };
+    await Status(await admin.PutAsJsonAsync(path, grant, ct), HttpStatusCode.OK);
+    await Status(await beforeGrant.GetAsync("/api/account/checkAuth", ct), HttpStatusCode.Unauthorized);
+    using var covered = Client((await Login("ScopedEditor")).Token);
+
+    var published = await Submit(covered, "guitars", Content("Covered guitar", brandId: brandId));
+    Assert.Equal("Committed", published.GetProperty("status").GetString());
+    Assert.Equal("ScopedEditor", published.GetProperty("updatedBy").GetString());
+    Assert.Equal(1, published.GetProperty("version").GetInt32());
+    var guitarId = published.GetProperty("guitarId").GetInt32();
+    var moved = await Submit(covered, "guitars", Content("Covered guitar", brandId: otherBrand), guitarId);
+    Assert.Equal("Pending", moved.GetProperty("status").GetString());
+    var publicGuitar = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", ct));
+    Assert.Equal(brandId, publicGuitar.GetProperty("brand").GetProperty("id").GetInt32());
+
+    using var revoke = new HttpRequestMessage(HttpMethod.Delete, path) { Content = JsonContent.Create(grant) };
+    await Status(await admin.SendAsync(revoke, ct), HttpStatusCode.OK);
+    await Status(await covered.GetAsync("/api/account/checkAuth", ct), HttpStatusCode.Unauthorized);
+    using var revoked = Client((await Login("ScopedEditor")).Token);
+    var pending = await Submit(revoked, "guitars", Content("After revocation", brandId: brandId));
+    Assert.Equal("Pending", pending.GetProperty("status").GetString());
+    var queue = await Read<JsonElement[]>(await admin.GetAsync("/api/revisions/pending", ct));
+    Assert.Contains(queue, item => item.GetProperty("id").GetInt32() == pending.GetProperty("id").GetInt32());
   }
 
   [Fact]
