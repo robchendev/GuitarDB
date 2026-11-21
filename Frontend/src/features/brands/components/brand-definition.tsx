@@ -32,6 +32,16 @@ export const brandDefinition: EntityDefinition<
   useDirectory: useBrands,
   entityId: (revision) => revision.brandId,
   directoryFields: [country],
-  detailFields: [country],
+  detailFields: [
+    country,
+    {
+      key: 'guitars',
+      label: 'Guitars',
+      value: ({ id }) => (
+        <Link to={`/guitars?brandId=${id}`}>Guitars by this maker</Link>
+      ),
+    },
+  ],
   revisionFields: [country],
 };
+import { Link } from 'react-router';

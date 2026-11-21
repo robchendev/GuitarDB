@@ -51,4 +51,6 @@ export type GuitarSearchParams = {
   page: number;
   pageSize: number;
   name: string;
+  brandId?: number | null;
+  luthierId?: number | null;
 };

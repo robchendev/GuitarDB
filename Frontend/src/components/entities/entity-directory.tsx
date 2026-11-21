@@ -23,11 +23,13 @@ export function EntityDirectoryPage<
 >({
   entity,
   management,
+  filters,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
   management?: {
     dialog: (record: DirectoryRecord, close: () => void) => ReactNode;
   };
+  filters?: ReactNode;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
@@ -61,14 +63,21 @@ export function EntityDirectoryPage<
           )
         }
         search={
-          <DirectorySearch
-            key={location.search}
-            label={entity.fieldLabels.name}
-            initial={params.name}
-            maxLength={100}
-            variant="directory"
-            onSearch={(name) => pagination.setFilter('n', name)}
-          />
+          <>
+            <DirectorySearch
+              key={location.search}
+              label={entity.fieldLabels.name}
+              initial={params.name}
+              maxLength={100}
+              variant="directory"
+              onSearch={(name) =>
+                filters
+                  ? pagination.update({ n: name }, true)
+                  : pagination.setFilter('n', name)
+              }
+            />
+            {filters}
+          </>
         }
         page={params.page}
         pageSize={params.pageSize}

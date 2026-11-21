@@ -32,6 +32,16 @@ export const luthierDefinition: EntityDefinition<
   useDirectory: useLuthiers,
   entityId: (revision) => revision.luthierId,
   directoryFields: [country],
-  detailFields: [country],
+  detailFields: [
+    country,
+    {
+      key: 'guitars',
+      label: 'Guitars',
+      value: ({ id }) => (
+        <Link to={`/guitars?luthierId=${id}`}>Guitars by this maker</Link>
+      ),
+    },
+  ],
   revisionFields: [country],
 };
+import { Link } from 'react-router';

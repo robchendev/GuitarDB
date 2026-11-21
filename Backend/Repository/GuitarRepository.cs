@@ -49,6 +49,11 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     if (guitarParams.Id != null)
       query = query.Where(g => g.Id == guitarParams.Id);
 
+    if (guitarParams.BrandId is int brandId)
+      query = query.Where(g => g.BrandId == brandId);
+    if (guitarParams.LuthierId is int luthierId)
+      query = query.Where(g => g.LuthierId == luthierId);
+
     if (!string.IsNullOrWhiteSpace(guitarParams.Name))
     {
       var normalizedName = guitarParams.Name.ToLower();
