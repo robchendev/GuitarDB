@@ -86,6 +86,7 @@ export function AuthFormView({
         <TextInput
           label="Password"
           type="password"
+          passwordRevealShortcut
           autoComplete={registering ? 'new-password' : 'current-password'}
           required
           {...register('password')}
@@ -95,6 +96,7 @@ export function AuthFormView({
           <TextInput
             label="Confirm Password"
             type="password"
+            passwordRevealShortcut
             autoComplete="new-password"
             required
             {...register('confirmPassword')}
