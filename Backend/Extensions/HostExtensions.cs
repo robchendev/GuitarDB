@@ -3,6 +3,7 @@ using Backend.Data.Seed;
 using Backend.Entities;
 using Backend.Entities.Catalog;
 using Backend.Entities.Revision;
+using System.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,20 +27,23 @@ public static class HostExtensions
 
   public static async Task InitializeDatabaseAsync(this IHost host, bool seedDevelopmentData)
   {
-    if (seedDevelopmentData && !host.Services.GetRequiredService<IHostEnvironment>().IsDevelopment())
+    var environment = host.Services.GetRequiredService<IHostEnvironment>();
+    if (seedDevelopmentData && !environment.IsDevelopment())
       throw new InvalidOperationException("Development data may only be seeded in Development.");
 
     using var scope = host.Services.CreateScope();
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<DataContext>();
     await context.Database.MigrateAsync();
-    await using var transaction = await context.Database.BeginTransactionAsync();
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+    // Roles are committed with the seeds, so a failed first initialization can still be retried.
+    var seedStagingSamples = environment.IsStaging()
+      && !await context.Roles.AnyAsync()
+      && !await HasEntriesOrUsersAsync(context);
     await Seed.SeedRoles(services.GetRequiredService<RoleManager<Role>>());
     if (seedDevelopmentData)
     {
-      if (await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
-        || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync()
-        || await context.Guitarists.AnyAsync())
+      if (await HasEntriesOrUsersAsync(context))
         throw new InvalidOperationException("Development seeding requires an empty catalog and user database. Existing data was not changed.");
 
       var password = services.GetRequiredService<IConfiguration>()["DevelopmentSeedPassword"]
@@ -62,9 +66,15 @@ public static class HostExtensions
     }
 
     await Seed.SeedCountriesAsync(context);
-    if (host.Services.GetRequiredService<IHostEnvironment>().IsStaging())
+    await Seed.SeedMaterialOptionsAsync(context);
+    if (seedStagingSamples)
       await StagingSampleData.InitializeAsync(context);
 
     await transaction.CommitAsync();
   }
+
+  private static async Task<bool> HasEntriesOrUsersAsync(DataContext context)
+    => await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
+      || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync()
+      || await context.Guitarists.AnyAsync();
 }

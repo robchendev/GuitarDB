@@ -53,6 +53,20 @@ public class Seed
     await context.SaveChangesAsync();
   }
 
+  public static async Task SeedMaterialOptionsAsync(DataContext context)
+  {
+    await AddMissingOptionsAsync(context.Materials, "Materials.json", material => material.Name);
+    await AddMissingOptionsAsync(context.MaterialGrades, "MaterialGrades.json", grade => grade.Name);
+    await context.SaveChangesAsync();
+  }
+
+  private static async Task AddMissingOptionsAsync<T>(DbSet<T> optionsSet, string file, Func<T, string> name) where T : class
+  {
+    var names = (await optionsSet.AsNoTracking().ToListAsync()).Select(option => name(option).Trim())
+      .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    optionsSet.AddRange((await LoadSeedDataAsync<T>(file)).Where(option => names.Add(name(option).Trim())));
+  }
+
   public static async Task SeedTable<T>(DataContext context, string seedFileName) where T : class
   {
     var entityType = context.Model.FindEntityType(typeof(T));
