@@ -60,11 +60,14 @@ export function FilterLookup({
         selectedError,
         selectedResolved,
         refresh,
+        retry,
       }) => {
         const caption =
           value === null ? label : `${label}: ${name ?? `#${value}`}`;
+        const hasError = error !== null || selectedError !== null;
         const feedback =
           selectedError?.message ??
+          (query === null ? error?.message : undefined) ??
           (value !== null && selectedResolved && name === undefined
             ? `${label} #${value} was not found.`
             : null);
@@ -122,6 +125,16 @@ export function FilterLookup({
                 {feedback}
               </span>
             )}
+            {hasError && retry && (!open || !refresh) && (
+              <button
+                type="button"
+                className={actions.secondary}
+                aria-label={`Retry ${label.toLowerCase()} options`}
+                onClick={retry}
+              >
+                Try again
+              </button>
+            )}
             {open && (
               <div
                 id={panelId}
@@ -152,9 +165,14 @@ export function FilterLookup({
                     type="button"
                     className={actions.secondary}
                     disabled={pending}
+                    aria-label={
+                      hasError
+                        ? `Retry ${label.toLowerCase()} options`
+                        : undefined
+                    }
                     onClick={refresh}
                   >
-                    Refresh options
+                    {hasError ? 'Try again' : 'Refresh options'}
                   </button>
                 )}
               </div>

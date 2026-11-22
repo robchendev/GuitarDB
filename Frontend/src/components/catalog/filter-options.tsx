@@ -42,6 +42,10 @@ export function relationshipFilter(
       error: results.error,
       selectedError: selected.error,
       selectedResolved: selected.isSuccess,
+      retry: () => {
+        if (results.isError) void results.refetch();
+        if (selected.isError) void selected.refetch();
+      },
     });
   }
 
@@ -62,6 +66,7 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       enabled: open || value !== null,
     });
     const options = catalog.data === undefined ? undefined : read(catalog.data);
+    const refresh = () => void catalog.refetch();
     return children({
       results:
         query === null
@@ -72,7 +77,8 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       error: catalog.error,
       selectedError: value === null ? null : catalog.error,
       selectedResolved: catalog.isSuccess,
-      refresh: () => void catalog.refetch(),
+      refresh,
+      retry: refresh,
     });
   }
 

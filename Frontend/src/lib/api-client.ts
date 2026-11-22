@@ -1,11 +1,14 @@
 import toast from 'react-hot-toast';
 import { z } from 'zod';
 
+import { notifyRateLimit } from '@/components/ui/notifications/notify-rate-limit';
 import { apiUrl } from '@/config/env';
 import { beginRequest } from '@/stores/loading';
 import { reportServerDiagnostic } from '@/stores/server-diagnostics';
 import { expireSession, getSession, requireSignIn } from '@/stores/session';
 import { ApiError } from '@/utils/errors';
+
+import { rateLimitMessage, retryAfterSeconds } from './rate-limit';
 
 const problemSchema = z.object({
   errors: z.record(z.string(), z.array(z.string())).optional(),
@@ -92,7 +95,8 @@ export async function request<T>(
         (error.status === 401 && !getSession().user)) &&
       !(error.status === 500 && getSession().roles.includes('Admin'))
     ) {
-      toast.error(error.message, { id: error.message });
+      if (error.status === 429) notifyRateLimit(error.message);
+      else toast.error(error.message, { id: error.message });
     }
     throw error;
   } finally {
@@ -122,6 +126,10 @@ async function performRequest<T>(
     );
   }
   if (!response.ok) {
+    if (response.status === 429) {
+      const retryAfter = retryAfterSeconds(response.headers);
+      throw new ApiError(429, rateLimitMessage(retryAfter), retryAfter);
+    }
     if (
       response.status === 401 &&
       token &&
