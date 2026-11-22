@@ -112,7 +112,8 @@ export function GuitarForm({
         bridgePinMaterialId: loaded?.bridgePinMaterial?.id ?? null,
       }}
       unchanged={(values) =>
-        Boolean(loaded) &&
+        loaded !== null &&
+        (!('comment' in loaded) || values.comment === loaded.comment) &&
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
         values.brandId === (loaded?.brand?.id ?? null) &&

@@ -98,7 +98,8 @@ export function GuitaristForm({
         luthierRevisionIds,
       }}
       unchanged={(values) =>
-        Boolean(loaded) &&
+        loaded !== null &&
+        (!('comment' in loaded) || values.comment === loaded.comment) &&
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
         values.countryId === (loaded?.country?.id ?? null) &&

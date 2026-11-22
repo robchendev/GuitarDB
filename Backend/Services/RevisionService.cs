@@ -127,7 +127,7 @@ public class RevisionService(
         return ServiceResult<int>.Failure(400, error);
       if (!savingDraft && entity != null && !content.HasChanges(entity, input))
         return ServiceResult<int>.Failure(400, $"No changes detected for {content.EntityType} ID '{entityId}'. Revision not updated.");
-      if (!savingDraft && !input.SubmitDraft && !content.HasChanges(revision, input))
+      if (!savingDraft && !input.SubmitDraft && !content.HasChanges(revision, input) && metadata.Comment == input.Comment)
         return ServiceResult<int>.Failure(400, $"No changes detected for Revision ID '{revisionId}'. Revision not updated.");
       if (input.SubmitDraft && entityId != null)
       {
