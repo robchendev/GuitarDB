@@ -1,0 +1,247 @@
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
+import { MdChevronRight, MdClose } from 'react-icons/md';
+
+import { EntityLookup } from '@/components/entities/entity-lookup';
+import actions from '@/components/ui/actions.module.css';
+import { Z_INDEX_RECORD } from '@/config/z-index-record';
+import type {
+  FilterCategory,
+  FilterCondition,
+  FilterField,
+  FilterOption,
+} from '@/types/catalog-filters';
+
+import styles from './filter-tree-search.module.css';
+
+type Entry = FilterCategory | FilterField;
+
+function FieldValues({
+  field: { label, Options },
+  onSelect,
+}: {
+  field: FilterField;
+  onSelect: (value: FilterOption['id']) => void;
+}) {
+  const [query, setQuery] = useState<string | null>(null);
+  return (
+    <Options open query={query} value={null}>
+      {({ results, pending, error }) => (
+        <EntityLookup<FilterOption>
+          label={label}
+          plural={`${label.toLowerCase()} options`}
+          selected={null}
+          onSelect={(option) => {
+            if (option) onSelect(option.id);
+          }}
+          query={query}
+          onSearch={setQuery}
+          placeholder="Name or #ID"
+          results={results}
+          pending={pending}
+          error={error}
+          focusOnMount
+          inlineMenu
+        />
+      )}
+    </Options>
+  );
+}
+
+export function FilterFieldPicker({
+  entries,
+  allowGroup,
+  trigger,
+  onSelect,
+  onGroup,
+  onClose,
+}: {
+  entries: readonly Entry[];
+  allowGroup: boolean;
+  trigger: RefObject<HTMLButtonElement | null>;
+  onSelect: (condition: FilterCondition) => void;
+  onGroup: () => void;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const choices = useRef<HTMLDivElement>(null);
+  const returnKey = useRef<string | null>(null);
+  const [path, setPath] = useState<Entry[]>([]);
+  const current = path.at(-1);
+  const field = current && !('items' in current) ? current : null;
+  const level = current && 'items' in current ? current.items : entries;
+
+  useLayoutEffect(() => {
+    if (field) return;
+    const buttons =
+      choices.current?.querySelectorAll<HTMLButtonElement>('button');
+    const target = Array.from(buttons ?? []).find(
+      (button) => button.dataset.key === returnKey.current,
+    );
+    (target ?? buttons?.[0] ?? panel.current)?.focus();
+    returnKey.current = null;
+  }, [path, field]);
+
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !panel.current?.contains(event.target) &&
+        !trigger.current?.contains(event.target)
+      )
+        onClose();
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [onClose, trigger]);
+
+  function navigate(depth: number) {
+    returnKey.current = path[depth]?.key ?? null;
+    setPath(path.slice(0, depth));
+  }
+
+  function moveChoice(event: KeyboardEvent<HTMLButtonElement>) {
+    if (
+      ![
+        'ArrowDown',
+        'ArrowUp',
+        'ArrowLeft',
+        'ArrowRight',
+        'Home',
+        'End',
+      ].includes(event.key)
+    )
+      return;
+    const buttons = Array.from(
+      choices.current?.querySelectorAll<HTMLButtonElement>('button') ?? [],
+    );
+    const index = buttons.indexOf(event.currentTarget);
+    if (index < 0) return;
+    event.preventDefault();
+    const offset =
+      event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? buttons.length - 1
+          : (index + offset + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  }
+
+  return (
+    <div
+      ref={panel}
+      className={`${styles.panel} ${styles.addPanel}`}
+      style={{ zIndex: Z_INDEX_RECORD.feedback }}
+      role="dialog"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      onBlur={(event) => {
+        if (
+          event.relatedTarget instanceof Node &&
+          !event.currentTarget.contains(event.relatedTarget) &&
+          !trigger.current?.contains(event.relatedTarget)
+        )
+          onClose();
+      }}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          trigger.current?.focus();
+          onClose();
+        }
+      }}
+    >
+      <div className={styles.pickerHeader}>
+        <strong id={titleId}>Add field</strong>
+        <button
+          type="button"
+          className={`${actions.secondary} ${styles.clear}`}
+          aria-label="Close Add field"
+          onClick={() => {
+            trigger.current?.focus();
+            onClose();
+          }}
+        >
+          <MdClose aria-hidden="true" />
+        </button>
+      </div>
+      {path.length > 0 && (
+        <nav className={styles.breadcrumbs} aria-label="Field picker path">
+          <button
+            type="button"
+            className={styles.pickerLink}
+            aria-label="Back to previous field level"
+            onClick={() => navigate(path.length - 1)}
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            className={styles.pickerLink}
+            onClick={() => navigate(0)}
+          >
+            Add field
+          </button>
+          {path.map((entry, index) => (
+            <span key={index}>
+              <MdChevronRight aria-hidden="true" />
+              {index === path.length - 1 ? (
+                <span aria-current="page">{entry.label}</span>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.pickerLink}
+                  onClick={() => navigate(index + 1)}
+                >
+                  {entry.label}
+                </button>
+              )}
+            </span>
+          ))}
+        </nav>
+      )}
+      {field ? (
+        <FieldValues
+          key={field.key}
+          field={field}
+          onSelect={(value) => onSelect({ field: field.key, value })}
+        />
+      ) : (
+        <div ref={choices} className={styles.pickerChoices}>
+          {level.map((entry) => (
+            <button
+              key={entry.key}
+              data-key={entry.key}
+              type="button"
+              onKeyDown={moveChoice}
+              onClick={() => setPath([...path, entry])}
+            >
+              <span>
+                {'items' in entry
+                  ? entry.label
+                  : (entry.pickerLabel ?? entry.label)}
+              </span>
+              <MdChevronRight aria-hidden="true" />
+            </button>
+          ))}
+          {path.length === 0 && allowGroup && (
+            <button type="button" onKeyDown={moveChoice} onClick={onGroup}>
+              And/Or group
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
