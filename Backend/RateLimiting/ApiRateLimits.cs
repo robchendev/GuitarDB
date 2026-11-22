@@ -68,7 +68,7 @@ public static class ApiRateLimits
     => app.UseRateLimiter().UseMiddleware<RegistrationRateLimitMiddleware>();
 
   internal static ApiRateLimitScope? Scope(HttpContext context)
-    => IsPreflightRequest(context)
+    => !IsApiRequest(context)
       ? null
       : context.GetEndpoint()?.Metadata.GetMetadata<ApiRateLimitMetadata>()?.Scope;
 
