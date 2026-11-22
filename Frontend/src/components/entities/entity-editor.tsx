@@ -15,7 +15,6 @@ import type {
 } from '@/types/entities';
 import { routeId } from '@/utils/pagination';
 
-import { EntityFrame } from './entity-frame';
 import { QueryFeedback } from './query-feedback';
 
 export function EntityEditor<
@@ -118,29 +117,17 @@ export function EntityEditor<
     }
   }
   return (
-    <>
-      {mode !== 'create' && (
-        <EntityFrame
-          entity={entity}
-          id={
-            mode === 'revision' && loadedRevision
-              ? entity.entityId(loadedRevision)
-              : id
-          }
-        />
-      )}
-      <Form
-        key={editorKey}
-        mode={mode}
-        id={id}
-        initial={initial ?? null}
-        reloading={query.isFetching}
-        reload={() => {
-          void query.refetch().then((result) => {
-            if (result.isSuccess) setGeneration((current) => current + 1);
-          });
-        }}
-      />
-    </>
+    <Form
+      key={editorKey}
+      mode={mode}
+      id={id}
+      initial={initial ?? null}
+      reloading={query.isFetching}
+      reload={() => {
+        void query.refetch().then((result) => {
+          if (result.isSuccess) setGeneration((current) => current + 1);
+        });
+      }}
+    />
   );
 }

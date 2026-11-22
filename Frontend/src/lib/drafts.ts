@@ -62,7 +62,7 @@ export function useDraftSession<
   const serialized = useWatch({
     control,
     compute: (values: Input) =>
-      options ? JSON.stringify(options.content(values)) : '',
+      JSON.stringify(options ? options.content(values) : values),
   });
   const [saved, setSaved] = useState(options?.initial ?? null);
   const [fingerprint, setFingerprint] = useState(serialized);
@@ -183,7 +183,6 @@ export function useDraftSession<
     reviewBase,
     dirty: enabled && serialized !== fingerprint,
     shouldBlock: () =>
-      Boolean(environment.current.options) &&
       environment.current.serialized !== lastFingerprint.current,
     prepareSubmission: () => {
       const submitted = environment.current.serialized;

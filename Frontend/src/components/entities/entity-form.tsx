@@ -62,8 +62,13 @@ export function EntityForm<
   const navigate = useNavigate();
   const { signInAgainFor } = useAuth();
   const locked = signInAgainFor !== null;
-  const { isDirty } = form.formState;
   const conflict = error instanceof ApiError && error.status === 409;
+  const showDraftStatus =
+    drafts.enabled &&
+    (drafts.saving ||
+      drafts.dirty ||
+      drafts.error !== null ||
+      drafts.saved !== null);
   const action = mode === 'create' ? 'Create' : 'Edit';
   const subject = `${label.toLowerCase()}${mode === 'revision' ? ' revision' : ''}`;
   const title =
@@ -110,28 +115,21 @@ export function EntityForm<
         </header>
         {children}
         <footer className={styles.footer}>
-          {drafts.enabled && (
+          {showDraftStatus && (
             <section aria-label="Private draft">
-              {(drafts.saving ||
-                drafts.error ||
-                drafts.dirty ||
-                drafts.saved) && (
-                <p role="status">
-                  {drafts.saving
-                    ? 'Saving draft...'
-                    : drafts.error
-                      ? 'Draft save failed.'
-                      : drafts.dirty
-                        ? 'Unsaved changes.'
-                        : drafts.savedAt
-                          ? `Draft saved at ${new Date(drafts.savedAt).toLocaleTimeString()}.`
-                          : 'Saved draft loaded.'}
-                </p>
-              )}
-              <Link to="/drafts">My drafts</Link>
+              <p role="status">
+                {drafts.saving
+                  ? 'Saving draft...'
+                  : drafts.error
+                    ? 'Draft save failed.'
+                    : drafts.dirty
+                      ? 'Unsaved changes.'
+                      : drafts.savedAt
+                        ? `Draft saved at ${new Date(drafts.savedAt).toLocaleTimeString()}.`
+                        : 'Saved draft loaded.'}
+              </p>
               {drafts.saved && (
                 <>
-                  {' · '}
                   {mode === 'revision' ? (
                     <button
                       type="button"
@@ -241,11 +239,7 @@ export function EntityForm<
           </div>
         </footer>
       </form>
-      {(drafts.enabled || locked) && (
-        <DraftNavigationGuard
-          shouldBlock={drafts.enabled ? drafts.shouldBlock : () => isDirty}
-        />
-      )}
+      <DraftNavigationGuard shouldBlock={drafts.shouldBlock} />
     </FormProvider>
   );
 }
