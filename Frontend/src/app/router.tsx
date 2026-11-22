@@ -302,13 +302,6 @@ const router = createBrowserRouter([
             element: <RequireModerator />,
             children: [
               {
-                path: 'materials',
-                lazy: async () => ({
-                  Component: (await import('./routes/moderation/materials'))
-                    .default,
-                }),
-              },
-              {
                 index: true,
                 lazy: async () => ({
                   Component: (await import('./routes/moderation/queue'))
@@ -322,6 +315,12 @@ const router = createBrowserRouter([
             element: <RequireAdmin />,
             children: [
               { index: true, element: null },
+              {
+                path: 'materials',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/materials')).default,
+                }),
+              },
               {
                 path: 'verifications',
                 lazy: async () => ({
