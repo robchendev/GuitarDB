@@ -49,10 +49,9 @@ export function safeRedirect(value: string | null) {
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
-    /^\/drafts\/?$/,
-    /^\/moderation(?:\/materials)?\/?$/,
+    /^\/(?:drafts|moderation)\/?$/,
     /^\/settings\/?$/,
-    /^\/admin(?:\/(?:users|guitars|server-error))?\/?$/,
+    /^\/admin(?:\/(?:users|guitars|materials|server-error))?\/?$/,
     /^\/admin\/verifications(?:\/[a-zA-Z0-9-]{1,20})?\/?$/,
   ];
   if (

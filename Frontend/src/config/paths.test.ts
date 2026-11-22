@@ -25,7 +25,7 @@ describe('post-authentication destinations', () => {
     '/users/Author/revisions?status=Pending#history',
     '/settings',
     '/moderation',
-    '/moderation/materials',
+    '/admin/materials',
     '/admin/users',
   ])('retains the supported application destination %s', (path) => {
     expect(safeRedirect(path)).toBe(path);

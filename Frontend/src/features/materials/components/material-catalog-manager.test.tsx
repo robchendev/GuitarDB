@@ -23,7 +23,7 @@ it.each([
 ] as const)(
   'adds and renames %s and refreshes the actual shared lookup list',
   async (type, label) => {
-    setCurrentUser(sessionUser(['Moderator']));
+    setCurrentUser(sessionUser(['Admin']));
     let lookups = [{ id: 42, name: 'Original' }];
     const fetch = vi
       .mocked(globalThis.fetch)
@@ -98,7 +98,7 @@ it.each([
 );
 
 it('validates blank input, blocks duplicate submissions while pending and retains actionable duplicate errors', async () => {
-  setCurrentUser(sessionUser(['Moderator']));
+  setCurrentUser(sessionUser(['Admin']));
   queryClient.setQueryData(['guitar-specifications'], specificationOptions);
   const pending = deferred<Response>();
   const fetch = vi

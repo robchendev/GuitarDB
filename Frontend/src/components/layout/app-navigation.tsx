@@ -253,12 +253,6 @@ export function AppNavigation({
                     Pending revisions
                   </NavLink>
                 </li>
-                <li>
-                  <NavLink to="/moderation/materials" end>
-                    <MdOutlineWarehouse aria-hidden="true" />
-                    Material catalog
-                  </NavLink>
-                </li>
               </ul>
             </div>
           )}
@@ -266,6 +260,12 @@ export function AppNavigation({
             <div className={styles.adminSection}>
               <h3>Admin</h3>
               <ul>
+                <li>
+                  <NavLink to="/admin/materials" end>
+                    <MdOutlineWarehouse aria-hidden="true" />
+                    Material catalog
+                  </NavLink>
+                </li>
                 <li>
                   <NavLink to="/admin/users" end>
                     <MdOutlineAdminPanelSettings aria-hidden="true" />
