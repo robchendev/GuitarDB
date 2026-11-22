@@ -68,12 +68,16 @@ public static class ApiRateLimits
     => app.UseRateLimiter().UseMiddleware<RegistrationRateLimitMiddleware>();
 
   internal static ApiRateLimitScope? Scope(HttpContext context)
-    => HttpMethods.IsOptions(context.Request.Method)
+    => IsPreflightRequest(context)
       ? null
       : context.GetEndpoint()?.Metadata.GetMetadata<ApiRateLimitMetadata>()?.Scope;
 
   private static bool IsApiRequest(HttpContext context)
-    => !HttpMethods.IsOptions(context.Request.Method) && context.Request.Path.StartsWithSegments("/api");
+    => !IsPreflightRequest(context) && context.Request.Path.StartsWithSegments("/api");
+
+  private static bool IsPreflightRequest(HttpContext context)
+    => HttpMethods.IsOptions(context.Request.Method) && context.Request.Headers.ContainsKey("Origin")
+      && context.Request.Headers.ContainsKey("Access-Control-Request-Method");
 
   internal static string ClientIp(HttpContext context)
   {
@@ -136,10 +140,10 @@ internal sealed class ApiRateLimitConvention : IApplicationModelConvention
             var route = RoutePatternFactory.Parse(template);
             scope = template is "lookup" or "specifications"
               ? ApiRateLimitScope.Lookup
-              : route.Parameters.Count == 0 || template.EndsWith("/revisions", StringComparison.Ordinal)
-                || template.EndsWith("/diff", StringComparison.Ordinal)
+              : template.Length == 0 || template.EndsWith("/revisions", StringComparison.Ordinal)
+                || template.EndsWith("/revisions/diff", StringComparison.Ordinal)
                 ? ApiRateLimitScope.Directory
-                : ApiRateLimitScope.Detail;
+                : route.Parameters.Count > 0 ? ApiRateLimitScope.Detail : null;
           }
           if (scope.HasValue && !selector.EndpointMetadata.OfType<ApiRateLimitMetadata>().Any())
             selector.EndpointMetadata.Add(new ApiRateLimitMetadata(scope.Value));
