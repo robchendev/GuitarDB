@@ -32,6 +32,7 @@ export type RevisionReviewProps = {
   reloading: boolean;
 };
 export type EntityDiff = {
+  rowVersion: number;
   changes: {
     id: { old: number | null; new: number | null };
     [field: string]: unknown;
