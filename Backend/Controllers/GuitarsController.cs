@@ -11,7 +11,7 @@ public class GuitarsController(IGuitarService guitarsService) : BaseApiControlle
 {
   [AllowAnonymous]
   [HttpGet("lookup")]
-  public async Task<IActionResult> Lookup([FromQuery] GuitarSearchParams parameters)
+  public async Task<IActionResult> Lookup([FromQuery] GuitarLookupParams parameters)
     => Ok(await guitarsService.LookupAsync(parameters, Actor.UserId));
 
   [AllowAnonymous]
