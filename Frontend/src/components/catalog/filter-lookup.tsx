@@ -52,11 +52,20 @@ export function FilterLookup({
 
   return (
     <Options open={open} query={query} value={value}>
-      {({ name, results, pending, error, selectedError, selectedResolved }) => {
+      {({
+        name,
+        results,
+        pending,
+        error,
+        selectedError,
+        selectedResolved,
+        retry,
+      }) => {
         const caption =
           value === null ? label : `${label}: ${name ?? `#${value}`}`;
         const feedback =
           selectedError?.message ??
+          (query === null ? error?.message : undefined) ??
           (value !== null && selectedResolved && name === undefined
             ? `${label} #${value} was not found.`
             : null);
@@ -113,6 +122,16 @@ export function FilterLookup({
               <span className={styles.error} role="status">
                 {feedback}
               </span>
+            )}
+            {(error || selectedError) && retry && (
+              <button
+                type="button"
+                className={actions.secondary}
+                aria-label={`Retry ${label.toLowerCase()} options`}
+                onClick={retry}
+              >
+                Try again
+              </button>
             )}
             {open && (
               <div

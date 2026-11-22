@@ -8,6 +8,12 @@
   color: var(--feedback-color, inherit);
   font-size: var(--feedback-size, inherit);
 
+  &[data-rate-limited] {
+    background: var(--bgColor-muted);
+    color: var(--fgColor-default);
+    border-color: var(--borderColor-default);
+  }
+
   button {
     justify-self: start;
     padding: var(--control-padding, 4px 10px);

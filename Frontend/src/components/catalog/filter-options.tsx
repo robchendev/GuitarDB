@@ -42,6 +42,10 @@ export function relationshipFilter(
       error: results.error,
       selectedError: selected.error,
       selectedResolved: selected.isSuccess,
+      retry: () => {
+        if (results.isError) void results.refetch();
+        if (selected.isError) void selected.refetch();
+      },
     });
   }
 
@@ -72,6 +76,7 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       error: catalog.error,
       selectedError: value === null ? null : catalog.error,
       selectedResolved: catalog.isSuccess,
+      retry: () => void catalog.refetch(),
     });
   }
 
