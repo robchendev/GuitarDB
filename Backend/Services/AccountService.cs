@@ -6,6 +6,7 @@ using Backend.Entities;
 using Backend.Interfaces.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Backend.Services;
 
@@ -21,9 +22,10 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     {
       return ServiceResult<UserDto>.Failure(400, "Username can only contain alphanumeric or hyphen (-) characters");
     }
+    var usernameUnavailable = $"Username '{registerDto.Username}' is not available";
     if (await UserExistsAsync(registerDto.Username))
     {
-      return ServiceResult<UserDto>.Failure(400, $"Username '{registerDto.Username}' is not available");
+      return ServiceResult<UserDto>.Failure(400, usernameUnavailable);
     }
     if (registerDto.Password != registerDto.ConfirmPassword)
     {
@@ -36,7 +38,16 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     };
 
     await using var transaction = await context.Database.BeginTransactionAsync();
-    var result = await userManager.CreateAsync(user, registerDto.Password);
+    IdentityResult result;
+    try
+    {
+      result = await userManager.CreateAsync(user, registerDto.Password);
+    }
+    catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+    { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "AspNetUsers", ConstraintName: "UserNameIndex" })
+    {
+      return ServiceResult<UserDto>.Failure(400, usernameUnavailable);
+    }
 
     if (!result.Succeeded)
     {
