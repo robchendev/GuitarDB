@@ -60,6 +60,11 @@ public static class HostExtensions
       await Seed.SeedTable<Guitar>(context, "Guitars.json");
       await Seed.SeedTable<GuitarRevision>(context, "GuitarRevisions.json");
     }
+
+    await Seed.SeedCountriesAsync(context);
+    if (host.Services.GetRequiredService<IHostEnvironment>().IsStaging())
+      await StagingSampleData.InitializeAsync(context);
+
     await transaction.CommitAsync();
   }
 }
