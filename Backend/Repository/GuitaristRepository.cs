@@ -31,7 +31,7 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       query = query.Where(g => EF.Property<string>(g, "NormalizedName").Contains(name));
     }
     return PagedList<GuitaristSummaryDto>.CreateAsync(
-      query.Select(g => new GuitaristSummaryDto
+      query.ApplyCatalogFilters(parameters).Select(g => new GuitaristSummaryDto
       {
         Id = g.Id,
         Name = g.Name,
@@ -135,7 +135,7 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
   }
 
   public Task<PagedList<GuitaristDuplicateCandidateDto>> GetDuplicateCandidatesAsync(
-    string name, int revisionId, GuitaristSearchParams parameters)
+    string name, int revisionId, EntityDirectoryParams parameters)
   {
     var normalized = name.Trim().ToLowerInvariant();
     var existing = context.Guitarists.Where(g => EF.Property<string>(g, "NormalizedName") == normalized)

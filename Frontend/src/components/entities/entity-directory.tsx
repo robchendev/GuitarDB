@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { FilterTreeSearch } from '@/components/catalog/filter-tree-search';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { usePagination } from '@/hooks/use-pagination';
 import { useAuth } from '@/lib/auth';
+import { readFilterTree } from '@/lib/catalog/filter-tree';
 import type {
   EntityDefinition,
   EntityDiff,
@@ -23,25 +25,31 @@ export function EntityDirectoryPage<
 >({
   entity,
   management,
-  filters,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
   management?: {
     dialog: (record: DirectoryRecord, close: () => void) => ReactNode;
   };
-  filters?: ReactNode;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
   const pagination = usePagination();
   const location = useLocation();
+  const fields = !management ? entity.filterFields : undefined;
+  const filterState =
+    fields &&
+    readFilterTree(pagination.search, fields, entity.plural.toLowerCase());
+  const filterGroup =
+    filterState && 'group' in filterState ? filterState.group : undefined;
   const params = {
     page: pagination.page,
     pageSize: pagination.pageSize,
     name: pagination.search.get('n') ?? '',
+    ...(filterGroup && { filters: filterGroup }),
   };
-  const valid = params.name.length <= 100;
+  const validName = params.name.length <= 100;
+  const valid = validName && (!filterState || 'group' in filterState);
   const result = entity.useDirectory(params, valid, !management);
   return (
     <>
@@ -71,12 +79,18 @@ export function EntityDirectoryPage<
               maxLength={100}
               variant="directory"
               onSearch={(name) =>
-                filters
+                fields
                   ? pagination.update({ n: name }, true)
                   : pagination.setFilter('n', name)
               }
             />
-            {filters}
+            {fields && filterState && (
+              <FilterTreeSearch
+                state={filterState}
+                fields={fields}
+                label={`${entity.label} filters`}
+              />
+            )}
           </>
         }
         page={params.page}
@@ -86,7 +100,7 @@ export function EntityDirectoryPage<
         onPage={pagination.setPage}
         feedback={
           <>
-            {!valid && (
+            {!validName && (
               <ErrorPanel
                 error={
                   new Error(

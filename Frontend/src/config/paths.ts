@@ -1,3 +1,4 @@
+import { serializeFilterTree } from '@/lib/catalog/filter-tree';
 import type {
   BrandRevisionReference,
   GuitarRevisionReference,
@@ -6,6 +7,17 @@ import type {
 } from '@/types/revisions';
 
 export const editorAuthRouteId = 'catalog-editor-auth';
+
+export function guitarsByMakerPath(
+  field: 'brandId' | 'luthierId',
+  value: number,
+) {
+  const filters = serializeFilterTree({
+    operator: 'and',
+    items: [{ field, value }],
+  });
+  return `/guitars?${new URLSearchParams({ filters })}`;
+}
 
 export function editorSignInPath(userId: number) {
   return `/signin?${new URLSearchParams({ reauthenticate: String(userId) })}`;

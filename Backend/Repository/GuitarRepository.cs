@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
@@ -6,7 +5,6 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Query;
 
 namespace Backend.Repository;
 
@@ -57,63 +55,13 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    return ApplyCatalogFilters(query, guitarParams);
-  }
-
-  private static IQueryable<Guitar> ApplyCatalogFilters(IQueryable<Guitar> query, GuitarSearchParams parameters)
-  {
-    var group = parameters.Filters ?? LegacyMakerFilters(parameters);
-    var guitar = Expression.Parameter(typeof(Guitar));
-    var predicate = BuildFilter(group, guitar);
-    return predicate is null ? query : query.Where(Expression.Lambda<Func<Guitar, bool>>(predicate, guitar));
-  }
-
-  private static GuitarFilterGroup LegacyMakerFilters(GuitarSearchParams parameters)
-  {
-    List<GuitarFilter> filters = [];
-    if (parameters.BrandId is int brandId)
-      filters.Add(new GuitarFilterCondition(GuitarFilterField.BrandId, brandId));
-    if (parameters.LuthierId is int luthierId)
-      filters.Add(new GuitarFilterCondition(GuitarFilterField.LuthierId, luthierId));
-    return new GuitarFilterGroup(parameters.Match, filters);
-  }
-
-  private static Expression? BuildFilter(GuitarFilterGroup group, ParameterExpression guitar)
-  {
-    Expression? combined = null;
-    foreach (var item in group.Items)
-    {
-      var condition = item switch
-      {
-        GuitarFilterGroup nested => BuildFilter(nested, guitar),
-        GuitarFilterCondition leaf => BuildCondition(leaf, guitar),
-        _ => throw new InvalidOperationException("Unsupported guitar filter.")
-      };
-      if (condition is null)
-        continue;
-      combined = combined is null ? condition : group.Match == CatalogFilterMatch.Any
-        ? Expression.OrElse(combined, condition)
-        : Expression.AndAlso(combined, condition);
-    }
-    return combined;
-  }
-
-  private static Expression BuildCondition(GuitarFilterCondition condition, ParameterExpression guitar)
-  {
-    var value = condition.Value;
-    Expression<Func<Guitar, bool>> predicate = condition.Field switch
-    {
-      GuitarFilterField.BrandId => guitar => guitar.BrandId == value,
-      GuitarFilterField.LuthierId => guitar => guitar.LuthierId == value,
-      _ => throw new InvalidOperationException("Unsupported guitar filter field.")
-    };
-    return ReplacingExpressionVisitor.Replace(predicate.Parameters[0], guitar, predicate.Body);
+    return query.ApplyCatalogFilters(guitarParams);
   }
 
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => PagedList<GuitarDto>.CreateAsync(Project(Search(parameters)).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(GuitarLookupParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
       context.Guitars.Select(g => new RelationshipOptionDto { Id = g.Id, RevisionId = null, Name = g.Name }),
       context.GuitarRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId

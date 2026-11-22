@@ -1,3 +1,6 @@
+import { Link } from 'react-router';
+
+import { guitarsByMakerPath } from '@/config/paths';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -38,10 +41,11 @@ export const luthierDefinition: EntityDefinition<
       key: 'guitars',
       label: 'Guitars',
       value: ({ id }) => (
-        <Link to={`/guitars?luthierId=${id}`}>Guitars by this maker</Link>
+        <Link to={guitarsByMakerPath('luthierId', id)}>
+          Guitars by this maker
+        </Link>
       ),
     },
   ],
   revisionFields: [country],
 };
-import { Link } from 'react-router';

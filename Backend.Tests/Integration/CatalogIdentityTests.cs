@@ -153,6 +153,9 @@ public sealed class CatalogIdentityTests : ApiTest
   [Fact]
   public async Task Pending_maker_dependencies_resolve_atomically_and_public_filters_use_the_published_makers()
   {
+    static string Filters(params object[] items)
+      => Uri.EscapeDataString(JsonSerializer.Serialize(new { @operator = "and", items }));
+
     var ct = TestContext.Current.CancellationToken;
     using var author = await Member();
     using var anotherUser = await Member("OtherAuthor");
@@ -177,7 +180,8 @@ public sealed class CatalogIdentityTests : ApiTest
     Assert.Equal(rowVersion, unchanged.GetProperty("rowVersion").GetUInt32());
     Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("brand").ValueKind);
     Assert.Equal(2, unchanged.GetProperty("dependencies").GetArrayLength());
-    Assert.Empty(await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?brandId={brandId}", ct)));
+    var brandFilters = Filters(new { field = "brandId", value = brandId });
+    Assert.Empty(await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?filters={brandFilters}", ct)));
 
     var makerId = (await Approve(moderator, "luthiers", maker)).GetProperty("id").GetInt32();
     var guitar = await Approve(moderator, "guitars", pending);
@@ -186,13 +190,15 @@ public sealed class CatalogIdentityTests : ApiTest
     Assert.Equal(makerId, guitar.GetProperty("luthier").GetProperty("id").GetInt32());
     await Approve(moderator, "guitars", await Submit(author, "guitars", Content("Brand only", brandId: brandId)));
     await Approve(moderator, "guitars", await Submit(author, "guitars", Content("Luthier only", luthierId: makerId)));
-    Assert.Equal(2, (await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?brandId={brandId}", ct))).Length);
-    Assert.Equal(2, (await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?luthierId={makerId}", ct))).Length);
-    using var page = await Anonymous.GetAsync($"/api/guitars?brandId={brandId}&luthierId={makerId}&name=shared&pageSize=1", ct);
+    var luthierFilters = Filters(new { field = "luthierId", value = makerId });
+    var bothFilters = Filters(new { field = "brandId", value = brandId }, new { field = "luthierId", value = makerId });
+    Assert.Equal(2, (await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?filters={brandFilters}", ct))).Length);
+    Assert.Equal(2, (await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?filters={luthierFilters}", ct))).Length);
+    using var page = await Anonymous.GetAsync($"/api/guitars?filters={bothFilters}&name=shared&pageSize=1", ct);
     Assert.Equal(guitarId, Assert.Single(await Read<JsonElement[]>(page)).GetProperty("id").GetInt32());
     using var pagination = JsonDocument.Parse(page.Headers.GetValues("Pagination").Single());
     Assert.Equal(1, pagination.RootElement.GetProperty("totalItems").GetInt32());
-    await Status(await Anonymous.GetAsync("/api/guitars?brandId=0", ct), HttpStatusCode.BadRequest);
+    await Status(await Anonymous.GetAsync($"/api/guitars?filters={Filters(new { field = "brandId", value = 0 })}", ct), HttpStatusCode.BadRequest);
   }
 
   [Fact]

@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { directorySearchQuery } from '@/lib/catalog/filter-tree';
 import { requestPage, retainPageData } from '@/lib/pagination';
+import type { DirectorySearchParams } from '@/types/catalog-filters';
 
-import { guitarFilterQuery } from '../guitar-filters';
-import type { GuitarSearchParams } from '../types/guitar';
 import { guitarSchema } from '../types/guitar';
 
 import { guitarKeys } from './query-keys';
 
 export function useGuitars(
-  params: GuitarSearchParams,
+  params: DirectorySearchParams,
   enabled: boolean,
   retainPreviousPage = false,
 ) {
@@ -18,18 +18,7 @@ export function useGuitars(
     queryKey,
     enabled,
     queryFn: async ({ signal }) => {
-      const search = new URLSearchParams({
-        page: String(params.page),
-        pageSize: String(params.pageSize),
-      });
-      if (params.name) search.set('name', params.name);
-      if (params.filters) {
-        for (const [key, value] of Object.entries(
-          guitarFilterQuery(params.filters),
-        )) {
-          search.set(key, value);
-        }
-      }
+      const search = directorySearchQuery(params);
       return requestPage(`guitars/?${search}`, guitarSchema, params, signal);
     },
     placeholderData: (data, previousQuery) =>

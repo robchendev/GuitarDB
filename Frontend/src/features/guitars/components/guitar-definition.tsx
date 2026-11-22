@@ -1,5 +1,9 @@
 import { Link } from 'react-router';
 
+import {
+  cachedFilter,
+  relationshipFilter,
+} from '@/components/catalog/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -8,6 +12,7 @@ import { useGuitars } from '../api/get-guitars';
 import { getGuitarRevisionQueryOptions } from '../api/get-revision';
 import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
 import { getGuitarHistoryQueryOptions } from '../api/get-revision-history';
+import { getSpecificationOptionsQueryOptions } from '../api/get-specification-options';
 import {
   guitarFieldLabels,
   guitarHandednessLabels,
@@ -108,6 +113,29 @@ export const guitarDefinition: EntityDefinition<
   diff: getGuitarDiffQueryOptions,
   history: getGuitarHistoryQueryOptions,
   useDirectory: useGuitars,
+  filterFields: [
+    relationshipFilter('brandId', guitarFieldLabels.brand, 'brands', true),
+    relationshipFilter(
+      'luthierId',
+      guitarFieldLabels.luthier,
+      'luthiers',
+      true,
+    ),
+    cachedFilter(
+      'topMaterialId',
+      guitarFieldLabels.topMaterial,
+      'id',
+      getSpecificationOptionsQueryOptions,
+      (options) => options.materials,
+    ),
+    cachedFilter(
+      'topMaterialGradeId',
+      guitarFieldLabels.topMaterialGrade,
+      'id',
+      getSpecificationOptionsQueryOptions,
+      (options) => options.materialGrades,
+    ),
+  ],
   entityId: (revision) => revision.guitarId,
   directoryFields: [brand, luthier, country],
   detailFields: [brand, luthier, country, ...specifications, ...materials],

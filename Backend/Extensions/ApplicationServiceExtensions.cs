@@ -69,11 +69,11 @@ public static class ApplicationServiceExtensions
         Title = "GuitarDB API",
         Version = "v1"
       });
-      c.MapType<GuitarFilterGroup>(() => new OpenApiSchema
+      c.MapType<CatalogFilterGroup>(() => new OpenApiSchema
       {
         Type = "string",
         Description = "JSON filter tree with an and/or operator and an array of filter conditions or nested groups.",
-        MaxLength = 4096
+        MaxLength = CatalogFilterGroup.MaxLength
       });
       c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme()
       {
