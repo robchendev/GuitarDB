@@ -5,8 +5,8 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import fieldStyles from '@/components/ui/form/field.module.css';
 import { TextInput } from '@/components/ui/form/text-input';
+import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 
-import { getSpecificationOptionsQueryOptions } from '../api/get-specification-options';
 import {
   guitarFieldLabels,
   guitarHandednessLabels,

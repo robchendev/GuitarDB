@@ -44,6 +44,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
     services.AddScoped<ICountryRepository, CountryRepository>();
+    services.AddScoped<IMaterialCatalogRepository, MaterialCatalogRepository>();
     services.AddScoped<IRevisionMetadataRepository, RevisionMetadataRepository>();
 
     services.AddScoped<ITokenService, TokenService>(); // create once per http request
@@ -55,6 +56,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();
     services.AddScoped<ICountryService, CountryService>();
+    services.AddScoped<IMaterialCatalogService, MaterialCatalogService>();
     services.AddScoped<IRevisionService, RevisionService>();
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();

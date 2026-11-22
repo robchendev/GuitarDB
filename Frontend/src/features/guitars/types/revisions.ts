@@ -5,7 +5,9 @@ import {
   revisionMetadataSchema,
 } from '@/types/revisions';
 
-import { catalogExcerptSchema, guitarSchema } from './guitar';
+import { catalogExcerptSchema } from '@/types/catalog';
+
+import { guitarSchema } from './guitar';
 
 export const guitarRevisionSchema = guitarSchema.extend({
   ...revisionMetadataSchema.shape,

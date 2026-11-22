@@ -6,6 +6,7 @@ import {
 } from '@/components/catalog/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
 import type { FilterCategory } from '@/types/catalog-filters';
+import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 import { lookupLabel } from '@/utils/lookup';
 
 import { getGuitarQueryOptions } from '../api/get-guitar';
@@ -13,7 +14,6 @@ import { useGuitars } from '../api/get-guitars';
 import { getGuitarRevisionQueryOptions } from '../api/get-revision';
 import { getGuitarDiffQueryOptions } from '../api/get-revision-diff';
 import { getGuitarHistoryQueryOptions } from '../api/get-revision-history';
-import { getSpecificationOptionsQueryOptions } from '../api/get-specification-options';
 import {
   guitarFieldLabels,
   guitarHandednessLabels,

@@ -66,6 +66,7 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       enabled: open || value !== null,
     });
     const options = catalog.data === undefined ? undefined : read(catalog.data);
+    const refresh = () => void catalog.refetch();
     return children({
       results:
         query === null
@@ -76,7 +77,8 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       error: catalog.error,
       selectedError: value === null ? null : catalog.error,
       selectedResolved: catalog.isSuccess,
-      retry: () => void catalog.refetch(),
+      refresh,
+      retry: refresh,
     });
   }
 
