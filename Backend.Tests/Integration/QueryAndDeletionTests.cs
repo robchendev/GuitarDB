@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Backend.Data;
 using Backend.Entities;
+using Backend.Entities.Catalog;
 using Backend.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -16,6 +17,69 @@ public sealed class QueryAndDeletionTests : ApiTest
   private readonly ReadCounter reads = new();
   protected override void ConfigureServices(IServiceCollection services)
     => services.AddDbContext<DataContext>(options => options.AddInterceptors(reads));
+
+  [Fact]
+  public async Task Every_material_filter_matches_its_own_column_and_preserves_directory_validation_and_groups()
+  {
+    string[] fields =
+    [
+      "fingerboardMaterialId", "fingerboardMaterialConstructionId", "fingerboardMaterialGradeId",
+      "neckMaterialId", "neckMaterialConstructionId", "neckMaterialGradeId",
+      "topMaterialId", "topMaterialConstructionId", "topMaterialGradeId",
+      "backMaterialId", "backMaterialConstructionId", "backMaterialGradeId",
+      "sidesMaterialId", "sidesMaterialConstructionId", "sidesMaterialGradeId",
+      "bridgeMaterialId", "bridgeMaterialConstructionId", "bridgeMaterialGradeId",
+      "bindingMaterialId", "saddleMaterialId", "nutMaterialId", "bridgePinMaterialId"
+    ];
+    var material = new Material { Name = "Rosewood" };
+    var other = new Material { Name = "Other material" };
+    var construction = new MaterialConstruction { Name = "Solid" };
+    var grade = new MaterialGrade { Name = "AAA" };
+    var matches = new Dictionary<string, Guitar>(StringComparer.Ordinal);
+    await InDatabase(async db =>
+    {
+      db.Materials.AddRange(material, other);
+      db.MaterialConstructions.Add(construction);
+      db.MaterialGrades.Add(grade);
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+      foreach (var field in fields)
+      {
+        var guitar = new Guitar { Name = field };
+        db.Guitars.Add(guitar);
+        var property = char.ToUpperInvariant(field[0]) + field[1..];
+        db.Entry(guitar).Property(property).CurrentValue = Value(field);
+        if (field.Contains("Construction", StringComparison.Ordinal) || field.Contains("Grade", StringComparison.Ordinal))
+          db.Entry(guitar).Property(property.Replace("Construction", "").Replace("Grade", "")).CurrentValue = other.Id;
+        matches.Add(field, guitar);
+      }
+      db.Guitars.Add(new Guitar { Name = "No materials" });
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    foreach (var field in fields)
+    {
+      using var response = await Anonymous.GetAsync($"/api/guitars?filters={Filters("and", new { field, value = Value(field) })}",
+        TestContext.Current.CancellationToken);
+      Assert.Equal(matches[field].Id, Assert.Single(await Read<JsonElement[]>(response)).GetProperty("id").GetInt32());
+      var invalid = Filters("and", new { field, value = 0 });
+      await Status(await Anonymous.GetAsync($"/api/guitars?filters={invalid}", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+      await Status(await Anonymous.GetAsync($"/api/brands?filters={Filters("and", new { field, value = Value(field) })}",
+        TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    }
+    var combined = Filters("or",
+      new { field = "backMaterialGradeId", value = grade.Id },
+      new { @operator = "and", items = new[] { new { field = "topMaterialId", value = material.Id } } });
+    var results = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?filters={combined}", TestContext.Current.CancellationToken));
+    Assert.Equal(new[] { matches["backMaterialGradeId"].Id, matches["topMaterialId"].Id }.Order(),
+      results.Select(item => item.GetProperty("id").GetInt32()).Order());
+    Assert.Empty(await Read<JsonElement[]>(await Anonymous.GetAsync(
+      $"/api/guitars?filters={Filters("and", new { field = "backMaterialGradeId", value = int.MaxValue })}",
+      TestContext.Current.CancellationToken)));
+
+    int Value(string field) => field.Contains("Construction", StringComparison.Ordinal)
+      ? construction.Id : field.Contains("Grade", StringComparison.Ordinal) ? grade.Id : material.Id;
+    static string Filters(string operation, params object[] items)
+      => Uri.EscapeDataString(JsonSerializer.Serialize(new { @operator = operation, items }));
+  }
 
   [Fact]
   public async Task Guitar_pages_and_details_return_assigned_relationship_names_and_explicit_nulls_without_per_row_queries()
