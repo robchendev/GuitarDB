@@ -374,7 +374,7 @@ describe('catalog directory navigation', () => {
       await act(async () => {
         replacement.resolve(
           change === 'filter'
-            ? page([], 1, 20, 0)
+            ? page([], 1, 5, 0)
             : page([{ ...guitar, id: 21, name: 'New size result' }], 1, 10, 1),
         );
         await replacement.promise;
@@ -595,9 +595,9 @@ describe('catalog directory navigation', () => {
       '1',
     );
     expect(new URLSearchParams(router.state.location.search).get('s')).toBe(
-      '20',
+      '5',
     );
-    await waitFor(() => expect(search).not.toBeInTheDocument());
+    expect(search).toHaveValue('Applied');
     await waitFor(() =>
       expect(screen.queryByRole('status')).not.toBeInTheDocument(),
     );
