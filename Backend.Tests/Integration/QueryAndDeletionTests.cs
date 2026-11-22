@@ -6,6 +6,8 @@ using Backend.Data;
 using Backend.Entities;
 using Backend.Entities.Catalog;
 using Backend.Enums;
+using Backend.RateLimiting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,14 @@ public sealed class QueryAndDeletionTests : ApiTest
   [Fact]
   public async Task Every_material_filter_matches_its_own_column_and_preserves_directory_validation_and_groups()
   {
+    using var filterHost = Factory.WithWebHostBuilder(builder =>
+      builder.ConfigureTestServices(services =>
+        services.PostConfigure<ApiRateLimitOptions>(options =>
+        {
+          options.Requests.Value = 100;
+          options.DirectoryReads.Value = 100;
+        })));
+    using var client = filterHost.CreateClient();
     string[] fields =
     [
       "fingerboardMaterialId", "fingerboardMaterialConstructionId", "fingerboardMaterialGradeId",
@@ -57,21 +67,21 @@ public sealed class QueryAndDeletionTests : ApiTest
     });
     foreach (var field in fields)
     {
-      using var response = await Anonymous.GetAsync($"/api/guitars?filters={Filters("and", new { field, value = Value(field) })}",
+      using var response = await client.GetAsync($"/api/guitars?filters={Filters("and", new { field, value = Value(field) })}",
         TestContext.Current.CancellationToken);
       Assert.Equal(matches[field].Id, Assert.Single(await Read<JsonElement[]>(response)).GetProperty("id").GetInt32());
       var invalid = Filters("and", new { field, value = 0 });
-      await Status(await Anonymous.GetAsync($"/api/guitars?filters={invalid}", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
-      await Status(await Anonymous.GetAsync($"/api/brands?filters={Filters("and", new { field, value = Value(field) })}",
+      await Status(await client.GetAsync($"/api/guitars?filters={invalid}", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+      await Status(await client.GetAsync($"/api/brands?filters={Filters("and", new { field, value = Value(field) })}",
         TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     }
     var combined = Filters("or",
       new { field = "backMaterialGradeId", value = grade.Id },
       new { @operator = "and", items = new[] { new { field = "topMaterialId", value = material.Id } } });
-    var results = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?filters={combined}", TestContext.Current.CancellationToken));
+    var results = await Read<JsonElement[]>(await client.GetAsync($"/api/guitars?filters={combined}", TestContext.Current.CancellationToken));
     Assert.Equal(new[] { matches["backMaterialGradeId"].Id, matches["topMaterialId"].Id }.Order(),
       results.Select(item => item.GetProperty("id").GetInt32()).Order());
-    Assert.Empty(await Read<JsonElement[]>(await Anonymous.GetAsync(
+    Assert.Empty(await Read<JsonElement[]>(await client.GetAsync(
       $"/api/guitars?filters={Filters("and", new { field = "backMaterialGradeId", value = int.MaxValue })}",
       TestContext.Current.CancellationToken)));
 
