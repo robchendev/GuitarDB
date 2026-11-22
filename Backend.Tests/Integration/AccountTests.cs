@@ -3,8 +3,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using Backend.DTOs;
+using Backend.Services;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Backend.Tests.Integration;
@@ -14,8 +20,46 @@ public sealed class AccountTests : ApiTest
   [Fact]
   public async Task Registration_and_case_insensitive_login_issue_usable_sessions_without_duplicate_accounts()
   {
+    using var delivery = new CaptureResend();
+    await using var mailHost = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+    {
+      services.AddSingleton(new SignUpOptions(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["Authentication:PublicOrigin"] = "https://catalog.example.test",
+        ["Authentication:Resend:ApiKey"] = "test-only",
+        ["Authentication:Resend:From"] = "accounts@example.test"
+      }).Build()));
+      services.AddHttpClient<RegistrationEmail>().ConfigurePrimaryHttpMessageHandler(() => delivery);
+    }));
+    using var signup = mailHost.CreateClient(new WebApplicationFactoryClientOptions
+    {
+      BaseAddress = new Uri("https://catalog.example.test")
+    });
+    var started = await signup.PostAsJsonAsync("/api/account/register",
+      new { email = "New-member@example.test", username = "New-member", password = Password, confirmPassword = Password },
+      cancellationToken: TestContext.Current.CancellationToken);
+    Assert.True(await Read<bool>(started, HttpStatusCode.Accepted));
+    Assert.Equal("https://api.resend.com/emails", delivery.Url);
+    Assert.Equal("Bearer test-only", delivery.Authorization);
+    using var email = JsonDocument.Parse(Assert.IsType<string>(delivery.Body));
+    var message = email.RootElement;
+    Assert.Equal("accounts@example.test", message.GetProperty("from").GetString());
+    Assert.Equal("New-member@example.test", Assert.Single(message.GetProperty("to").EnumerateArray()).GetString());
+    Assert.Equal("Verify your email for GuitarDB", message.GetProperty("subject").GetString());
+    Assert.False(message.TryGetProperty("html", out _));
+    var link = Assert.IsType<string>(message.GetProperty("text").GetString())
+      .Split('\n').Single(line => line.StartsWith("https://", StringComparison.Ordinal));
+    Assert.StartsWith("https://catalog.example.test/register#verify=", link);
+    var verification = Uri.UnescapeDataString(new Uri(link).Fragment["#verify=".Length..]);
+    await Status(await Anonymous.PostAsJsonAsync("/api/account/register/verify",
+      new { verification }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await Anonymous.PostAsJsonAsync("/api/account/login",
+      new { username = "New-member", password = Password }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+    await InDatabase(async db => Assert.Equal(0, await db.Users.CountAsync(cancellationToken: TestContext.Current.CancellationToken)));
     var beforeIssuance = DateTime.UtcNow;
-    var registered = await Register("New-member");
+    var registered = await Read<UserDto>(await signup.PostAsJsonAsync("/api/account/register/verify",
+      new { verification },
+      cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Created);
     var afterIssuance = DateTime.UtcNow;
     var expires = new JwtSecurityTokenHandler().ReadJwtToken(registered.Token).ValidTo;
     Assert.InRange(expires, beforeIssuance.AddDays(7).AddSeconds(-1), afterIssuance.AddDays(7));
@@ -24,9 +68,16 @@ public sealed class AccountTests : ApiTest
     await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.OK);
     var loggedIn = await Login("NEW-MEMBER");
     Assert.Equal(registered.Id, loggedIn.Id);
-    await Status(await Anonymous.PostAsJsonAsync("/api/account/register",
-      new { username = "new-MEMBER", password = Password, confirmPassword = Password }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
-    await InDatabase(async db => Assert.Equal(1, await db.Users.CountAsync(cancellationToken: TestContext.Current.CancellationToken)));
+    await Status(await signup.PostAsJsonAsync("/api/account/register/verify",
+      new { verification }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await VerifyPendingRegistration("new-MEMBER", "different@example.test"), HttpStatusCode.BadRequest);
+    await Status(await VerifyPendingRegistration("Other", "new-member@example.test"), HttpStatusCode.Conflict);
+    await InDatabase(async db =>
+    {
+      var user = await db.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
+      Assert.Equal("New-member@example.test", user.Email);
+      Assert.True(user.EmailConfirmed);
+    });
   }
 
   [Theory]
@@ -39,7 +90,9 @@ public sealed class AccountTests : ApiTest
   [InlineData("Valid", Password, "Mismatch-password-42")]
   public async Task Invalid_registration_is_actionable_and_does_not_create_an_account(string username, string password, string confirmPassword)
   {
-    var response = await Anonymous.PostAsJsonAsync("/api/account/register", new { username, password, confirmPassword }, cancellationToken: TestContext.Current.CancellationToken);
+    var response = await Anonymous.PostAsJsonAsync("/api/account/register",
+      new { email = "author@example.test", username, password, confirmPassword },
+      cancellationToken: TestContext.Current.CancellationToken);
     await Status(response, HttpStatusCode.BadRequest);
     Assert.False(string.IsNullOrWhiteSpace(await response.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken)));
     await InDatabase(async db => Assert.Empty(await db.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
@@ -172,6 +225,21 @@ public sealed class AccountTests : ApiTest
         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), SecurityAlgorithms.HmacSha512));
     using var client = Client(kind == "bad-token" ? "bad-token" : handler.WriteToken(token));
     await Status(await client.GetAsync("/api/account/checkAuth", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+  }
+
+  private sealed class CaptureResend : HttpMessageHandler
+  {
+    public string? Url { get; private set; }
+    public string? Authorization { get; private set; }
+    public string? Body { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      Url = request.RequestUri?.AbsoluteUri;
+      Authorization = request.Headers.Authorization?.ToString();
+      Body = await request.Content!.ReadAsStringAsync(cancellationToken);
+      return new HttpResponseMessage(HttpStatusCode.OK);
+    }
   }
 
 }

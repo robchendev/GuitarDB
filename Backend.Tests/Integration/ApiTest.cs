@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -90,8 +92,22 @@ public abstract class ApiTest : IAsyncLifetime
   }
 
   protected async Task<UserDto> Register(string username = "Author")
-    => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/register",
-      new { username, password = Password, confirmPassword = Password }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Created);
+    => await Read<UserDto>(await VerifyPendingRegistration(username, $"{username}@example.test"), HttpStatusCode.Created);
+
+  protected async Task<HttpResponseMessage> VerifyPendingRegistration(string username, string email)
+  {
+    using var scope = Factory.Services.CreateScope();
+    var user = new User { UserName = username, Email = email };
+    var hash = scope.ServiceProvider.GetRequiredService<UserManager<User>>().PasswordHasher.HashPassword(user, Password);
+    var pending = new PendingRegistration(RandomNumberGenerator.GetHexString(32), email, username, hash);
+    var cookie = scope.ServiceProvider.GetRequiredService<RegistrationEmail>().ProtectPending(pending);
+    using var request = new HttpRequestMessage(HttpMethod.Post, "/api/account/register/verify")
+    {
+      Content = JsonContent.Create(new { verification = pending.Id })
+    };
+    request.Headers.Add("Cookie", $"__Host-GuitarDB.Registration={cookie}");
+    return await Anonymous.SendAsync(request, TestContext.Current.CancellationToken);
+  }
 
   protected async Task<HttpClient> Member(string username = "Author", params string[] roles)
   {

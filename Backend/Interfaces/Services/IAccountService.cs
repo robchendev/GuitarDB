@@ -6,12 +6,13 @@ namespace Backend.Interfaces.Services;
 
 public interface IAccountService
 {
-  /// <summary>
-  /// Registers a new user.
-  /// </summary>
-  /// <param name="registerDto">The registration details.</param>
-  /// <returns><see cref="UserDto"/> Registered user information and token.</returns>
-  Task<ServiceResult<UserDto>> RegisterAsync(RegisterDto registerDto);
+  Task<ServiceResult<bool>> RequestRegistrationEmailAsync(string email, string? redirectUrl, CancellationToken cancellationToken);
+
+  Task<ServiceResult<GoogleSignInDto>> CompleteGoogleAsync(ClaimsPrincipal google, CompleteGoogleDto input);
+
+  Task<ServiceResult<string>> RegisterAsync(RegisterDto input, CancellationToken cancellationToken);
+
+  Task<ServiceResult<UserDto>> VerifyRegistrationAsync(string verification, string? pendingCookie);
 
   /// <summary>
   /// Logs in an existing user.
