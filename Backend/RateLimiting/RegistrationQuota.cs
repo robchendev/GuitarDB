@@ -22,17 +22,17 @@ public sealed class RegistrationQuota : IDisposable
     timer = time.CreateTimer(_ => ReleaseExpired(), null, ApiRateLimits.Minute, ApiRateLimits.Minute);
   }
 
-  internal (RateLimitLease Lease, TimeSpan? RetryAfter) Reserve(HttpContext context)
+  internal (RateLimitLease Lease, DateTimeOffset? RetryAt) Reserve(HttpContext context)
   {
     lock (sync)
     {
       ReleaseExpired();
       var lease = limiter.AttemptAcquire(context);
-      TimeSpan? retryAfter = null;
+      DateTimeOffset? retryAt = null;
       if (!lease.IsAcquired && completed.TryGetValue(ApiRateLimits.ClientIp(context), out var registrations)
         && registrations.Count == ApiRateLimits.RegistrationsPerDay)
-        retryAfter = registrations.Peek().Expires - time.GetUtcNow();
-      return (lease, retryAfter);
+        retryAt = registrations.Peek().Expires;
+      return (lease, retryAt);
     }
   }
 
@@ -75,19 +75,20 @@ public sealed class RegistrationQuota : IDisposable
   }
 }
 
-public sealed class RegistrationReservation(RegistrationQuota quota) : IDisposable
+public sealed class RegistrationReservation(RegistrationQuota quota, TimeProvider time) : IDisposable
 {
   private string? ip;
   private RateLimitLease? lease;
+  private DateTimeOffset? retryAt;
   public bool IsAcquired => lease?.IsAcquired
     ?? throw new InvalidOperationException("Registration reservation has not been started.");
-  public TimeSpan? RetryAfter { get; private set; }
+  public TimeSpan? RetryAfter => retryAt - time.GetUtcNow();
 
   internal void Reserve(HttpContext context)
   {
     if (lease != null) throw new InvalidOperationException("Registration reservation has already been started.");
     ip = ApiRateLimits.ClientIp(context);
-    (lease, RetryAfter) = quota.Reserve(context);
+    (lease, retryAt) = quota.Reserve(context);
   }
 
   public void RequireAvailable()
