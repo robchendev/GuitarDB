@@ -19,6 +19,7 @@ export function AuthFormView({
   onSubmit,
   pending,
   error,
+  googleUrl,
   signingInAgain = false,
   signedInAgain = false,
 }: {
@@ -29,6 +30,7 @@ export function AuthFormView({
   onSubmit: FormEventHandler<HTMLFormElement>;
   pending: boolean;
   error: Error | null;
+  googleUrl?: string | undefined;
   signingInAgain?: boolean;
   signedInAgain?: boolean;
 }) {
@@ -103,6 +105,19 @@ export function AuthFormView({
             {registering ? 'Create account' : 'Sign in'}
           </button>
         </div>
+        {googleUrl && !registering && (
+          <a className={actions.secondary} href={googleUrl}>
+            Sign in with Google
+          </a>
+        )}
+        {registering && (
+          <Link
+            className={actions.ephemeral}
+            to={`/register?${new URLSearchParams({ redirectUrl })}`}
+          >
+            Request a new verification link
+          </Link>
+        )}
       </form>
     </main>
   );

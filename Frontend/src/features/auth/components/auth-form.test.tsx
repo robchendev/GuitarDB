@@ -17,7 +17,11 @@ import { AuthForm } from './auth-form';
 describe('account forms', () => {
   it('explains invalid registration input without submitting it', async () => {
     const user = userEvent.setup();
-    renderRoute(<AuthForm mode="register" />, '/register', '/register');
+    renderRoute(
+      <AuthForm mode="register" />,
+      '/register#verify=valid-ticket',
+      '/register',
+    );
     await user.type(screen.getByLabelText('Username'), 'bad_name');
     await user.type(screen.getByLabelText('Password'), 'Valid-password-42');
     await user.type(
@@ -42,7 +46,7 @@ describe('account forms', () => {
     const destination = '/guitars?p=2#results';
     const { router } = renderRoute(
       <AuthForm mode="register" />,
-      `/register?redirectUrl=${encodeURIComponent(destination)}`,
+      `/register?redirectUrl=${encodeURIComponent(destination)}#verify=valid-ticket`,
       '/register',
       [{ path: '/guitars', element: <h1>Guitar directory</h1> }],
     );
@@ -66,6 +70,7 @@ describe('account forms', () => {
       username: 'New-member',
       password: 'Valid-password-42',
       confirmPassword: 'Valid-password-42',
+      verification: 'valid-ticket',
     });
     expect(new Headers(request?.[1]?.headers).get('Authorization')).toBeNull();
     pending.resolve(json(account, 201));

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -91,7 +92,14 @@ public abstract class ApiTest : IAsyncLifetime
 
   protected async Task<UserDto> Register(string username = "Author")
     => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/register",
-      new { username, password = Password, confirmPassword = Password }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Created);
+      new { username, password = Password, confirmPassword = Password, verification = RegistrationTicket($"{username}@example.test") },
+      cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Created);
+
+  protected string RegistrationTicket(string email)
+  {
+    using var scope = Factory.Services.CreateScope();
+    return scope.ServiceProvider.GetRequiredService<RegistrationEmail>().CreateTicket(email);
+  }
 
   protected async Task<HttpClient> Member(string username = "Author", params string[] roles)
   {

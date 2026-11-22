@@ -4,6 +4,10 @@ namespace Backend.DTOs;
 
 public class RegisterDto
 {
+  [Required]
+  [MaxLength(2048)]
+  public required string Verification { get; set; }
+
   [Required(ErrorMessage = "Username is required.")]
   [MinLength(3, ErrorMessage = "Username must be at least 3 characters long.")]
   [MaxLength(20, ErrorMessage = "Username must be at most 20 characters long.")]
