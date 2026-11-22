@@ -27,6 +27,7 @@ public sealed class ApiFactory(string connection, Action<IServiceCollection>? co
     builder.ConfigureAppConfiguration((_, configuration) =>
     {
       configuration.Sources.Clear();
+      configuration.AddJsonFile("appsettings.RateLimiting.json", optional: false, reloadOnChange: false);
       configuration.AddInMemoryCollection(new Dictionary<string, string?>
       {
         ["ConnectionStrings:DefaultConnection"] = connection,

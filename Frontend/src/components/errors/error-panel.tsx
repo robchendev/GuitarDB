@@ -1,4 +1,4 @@
-import { errorMessage } from '@/utils/errors';
+import { errorMessage, isRateLimited } from '@/utils/errors';
 
 import styles from './error-panel.module.css';
 
@@ -9,9 +9,17 @@ export function ErrorPanel({
   error: unknown;
   retry?: () => void;
 }) {
+  const limited = isRateLimited(error);
   return (
-    <div role="alert" className={styles.panel}>
-      <p>Error: {errorMessage(error)}</p>
+    <div
+      role={limited ? undefined : 'alert'}
+      data-rate-limited={limited || undefined}
+      className={styles.panel}
+    >
+      <p>
+        {!limited && 'Error: '}
+        {errorMessage(error)}
+      </p>
       {retry && (
         <button type="button" onClick={retry}>
           Try again
