@@ -19,10 +19,11 @@ public sealed class RegistrationQuota : IDisposable
     limiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
       RateLimitPartition.GetConcurrencyLimiter(ApiRateLimits.ClientIp(context), _ => new ConcurrencyLimiterOptions
       {
-        PermitLimit = limits.RegistrationsPerDay,
+        PermitLimit = limits.Registrations.Value,
         QueueLimit = 0
       }));
-    timer = time.CreateTimer(_ => ReleaseExpired(), null, ApiRateLimits.Minute, ApiRateLimits.Minute);
+    var cleanupInterval = TimeSpan.FromMinutes(1);
+    timer = time.CreateTimer(_ => ReleaseExpired(), null, cleanupInterval, cleanupInterval);
   }
 
   internal (RateLimitLease Lease, DateTimeOffset? RetryAt) Reserve(HttpContext context)
@@ -33,7 +34,7 @@ public sealed class RegistrationQuota : IDisposable
       var lease = limiter.AttemptAcquire(context);
       DateTimeOffset? retryAt = null;
       if (!lease.IsAcquired && completed.TryGetValue(ApiRateLimits.ClientIp(context), out var registrations)
-        && registrations.Count == limits.RegistrationsPerDay)
+        && registrations.Count == limits.Registrations.Value)
         retryAt = registrations.Peek().Expires;
       return (lease, retryAt);
     }
@@ -45,8 +46,7 @@ public sealed class RegistrationQuota : IDisposable
     {
       if (!completed.TryGetValue(ip, out var registrations))
         completed[ip] = registrations = new();
-      // Successful accounts keep their reserved permit for a rolling 24 hours.
-      registrations.Enqueue((lease, time.GetUtcNow() + ApiRateLimits.RegistrationWindow));
+      registrations.Enqueue((lease, time.GetUtcNow() + limits.Registrations.Window));
     }
   }
 

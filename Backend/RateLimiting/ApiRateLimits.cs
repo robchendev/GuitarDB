@@ -23,10 +23,6 @@ public sealed record ApiRateLimitMetadata(ApiRateLimitScope Scope);
 
 public static class ApiRateLimits
 {
-  public static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
-  public static readonly TimeSpan Hour = TimeSpan.FromHours(1);
-  public static readonly TimeSpan RegistrationWindow = TimeSpan.FromHours(24);
-
   public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
   {
     services.AddOptions<ApiRateLimitOptions>()
@@ -55,12 +51,12 @@ public static class ApiRateLimits
               QueueLimit = 0
             })
             : RateLimitPartition.GetNoLimiter("unlimited")),
-        Window(limits.RequestsPerMinute, Minute, context => IsApiRequest(context)
+        Window(limits.Requests, context => IsApiRequest(context)
           && Scope(context) != ApiRateLimitScope.SignIn),
-        Window(limits.DirectoryReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Directory),
-        Window(limits.DetailReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Detail),
-        Window(limits.SignInsPerHour, Hour, context => Scope(context) == ApiRateLimitScope.SignIn),
-        Window(limits.SignInsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.SignIn));
+        Window(limits.DirectoryReads, context => Scope(context) == ApiRateLimitScope.Directory),
+        Window(limits.DetailReads, context => Scope(context) == ApiRateLimitScope.Detail),
+        Window(limits.SignIns.LongWindow, context => Scope(context) == ApiRateLimitScope.SignIn),
+        Window(limits.SignIns.ShortWindow, context => Scope(context) == ApiRateLimitScope.SignIn));
     });
     return services;
   }
@@ -100,13 +96,13 @@ public static class ApiRateLimits
     }, cancellationToken);
   }
 
-  private static PartitionedRateLimiter<HttpContext> Window(int permits, TimeSpan window, Func<HttpContext, bool> applies)
+  private static PartitionedRateLimiter<HttpContext> Window(RateLimitWindow limit, Func<HttpContext, bool> applies)
     => PartitionedRateLimiter.Create<HttpContext, string>(context =>
       applies(context)
         ? RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => new FixedWindowRateLimiterOptions
         {
-          PermitLimit = permits,
-          Window = window,
+          PermitLimit = limit.Value,
+          Window = limit.Window,
           QueueLimit = 0,
           AutoReplenishment = true
         })
