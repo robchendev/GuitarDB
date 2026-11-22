@@ -17,11 +17,8 @@ import { AuthForm } from './auth-form';
 describe('account forms', () => {
   it('explains invalid registration input without submitting it', async () => {
     const user = userEvent.setup();
-    renderRoute(
-      <AuthForm mode="register" />,
-      '/register#verify=valid-ticket',
-      '/register',
-    );
+    renderRoute(<AuthForm mode="register" />, '/register', '/register');
+    await user.type(screen.getByLabelText('Email'), 'contributor@example.test');
     await user.type(screen.getByLabelText('Username'), 'bad_name');
     await user.type(screen.getByLabelText('Password'), 'Valid-password-42');
     await user.type(
@@ -38,18 +35,21 @@ describe('account forms', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('registers once, stores the returned session and preserves a supported destination', async () => {
+  it('submits all signup fields once and installs a session only after email verification', async () => {
     const user = userEvent.setup();
     const pending = deferred<Response>();
     const account = sessionUser([], { username: 'New-member' });
-    vi.mocked(fetch).mockReturnValue(pending.promise);
+    vi.mocked(fetch)
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce(json(account, 201));
     const destination = '/guitars?p=2#results';
     const { router } = renderRoute(
       <AuthForm mode="register" />,
-      `/register?redirectUrl=${encodeURIComponent(destination)}#verify=valid-ticket`,
+      `/register?redirectUrl=${encodeURIComponent(destination)}`,
       '/register',
       [{ path: '/guitars', element: <h1>Guitar directory</h1> }],
     );
+    await user.type(screen.getByLabelText('Email'), 'contributor@example.test');
     await user.type(screen.getByLabelText('Username'), 'New-member');
     await user.type(screen.getByLabelText('Password'), 'Valid-password-42');
     await user.type(
@@ -67,13 +67,32 @@ describe('account forms', () => {
     );
     expect(request?.[1]?.method).toBe('POST');
     expect(requestBody(request?.[1])).toEqual({
+      email: 'contributor@example.test',
       username: 'New-member',
       password: 'Valid-password-42',
       confirmPassword: 'Valid-password-42',
-      verification: 'valid-ticket',
+      redirectUrl: destination,
     });
     expect(new Headers(request?.[1]?.headers).get('Authorization')).toBeNull();
-    pending.resolve(json(account, 201));
+    pending.resolve(json(true, 202));
+    expect(
+      await screen.findByRole('heading', { name: 'Check your email' }),
+    ).toBeVisible();
+    expect(getSession().user).toBeNull();
+    expect(localStorage.getItem('user')).toBeNull();
+    await router.navigate(
+      `/register?redirectUrl=${encodeURIComponent(destination)}#verify=valid-ticket`,
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Verify email' }),
+    );
+    const verification = vi.mocked(fetch).mock.calls[1];
+    expect(new URL(requestUrl(verification?.[0])).pathname).toBe(
+      '/api/account/register/verify',
+    );
+    expect(requestBody(verification?.[1])).toEqual({
+      verification: 'valid-ticket',
+    });
     expect(
       await screen.findByRole('heading', { name: 'Guitar directory' }),
     ).toBeVisible();

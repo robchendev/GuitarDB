@@ -66,6 +66,16 @@ export function AuthFormView({
           <h1 id={headingId}>{registering ? 'Create account' : 'Sign in'}</h1>
           {signingInAgain && <p>Use the account you were editing with.</p>}
         </header>
+        {registering && (
+          <TextInput
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            {...register('email')}
+            error={errors.email?.message}
+          />
+        )}
         <TextInput
           label="Username"
           autoComplete="username"
@@ -101,22 +111,22 @@ export function AuthFormView({
               Create account
             </Link>
           )}
+          {registering && (
+            <Link
+              className={actions.ephemeral}
+              to={`/signin?${new URLSearchParams({ redirectUrl })}`}
+            >
+              Sign in
+            </Link>
+          )}
           <button className={actions.primary} type="submit" disabled={pending}>
             {registering ? 'Create account' : 'Sign in'}
           </button>
         </div>
-        {googleUrl && !registering && (
+        {googleUrl && (
           <a className={actions.secondary} href={googleUrl}>
             Sign in with Google
           </a>
-        )}
-        {registering && (
-          <Link
-            className={actions.ephemeral}
-            to={`/register?${new URLSearchParams({ redirectUrl })}`}
-          >
-            Request a new verification link
-          </Link>
         )}
       </form>
     </main>

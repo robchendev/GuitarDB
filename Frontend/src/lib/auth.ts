@@ -56,20 +56,48 @@ export function useSessionSync() {
   }, [expiresAt]);
 }
 
-export function useAccount(
-  action: 'login' | 'register',
-  expectedUserId: number | null = null,
-) {
+function useSessionRequest<T>(path: string, expectedUserId: number | null) {
   return useMutation({
-    mutationFn: async (credentials: Credentials) => {
+    gcTime: 0,
+    mutationFn: async (input: T) => {
       expireSession();
       const session = getSession();
-      const { data } = await request(`account/${action}`, userSchema, {
+      const { data } = await request(path, userSchema, {
         method: 'POST',
-        body: JSON.stringify(credentials),
+        body: JSON.stringify(input),
         anonymous: true,
       });
       installSession(data, session, expectedUserId);
+    },
+  });
+}
+
+export function useLogin(expectedUserId: number | null = null) {
+  return useSessionRequest<Credentials>('account/login', expectedUserId);
+}
+
+export function useRegistrationVerification() {
+  return useSessionRequest<{ verification: string }>(
+    'account/register/verify',
+    null,
+  );
+}
+
+export function useRegister() {
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (
+      input: Credentials & {
+        email: string;
+        confirmPassword: string;
+        redirectUrl: string;
+      },
+    ) => {
+      await request('account/register', z.literal(true), {
+        method: 'POST',
+        body: JSON.stringify(input),
+        anonymous: true,
+      });
     },
   });
 }

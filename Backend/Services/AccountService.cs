@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using Backend.Common;
 using Backend.Data;
 using Backend.DTOs;
@@ -15,7 +16,7 @@ namespace Backend.Services;
 public class AccountService(UserManager<User> userManager, ITokenService tokenService, DataContext context,
   RegistrationReservation registration, RegistrationEmail registrationEmail, SignUpOptions signUp) : IAccountService
 {
-  public async Task<ServiceResult<bool>> RequestRegistrationEmailAsync(string email, bool google, string? redirectUrl, CancellationToken cancellationToken)
+  public async Task<ServiceResult<bool>> RequestRegistrationEmailAsync(string email, string? redirectUrl, CancellationToken cancellationToken)
   {
     if (!RegistrationEmail.IsAddress(email))
       return ServiceResult<bool>.Failure(400, "Enter a valid email address.");
@@ -25,35 +26,49 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     if (await userManager.FindByEmailAsync(email) is not null)
       return ServiceResult<bool>.Success(202, true);
 
-    return await registrationEmail.SendAsync(email, google, redirectUrl, cancellationToken)
+    return await registrationEmail.SendGoogleAsync(email, redirectUrl, cancellationToken)
       ? ServiceResult<bool>.Success(202, true)
       : ServiceResult<bool>.Failure(503, "We could not send a verification email. Try again later.");
   }
 
-  public async Task<ServiceResult<UserDto>> RegisterAsync(RegisterDto registerDto)
+  public async Task<ServiceResult<string>> RegisterAsync(RegisterDto input, CancellationToken cancellationToken)
   {
-    if (string.IsNullOrWhiteSpace(registerDto.Username) || string.IsNullOrWhiteSpace(registerDto.Password))
-    {
-      return ServiceResult<UserDto>.Failure(400, "Username and password must be provided");
-    }
-    if (!registerDto.Username.All(c => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || (c == '-')))
-    {
-      return ServiceResult<UserDto>.Failure(400, "Username can only contain alphanumeric or hyphen (-) characters");
-    }
-    var usernameUnavailable = $"Username '{registerDto.Username}' is not available";
-    if (await UserExistsAsync(registerDto.Username))
-    {
-      return ServiceResult<UserDto>.Failure(400, usernameUnavailable);
-    }
-    if (registerDto.Password != registerDto.ConfirmPassword)
-    {
-      return ServiceResult<UserDto>.Failure(400, "Password and Confirm Password must match");
-    }
+    if (!RegistrationEmail.IsAddress(input.Email))
+      return ServiceResult<string>.Failure(400, "Enter a valid email address.");
+    if (!input.Username.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+      return ServiceResult<string>.Failure(400, "Username can only contain letters, numbers, or hyphens.");
+    if (input.Password != input.ConfirmPassword)
+      return ServiceResult<string>.Failure(400, "Passwords must match.");
+    if (await UserExistsAsync(input.Username))
+      return ServiceResult<string>.Failure(400, $"Username '{input.Username}' is not available.");
 
-    if (registrationEmail.ReadTicket(registerDto.Verification) is not { } email)
-      return ServiceResult<UserDto>.Failure(400, "This verification link is invalid or has expired. Request a new one.");
+    var user = new User { UserName = input.Username, Email = input.Email };
+    foreach (var validator in userManager.PasswordValidators)
+    {
+      var validation = await validator.ValidateAsync(userManager, user, input.Password);
+      if (!validation.Succeeded) return ServiceResult<string>.Failure(400, validation.Errors.First().Description);
+    }
+    if (!signUp.EmailEnabled)
+      return ServiceResult<string>.Failure(503, "Email verification is not configured.");
+    if (await userManager.FindByEmailAsync(input.Email) is not null)
+      return ServiceResult<string>.Success(202, null);
 
-    return await CreateUserAsync(registerDto.Username, email, registerDto.Password, null);
+    var pending = new PendingRegistration(RandomNumberGenerator.GetHexString(32), input.Email,
+      input.Username, userManager.PasswordHasher.HashPassword(user, input.Password));
+    var cookie = registrationEmail.ProtectPending(pending);
+    return await registrationEmail.SendSignupAsync(pending, input.RedirectUrl, cancellationToken)
+      ? ServiceResult<string>.Success(202, cookie)
+      : ServiceResult<string>.Failure(503, "We could not send a verification email. Try again later.");
+  }
+
+  public async Task<ServiceResult<UserDto>> VerifyRegistrationAsync(string verification, string? pendingCookie)
+  {
+    if (pendingCookie is null || registrationEmail.ReadPending(pendingCookie) is not { } pending
+      || !string.Equals(pending.Id, verification, StringComparison.Ordinal))
+      return ServiceResult<UserDto>.Failure(400,
+        "Open the latest link in the browser where you signed up. If the link expired, start again.");
+
+    return await CreateUserAsync(pending.Username, pending.Email, pending.PasswordHash, null);
   }
 
   public async Task<ServiceResult<GoogleSignInDto>> CompleteGoogleAsync(ClaimsPrincipal google, CompleteGoogleDto input)
@@ -94,13 +109,13 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     => bool.TryParse(principal.FindFirstValue("email_verified"), out var verified) && verified
       && principal.FindFirstValue("email") is { } email && RegistrationEmail.IsAddress(email) ? email : null;
 
-  private async Task<ServiceResult<UserDto>> CreateUserAsync(string username, string email, string? password, UserLoginInfo? login)
+  private async Task<ServiceResult<UserDto>> CreateUserAsync(string username, string email, string? passwordHash, UserLoginInfo? login)
   {
     var usernameUnavailable = $"Username '{username}' is not available";
     const string emailUnavailable = "An account already uses this email. Sign in with the method you originally used.";
     if (await userManager.FindByEmailAsync(email) is not null)
       return ServiceResult<UserDto>.Failure(409, emailUnavailable);
-    var user = new User { UserName = username, Email = email, EmailConfirmed = true };
+    var user = new User { UserName = username, Email = email, EmailConfirmed = true, PasswordHash = passwordHash };
 
     if (!registration.IsAcquired)
     {
@@ -109,12 +124,6 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
         var validation = await validator.ValidateAsync(userManager, user);
         if (!validation.Succeeded) return ServiceResult<UserDto>.Failure(400, validation.Errors.First().Description);
       }
-      if (password is not null)
-        foreach (var validator in userManager.PasswordValidators)
-        {
-          var validation = await validator.ValidateAsync(userManager, user, password);
-          if (!validation.Succeeded) return ServiceResult<UserDto>.Failure(400, validation.Errors.First().Description);
-        }
       registration.RequireAvailable();
     }
 
@@ -122,7 +131,7 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     IdentityResult result;
     try
     {
-      result = password is null ? await userManager.CreateAsync(user) : await userManager.CreateAsync(user, password);
+      result = await userManager.CreateAsync(user);
     }
     catch (DbUpdateException ex) when (ex.InnerException is PostgresException
     { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "AspNetUsers", ConstraintName: "UserNameIndex" })

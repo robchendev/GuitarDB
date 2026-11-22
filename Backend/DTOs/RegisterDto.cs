@@ -5,8 +5,12 @@ namespace Backend.DTOs;
 public class RegisterDto
 {
   [Required]
-  [MaxLength(2048)]
-  public required string Verification { get; set; }
+  [EmailAddress]
+  [MaxLength(254)]
+  public required string Email { get; set; }
+
+  [MaxLength(1024)]
+  public string? RedirectUrl { get; set; }
 
   [Required(ErrorMessage = "Username is required.")]
   [MinLength(3, ErrorMessage = "Username must be at least 3 characters long.")]
@@ -22,4 +26,11 @@ public class RegisterDto
   [MinLength(8, ErrorMessage = "Confirm Password must be at least 8 characters long.")]
   [MaxLength(64, ErrorMessage = "Confirm Password must be at most 64 characters long.")]
   public required string ConfirmPassword { get; set; }
+}
+
+public sealed class VerifyRegistrationDto
+{
+  [Required]
+  [StringLength(32, MinimumLength = 32)]
+  public required string Verification { get; set; }
 }
