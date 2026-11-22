@@ -10,9 +10,7 @@
   }
 
   td:last-child button {
-    padding: 4px 10px;
     border: 1px solid var(--color-panel);
-    border-radius: 4px;
     background: var(--color-surface);
 
     &:hover {
