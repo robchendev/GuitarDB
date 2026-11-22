@@ -13,10 +13,12 @@ import {
 } from '@/lib/catalog/filter-tree';
 import type {
   FilterField,
+  FilterCategory,
   FilterGroup as Group,
 } from '@/types/catalog-filters';
 
 import { FilterLookup } from './filter-lookup';
+import { FilterFieldPicker } from './filter-field-picker';
 import styles from './filter-tree-search.module.css';
 
 function FilterSelect({ className, ...props }: ComponentProps<'select'>) {
@@ -31,6 +33,7 @@ function FilterSelect({ className, ...props }: ComponentProps<'select'>) {
 function FilterGroup({
   group,
   fields,
+  categories,
   label,
   remaining,
   depth = 0,
@@ -39,15 +42,16 @@ function FilterGroup({
 }: {
   group: Group;
   fields: readonly FilterField[];
+  categories?: readonly (FilterCategory | FilterField)[];
   label: string;
   remaining: number;
   depth?: number;
   onChange: (group: Group) => void;
   onRemove?: () => void;
 }) {
-  const add = useRef<HTMLSelectElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
-  const [pending, setPending] = useState<FilterField | null>(null);
+  const [adding, setAdding] = useState(false);
   const focusGroupControl = useCallback(
     (adding = false) => {
       const enabledAdd = remaining > (adding ? 1 : 0);
@@ -55,13 +59,7 @@ function FilterGroup({
     },
     [remaining],
   );
-  const dismissPending = useCallback(
-    (restoreFocus: boolean) => {
-      if (restoreFocus) focusGroupControl();
-      setPending(null);
-    },
-    [focusGroupControl],
-  );
+  const closePicker = useCallback(() => setAdding(false), []);
 
   const quickFilters =
     depth === 0
@@ -147,6 +145,7 @@ function FilterGroup({
                 <FilterGroup
                   group={item}
                   fields={fields}
+                  {...(categories ? { categories } : {})}
                   label={label}
                   remaining={remaining}
                   depth={depth + 1}
@@ -163,52 +162,39 @@ function FilterGroup({
           if (!definition) throw new Error('Unsupported catalog filter.');
           return lookup(definition, index, index);
         })}
-        {pending && remaining > 0 && (
-          <div className={styles.branch}>
-            <FilterLookup
-              key={`pending-${pending.key}`}
-              definition={pending}
-              value={null}
-              onDismiss={dismissPending}
-              onChange={(value) => {
-                if (value !== null)
-                  changeItem(-1, { field: pending.key, value });
+        <div className={`${styles.branch} ${styles.branchActions}`}>
+          <button
+            ref={add}
+            type="button"
+            className={`${actions.secondary} ${styles.add} ${styles.trigger}`}
+            aria-label="Add field"
+            aria-haspopup="dialog"
+            aria-expanded={adding && remaining > 0}
+            title={remaining === 0 ? 'Filter limit reached' : 'Add field'}
+            disabled={remaining === 0}
+            onClick={() => setAdding(!adding)}
+          >
+            <span>+</span>
+            <MdExpandMore className={styles.chevron} aria-hidden="true" />
+          </button>
+          {adding && remaining > 0 && (
+            <FilterFieldPicker
+              entries={categories ?? fields}
+              allowGroup={depth < maxFilterDepth}
+              trigger={add}
+              onClose={closePicker}
+              onSelect={(condition) => {
+                focusGroupControl(true);
+                closePicker();
+                changeItem(-1, condition);
+              }}
+              onGroup={() => {
+                focusGroupControl(true);
+                closePicker();
+                changeItem(-1, { operator: 'and', items: [] });
               }}
             />
-          </div>
-        )}
-        <div className={`${styles.branch} ${styles.branchActions}`}>
-          <FilterSelect
-            ref={add}
-            className={styles.add}
-            aria-label="Add filter or group"
-            title={
-              remaining === 0 ? 'Filter limit reached' : 'Add filter or group'
-            }
-            value=""
-            disabled={remaining === 0}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (value === 'group' && depth < maxFilterDepth) {
-                setPending(null);
-                changeItem(-1, { operator: 'and', items: [] });
-              } else {
-                setPending(fields.find(({ key }) => key === value) ?? null);
-              }
-            }}
-          >
-            <option value="" disabled>
-              +
-            </option>
-            {fields.map(({ key, label }) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-            {depth < maxFilterDepth && (
-              <option value="group">And/Or group</option>
-            )}
-          </FilterSelect>
+          )}
           {onRemove && (
             <button
               type="button"
@@ -228,10 +214,12 @@ function FilterGroup({
 export function FilterTreeSearch({
   state,
   fields,
+  categories,
   label,
 }: {
   state: FilterTreeState;
   fields: readonly FilterField[];
+  categories?: readonly (FilterCategory | FilterField)[];
   label: string;
 }) {
   const { update } = usePagination();
@@ -256,6 +244,7 @@ export function FilterTreeSearch({
     <FilterGroup
       group={group}
       fields={fields}
+      {...(categories ? { categories } : {})}
       label={label}
       remaining={maxFilterItems - countFilterItems(group)}
       onChange={(next) => update({ filters: serializeFilterTree(next) }, true)}
