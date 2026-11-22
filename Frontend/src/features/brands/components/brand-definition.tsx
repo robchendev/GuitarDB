@@ -36,7 +36,7 @@ export const brandDefinition: EntityDefinition<
   useDirectory: useBrands,
   filterFields: [countryFilter],
   entityId: (revision) => revision.brandId,
-  directoryFields: [country],
+  directoryFields: [{ ...country, value: ({ country }) => country?.name }],
   detailFields: [
     country,
     {

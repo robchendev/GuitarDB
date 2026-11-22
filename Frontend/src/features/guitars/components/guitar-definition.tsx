@@ -146,7 +146,21 @@ export const guitarDefinition: EntityDefinition<
   filterFields: [...makerFilters, ...materialFilters],
   filterCategories: [...makerFilters, ...materialCategories],
   entityId: (revision) => revision.guitarId,
-  directoryFields: [brand, luthier, country],
+  directoryFields: [
+    {
+      ...brand,
+      value: ({ brand }) =>
+        brand ? <Link to={`/brands/${brand.id}`}>{brand.name}</Link> : null,
+    },
+    {
+      ...luthier,
+      value: ({ luthier }) =>
+        luthier ? (
+          <Link to={`/luthiers/${luthier.id}`}>{luthier.name}</Link>
+        ) : null,
+    },
+    { ...country, value: ({ country }) => country?.name },
+  ],
   detailFields: [brand, luthier, country, ...specifications, ...materials],
   revisionFields: [
     {

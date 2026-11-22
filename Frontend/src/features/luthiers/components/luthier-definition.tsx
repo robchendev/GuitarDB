@@ -34,7 +34,7 @@ export const luthierDefinition: EntityDefinition<
   history: getLuthierHistoryQueryOptions,
   useDirectory: useLuthiers,
   entityId: (revision) => revision.luthierId,
-  directoryFields: [country],
+  directoryFields: [{ ...country, value: ({ country }) => country?.name }],
   detailFields: [
     country,
     {
