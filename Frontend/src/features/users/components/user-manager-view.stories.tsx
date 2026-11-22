@@ -27,6 +27,7 @@ type Props = {
 function ManagerPreview({ state, dialog }: Props) {
   const members: AdminUser[] = Array.from({ length: 12 }, (_, i) => ({
     id: i + 1,
+    concurrencyStamp: `member-${i + 1}-stamp`,
     username:
       i === 0 ? 'TwentyCharacterName42' : i === 1 ? null : `member-${i + 1}`,
     roles: i === 0 ? ['Admin', 'Moderator'] : i % 2 ? [] : ['Moderator'],

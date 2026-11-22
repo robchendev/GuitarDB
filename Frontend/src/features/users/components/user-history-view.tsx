@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { RevisionLink } from '@/components/entities/revision-link';
 import { EntityDirectory } from '@/components/ui/directory/entity-directory';
+import { revisionFieldLabels } from '@/constants/revision-field-labels';
 import type { Pagination } from '@/types/pagination';
 import { readableDate } from '@/utils/dates';
 
@@ -97,19 +98,28 @@ export function UserHistoryView({
       tableClassName={styles.table}
       headings={
         <>
-          {['Version', 'MetadataID', 'Date', 'Type', 'Name', 'Comment'].map(
-            (label) => (
-              <th key={label} scope="col">
-                {label}
-              </th>
-            ),
-          )}
+          <th scope="col">{contributions ? 'Version' : 'Version / Status'}</th>
+          {[
+            'MetadataID',
+            'Date',
+            'Type',
+            'Name',
+            revisionFieldLabels.comment,
+          ].map((label) => (
+            <th key={label} scope="col">
+              {label}
+            </th>
+          ))}
         </>
       }
     >
       {items?.map((revision) => (
         <tr key={revision.id}>
-          <td>{revision.version ? `v${revision.version}` : 'pending'}</td>
+          <td>
+            {revision.version == null
+              ? revision.status
+              : `v${revision.version}`}
+          </td>
           <td>
             <RevisionLink revision={revision} />
           </td>

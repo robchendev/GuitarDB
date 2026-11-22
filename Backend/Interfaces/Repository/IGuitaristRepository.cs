@@ -10,5 +10,5 @@ public interface IGuitaristRepository
   Task<PagedList<GuitaristSummaryDto>> GetAllAsync(GuitaristSearchParams parameters);
   Task<bool> DeleteAsync(int id);
   Task<GuitaristRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null);
-  Task<PagedList<GuitaristDuplicateCandidateDto>> GetDuplicateCandidatesAsync(string name, int revisionId, GuitaristSearchParams parameters);
+  Task<PagedList<GuitaristDuplicateCandidateDto>> GetDuplicateCandidatesAsync(string name, int revisionId, EntityDirectoryParams parameters);
 }

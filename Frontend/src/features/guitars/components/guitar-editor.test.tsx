@@ -67,12 +67,14 @@ describe('guitar submission', () => {
     await user.paste('A meaningful description');
     expect(screen.getByText('24/2000')).toBeVisible();
     const comment = screen.getByRole('textbox', {
-      name: 'Comment (briefly describe why this change is needed)',
+      name: 'Edit summary',
     });
     await user.clear(comment);
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
-    expect(await screen.findByText('Please enter a comment')).toBeVisible();
-    expect(comment).toHaveAccessibleDescription('Please enter a comment');
+    expect(
+      await screen.findByText('Please enter an edit summary'),
+    ).toBeVisible();
+    expect(comment).toHaveAccessibleDescription('Please enter an edit summary');
     expect(fetch).not.toHaveBeenCalled();
     await user.click(comment);
     await user.paste('Initial revision!');
@@ -181,55 +183,6 @@ describe('guitar submission', () => {
     expect(requestBody(latest?.[1])).toMatchObject({ rowVersion: 100 });
   });
 
-  it('searches Luthiers only on Enter and explicitly selects instead of submitting the search text', async () => {
-    const fetch = vi
-      .mocked(globalThis.fetch)
-      .mockImplementation((_input, options) =>
-        Promise.resolve(
-          options?.method === 'POST'
-            ? json(revision)
-            : json([{ id: 3, name: 'Chosen maker', country: null }]),
-        ),
-      );
-    const user = userEvent.setup();
-    renderRoute(
-      <GuitarForm
-        mode="edit"
-        id={7}
-        initial={guitar}
-        reload={vi.fn()}
-        reloading={false}
-      />,
-    );
-    const lookup = screen.getByRole('combobox', { name: 'Luthier' });
-    await user.click(lookup);
-    expect(await screen.findByText('Press Enter to search')).toBeVisible();
-    expect(fetch).not.toHaveBeenCalled();
-    await user.type(lookup, 'Chosen');
-    expect(screen.getByRole('button', { name: 'Edit guitar' })).toBeDisabled();
-    expect(fetch).not.toHaveBeenCalled();
-    await user.keyboard('{Enter}');
-    await user.click(
-      await screen.findByRole('option', { name: 'Chosen maker (#3)' }),
-    );
-    expect(screen.getByText('Chosen maker (#3)')).toBeVisible();
-    expect(lookup).toHaveFocus();
-    await user.type(
-      screen.getByRole('textbox', { name: /Comment/ }),
-      'Assign the correct maker',
-    );
-    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
-    await waitFor(() =>
-      expect(
-        fetch.mock.calls.some(([, options]) => options?.method === 'POST'),
-      ).toBe(true),
-    );
-    const mutation = fetch.mock.calls.find(
-      ([, options]) => options?.method === 'POST',
-    );
-    expect(requestBody(mutation?.[1])).toMatchObject({ luthierId: 3 });
-  });
-
   it.each([
     ['Brand', 'create'],
     ['Brand', 'edit'],
@@ -269,8 +222,16 @@ describe('guitar submission', () => {
         );
       }
       const lookup = screen.getByRole('combobox', { name: label });
+      if (label === 'Luthier' && mode === 'edit') {
+        await user.click(lookup);
+        expect(await screen.findByText('Press Enter to search')).toBeVisible();
+      }
       await user.type(lookup, 'Chosen');
       expect(fetch).not.toHaveBeenCalled();
+      if (mode === 'edit')
+        expect(
+          screen.getByRole('button', { name: 'Edit guitar' }),
+        ).toBeDisabled();
       await user.keyboard('{Enter}');
       await user.click(
         await screen.findByRole('option', { name: `${selectedName} (#3)` }),
@@ -279,7 +240,7 @@ describe('guitar submission', () => {
       expect(lookup).toHaveFocus();
       if (mode === 'edit') {
         await user.type(
-          screen.getByRole('textbox', { name: /Comment/ }),
+          screen.getByRole('textbox', { name: 'Edit summary' }),
           'Correct the brand',
         );
       }
@@ -345,7 +306,7 @@ describe('guitar submission', () => {
     expect(screen.getByText('Search brand by name or #ID...')).toBeVisible();
     expect(submit).toBeEnabled();
     await user.type(
-      screen.getByRole('textbox', { name: /Comment/ }),
+      screen.getByRole('textbox', { name: 'Edit summary' }),
       'Remove incorrect brand',
     );
     await user.click(submit);
@@ -419,6 +380,7 @@ describe('guitar submission', () => {
         id={7}
         initial={{
           ...guitar,
+          baseRevisionId: 10,
           country: { id: 'US', name: 'United States' },
           luthier: { id: 3, name: 'Existing maker' },
         }}
@@ -447,7 +409,7 @@ describe('guitar submission', () => {
     await user.keyboard('{Escape}');
     expect(submit).toBeEnabled();
     await user.type(
-      screen.getByRole('textbox', { name: /Comment/ }),
+      screen.getByRole('textbox', { name: 'Edit summary' }),
       'Clear the unverified manufacturing country',
     );
     await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
@@ -460,6 +422,7 @@ describe('guitar submission', () => {
       name: guitar.name,
       description: guitar.description,
       comment: 'Clear the unverified manufacturing country',
+      baseRevisionId: 10,
       countryId: null,
       brandId: null,
       luthierId: 3,

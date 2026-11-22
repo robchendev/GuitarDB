@@ -30,6 +30,7 @@ export function EntityLookup<T extends LookupReference>({
   onBlur,
   fieldError,
   focusOnMount = false,
+  inlineMenu = false,
   maxSearchLength = 100,
 }: {
   label: string;
@@ -49,6 +50,7 @@ export function EntityLookup<T extends LookupReference>({
   onBlur?: () => void;
   fieldError?: string | undefined;
   focusOnMount?: boolean;
+  inlineMenu?: boolean;
   maxSearchLength?: number;
 }) {
   const id = useId();
@@ -72,6 +74,13 @@ export function EntityLookup<T extends LookupReference>({
   const message = searchError ?? fieldError;
   const options =
     matches && !pending && !error ? (results ?? []).slice(0, 20) : [];
+  const listOpen = menuOpen && (!inlineMenu || options.length > 0);
+  const showLookupStatus = inlineMenu && !message && options.length === 0;
+  const lookupStatus = matches
+    ? pending
+      ? 'Loading...'
+      : `No ${plural} found.`
+    : 'Press Enter to search.';
   return (
     <div className={styles.picker}>
       <label htmlFor={id}>{label}</label>
@@ -95,13 +104,13 @@ export function EntityLookup<T extends LookupReference>({
             setValidationError(null);
           }
         }}
-        menuIsOpen={menuOpen}
+        menuIsOpen={listOpen}
         onMenuOpen={() => setMenuOpen(true)}
         onMenuClose={() => setMenuOpen(false)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
           if (options.length > 0 && !searchError) {
-            if (!menuOpen) {
+            if (!listOpen) {
               event.preventDefault();
               setMenuOpen(true);
             }
@@ -137,6 +146,7 @@ export function EntityLookup<T extends LookupReference>({
         maxMenuHeight={280}
         isClearable
         blurInputOnSelect={false}
+        tabSelectsValue={!inlineMenu}
         isDisabled={disabled}
         placeholder={placeholder}
         loadingMessage={() => 'Loading...'}
@@ -145,19 +155,34 @@ export function EntityLookup<T extends LookupReference>({
         }
         aria-invalid={Boolean(message)}
         aria-errormessage={message ? `${id}-error` : undefined}
-        aria-describedby={message ? `${id}-error` : undefined}
+        aria-describedby={
+          message
+            ? `${id}-error`
+            : showLookupStatus
+              ? `${id}-status`
+              : undefined
+        }
         unstyled
-        menuPortalTarget={document.body}
-        menuPosition="fixed"
+        {...(inlineMenu
+          ? {
+              components: { DropdownIndicator: null, IndicatorSeparator: null },
+            }
+          : {})}
+        {...(inlineMenu ? {} : { menuPortalTarget: document.body })}
+        menuPosition={inlineMenu ? 'absolute' : 'fixed'}
         styles={{
+          control: (base) => ({
+            ...base,
+            minHeight: 'var(--lookup-height, 38px)',
+          }),
+          menu: (base) => (inlineMenu ? { ...base, position: 'static' } : base),
           menuPortal: (base) => ({
             ...base,
             zIndex: Z_INDEX_RECORD.feedback,
           }),
         }}
         classNames={{
-          control: ({ isFocused }) =>
-            `${styles.control}${isFocused ? ` ${styles.focused}` : ''}`,
+          control: () => styles.control ?? '',
           valueContainer: () => styles.value ?? '',
           placeholder: () => styles.placeholder ?? '',
           indicatorsContainer: () => styles.indicators ?? '',
@@ -174,6 +199,11 @@ export function EntityLookup<T extends LookupReference>({
       {message && (
         <p id={`${id}-error`} className={field.invalidFeedback} role="alert">
           {message}
+        </p>
+      )}
+      {showLookupStatus && (
+        <p className={styles.message} id={`${id}-status`} role="status">
+          {lookupStatus}
         </p>
       )}
     </div>

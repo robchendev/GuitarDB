@@ -1,6 +1,7 @@
 import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import type { DirectorySearchParams, FilterField } from './catalog-filters';
 import type { PageParams, Pagination } from './pagination';
 import type {
   RevisionFieldLabels,
@@ -18,6 +19,7 @@ export type EntityRevision = RevisionMetadata & {
   description: string | null;
   rowVersion: number;
   createdById: number | null;
+  updatedBy?: string | null;
   dependencies?: RevisionDependency[];
 };
 export type RevisionReviewProps = {
@@ -30,6 +32,7 @@ export type RevisionReviewProps = {
   reloading: boolean;
 };
 export type EntityDiff = {
+  rowVersion: number;
   changes: {
     id: { old: number | null; new: number | null };
     [field: string]: unknown;
@@ -75,10 +78,11 @@ export type EntityDefinition<
     params: PageParams,
   ) => UseQueryOptions<EntityPage<RevisionMetadata> & { name: string }>;
   useDirectory: (
-    params: PageParams & { name: string },
+    params: DirectorySearchParams,
     enabled: boolean,
     retain: boolean,
   ) => UseQueryResult<EntityPage<DirectoryRecord>>;
+  filterFields?: readonly FilterField[];
   entityId: (revision: R) => number | null;
   directoryFields: EntityField<DirectoryRecord>[];
   detailFields: EntityField<T>[];
@@ -89,4 +93,7 @@ export type EntityContentDefinition<
   T extends EntityRecord,
   R extends EntityRevision,
   D extends EntityDiff,
-> = Omit<EntityDefinition<T, R, D>, 'useDirectory' | 'directoryFields'>;
+> = Omit<
+  EntityDefinition<T, R, D>,
+  'useDirectory' | 'directoryFields' | 'filterFields'
+>;

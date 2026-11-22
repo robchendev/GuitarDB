@@ -11,7 +11,7 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
 {
   [Authorize(Policy = "RequireModeratorRole")]
   [HttpGet("revisions/{revisionId:int}/duplicate-candidates")]
-  public async Task<IActionResult> GetDuplicateCandidates(int revisionId, [FromQuery] GuitaristSearchParams parameters)
+  public async Task<IActionResult> GetDuplicateCandidates(int revisionId, [FromQuery] EntityDirectoryParams parameters)
     => (await guitaristsService.GetDuplicateCandidatesAsync(revisionId, parameters, Actor)).ToPagedActionResult(Response);
   [AllowAnonymous]
   [HttpGet]

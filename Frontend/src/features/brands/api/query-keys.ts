@@ -1,10 +1,9 @@
 import { queryClient } from '@/lib/react-query';
-import type { PageParams } from '@/types/pagination';
+import type { DirectorySearchParams } from '@/types/catalog-filters';
 
 export const brandKeys = {
   all: ['brands'] as const,
-  list: (params: PageParams & { name: string }) =>
-    ['brands', 'list', params] as const,
+  list: (params: DirectorySearchParams) => ['brands', 'list', params] as const,
   detail: (id: number) => ['brands', 'detail', id] as const,
 };
 

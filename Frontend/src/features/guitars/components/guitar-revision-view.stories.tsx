@@ -49,12 +49,16 @@ const older: GuitarRevision = {
   description:
     'A steel-string acoustic with a spruce top.\n\nThe satin-finished neck provides access to the upper frets.',
   comment: 'Original catalog description',
+  updatedBy: 'catalog-reviewer',
+  updatedById: 2,
+  updatedAt: '2026-11-01T12:30:00Z',
 };
 const newer: GuitarRevision = {
   ...initial,
   guitarId: 7,
   parentRevisionId: 10,
-  comment: 'Clarify the model name and cutaway body',
+  comment:
+    'Clarify the model name and cutaway body. Source: 2024 maker catalog, p. 12.',
 };
 
 const meta = {

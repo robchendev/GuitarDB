@@ -20,7 +20,7 @@ public class GuitarService(
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(GuitarSearchParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => repository.LookupAsync(parameters, userId);
 
   public Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync()

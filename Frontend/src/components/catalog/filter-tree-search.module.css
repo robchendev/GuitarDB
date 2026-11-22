@@ -1,0 +1,217 @@
+.group,
+.reset {
+  --filter-height: 1.75rem;
+  --chevron-inset: 6px;
+}
+
+.group {
+  --filter-width: 12rem;
+  --clear-width: 28px;
+  --filter-column-gap: 4px;
+  --chevron-size: 1rem;
+  --branch-arm: 12px;
+  --branch-gap: 6px;
+  --branch-line: var(--control-border, var(--color-panel));
+
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--branch-arm);
+  align-items: start;
+  min-inline-size: 0;
+  max-inline-size: 38rem;
+}
+
+.branches {
+  position: relative;
+  display: grid;
+  gap: var(--branch-gap);
+  padding-inline-start: var(--branch-arm);
+}
+
+.branch {
+  position: relative;
+  min-inline-size: 0;
+
+  &::before,
+  &:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(var(--filter-height) / 2);
+    pointer-events: none;
+  }
+
+  &::before {
+    inset-inline-end: 100%;
+    inline-size: var(--branch-arm);
+    border-block-start: 1px solid var(--branch-line);
+  }
+
+  &:first-child::before {
+    inline-size: calc(2 * var(--branch-arm));
+  }
+
+  &:not(:last-child)::after {
+    inset-inline-start: calc(-1 * var(--branch-arm));
+    block-size: calc(100% + var(--branch-gap));
+    border-inline-start: 1px solid var(--branch-line);
+  }
+}
+
+.branchActions {
+  display: flex;
+  align-items: center;
+  gap: var(--filter-column-gap);
+}
+
+.selectControl {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+
+  > .chevron {
+    grid-area: 1 / 1;
+    justify-self: end;
+    margin-inline-end: var(--chevron-inset);
+    pointer-events: none;
+  }
+}
+
+.operator {
+  inline-size: 4.5rem;
+}
+
+.add {
+  inline-size: 3rem;
+}
+
+.select,
+.trigger,
+.clear,
+.reset {
+  --control-min-height: var(--filter-height);
+  --control-padding: 1px var(--chevron-inset);
+  --control-radius: 0;
+}
+
+.selectControl > .select {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  padding-inline-end: calc(var(--chevron-inset) + var(--chevron-size));
+  appearance: none;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--fgColor-disabled);
+    cursor: default;
+
+    + .chevron {
+      color: var(--fgColor-disabled);
+    }
+  }
+}
+
+.chevron {
+  inline-size: var(--chevron-size);
+  block-size: var(--chevron-size);
+  flex: none;
+}
+
+.filter {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--filter-column-gap);
+  inline-size: var(--filter-width);
+  max-inline-size: 100%;
+
+  &[data-selected] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    inline-size: calc(
+      var(--filter-width) + var(--clear-width) + var(--filter-column-gap)
+    );
+  }
+}
+
+.trigger,
+.clear {
+  display: flex;
+  align-items: center;
+}
+
+.trigger {
+  justify-content: space-between;
+  gap: var(--filter-column-gap);
+  min-inline-size: 0;
+  text-align: start;
+
+  span {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &[aria-expanded="true"] {
+    background: var(--color-page);
+  }
+}
+
+.clear {
+  --control-padding: 1px 0;
+
+  justify-content: center;
+  inline-size: var(--clear-width);
+  align-self: stretch;
+}
+
+.error {
+  grid-column: 1 / -1;
+  color: var(--color-error);
+  font-size: 0.875rem;
+}
+
+.panel {
+  --lookup-height: var(--filter-height);
+  --lookup-padding: 0 var(--chevron-inset);
+  --lookup-option-padding: 4px var(--chevron-inset);
+  --lookup-radius: 0;
+
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  inline-size: min(18rem, calc(100vw - 2rem));
+  padding: 6px;
+  border: 1px solid var(--color-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating-medium);
+}
+
+@media (width <= 48rem) {
+  .group {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--branch-gap);
+  }
+
+  .branches {
+    margin-inline-start: var(--branch-arm);
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block-start: calc(-1 * var(--branch-gap));
+      inset-inline-start: 0;
+      block-size: calc(var(--branch-gap) + var(--filter-height) / 2);
+      border-inline-start: 1px solid var(--branch-line);
+      pointer-events: none;
+    }
+  }
+
+  .branch:first-child::before {
+    inline-size: var(--branch-arm);
+  }
+
+  .panel {
+    inline-size: min(18rem, 100%);
+  }
+}

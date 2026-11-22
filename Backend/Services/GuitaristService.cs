@@ -18,7 +18,7 @@ public class GuitaristService(
 ) : IGuitaristService
 {
   public async Task<ServiceResult<PagedList<GuitaristDuplicateCandidateDto>>> GetDuplicateCandidatesAsync(
-    int revisionId, GuitaristSearchParams parameters, RevisionActor actor)
+    int revisionId, EntityDirectoryParams parameters, RevisionActor actor)
   {
     if (!actor.IsModerator)
       return ServiceResult<PagedList<GuitaristDuplicateCandidateDto>>.Failure(403, "Only moderators can review duplicate candidates.");

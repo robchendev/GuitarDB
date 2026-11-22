@@ -1,0 +1,39 @@
+import type { ComponentType, ReactNode } from 'react';
+
+import type { PageParams } from './pagination';
+
+export type FilterValue = number | string;
+export type FilterCondition = { field: string; value: FilterValue };
+export type FilterGroup = {
+  operator: 'and' | 'or';
+  items: (FilterCondition | FilterGroup)[];
+};
+
+export type FilterOption = { id: FilterValue; name: string };
+export type FilterOptionState = {
+  results: FilterOption[] | undefined;
+  name: string | undefined;
+  pending: boolean;
+  error: Error | null;
+  selectedError: Error | null;
+  selectedResolved: boolean;
+};
+export type FilterOptionsProps = {
+  open: boolean;
+  query: string | null;
+  value: FilterValue | null;
+  children: (state: FilterOptionState) => ReactNode;
+};
+
+export type FilterField = {
+  key: string;
+  label: string;
+  valueType: 'id' | 'country';
+  quick?: boolean;
+  Options: ComponentType<FilterOptionsProps>;
+};
+
+export type DirectorySearchParams = PageParams & {
+  name: string;
+  filters?: FilterGroup;
+};

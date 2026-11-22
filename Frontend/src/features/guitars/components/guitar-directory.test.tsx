@@ -286,17 +286,9 @@ describe('catalog directory navigation', () => {
   });
 
   it('reports an incompatible old response instead of claiming its missing brand is unassigned', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      page([
-        {
-          id: guitar.id,
-          name: guitar.name,
-          description: guitar.description,
-          luthier: guitar.luthier,
-          country: guitar.country,
-        },
-      ]),
-    );
+    const withoutBrand: Partial<typeof guitar> = { ...guitar };
+    delete withoutBrand.brand;
+    vi.mocked(fetch).mockResolvedValue(page([withoutBrand]));
     renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'GuitarDB returned an unexpected response.',

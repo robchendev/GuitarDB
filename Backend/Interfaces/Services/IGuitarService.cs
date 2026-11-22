@@ -7,7 +7,7 @@ namespace Backend.Interfaces.Services;
 public interface IGuitarService
 {
   Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters);
-  Task<List<RelationshipOptionDto>> LookupAsync(GuitarSearchParams parameters, int? userId = null);
+  Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null);
   Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync();
   Task<ServiceResult<GuitarDto>> GetByIdAsync(int id);
   Task<ServiceResult<object>> DeleteAsync(int id);

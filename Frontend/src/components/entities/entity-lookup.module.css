@@ -4,22 +4,22 @@
 
 .control {
   margin-top: 4px;
-  min-height: 38px;
   border: 1px solid var(--control-border);
-  border-radius: 4px;
+  border-radius: var(--lookup-radius, 4px);
   background: var(--color-surface);
   color: var(--color-text);
   cursor: text;
 }
 
-.focused {
+.control:focus-within {
   border-color: var(--color-focus);
-  outline: 2px solid var(--color-focus);
+  /* React Select suppresses the control outline with !important. */
+  outline: 2px solid var(--color-focus) !important;
   outline-offset: 2px;
 }
 
 .value {
-  padding: 4px 10px;
+  padding: var(--lookup-padding, 4px 10px);
 }
 
 .placeholder {
@@ -31,7 +31,7 @@
 }
 
 .indicator {
-  padding: 6px;
+  padding: var(--lookup-padding, 6px);
   cursor: pointer;
   color: var(--fgColor-muted);
 
@@ -43,7 +43,7 @@
 .menu {
   margin-top: 4px;
   border: 1px solid var(--borderColor-default);
-  border-radius: 4px;
+  border-radius: var(--lookup-radius, 4px);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-floating-medium);
@@ -56,8 +56,8 @@
 }
 
 .option {
-  padding: 6px 8px;
-  border-radius: 2px;
+  padding: var(--lookup-option-padding, 6px 8px);
+  border-radius: var(--lookup-radius, 2px);
   cursor: pointer;
   overflow-wrap: anywhere;
 }

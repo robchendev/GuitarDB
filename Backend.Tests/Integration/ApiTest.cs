@@ -117,6 +117,18 @@ public abstract class ApiTest : IAsyncLifetime
   protected async Task<UserDto> Login(string username, string password = Password)
     => await Read<UserDto>(await Anonymous.PostAsJsonAsync("/api/account/login", new { username, password }, cancellationToken: TestContext.Current.CancellationToken));
 
+  protected static async Task<UserWithRolesDto> RoleUser(HttpClient admin, string username)
+  {
+    var users = await Read<UserWithRolesDto[]>(await admin.GetAsync(
+      $"/api/admin/users-with-roles?username={Uri.EscapeDataString(username)}", TestContext.Current.CancellationToken));
+    return Assert.Single(users, user => string.Equals(user.Username, username, StringComparison.OrdinalIgnoreCase));
+  }
+
+  protected static Task<HttpResponseMessage> EditRoles(HttpClient actor, UserWithRolesDto user, string roles)
+    => actor.PostAsJsonAsync(
+      $"/api/admin/edit-roles/{Uri.EscapeDataString(user.Username!)}?roles={Uri.EscapeDataString(roles)}",
+      new { userId = user.Id, user.ConcurrencyStamp }, TestContext.Current.CancellationToken);
+
   protected static async Task<T> Read<T>(HttpResponseMessage response, HttpStatusCode status = HttpStatusCode.OK)
   {
     var text = await response.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken);

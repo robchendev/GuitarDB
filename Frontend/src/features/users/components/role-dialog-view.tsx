@@ -13,6 +13,7 @@ import styles from './role-dialog.module.css';
 export function RoleDialogView({
   member,
   busy,
+  conflict = false,
   self,
   supported,
   register,
@@ -23,6 +24,7 @@ export function RoleDialogView({
 }: {
   member: AdminUser;
   busy: boolean;
+  conflict?: boolean;
   self: boolean;
   supported: boolean;
   register: UseFormRegister<{ roles: z.infer<typeof rolesSchema> }>;
@@ -44,8 +46,13 @@ export function RoleDialogView({
           }
         />
       )}
+      {!member.concurrencyStamp && (
+        <ErrorPanel
+          error={new Error('Reload the user list before editing roles.')}
+        />
+      )}
       <form onSubmit={submit} aria-busy={busy}>
-        <fieldset disabled={busy || !supported}>
+        <fieldset disabled={busy || conflict || !supported}>
           <legend className={styles.legend}>Active Roles</legend>
           {availableRoles.map((role) => (
             <label key={role} className={styles.checkbox}>
@@ -63,7 +70,13 @@ export function RoleDialogView({
         {error !== undefined && <ErrorPanel error={error} />}
         <button
           type="submit"
-          disabled={busy || !supported || member.username === null}
+          disabled={
+            busy ||
+            conflict ||
+            !supported ||
+            !member.concurrencyStamp ||
+            member.username === null
+          }
         >
           Submit
         </button>

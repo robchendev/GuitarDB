@@ -43,7 +43,10 @@ export function useSessionSync() {
   }, [expiresAt]);
 }
 
-export function useAccount(action: 'login' | 'register') {
+export function useAccount(
+  action: 'login' | 'register',
+  expectedUserId: number | null = null,
+) {
   return useMutation({
     mutationFn: async (credentials: Credentials) => {
       expireSession();
@@ -55,6 +58,8 @@ export function useAccount(action: 'login' | 'register') {
       });
       if (getSession() !== session)
         throw new Error('Your session changed. Reload before continuing.');
+      if (expectedUserId !== null && data.id !== expectedUserId)
+        throw new Error('Sign in with the same account you were editing with.');
       setCurrentUser(data);
     },
   });

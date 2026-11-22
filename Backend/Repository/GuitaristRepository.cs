@@ -11,8 +11,14 @@ namespace Backend.Repository;
 
 public class GuitaristRepository(DataContext context) : IGuitaristRepository
 {
-  public Task<GuitaristDto?> GetByIdAsync(int id)
-    => Project(context.Guitarists.Where(g => g.Id == id), true).SingleOrDefaultAsync();
+  public async Task<GuitaristDto?> GetByIdAsync(int id)
+  {
+    // Keep the profile, base revision and relationships on the same snapshot.
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var guitarist = await Project(context.Guitarists.Where(g => g.Id == id), true).SingleOrDefaultAsync();
+    await transaction.CommitAsync();
+    return guitarist;
+  }
 
   public Task<PagedList<GuitaristSummaryDto>> GetAllAsync(GuitaristSearchParams parameters)
   {
@@ -25,7 +31,7 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       query = query.Where(g => EF.Property<string>(g, "NormalizedName").Contains(name));
     }
     return PagedList<GuitaristSummaryDto>.CreateAsync(
-      query.Select(g => new GuitaristSummaryDto
+      query.ApplyFilterTree(parameters).Select(g => new GuitaristSummaryDto
       {
         Id = g.Id,
         Name = g.Name,
@@ -129,7 +135,7 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
   }
 
   public Task<PagedList<GuitaristDuplicateCandidateDto>> GetDuplicateCandidatesAsync(
-    string name, int revisionId, GuitaristSearchParams parameters)
+    string name, int revisionId, EntityDirectoryParams parameters)
   {
     var normalized = name.Trim().ToLowerInvariant();
     var existing = context.Guitarists.Where(g => EF.Property<string>(g, "NormalizedName") == normalized)

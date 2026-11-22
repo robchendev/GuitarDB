@@ -6,7 +6,7 @@ namespace Backend.Interfaces.Services;
 
 public interface IGuitaristService
 {
-  Task<ServiceResult<PagedList<GuitaristDuplicateCandidateDto>>> GetDuplicateCandidatesAsync(int revisionId, GuitaristSearchParams parameters, RevisionActor actor);
+  Task<ServiceResult<PagedList<GuitaristDuplicateCandidateDto>>> GetDuplicateCandidatesAsync(int revisionId, EntityDirectoryParams parameters, RevisionActor actor);
   Task<PagedList<GuitaristSummaryDto>> GetAllAsync(GuitaristSearchParams parameters);
   Task<ServiceResult<GuitaristDto>> GetByIdAsync(int id);
   Task<ServiceResult<object>> DeleteAsync(int id);

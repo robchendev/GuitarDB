@@ -48,7 +48,8 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
         countryId: loaded?.country?.id ?? null,
       }}
       unchanged={(values) =>
-        Boolean(loaded) &&
+        loaded !== null &&
+        (!('comment' in loaded) || values.comment === loaded.comment) &&
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
         values.countryId === (loaded?.country?.id ?? null)

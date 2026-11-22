@@ -46,9 +46,3 @@ export const guitarSchema = z.object({
 });
 
 export type Guitar = z.infer<typeof guitarSchema>;
-
-export type GuitarSearchParams = {
-  page: number;
-  pageSize: number;
-  name: string;
-};

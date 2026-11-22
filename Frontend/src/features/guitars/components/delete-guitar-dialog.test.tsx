@@ -20,6 +20,7 @@ import { guitarDefinition } from './guitar-definition';
 
 describe('delete guitar confirmation', () => {
   it('restores focus to the opener after button dismissal', async () => {
+    const onClose = vi.fn();
     function Confirmation() {
       const [open, setOpen] = useState(false);
       return (
@@ -28,7 +29,13 @@ describe('delete guitar confirmation', () => {
             Open deletion confirmation
           </button>
           {open && (
-            <DeleteGuitarDialog guitar={guitar} close={() => setOpen(false)} />
+            <DeleteGuitarDialog
+              guitar={guitar}
+              close={() => {
+                onClose();
+                setOpen(false);
+              }}
+            />
           )}
         </>
       );
@@ -42,15 +49,7 @@ describe('delete guitar confirmation', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it('closing the confirmation never deletes', async () => {
-    const close = vi.fn();
-    const user = userEvent.setup();
-    renderRoute(<DeleteGuitarDialog guitar={guitar} close={close} />);
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-    expect(close).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
     expect(fetch).not.toHaveBeenCalled();
   });
 

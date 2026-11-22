@@ -1,3 +1,7 @@
+import {
+  countryFilter,
+  relationshipFilter,
+} from '@/components/catalog/filter-options';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -126,6 +130,12 @@ export const guitaristDefinition: EntityDefinition<
   diff: getGuitaristDiffQueryOptions,
   history: getGuitaristHistoryQueryOptions,
   useDirectory: useGuitarists,
+  filterFields: [
+    countryFilter,
+    relationshipFilter('guitarId', 'Linked guitar', 'guitars'),
+    relationshipFilter('brandId', 'Affiliated brand', 'brands'),
+    relationshipFilter('luthierId', 'Linked luthier', 'luthiers'),
+  ],
   entityId: (revision) => revision.guitaristId,
   directoryFields: [country],
   detailFields: [country, gender, ...relationships],
