@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
+import { apiUrl } from '@/config/env';
 import {
   expireSession,
   getSession,
@@ -9,10 +10,22 @@ import {
   subscribeSession,
   syncSession,
 } from '@/stores/session';
-import type { Credentials } from '@/types/auth';
+import type { Credentials, Session, User } from '@/types/auth';
 import { userSchema } from '@/types/auth';
 
 import { request } from './api-client';
+
+function installSession(
+  user: User,
+  session: Session,
+  expectedUserId: number | null,
+) {
+  if (getSession() !== session)
+    throw new Error('Your session changed. Reload before continuing.');
+  if (expectedUserId !== null && user.id !== expectedUserId)
+    throw new Error('Sign in with the same account you were editing with.');
+  setCurrentUser(user);
+}
 
 export function useAuth() {
   return useSyncExternalStore(subscribeSession, getSession);
@@ -43,24 +56,107 @@ export function useSessionSync() {
   }, [expiresAt]);
 }
 
-export function useAccount(
-  action: 'login' | 'register',
-  expectedUserId: number | null = null,
-) {
+function useSessionRequest<T>(path: string, expectedUserId: number | null) {
   return useMutation({
-    mutationFn: async (credentials: Credentials) => {
+    gcTime: 0,
+    mutationFn: async (input: T) => {
       expireSession();
       const session = getSession();
-      const { data } = await request(`account/${action}`, userSchema, {
+      const { data } = await request(path, userSchema, {
         method: 'POST',
-        body: JSON.stringify(credentials),
+        body: JSON.stringify(input),
         anonymous: true,
       });
-      if (getSession() !== session)
-        throw new Error('Your session changed. Reload before continuing.');
-      if (expectedUserId !== null && data.id !== expectedUserId)
-        throw new Error('Sign in with the same account you were editing with.');
-      setCurrentUser(data);
+      installSession(data, session, expectedUserId);
+    },
+  });
+}
+
+export function useLogin(expectedUserId: number | null = null) {
+  return useSessionRequest<Credentials>('account/login', expectedUserId);
+}
+
+export function useRegistrationVerification() {
+  return useSessionRequest<{ verification: string }>(
+    'account/register/verify',
+    null,
+  );
+}
+
+export function useRegister() {
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (
+      input: Credentials & {
+        email: string;
+        confirmPassword: string;
+        redirectUrl: string;
+      },
+    ) => {
+      await request('account/register', z.literal(true), {
+        method: 'POST',
+        body: JSON.stringify(input),
+        anonymous: true,
+      });
+    },
+  });
+}
+
+export function useRegistrationEmail() {
+  return useMutation({
+    mutationFn: async (input: {
+      email: string;
+      google?: boolean;
+      redirectUrl?: string;
+    }) =>
+      request('account/registration-email', z.literal(true), {
+        method: 'POST',
+        body: JSON.stringify(input),
+        anonymous: true,
+      }),
+  });
+}
+
+export function googleSignInUrl(
+  redirectUrl: string,
+  expectedUserId: number | null,
+) {
+  if (
+    import.meta.env.VITE_GOOGLE_SIGN_IN !== 'true' ||
+    apiUrl.origin !== window.location.origin
+  )
+    return undefined;
+  const url = new URL('account/google/start', apiUrl);
+  url.searchParams.set('redirectUrl', redirectUrl);
+  if (expectedUserId !== null)
+    url.searchParams.set('reauthenticate', String(expectedUserId));
+  return url.href;
+}
+
+const googleSignInSchema = z.object({
+  user: userSchema.nullable(),
+  verificationEmail: z.email().nullable(),
+});
+
+export function useGoogleAccount(expectedUserId: number | null) {
+  return useMutation({
+    mutationFn: async (input: {
+      username: string | undefined;
+      verification: string | undefined;
+    }) => {
+      expireSession();
+      const session = getSession();
+      const { data } = await request(
+        'account/google/complete',
+        googleSignInSchema,
+        {
+          method: 'POST',
+          body: JSON.stringify({ ...input, expectedUserId }),
+          anonymous: true,
+        },
+      );
+      if (data.user) installSession(data.user, session, expectedUserId);
+      return data;
     },
   });
 }

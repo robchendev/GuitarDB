@@ -27,11 +27,12 @@ export function AuthPreview({ mode, state }: Props) {
     defaultValues:
       state === 'error'
         ? {
+            email: mode === 'register' ? 'guitar-contributor@example.test' : '',
             username: 'guitar-contributor',
             password: 'Preview-password-42',
             confirmPassword: mode === 'register' ? 'Preview-password-42' : '',
           }
-        : { username: '', password: '', confirmPassword: '' },
+        : { email: '', username: '', password: '', confirmPassword: '' },
   });
   useEffect(() => {
     if (state === 'validation') void trigger();

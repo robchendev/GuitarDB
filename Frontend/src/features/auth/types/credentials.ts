@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { passwordSchema, usernameSchema } from '@/lib/auth';
 
 export const signInSchema = z.object({
+  email: z.string(),
   username: z.string().min(1, 'Please enter a username'),
   password: z.string().min(1, 'Please enter a password'),
   confirmPassword: z.string(),
@@ -10,6 +11,7 @@ export const signInSchema = z.object({
 
 export const registerSchema = signInSchema
   .extend({
+    email: z.email('Enter a valid email address.').max(254),
     username: usernameSchema,
     password: passwordSchema,
     confirmPassword: z.string().min(1, 'Please enter a confirm password'),
