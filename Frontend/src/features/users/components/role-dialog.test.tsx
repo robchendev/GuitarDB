@@ -4,14 +4,25 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { setCurrentUser } from '@/stores/session';
-import { deferred, json, requestUrl, sessionUser } from '@/testing/fixtures';
+import {
+  deferred,
+  json,
+  requestBody,
+  requestUrl,
+  sessionUser,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
 import type { AdminUser } from '../types/roles';
 
 import { RoleDialog } from './role-dialog';
 
-const target: AdminUser = { id: 2, username: 'Target', roles: ['Moderator'] };
+const target: AdminUser = {
+  id: 2,
+  username: 'Target',
+  concurrencyStamp: 'opened-stamp',
+  roles: ['Moderator'],
+};
 
 function DismissibleDialog() {
   const [open, setOpen] = useState(true);
@@ -27,7 +38,12 @@ describe('role editing', () => {
     setCurrentUser(sessionUser(['Admin']));
     renderRoute(
       <RoleDialog
-        member={{ id: 1, username: 'Author', roles: ['Admin'] }}
+        member={{
+          id: 1,
+          username: 'Author',
+          concurrencyStamp: 'self-stamp',
+          roles: ['Admin'],
+        }}
         close={vi.fn()}
       />,
     );
@@ -91,6 +107,10 @@ describe('role editing', () => {
       expect(url.pathname).toBe('/api/admin/edit-roles/Target');
       expect(url.searchParams.get('roles')).toBe(parameter);
       expect(request?.[1]?.method).toBe('POST');
+      expect(requestBody(request?.[1])).toEqual({
+        userId: target.id,
+        concurrencyStamp: target.concurrencyStamp,
+      });
       pending.resolve(json(result));
       expect(await screen.findByText('Dialog closed')).toBeVisible();
     },

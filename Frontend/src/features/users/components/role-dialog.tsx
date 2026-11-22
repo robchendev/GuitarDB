@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { z } from 'zod';
 
 import { useAuth } from '@/lib/auth';
+import { ApiError } from '@/utils/errors';
 
 import { useEditRoles } from '../api/edit-roles';
 import type { AdminUser } from '../types/roles';
@@ -20,6 +21,8 @@ export function RoleDialog({
 }) {
   const { user } = useAuth();
   const mutation = useEditRoles();
+  const conflict =
+    mutation.error instanceof ApiError && mutation.error.status === 409;
   const initial = rolesSchema.safeParse(member.roles);
   const self = member.id === user?.id;
   const schema = z
@@ -40,6 +43,7 @@ export function RoleDialog({
     <RoleDialogView
       member={member}
       busy={mutation.isPending}
+      conflict={conflict}
       self={self}
       supported={initial.success}
       register={register}
@@ -52,12 +56,18 @@ export function RoleDialog({
       error={mutation.isError ? mutation.error : undefined}
       submit={(event) => {
         void handleSubmit((values) => {
+          if (conflict || !member.concurrencyStamp) return;
           if (member.username === null) {
             toast.error('This user has no username and cannot be edited.');
             return;
           }
           mutation.mutate(
-            { username: member.username, roles: values.roles },
+            {
+              username: member.username,
+              userId: member.id,
+              concurrencyStamp: member.concurrencyStamp,
+              roles: values.roles,
+            },
             {
               onSuccess: () => {
                 close();

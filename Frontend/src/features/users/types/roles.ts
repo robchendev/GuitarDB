@@ -12,6 +12,7 @@ export const availableRoles = [
 export const rolesSchema = z.array(z.enum(availableRoles));
 
 export const adminUserSchema = memberSchema.extend({
+  concurrencyStamp: z.string().nullable(),
   roles: z.array(z.string()),
 });
 

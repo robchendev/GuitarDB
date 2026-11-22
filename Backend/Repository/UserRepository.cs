@@ -74,6 +74,7 @@ public class UserRepository(DataContext context) : IUserRepository
       {
         Id = user.Id,
         Username = user.UserName,
+        ConcurrencyStamp = user.ConcurrencyStamp,
         Roles = user.UserRoles.Select(membership => membership.Role.Name!).ToList()
       }), parameters.Page, parameters.PageSize);
   }

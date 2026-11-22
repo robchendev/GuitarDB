@@ -21,8 +21,9 @@ public class AdminController(IAdminService adminService) : BaseApiController
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
   [ProducesResponseType(401)]
-  public async Task<IActionResult> EditRoles(string username, string roles)
-    => (await adminService.EditRolesAsync(username, roles, User)).ToActionResult();
+  [ProducesResponseType(409)]
+  public async Task<IActionResult> EditRoles(string username, [FromQuery] string roles, EditRolesInput input)
+    => (await adminService.EditRolesAsync(username, roles, input, User)).ToActionResult();
 
   [Authorize(Policy = "RequireAdminRole")]
   [HttpGet("verifications")]
