@@ -1,5 +1,6 @@
 using Backend.Data;
 using Backend.Common.Interfaces;
+using Backend.Common.Params;
 using Backend.DTOs;
 using Backend.DTOs.Abstract;
 using Backend.Entities;
@@ -67,6 +68,12 @@ public static class ApplicationServiceExtensions
       {
         Title = "GuitarDB API",
         Version = "v1"
+      });
+      c.MapType<GuitarFilterGroup>(() => new OpenApiSchema
+      {
+        Type = "string",
+        Description = "JSON filter tree with an and/or operator and an array of filter conditions or nested groups.",
+        MaxLength = 4096
       });
       c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme()
       {

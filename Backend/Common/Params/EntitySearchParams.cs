@@ -17,13 +17,19 @@ public enum CatalogFilterMatch
   Any
 }
 
-public class GuitarSearchParams : PaginationParams, IValidatableObject
+public class GuitarLookupParams : PaginationParams
 {
   [Range(1, int.MaxValue)]
   public int? RevisionId { get; set; }
   [Range(1, int.MaxValue)]
   public int? Id { get; set; }
 
+  [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
+  public string? Name { get; set; }
+}
+
+public class GuitarSearchParams : GuitarLookupParams, IValidatableObject
+{
   [Range(1, int.MaxValue)]
   public int? BrandId { get; set; }
   [Range(1, int.MaxValue)]
@@ -33,9 +39,6 @@ public class GuitarSearchParams : PaginationParams, IValidatableObject
   public CatalogFilterMatch Match { get; set; } = CatalogFilterMatch.All;
 
   public GuitarFilterGroup? Filters { get; set; }
-
-  [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
-  public string? Name { get; set; }
 
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
   {

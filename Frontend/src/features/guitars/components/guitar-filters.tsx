@@ -33,11 +33,22 @@ function FilterGroup({
   onRemove?: () => void;
 }) {
   const add = useRef<HTMLSelectElement>(null);
+  const operatorControl = useRef<HTMLSelectElement>(null);
   const [pending, setPending] = useState<GuitarFilterDefinition | null>(null);
-  const dismissPending = useCallback((restoreFocus: boolean) => {
-    if (restoreFocus) add.current?.focus();
-    setPending(null);
-  }, []);
+  const focusGroupControl = useCallback(
+    (adding = false) => {
+      const enabledAdd = remaining > (adding ? 1 : 0);
+      (enabledAdd ? add.current : operatorControl.current)?.focus();
+    },
+    [remaining],
+  );
+  const dismissPending = useCallback(
+    (restoreFocus: boolean) => {
+      if (restoreFocus) focusGroupControl();
+      setPending(null);
+    },
+    [focusGroupControl],
+  );
 
   const quickFilters =
     depth === 0
@@ -57,6 +68,7 @@ function FilterGroup({
     const items = [...group.items];
     if (index < 0) {
       if (item === null || remaining === 0) return;
+      if (remaining === 1) focusGroupControl(true);
       items.push(item);
     } else if (item === null) {
       items.splice(index, 1);
@@ -78,7 +90,7 @@ function FilterGroup({
         definition={definition}
         value={item && 'field' in item ? item.value : null}
         onChange={(value) => {
-          if (value === null && typeof key === 'number') add.current?.focus();
+          if (value === null && typeof key === 'number') focusGroupControl();
           changeItem(
             index,
             value === null ? null : { field: definition.key, value },
@@ -96,6 +108,7 @@ function FilterGroup({
     >
       <div className={styles.row}>
         <select
+          ref={operatorControl}
           className={`${actions.secondary} ${styles.operator}`}
           aria-label="Group operator"
           value={group.operator}
@@ -192,7 +205,7 @@ function FilterGroup({
                 depth={depth + 1}
                 onChange={(nested) => changeItem(index, nested)}
                 onRemove={() => {
-                  add.current?.focus();
+                  focusGroupControl();
                   changeItem(index, null);
                 }}
               />
