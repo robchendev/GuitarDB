@@ -31,6 +31,7 @@ Read `scripts/agent-tools.sources.json` for pins and licenses; reload client dis
 ## Conventions
 
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
+- You are NOT allowed to make up terms for things that already exist!
 - Document current behavior and requirements directly; keep removed-feature explanations in commit and PR history.
 - Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
 - Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
