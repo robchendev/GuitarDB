@@ -6,5 +6,12 @@
   { "Name": "Maple" },
   { "Name": "Plastic" },
   { "Name": "Sitka Spruce" },
-  { "Name": "Walnut" }
+  { "Name": "Walnut" },
+  { "Name": "Adirondack Spruce" },
+  { "Name": "Alder" },
+  { "Name": "Ash" },
+  { "Name": "Engelmann Spruce" },
+  { "Name": "Koa" },
+  { "Name": "Sapele" },
+  { "Name": "Western Red Cedar" }
 ]
