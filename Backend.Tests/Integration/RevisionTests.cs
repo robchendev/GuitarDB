@@ -39,6 +39,15 @@ public sealed class RevisionTests : ApiTest
     Assert.Equal(revisionId, update.GetProperty("parentRevisionId").GetInt32());
     Assert.Equal("Original description", (await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/{entityId}", cancellationToken: TestContext.Current.CancellationToken)))
       .GetProperty("description").GetString());
+    var updateId = update.GetProperty("id").GetInt32();
+    var originalVersion = update.GetProperty("rowVersion").GetUInt32();
+    update = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/{type}/revisions/{updateId}/edit",
+      Content(description: "Updated content", rowVersion: originalVersion, comment: "Added a source"),
+      cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal("Added a source", update.GetProperty("comment").GetString());
+    Assert.Equal("Updated content", update.GetProperty("description").GetString());
+    Assert.Equal("Pending", update.GetProperty("status").GetString());
+    Assert.NotEqual(originalVersion, update.GetProperty("rowVersion").GetUInt32());
     await Approve(moderator, type, update, entityId);
     var updated = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/revisions/{update.GetProperty("id")}", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(2, updated.GetProperty("version").GetInt32());
