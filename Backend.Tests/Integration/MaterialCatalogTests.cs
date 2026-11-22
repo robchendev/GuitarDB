@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Backend.Data;
 using Backend.DTOs;
+using Backend.Entities;
+using Backend.Entities.Abstract;
+using Backend.Entities.Revision;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +17,68 @@ public sealed class MaterialCatalogTests : ApiTest
   private readonly WriteBarrier barrier = new();
   protected override void ConfigureServices(IServiceCollection services)
     => services.AddDbContext<DataContext>(options => options.AddInterceptors(barrier));
+
+  [Fact]
+  public async Task Only_admins_can_delete_unused_materials_and_the_options_API_reflects_deletion()
+  {
+    using var normal = await Member();
+    using var moderator = await Member("Reviewer", "Moderator");
+    using var admin = await Member("Administrator", "Admin");
+    var material = await Read<CatalogExcerptDto>(await admin.PostAsJsonAsync("/api/materialcatalog/materials",
+      new { name = "Unused material" }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
+    var path = $"/api/materialcatalog/materials/{material.Id}";
+    await Status(await Anonymous.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+    await Status(await normal.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await moderator.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await admin.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await Status(await admin.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+    var options = await Read<System.Text.Json.JsonElement>(await Anonymous.GetAsync("/api/guitars/specifications", TestContext.Current.CancellationToken));
+    Assert.Empty(options.GetProperty("materials").EnumerateArray());
+    await Status(await admin.DeleteAsync("/api/materialcatalog/materialConstructions/1", TestContext.Current.CancellationToken), HttpStatusCode.MethodNotAllowed);
+    await Status(await admin.DeleteAsync("/api/materialcatalog/materialGrades/1", TestContext.Current.CancellationToken), HttpStatusCode.MethodNotAllowed);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task Deletion_rejects_every_material_reference_without_clearing_guitars_or_snapshots(bool revision)
+  {
+    using var admin = await Member("Administrator", "Admin");
+    foreach (var property in new[] {
+      "FingerboardMaterialId", "NeckMaterialId", "TopMaterialId", "BackMaterialId", "SidesMaterialId",
+      "BridgeMaterialId", "BindingMaterialId", "SaddleMaterialId", "NutMaterialId", "BridgePinMaterialId"
+    })
+    {
+      var material = await Read<CatalogExcerptDto>(await admin.PostAsJsonAsync("/api/materialcatalog/materials",
+        new { name = property }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
+      await InDatabase(async db =>
+      {
+        BaseGuitarEntity entity;
+        if (revision)
+        {
+          var metadata = new RevisionMetadata { Comment = "Initial proposal" };
+          db.RevisionMetadatas.Add(metadata);
+          await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+          entity = new GuitarRevision(metadata.Id) { Name = property };
+        }
+        else entity = new Guitar { Name = property };
+        db.Add(entity);
+        db.Entry(entity).Property(property).CurrentValue = material.Id;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+      });
+      var response = await admin.DeleteAsync($"/api/materialcatalog/materials/{material.Id}", TestContext.Current.CancellationToken);
+      await Status(response, HttpStatusCode.Conflict);
+      Assert.Contains("referenced by a guitar or revision", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+      await InDatabase(async db =>
+      {
+        Assert.True(await db.Materials.AnyAsync(m => m.Id == material.Id, TestContext.Current.CancellationToken));
+        var query = revision
+          ? db.GuitarRevisions.Where(g => g.Name == property).Select(g => EF.Property<int?>(g, property))
+          : db.Guitars.Where(g => g.Name == property).Select(g => EF.Property<int?>(g, property));
+        Assert.Equal(material.Id, await query.SingleAsync(TestContext.Current.CancellationToken));
+      });
+    }
+  }
 
   [Theory]
   [InlineData("materials")]

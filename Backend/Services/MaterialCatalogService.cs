@@ -6,12 +6,35 @@ using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Backend.Services;
 
 public class MaterialCatalogService(DataContext context, IMaterialCatalogRepository repository,
   ILogger<MaterialCatalogService> logger) : IMaterialCatalogService
 {
+  public async Task<ServiceResult<int>> DeleteMaterialAsync(int id)
+  {
+    if (id <= 0)
+      return ServiceResult<int>.Failure(400, "Choose an existing material ID.");
+    try
+    {
+      return await repository.DeleteMaterialAsync(id)
+        ? ServiceResult<int>.Success(204, id)
+        : ServiceResult<int>.Failure(404, "Material not found.");
+    }
+    catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+    {
+      logger.LogWarning(ex, "Referenced material {MaterialId} cannot be deleted.", id);
+      return ServiceResult<int>.Failure(409, "This material is referenced by a guitar or revision and cannot be deleted.");
+    }
+    catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
+    {
+      logger.LogWarning(ex, "Material {MaterialId} changed during deletion.", id);
+      return ServiceResult<int>.Failure(409, "The material changed. Refresh options before trying again.");
+    }
+  }
+
   public async Task<ServiceResult<CatalogExcerptDto>> SaveAsync(MaterialCatalogType type, MaterialCatalogInput input, int? id = null)
   {
     if (!Enum.IsDefined(type))
