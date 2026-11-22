@@ -186,16 +186,9 @@ export function FilterFieldPicker({
           >
             Back
           </button>
-          <button
-            type="button"
-            className={styles.pickerLink}
-            onClick={() => navigate(0)}
-          >
-            Add field
-          </button>
           {path.map((entry, index) => (
             <span key={index}>
-              <MdChevronRight aria-hidden="true" />
+              {index > 0 && <MdChevronRight aria-hidden="true" />}
               {index === path.length - 1 ? (
                 <span aria-current="page">{entry.label}</span>
               ) : (

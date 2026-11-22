@@ -47,7 +47,7 @@ export function UserDirectoryView({
                 {member.username}
               </Link>
             ) : (
-              `Username unavailable (ID: ${member.id})`
+              'Username unavailable'
             )}
           </td>
         </tr>
