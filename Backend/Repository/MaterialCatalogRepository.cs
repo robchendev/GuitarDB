@@ -10,6 +10,9 @@ namespace Backend.Repository;
 
 public class MaterialCatalogRepository(DataContext context) : IMaterialCatalogRepository
 {
+  public async Task<bool> DeleteMaterialAsync(int id)
+    => await context.Materials.Where(m => m.Id == id).ExecuteDeleteAsync() > 0;
+
   public async Task<bool> NameExistsAsync(MaterialCatalogType type, string name, int? excludingId)
   {
     var query = type switch
