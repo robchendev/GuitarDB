@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { setCurrentUser } from '@/stores/session';
 import { json, requestUrl, revision, sessionUser } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
+import { readableDate } from '@/utils/dates';
 import { EntityRevision } from '@/components/entities/entity-revision';
 
 import { guitarDefinition } from './guitar-definition';
@@ -121,6 +122,8 @@ describe('revision comparison views', () => {
             : {
                 ...snapshot,
                 description: 'new paragraph\ninserted\nunchanged',
+                updatedBy: 'Reviewer',
+                updatedAt: '2026-11-20T09:00:00Z',
               },
         ),
       );
@@ -131,6 +134,13 @@ describe('revision comparison views', () => {
       '/guitars/:id/revisions/:revisionId1/:revisionId2',
     );
     const table = await screen.findByRole('table', { name: 'Guitar revision' });
+    const action = within(table).getByRole('row', {
+      name: /Last recorded action/,
+    });
+    expect(action).toHaveTextContent(readableDate('2026-11-20T09:00:00Z'));
+    expect(
+      within(action).getByRole('link', { name: '@Reviewer' }),
+    ).toHaveAttribute('href', '/users/Reviewer');
     const description = within(table).getByRole('row', { name: /Description/ });
     const cells = within(description).getAllByRole('cell');
     expect(

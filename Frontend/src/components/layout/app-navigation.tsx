@@ -14,6 +14,7 @@ import {
 } from 'react-icons/md';
 import { Link, NavLink, useLocation } from 'react-router';
 
+import { editorSignInPath } from '@/config/paths';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -23,11 +24,13 @@ export function AppNavigation({
   username,
   isAdmin,
   isModerator = false,
+  signInAgainFor = null,
   onSignOut,
 }: {
   username: string | null;
   isAdmin: boolean;
   isModerator?: boolean;
+  signInAgainFor?: number | null;
   onSignOut: () => void;
 }) {
   const location = useLocation();
@@ -129,10 +132,21 @@ export function AppNavigation({
           ) : (
             <Link
               className={styles.signInButton}
-              to={`/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search + location.hash })}`}
+              to={
+                signInAgainFor === null
+                  ? `/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search + location.hash })}`
+                  : editorSignInPath(signInAgainFor)
+              }
+              target={signInAgainFor === null ? undefined : '_blank'}
+              rel={signInAgainFor === null ? undefined : 'noopener'}
+              aria-label={
+                signInAgainFor === null
+                  ? undefined
+                  : 'Sign in again (opens in a new tab)'
+              }
             >
               <MdOutlinePerson2 aria-hidden="true" />
-              Sign in
+              {signInAgainFor === null ? 'Sign in' : 'Sign in again'}
             </Link>
           )}
         </div>
@@ -179,7 +193,24 @@ export function AppNavigation({
             {notice}
           </p>
         )}
-        <nav aria-label="Main navigation">
+        <nav
+          aria-label="Main navigation"
+          onClickCapture={(event) => {
+            // Close the sidebar before the router can open a leave confirmation.
+            if (
+              event.button === 0 &&
+              !event.defaultPrevented &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              event.target instanceof Element &&
+              event.target.closest('a')
+            ) {
+              sidebar.current?.close();
+            }
+          }}
+        >
           <ul>
             <li>
               <NavLink to="/users" end>

@@ -9,7 +9,6 @@ using Backend.Interfaces.Services;
 using Backend.Interfaces.Repository;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Backend.Services;
 
@@ -70,16 +69,10 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
       await transaction.CommitAsync();
       return ServiceResult<int>.Success(200, userId);
     }
-    catch (DbUpdateException ex) when (ex.InnerException is PostgresException pg &&
-      pg.SqlState is PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure)
+    catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Verification grant changed concurrently.");
       return ServiceResult<int>.Failure(409, "Verification or catalog data changed. Reload before trying again.");
-    }
-    catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
-    {
-      logger.LogWarning(ex, "Verification grant transaction conflicted.");
-      return ServiceResult<int>.Failure(409, "Verification changed. Reload before trying again.");
     }
   }
 
@@ -91,7 +84,7 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
     return users;
   }
 
-  public async Task<ServiceResult<List<string>>> EditRolesAsync(string username, string roles, ClaimsPrincipal currentUserClaims)
+  public async Task<ServiceResult<List<string>>> EditRolesAsync(string username, string roles, EditRolesInput input, ClaimsPrincipal currentUserClaims)
   {
     if (string.IsNullOrEmpty(roles)) return ServiceResult<List<string>>.Failure(400, "Must select at least one role");
 
@@ -107,37 +100,58 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
     if (selectedRoles.Distinct().Count() != selectedRoles.Length)
       return ServiceResult<List<string>>.Failure(400, "Roles must be unique.");
 
+    try
+    {
+      return await ChangeRolesAsync(username, selectedRoles, input, currentUserClaims);
+    }
+    catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
+    {
+      logger.LogWarning(ex, "Role assignment changed concurrently.");
+      return RoleConflict();
+    }
+  }
+
+  private async Task<ServiceResult<List<string>>> ChangeRolesAsync(string username, string[] selectedRoles, EditRolesInput input, ClaimsPrincipal currentUserClaims)
+  {
     await using var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-    var user = await userManager.FindByNameAsync(username);
-    if (user == null) return ServiceResult<List<string>>.Failure(400, "User not found");
-
-    var userRoles = await userManager.GetRolesAsync(user);
-
     var currentUser = await userManager.GetUserAsync(currentUserClaims);
     if (currentUser == null)
       return ServiceResult<List<string>>.Failure(401, "Unauthorized");
     if (!await userManager.IsInRoleAsync(currentUser, ApplicationRoles.Admin))
       return ServiceResult<List<string>>.Failure(403, "Only admins can change roles.");
 
-    if (currentUser.NormalizedUserName == username.ToUpperInvariant() && !selectedRoles.Contains("Admin"))
+    var user = await userManager.FindByNameAsync(username);
+    if (user == null || user.Id != input.UserId || user.ConcurrencyStamp != input.ConcurrencyStamp)
+      return RoleConflict();
+
+    if (currentUser.Id == user.Id && !selectedRoles.Contains(ApplicationRoles.Admin))
     {
       return ServiceResult<List<string>>.Failure(400, "Admins are not allowed to remove the admin role from themselves.");
     }
 
+    var userRoles = await userManager.GetRolesAsync(user);
     var result = await userManager.AddToRolesAsync(user, selectedRoles.Except(userRoles));
-    if (!result.Succeeded) return ServiceResult<List<string>>.Failure(400, "Failed to add to roles");
+    if (!result.Succeeded) return RoleChangeFailure(result, "Failed to add to roles");
 
     result = await userManager.RemoveFromRolesAsync(user, userRoles.Except(selectedRoles));
-    if (!result.Succeeded) return ServiceResult<List<string>>.Failure(400, "Failed to remove from roles");
+    if (!result.Succeeded) return RoleChangeFailure(result, "Failed to remove from roles");
 
     user.UpdatedById = currentUser.Id;
     user.UpdatedAt = DateTime.UtcNow;
     result = await userManager.UpdateSecurityStampAsync(user);
     if (!result.Succeeded)
-      return ServiceResult<List<string>>.Failure(409, "The user changed while updating roles. Reload before trying again.");
+      return RoleConflict();
 
     var updatedRoles = await userManager.GetRolesAsync(user);
     await transaction.CommitAsync();
     return ServiceResult<List<string>>.Success(200, [.. updatedRoles]);
   }
+
+  private ServiceResult<List<string>> RoleChangeFailure(IdentityResult result, string message)
+    => result.Errors.Any(error => error.Code == userManager.ErrorDescriber.ConcurrencyFailure().Code)
+      ? RoleConflict()
+      : ServiceResult<List<string>>.Failure(400, message);
+
+  private static ServiceResult<List<string>> RoleConflict()
+    => ServiceResult<List<string>>.Failure(409, "The user changed. Close this dialog and reopen it to review the latest roles.");
 }

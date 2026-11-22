@@ -18,4 +18,5 @@ export type Session = {
   user: User | null;
   roles: string[];
   expiresAt: number;
+  signInAgainFor: number | null;
 };

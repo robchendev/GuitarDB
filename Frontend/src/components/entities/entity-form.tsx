@@ -6,8 +6,10 @@ import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import type { DefaultValues, FieldValues } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { EditorSignInNotice } from '@/components/auth/editor-sign-in-notice';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
+import { useAuth } from '@/lib/auth';
 import type { EditorMode } from '@/types/entities';
 import { useDraftSession, type DraftOptions } from '@/lib/drafts';
 import { ApiError } from '@/utils/errors';
@@ -39,7 +41,10 @@ export function EntityForm<
   schema: z.ZodType<Output, Input>;
   defaultValues: DefaultValues<Input>;
   unchanged: (values: Input) => boolean;
-  onSubmit: (values: Output, markSubmitted: () => void) => void;
+  onSubmit: (
+    values: Output & { baseRevisionId?: number },
+    markSubmitted: () => void,
+  ) => void;
   pending: boolean;
   error: Error | null;
   reload: () => void;
@@ -55,7 +60,15 @@ export function EntityForm<
   const noChanges = useWatch({ control: form.control, compute: unchanged });
   const drafts = useDraftSession(form.control, form.getValues, draft, pending);
   const navigate = useNavigate();
+  const { signInAgainFor } = useAuth();
+  const locked = signInAgainFor !== null;
   const conflict = error instanceof ApiError && error.status === 409;
+  const showDraftStatus =
+    drafts.enabled &&
+    (drafts.saving ||
+      drafts.dirty ||
+      drafts.error !== null ||
+      drafts.saved !== null);
   const action = mode === 'create' ? 'Create' : 'Edit';
   const subject = `${label.toLowerCase()}${mode === 'revision' ? ' revision' : ''}`;
   const title =
@@ -73,9 +86,15 @@ export function EntityForm<
         aria-labelledby={headingId}
         onSubmit={(event) =>
           void form.handleSubmit(async (values) => {
-            if (pending || drafts.saving || drafts.conflict) return;
+            if (locked || pending || drafts.saving || drafts.conflict) return;
             if (!drafts.saved) {
-              onSubmit(values, drafts.prepareSubmission());
+              const baseRevisionId = draft?.baseRevisionId;
+              onSubmit(
+                mode === 'edit' && baseRevisionId != null
+                  ? { ...values, baseRevisionId }
+                  : values,
+                drafts.prepareSubmission(),
+              );
               return;
             }
             if (await drafts.submit()) {
@@ -90,40 +109,32 @@ export function EntityForm<
           <h1 id={headingId}>{title}</h1>
           {mode !== 'create' && (
             <p>
-              A moderator will approve or reject your changes before they are
-              committed.
+              Eligible edits can publish immediately. Other edits go to review.
             </p>
           )}
         </header>
         {children}
         <footer className={styles.footer}>
-          {drafts.enabled && (
+          {showDraftStatus && (
             <section aria-label="Private draft">
-              {(drafts.saving ||
-                drafts.error ||
-                drafts.dirty ||
-                drafts.saved) && (
-                <p role="status">
-                  {drafts.saving
-                    ? 'Saving draft...'
-                    : drafts.error
-                      ? 'Draft save failed.'
-                      : drafts.dirty
-                        ? 'Unsaved changes.'
-                        : drafts.savedAt
-                          ? `Draft saved at ${new Date(drafts.savedAt).toLocaleTimeString()}.`
-                          : 'Saved draft loaded.'}
-                </p>
-              )}
-              <Link to="/drafts">My drafts</Link>
+              <p role="status">
+                {drafts.saving
+                  ? 'Saving draft...'
+                  : drafts.error
+                    ? 'Draft save failed.'
+                    : drafts.dirty
+                      ? 'Unsaved changes.'
+                      : drafts.savedAt
+                        ? `Draft saved at ${new Date(drafts.savedAt).toLocaleTimeString()}.`
+                        : 'Saved draft loaded.'}
+              </p>
               {drafts.saved && (
                 <>
-                  {' · '}
                   {mode === 'revision' ? (
                     <button
                       type="button"
                       className={actions.secondary}
-                      disabled={drafts.saving || reloading}
+                      disabled={locked || drafts.saving || reloading}
                       onClick={reload}
                     >
                       Reload saved draft
@@ -172,18 +183,25 @@ export function EntityForm<
           {conflict && (
             <div role="alert" className={styles.conflict}>
               <p>
-                This revision changed since you loaded it. Reload before editing
-                again; this discards your unsaved changes.
+                {mode === 'edit'
+                  ? 'The public entry changed since you opened it.'
+                  : 'This revision changed since you loaded it.'}{' '}
+                Reloading discards your unsaved changes.
               </p>
               <button
                 className={actions.secondary}
                 type="button"
-                disabled={reloading}
+                disabled={locked || reloading}
                 onClick={reload}
               >
-                Reload current revision
+                {mode === 'edit'
+                  ? 'Reload current entry'
+                  : 'Reload current revision'}
               </button>
             </div>
+          )}
+          {signInAgainFor !== null && (
+            <EditorSignInNotice userId={signInAgainFor} />
           )}
           <div className={actions.bottomRow}>
             {drafts.enabled && (
@@ -191,7 +209,11 @@ export function EntityForm<
                 type="button"
                 className={actions.secondary}
                 disabled={
-                  pending || drafts.saving || drafts.conflict || !drafts.dirty
+                  locked ||
+                  pending ||
+                  drafts.saving ||
+                  drafts.conflict ||
+                  !drafts.dirty
                 }
                 onClick={() => {
                   void drafts.save();
@@ -204,6 +226,7 @@ export function EntityForm<
               className={actions.primary}
               type="submit"
               disabled={
+                locked ||
                 pending ||
                 drafts.saving ||
                 drafts.conflict ||
@@ -211,14 +234,12 @@ export function EntityForm<
                 (noChanges && !drafts.saved)
               }
             >
-              {drafts.saved ? 'Submit for review' : `${action} ${subject}`}
+              {drafts.saved ? 'Submit revision' : `${action} ${subject}`}
             </button>
           </div>
         </footer>
       </form>
-      {drafts.enabled && (
-        <DraftNavigationGuard shouldBlock={drafts.shouldBlock} />
-      )}
+      <DraftNavigationGuard shouldBlock={drafts.shouldBlock} />
     </FormProvider>
   );
 }

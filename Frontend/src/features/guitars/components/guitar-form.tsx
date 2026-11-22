@@ -112,7 +112,8 @@ export function GuitarForm({
         bridgePinMaterialId: loaded?.bridgePinMaterial?.id ?? null,
       }}
       unchanged={(values) =>
-        Boolean(loaded) &&
+        loaded !== null &&
+        (!('comment' in loaded) || values.comment === loaded.comment) &&
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
         values.brandId === (loaded?.brand?.id ?? null) &&
@@ -139,6 +140,7 @@ export function GuitarForm({
       reloading={reloading}
       onSubmit={(input, markSubmitted) => {
         const content = {
+          baseRevisionId: input.baseRevisionId,
           name: input.name,
           description: input.description,
           comment: input.comment,

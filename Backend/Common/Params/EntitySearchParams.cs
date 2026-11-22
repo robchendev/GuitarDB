@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using Backend.Entities;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Common.Params;
 
@@ -11,10 +13,8 @@ public abstract class PaginationParams
   public int PageSize { get; set; } = 10;
 }
 
-public class GuitarSearchParams : PaginationParams
+public class EntityDirectoryParams : PaginationParams
 {
-  [Range(1, int.MaxValue)]
-  public int? RevisionId { get; set; }
   [Range(1, int.MaxValue)]
   public int? Id { get; set; }
 
@@ -22,37 +22,76 @@ public class GuitarSearchParams : PaginationParams
   public string? Name { get; set; }
 }
 
-public class LuthierSearchParams : PaginationParams
+public class CatalogLookupParams : EntityDirectoryParams
 {
   [Range(1, int.MaxValue)]
   public int? RevisionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? Id { get; set; }
-
-  [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
-  public string? Name { get; set; }
-
-  // TODO: country search
 }
 
-public class BrandSearchParams : PaginationParams
+public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IValidatableObject
 {
-  [Range(1, int.MaxValue)]
-  public int? RevisionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? Id { get; set; }
+  [ModelBinder(BinderType = typeof(FilterTreeBinder))]
+  public FilterGroup? Filters { get; set; }
+  internal abstract IReadOnlyDictionary<string, FilterRule<TEntity>> FilterFields { get; }
+  protected abstract string DirectoryName { get; }
 
-  [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
-  public string? Name { get; set; }
+  public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+  {
+    if (Filters is not { } group)
+      yield break;
 
-  // TODO: country search
+    foreach (var condition in group.Conditions())
+    {
+      if (!FilterFields.TryGetValue(condition.Field, out var rule))
+        yield return new ValidationResult($"'{condition.Field}' is not a filter for {DirectoryName}.", [nameof(Filters)]);
+      else if (rule(condition.Value) is null)
+        yield return new ValidationResult($"Invalid value for the '{condition.Field}' filter.", [nameof(Filters)]);
+    }
+  }
 }
 
-public class GuitaristSearchParams : PaginationParams
+public class GuitarSearchParams : DirectorySearchParams<Guitar>
 {
-  [Range(1, int.MaxValue)]
-  public int? Id { get; set; }
+  protected override string DirectoryName => "guitars";
 
-  [MaxLength(100)]
-  public string? Name { get; set; }
+  internal override IReadOnlyDictionary<string, FilterRule<Guitar>> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule<Guitar>> Fields =
+    new Dictionary<string, FilterRule<Guitar>>(StringComparer.Ordinal)
+    {
+      ["brandId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BrandId == id),
+      ["luthierId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.LuthierId == id),
+      ["topMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialId == id),
+      ["topMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialGradeId == id)
+    };
+}
+
+public class LuthierSearchParams : CatalogLookupParams
+{
+}
+
+public class BrandSearchParams : DirectorySearchParams<Brand>
+{
+  protected override string DirectoryName => "brands";
+
+  internal override IReadOnlyDictionary<string, FilterRule<Brand>> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule<Brand>> Fields =
+    new Dictionary<string, FilterRule<Brand>>(StringComparer.Ordinal)
+    {
+      ["countryId"] = FilterTreeQuery.ByCountry<Brand>(code => brand => brand.CountryId == code)
+    };
+}
+
+public class GuitaristSearchParams : DirectorySearchParams<Guitarist>
+{
+  protected override string DirectoryName => "guitarists";
+
+  internal override IReadOnlyDictionary<string, FilterRule<Guitarist>> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule<Guitarist>> Fields =
+    new Dictionary<string, FilterRule<Guitarist>>(StringComparer.Ordinal)
+    {
+      ["countryId"] = FilterTreeQuery.ByCountry<Guitarist>(code => guitarist => guitarist.CountryId == code),
+      ["guitarId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Guitars.Any(link => link.GuitarId == id)),
+      ["brandId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Brands.Any(link => link.BrandId == id)),
+      ["luthierId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Luthiers.Any(link => link.LuthierId == id))
+    };
 }

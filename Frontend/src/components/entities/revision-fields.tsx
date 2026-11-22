@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { TextArea } from '@/components/ui/form/text-area';
@@ -17,6 +17,7 @@ export function RevisionFields({
   labels: RevisionFieldLabels;
   children?: ReactNode;
 }) {
+  const summaryHint = useId();
   const {
     register,
     control,
@@ -46,12 +47,16 @@ export function RevisionFields({
       {children}
       <div className={styles.field}>
         <TextArea
-          label={`${labels.comment} (briefly describe why this change is needed)`}
+          label={labels.comment}
+          aria-describedby={summaryHint}
           rows={4}
           required
           {...register('comment')}
           error={errors.comment?.message}
         />
+        <p id={summaryHint}>
+          Explain what changed and why. Include a source if you have one.
+        </p>
         <p className={styles.counter}>{comment?.length ?? 0}/300</p>
       </div>
     </>

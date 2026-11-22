@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useEffect, useId, useRef } from 'react';
 
 import styles from './modal.module.css';
@@ -8,11 +8,13 @@ export function Modal({
   busy,
   onClose,
   children,
+  initialFocus,
 }: {
   title: string;
   busy: boolean;
   onClose: () => void;
   children: ReactNode;
+  initialFocus?: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -20,11 +22,12 @@ export function Modal({
     const dialog = ref.current;
     const opener = document.activeElement;
     dialog?.showModal();
+    initialFocus?.current?.focus();
     return () => {
       dialog?.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, []);
+  }, [initialFocus]);
   return (
     <dialog
       className={styles.content}

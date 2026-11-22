@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { apiUrl } from '@/config/env';
 import { beginRequest } from '@/stores/loading';
 import { reportServerDiagnostic } from '@/stores/server-diagnostics';
-import { expireSession, getSession, signOut } from '@/stores/session';
+import { expireSession, getSession, requireSignIn } from '@/stores/session';
 import { ApiError } from '@/utils/errors';
 
 const problemSchema = z.object({
@@ -127,7 +127,7 @@ async function performRequest<T>(
       token &&
       getSession().user?.token === token
     ) {
-      signOut();
+      requireSignIn();
     }
     throw new ApiError(response.status, await responseError(response, token));
   }

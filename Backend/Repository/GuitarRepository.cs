@@ -55,13 +55,13 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    return query;
+    return query.ApplyFilterTree(guitarParams);
   }
 
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => PagedList<GuitarDto>.CreateAsync(Project(Search(parameters)).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(GuitarSearchParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
       context.Guitars.Select(g => new RelationshipOptionDto { Id = g.Id, RevisionId = null, Name = g.Name }),
       context.GuitarRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId

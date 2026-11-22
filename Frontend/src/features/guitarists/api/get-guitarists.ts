@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { directorySearchQuery } from '@/lib/catalog/filter-tree';
 import { requestPage, retainPageData } from '@/lib/pagination';
-import type { PageParams } from '@/types/pagination';
+import type { DirectorySearchParams } from '@/types/catalog-filters';
 
 import { guitaristSummarySchema } from '../types/guitarist';
 
 import { guitaristKeys } from './query-keys';
 
 export function useGuitarists(
-  params: PageParams & { name: string },
+  params: DirectorySearchParams,
   enabled: boolean,
   retainPreviousPage = false,
 ) {
@@ -17,11 +18,7 @@ export function useGuitarists(
     queryKey,
     enabled,
     queryFn: async ({ signal }) => {
-      const search = new URLSearchParams({
-        page: String(params.page),
-        pageSize: String(params.pageSize),
-      });
-      if (params.name) search.set('name', params.name);
+      const search = directorySearchQuery(params);
       return requestPage(
         `guitarists/?${search}`,
         guitaristSummarySchema,

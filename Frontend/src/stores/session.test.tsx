@@ -62,7 +62,8 @@ describe('application session lifecycle', () => {
       vi.advanceTimersByTime(3_600_001);
     });
     expect(getSession().user).toBeNull();
-    expect(localStorage.getItem('user')).toBeNull();
+    expect(getSession().signInAgainFor).toBe(1);
+    expect(localStorage.getItem('user')).toBe('{"signInAgainFor":1}');
     expect(queryClient.getQueryData(['private-revisions'])).toBeUndefined();
     expect(getServerDiagnostic()).toBeNull();
     hook.unmount();
@@ -79,8 +80,10 @@ describe('application session lifecycle', () => {
     localStorage.setItem('user', JSON.stringify(user));
     syncSession();
     expect(getSession().expiresAt).toBe(0);
-    expect(warn).toHaveBeenCalledOnce();
-    expect(localStorage.getItem('user')).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      'Your saved session has expired. Please sign in again.',
+    );
+    expect(localStorage.getItem('user')).toBe(`{"signInAgainFor":${user.id}}`);
   });
 
   it('cross-tab logout clears cached private data and diagnostics', () => {

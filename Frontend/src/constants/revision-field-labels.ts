@@ -1,5 +1,5 @@
 export const revisionFieldLabels = {
   name: 'Name',
   description: 'Description',
-  comment: 'Comment',
+  comment: 'Edit summary',
 };
