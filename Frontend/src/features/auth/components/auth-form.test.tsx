@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getSession } from '@/stores/session';
@@ -38,13 +39,16 @@ describe('account forms', () => {
   it('submits all signup fields once and installs a session only after email verification', async () => {
     const user = userEvent.setup();
     const pending = deferred<Response>();
+    const verifying = deferred<Response>();
     const account = sessionUser([], { username: 'New-member' });
     vi.mocked(fetch)
       .mockReturnValueOnce(pending.promise)
-      .mockResolvedValueOnce(json(account, 201));
+      .mockReturnValueOnce(verifying.promise);
     const destination = '/guitars?p=2#results';
     const { router } = renderRoute(
-      <AuthForm mode="register" />,
+      <StrictMode>
+        <AuthForm mode="register" />
+      </StrictMode>,
       `/register?redirectUrl=${encodeURIComponent(destination)}`,
       '/register',
       [{ path: '/guitars', element: <h1>Guitar directory</h1> }],
@@ -80,12 +84,14 @@ describe('account forms', () => {
     ).toBeVisible();
     expect(getSession().user).toBeNull();
     expect(localStorage.getItem('user')).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
     await router.navigate(
       `/register?redirectUrl=${encodeURIComponent(destination)}#verify=valid-ticket`,
     );
-    await user.click(
-      await screen.findByRole('button', { name: 'Verify email' }),
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Verifying your email...',
     );
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     const verification = vi.mocked(fetch).mock.calls[1];
     expect(new URL(requestUrl(verification?.[0])).pathname).toBe(
       '/api/account/register/verify',
@@ -93,6 +99,11 @@ describe('account forms', () => {
     expect(requestBody(verification?.[1])).toEqual({
       verification: 'valid-ticket',
     });
+    expect(verification?.[1]?.method).toBe('POST');
+    expect(
+      new Headers(verification?.[1]?.headers).get('Authorization'),
+    ).toBeNull();
+    verifying.resolve(json(account, 201));
     expect(
       await screen.findByRole('heading', { name: 'Guitar directory' }),
     ).toBeVisible();
@@ -104,6 +115,7 @@ describe('account forms', () => {
     expect(getSession().user).toEqual(account);
     const saved: unknown = JSON.parse(localStorage.getItem('user') ?? 'null');
     expect(saved).toEqual(account);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('keeps failed login input available and allows a successful retry', async () => {
