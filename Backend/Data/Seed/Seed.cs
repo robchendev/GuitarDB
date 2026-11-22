@@ -2,6 +2,7 @@ namespace Backend.Data.Seed;
 
 using System.Text.Json;
 using Backend.Entities;
+using Backend.Entities.Catalog;
 using Backend.Common;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,15 @@ public class Seed
     RequireSuccess(await userManager.AddToRolesAsync(admin, [ApplicationRoles.Normal, ApplicationRoles.Admin, ApplicationRoles.Moderator]));
   }
 
+  public static async Task SeedCountriesAsync(DataContext context)
+  {
+    var existingIds = (await context.Countries.Select(country => country.Id).ToListAsync())
+      .ToHashSet(StringComparer.Ordinal);
+    var countries = await LoadSeedDataAsync<Country>("Countries.json");
+    context.Countries.AddRange(countries.Where(country => !existingIds.Contains(country.Id)));
+    await context.SaveChangesAsync();
+  }
+
   public static async Task SeedTable<T>(DataContext context, string seedFileName) where T : class
   {
     var entityType = context.Model.FindEntityType(typeof(T));
@@ -58,6 +68,13 @@ public class Seed
       return;
     }
 
+    await dbSet.AddRangeAsync(await LoadSeedDataAsync<T>(seedFileName));
+    await context.SaveChangesAsync();
+    Console.WriteLine($"Successfully seeded {typeof(T).Name} data.");
+  }
+
+  private static async Task<List<T>> LoadSeedDataAsync<T>(string seedFileName)
+  {
     var seedPath = Path.Combine(SeedDataDir, seedFileName);
 
     if (!File.Exists(seedPath))
@@ -66,12 +83,8 @@ public class Seed
     }
 
     var seedData = await File.ReadAllTextAsync(seedPath);
-    var data = JsonSerializer.Deserialize<List<T>>(seedData, options)
+    return JsonSerializer.Deserialize<List<T>>(seedData, options)
       ?? throw new InvalidOperationException($"Seed file {seedFileName} contained no valid data.");
-
-    await dbSet.AddRangeAsync(data);
-    await context.SaveChangesAsync();
-    Console.WriteLine($"Successfully seeded {typeof(T).Name} data.");
   }
 
   private static void RequireSuccess(IdentityResult result)
