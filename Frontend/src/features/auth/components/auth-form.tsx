@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { safeRedirect } from '@/config/paths';
-import { googleSignInUrl, useAccount } from '@/lib/auth';
+import { googleSignInUrl, useLogin, useRegister } from '@/lib/auth';
 import { routeId } from '@/utils/pagination';
 
 import type { AuthValues } from '../types/credentials';
@@ -12,7 +12,7 @@ import { registerSchema, signInSchema } from '../types/credentials';
 
 import { AuthFormView } from './auth-form-view';
 import { GoogleSignIn } from './google-sign-in';
-import { RegistrationEmailForm } from './registration-email-form';
+import { RegistrationStatus } from './registration-status';
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register';
@@ -27,34 +27,50 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const google = params.get('google');
   const googleUrl = googleSignInUrl(redirectUrl, expectedUserId);
   const navigate = useNavigate();
-  const account = useAccount(mode, expectedUserId);
+  const account = useLogin(expectedUserId);
+  const registration = useRegister();
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
   const [signedInAgain, setSignedInAgain] = useState(false);
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<AuthValues>({
     resolver: zodResolver(registering ? registerSchema : signInSchema),
-    defaultValues: { username: '', password: '', confirmPassword: '' },
+    defaultValues: {
+      email: '',
+      username: '',
+      password: '',
+      confirmPassword: '',
+    },
   });
-  const submit = handleSubmit(({ username, password, confirmPassword }) => {
-    account.mutate(
-      registering && verification
-        ? {
-            username,
-            password,
-            confirmPassword,
-            verification,
-          }
-        : { username, password },
-      {
-        onSuccess: () => {
-          if (expectedUserId !== null) setSignedInAgain(true);
-          else void navigate(redirectUrl, { replace: true });
+  const submit = handleSubmit(
+    ({ email, username, password, confirmPassword }) => {
+      if (registering) {
+        registration.mutate(
+          { email, username, password, confirmPassword, redirectUrl },
+          {
+            onSuccess: () => {
+              reset();
+              registration.reset();
+              setAwaitingVerification(true);
+            },
+          },
+        );
+        return;
+      }
+      account.mutate(
+        { username, password },
+        {
+          onSuccess: () => {
+            if (expectedUserId !== null) setSignedInAgain(true);
+            else void navigate(redirectUrl, { replace: true });
+          },
         },
-      },
-    );
-  });
+      );
+    },
+  );
   if (google === 'complete' && !registering)
     return (
       <GoogleSignIn
@@ -64,11 +80,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         verification={verification}
       />
     );
-  if (registering && !verification)
+  if (registering && (awaitingVerification || verification))
     return (
-      <RegistrationEmailForm redirectUrl={redirectUrl} googleUrl={googleUrl} />
+      <RegistrationStatus
+        key={verification ?? 'sent'}
+        verification={verification}
+        redirectUrl={redirectUrl}
+        onRestart={() => setAwaitingVerification(false)}
+      />
     );
 
+  const submission = registering ? registration : account;
   return (
     <AuthFormView
       mode={mode}
@@ -77,10 +99,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       redirectUrl={redirectUrl}
       register={register}
       errors={errors}
-      pending={account.isPending}
+      pending={submission.isPending}
       error={
-        account.isError
-          ? account.error
+        submission.isError
+          ? submission.error
           : google === 'failed'
             ? new Error('Google sign-in did not finish. Try again.')
             : null

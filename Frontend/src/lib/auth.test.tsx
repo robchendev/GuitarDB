@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { getSession, setCurrentUser, signOut } from '@/stores/session';
 import { deferred, json, sessionUser } from '@/testing/fixtures';
 
-import { useAccount } from './auth';
+import { useLogin, useRegistrationVerification } from './auth';
 import { queryClient } from './react-query';
 
 function Wrapper({ children }: PropsWithChildren) {
@@ -15,20 +15,24 @@ function Wrapper({ children }: PropsWithChildren) {
   );
 }
 
-it.each(['login', 'register'] as const)(
+it.each(['login', 'verify registration'] as const)(
   'an older %s response rejects instead of overwriting a newly installed session',
   async (action) => {
     const pending = deferred<Response>();
     const fetch = vi.mocked(globalThis.fetch).mockReturnValue(pending.promise);
-    const { result } = renderHook(() => useAccount(action), {
-      wrapper: Wrapper,
-    });
-    const login = result.current.mutateAsync({
-      username: 'Author',
-      password: 'Test-password-42',
-      confirmPassword: 'Test-password-42',
-      ...(action === 'register' ? { verification: 'valid-ticket' } : {}),
-    });
+    const login =
+      action === 'login'
+        ? renderHook(() => useLogin(), {
+            wrapper: Wrapper,
+          }).result.current.mutateAsync({
+            username: 'Author',
+            password: 'Test-password-42',
+          })
+        : renderHook(() => useRegistrationVerification(), {
+            wrapper: Wrapper,
+          }).result.current.mutateAsync({
+            verification: 'valid-ticket',
+          });
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     const newer = sessionUser(['Admin'], { id: 2, username: 'Newer-session' });
     act(() => {
@@ -48,7 +52,7 @@ it.each(['login', 'register'] as const)(
 it('explicit logout while an anonymous login is pending cannot be undone by the late login response', async () => {
   const pending = deferred<Response>();
   const fetch = vi.mocked(globalThis.fetch).mockReturnValue(pending.promise);
-  const { result } = renderHook(() => useAccount('login'), {
+  const { result } = renderHook(() => useLogin(), {
     wrapper: Wrapper,
   });
   const login = result.current.mutateAsync({
@@ -75,7 +79,7 @@ it('ordinary login from an expired in-memory session installs the new valid sess
   vi.spyOn(Date, 'now').mockReturnValue(later);
   const replacement = sessionUser();
   vi.mocked(fetch).mockResolvedValue(json(replacement));
-  const { result } = renderHook(() => useAccount('login'), {
+  const { result } = renderHook(() => useLogin(), {
     wrapper: Wrapper,
   });
   await act(async () => {

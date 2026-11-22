@@ -14,16 +14,11 @@ public class AccountController(IAccountService accountService, SignUpOptions opt
   [HttpPost("registration-email")]
   public async Task<IActionResult> RequestRegistrationEmail(RegistrationEmailDto input, CancellationToken cancellationToken)
   {
-    var email = input.Email;
-    if (input.Google)
-    {
-      if (!options.GoogleEnabled || !IsSignUpOrigin()) return Forbid();
-      var google = await HttpContext.AuthenticateAsync(IdentityServiceExtensions.GoogleCookieScheme);
-      if (google.Principal is null || AccountService.GoogleEmail(google.Principal) is not { } googleEmail)
-        return Unauthorized("Sign in with Google again.");
-      email = googleEmail;
-    }
-    return (await accountService.RequestRegistrationEmailAsync(email, input.Google, input.RedirectUrl, cancellationToken)).ToActionResult();
+    if (!input.Google || !options.GoogleEnabled || !IsSignUpOrigin()) return Forbid();
+    var google = await HttpContext.AuthenticateAsync(IdentityServiceExtensions.GoogleCookieScheme);
+    if (google.Principal is null || AccountService.GoogleEmail(google.Principal) is not { } email)
+      return Unauthorized("Sign in with Google again.");
+    return (await accountService.RequestRegistrationEmailAsync(email, input.RedirectUrl, cancellationToken)).ToActionResult();
   }
 
   [HttpGet("google/start")]
@@ -56,10 +51,44 @@ public class AccountController(IAccountService accountService, SignUpOptions opt
     && string.Equals(Request.Headers.Origin[0], options.PublicOrigin?.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase);
 
   [HttpPost("register")]
+  [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+  [ProducesResponseType(202)]
+  [ProducesResponseType(400)]
+  public async Task<IActionResult> Register(RegisterDto input, CancellationToken cancellationToken)
+  {
+    var result = await accountService.RegisterAsync(input, cancellationToken);
+    if (!result.IsSuccess) return result.ToActionResult();
+    if (result.Data is { } cookie)
+    {
+      var cookieOptions = PendingCookieOptions();
+      cookieOptions.MaxAge = RegistrationEmail.Lifetime;
+      Response.Cookies.Append(PendingCookieName, cookie, cookieOptions);
+    }
+    return Accepted(true);
+  }
+
+  [HttpPost("register/verify")]
+  [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
   [ProducesResponseType(201)]
   [ProducesResponseType(400)]
-  public async Task<IActionResult> Register(RegisterDto registerDto)
-    => (await accountService.RegisterAsync(registerDto)).ToActionResult();
+  public async Task<IActionResult> VerifyRegistration(VerifyRegistrationDto input)
+  {
+    var result = await accountService.VerifyRegistrationAsync(input.Verification, Request.Cookies[PendingCookieName]);
+    if (result.IsSuccess) Response.Cookies.Delete(PendingCookieName, PendingCookieOptions());
+    return result.ToActionResult();
+  }
+
+  private bool UseSecureRegistrationCookie => options.PublicOrigin?.Scheme != Uri.UriSchemeHttp;
+  private string PendingCookieName => UseSecureRegistrationCookie
+    ? "__Host-GuitarDB.Registration" : "GuitarDB.Registration";
+
+  private CookieOptions PendingCookieOptions() => new()
+  {
+    Path = "/",
+    HttpOnly = true,
+    Secure = UseSecureRegistrationCookie,
+    SameSite = SameSiteMode.Strict,
+  };
 
   [HttpPost("login")]
   [ProducesResponseType(200)]
