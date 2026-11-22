@@ -133,7 +133,7 @@ export const guitaristDefinition: EntityDefinition<
   filterFields: [
     countryFilter,
     relationshipFilter('guitarId', 'Linked guitar', 'guitars'),
-    relationshipFilter('brandId', 'Linked brand', 'brands'),
+    relationshipFilter('brandId', 'Affiliated brand', 'brands'),
     relationshipFilter('luthierId', 'Linked luthier', 'luthiers'),
   ],
   entityId: (revision) => revision.guitaristId,
