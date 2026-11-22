@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -28,7 +28,9 @@ export function GoogleSignIn({
 }) {
   const navigate = useNavigate();
   const account = useGoogleAccount(expectedUserId);
+  const { mutate } = account;
   const mail = useRegistrationEmail();
+  const started = useRef(false);
   const [needsUsername, setNeedsUsername] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState<string | null>(
     null,
@@ -42,22 +44,30 @@ export function GoogleSignIn({
     resolver: zodResolver(schema),
     defaultValues: { username: '' },
   });
-  function complete(username?: string) {
-    account.mutate(
-      { username, verification: verification ?? undefined },
-      {
-        onSuccess: (data) => {
-          if (data.user) {
-            if (expectedUserId !== null) setSignedInAgain(true);
-            else void navigate(redirectUrl, { replace: true });
-          } else {
-            setVerificationEmail(data.verificationEmail);
-            setNeedsUsername(data.verificationEmail === null);
-          }
+  const complete = useCallback(
+    (username?: string) => {
+      mutate(
+        { username, verification: verification ?? undefined },
+        {
+          onSuccess: (data) => {
+            if (data.user) {
+              if (expectedUserId !== null) setSignedInAgain(true);
+              else void navigate(redirectUrl, { replace: true });
+            } else {
+              setVerificationEmail(data.verificationEmail);
+              setNeedsUsername(data.verificationEmail === null);
+            }
+          },
         },
-      },
-    );
-  }
+      );
+    },
+    [mutate, verification, expectedUserId, navigate, redirectUrl],
+  );
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    complete();
+  }, [complete]);
   const submit = handleSubmit(({ username }) => complete(username));
   return (
     <main className={styles.container} id="main-content">
@@ -86,7 +96,6 @@ export function GoogleSignIn({
                 google: true,
                 redirectUrl,
               });
-            else complete();
           }}
         >
           <header className={styles.heading}>
@@ -113,6 +122,9 @@ export function GoogleSignIn({
           {mail.isSuccess && (
             <p role="status">Check your inbox for the verification link.</p>
           )}
+          {!needsUsername && !verificationEmail && !account.isError && (
+            <p role="status">Signing in...</p>
+          )}
           {account.isError && <ErrorPanel error={account.error} />}
           {mail.isError && <ErrorPanel error={mail.error} />}
           <div className={styles.footer}>
@@ -127,17 +139,15 @@ export function GoogleSignIn({
             >
               Back to sign in
             </Link>
-            <button
-              type="submit"
-              className={actions.primary}
-              disabled={account.isPending || mail.isPending}
-            >
-              {needsUsername
-                ? 'Create account'
-                : verificationEmail
-                  ? 'Send verification link'
-                  : 'Continue'}
-            </button>
+            {(needsUsername || verificationEmail) && (
+              <button
+                type="submit"
+                className={actions.primary}
+                disabled={account.isPending || mail.isPending}
+              >
+                {needsUsername ? 'Create account' : 'Send verification link'}
+              </button>
+            )}
           </div>
         </form>
       )}

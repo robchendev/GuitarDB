@@ -20,6 +20,18 @@ export function RegistrationStatus({
   useEffect(() => heading.current?.focus(), []);
   const navigate = useNavigate();
   const signup = useRegistrationVerification();
+  const { mutate } = signup;
+  const started = useRef(false);
+  useEffect(() => {
+    if (!verification || started.current) return;
+    started.current = true;
+    mutate(
+      { verification },
+      {
+        onSuccess: () => void navigate(redirectUrl, { replace: true }),
+      },
+    );
+  }, [verification, mutate, navigate, redirectUrl]);
   const query = new URLSearchParams({ redirectUrl });
 
   return (
@@ -32,7 +44,7 @@ export function RegistrationStatus({
           </h1>
         </header>
         {verification ? (
-          <p>Verify your email to finish creating your account.</p>
+          !signup.isError && <p role="status">Verifying your email...</p>
         ) : (
           <p>
             Open the verification link in this browser. If you already have an
@@ -48,24 +60,7 @@ export function RegistrationStatus({
           >
             Back to signup
           </Link>
-          {verification ? (
-            <button
-              type="button"
-              className={actions.primary}
-              disabled={signup.isPending}
-              onClick={() =>
-                signup.mutate(
-                  { verification },
-                  {
-                    onSuccess: () =>
-                      void navigate(redirectUrl, { replace: true }),
-                  },
-                )
-              }
-            >
-              Verify email
-            </button>
-          ) : (
+          {!verification && (
             <Link className={actions.secondary} to={`/signin?${query}`}>
               Sign in
             </Link>
