@@ -29,8 +29,15 @@ export type FilterField = {
   key: string;
   label: string;
   valueType: 'id' | 'country';
+  pickerLabel?: string;
   quick?: boolean;
   Options: ComponentType<FilterOptionsProps>;
+};
+
+export type FilterCategory = {
+  key: string;
+  label: string;
+  items: readonly (FilterCategory | FilterField)[];
 };
 
 export type DirectorySearchParams = PageParams & {

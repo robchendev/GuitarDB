@@ -88,6 +88,9 @@ export function EntityDirectoryPage<
               <FilterTreeSearch
                 state={filterState}
                 fields={fields}
+                {...(entity.filterCategories
+                  ? { categories: entity.filterCategories }
+                  : {})}
                 label={`${entity.label} filters`}
               />
             )}
