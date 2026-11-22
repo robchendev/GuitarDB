@@ -72,6 +72,7 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       error: catalog.error,
       selectedError: value === null ? null : catalog.error,
       selectedResolved: catalog.isSuccess,
+      refresh: () => void catalog.refetch(),
     });
   }
 
