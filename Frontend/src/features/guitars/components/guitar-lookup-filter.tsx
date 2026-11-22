@@ -61,6 +61,7 @@ export function GuitarLookupFilter({
     enabled: value !== null,
   });
   const name = applied.data?.find((option) => option.id === value)?.name;
+  const caption = value === null ? label : `${label}: ${name ?? `#${value}`}`;
   const error =
     applied.error?.message ??
     (value !== null && applied.isSuccess && name === undefined
@@ -71,6 +72,7 @@ export function GuitarLookupFilter({
     <div
       ref={group}
       className={styles.filter}
+      data-selected={value !== null || undefined}
       role="group"
       aria-label={`${label} filter`}
       onBlur={(event) => {
@@ -99,10 +101,8 @@ export function GuitarLookupFilter({
           else setOpen(true);
         }}
       >
-        <span>
-          {value === null ? label : `${label}: ${name ?? `#${value}`}`}
-        </span>
-        <MdExpandMore aria-hidden="true" />
+        <span title={caption}>{caption}</span>
+        <MdExpandMore className={styles.chevron} aria-hidden="true" />
       </button>
       {value !== null && (
         <button
