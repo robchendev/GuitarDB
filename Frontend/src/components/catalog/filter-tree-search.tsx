@@ -243,7 +243,7 @@ export function FilterTreeSearch({
         </p>
         <button
           type="button"
-          className={actions.secondary}
+          className={`${actions.secondary} ${styles.reset}`}
           onClick={() => update({ filters: '' }, true)}
         >
           Clear filters

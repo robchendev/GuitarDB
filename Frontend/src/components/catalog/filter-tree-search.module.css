@@ -1,12 +1,16 @@
+.group,
+.reset {
+  --filter-height: 1.75rem;
+  --chevron-inset: 6px;
+}
+
 .group {
-  --filter-height: 2.125rem;
   --filter-width: 12rem;
-  --clear-width: 32px;
+  --clear-width: 28px;
   --filter-column-gap: 4px;
   --chevron-size: 1rem;
-  --chevron-inset: 8px;
   --branch-arm: 12px;
-  --branch-gap: 8px;
+  --branch-gap: 6px;
   --branch-line: var(--control-border, var(--color-panel));
 
   display: grid;
@@ -80,10 +84,18 @@
   inline-size: 3rem;
 }
 
-.select {
+.select,
+.trigger,
+.clear,
+.reset {
+  --control-min-height: var(--filter-height);
+  --control-padding: 1px var(--chevron-inset);
+  --control-radius: 0;
+}
+
+.selectControl > .select {
   grid-area: 1 / 1;
   inline-size: 100%;
-  padding-inline-start: var(--chevron-inset);
   padding-inline-end: calc(var(--chevron-inset) + var(--chevron-size));
   appearance: none;
   cursor: pointer;
@@ -121,12 +133,6 @@
   }
 }
 
-.select,
-.trigger,
-.clear {
-  --control-min-height: var(--filter-height);
-}
-
 .trigger,
 .clear {
   display: flex;
@@ -135,9 +141,8 @@
 
 .trigger {
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--filter-column-gap);
   min-inline-size: 0;
-  padding-inline: var(--chevron-inset);
   text-align: start;
 
   span {
@@ -153,8 +158,9 @@
 }
 
 .clear {
+  --control-padding: 1px 0;
+
   justify-content: center;
-  padding-inline: 0;
   inline-size: var(--clear-width);
   align-self: stretch;
 }
@@ -166,13 +172,17 @@
 }
 
 .panel {
+  --lookup-height: var(--filter-height);
+  --lookup-padding: 0 var(--chevron-inset);
+  --lookup-option-padding: 4px var(--chevron-inset);
+  --lookup-radius: 0;
+
   position: absolute;
   inset-block-start: calc(100% + 4px);
   inset-inline-start: 0;
   inline-size: min(18rem, calc(100vw - 2rem));
-  padding: 8px;
+  padding: 6px;
   border: 1px solid var(--color-panel);
-  border-radius: var(--control-radius, 4px);
   background: var(--color-surface);
   box-shadow: var(--shadow-floating-medium);
 }
@@ -199,10 +209,6 @@
 
   .branch:first-child::before {
     inline-size: var(--branch-arm);
-  }
-
-  .filter {
-    position: static;
   }
 
   .panel {
