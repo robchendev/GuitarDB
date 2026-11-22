@@ -73,7 +73,7 @@ export function EntityDirectoryPage<
         search={
           <>
             <DirectorySearch
-              key={location.search}
+              key={fields ? params.name : location.search}
               label={entity.fieldLabels.name}
               initial={params.name}
               maxLength={100}
