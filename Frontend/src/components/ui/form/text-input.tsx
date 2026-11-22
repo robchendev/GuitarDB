@@ -7,12 +7,28 @@ import styles from './field.module.css';
 type Props = ComponentProps<'input'> & {
   label: string;
   error?: string | undefined;
+  passwordRevealShortcut?: boolean;
 };
 
-export function TextInput({ label, error, type = 'text', ...props }: Props) {
+export function TextInput({
+  label,
+  error,
+  type = 'text',
+  passwordRevealShortcut = false,
+  ...props
+}: Props) {
   const generatedId = useId();
   const id = props.id ?? generatedId;
   const [visible, setVisible] = useState(false);
+  const shortcutEnabled = type === 'password' && passwordRevealShortcut;
+  const shortcutHintId = `${id}-reveal-hint`;
+  const description = [
+    props['aria-describedby'],
+    error && `${id}-error`,
+    shortcutEnabled && shortcutHintId,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const input = (
     <input
       {...props}
@@ -21,7 +37,26 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
       id={id}
       type={type === 'password' && visible ? 'text' : type}
       aria-invalid={Boolean(error)}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-describedby={description || undefined}
+      onKeyDown={
+        shortcutEnabled
+          ? (event) => {
+              props.onKeyDown?.(event);
+              if (
+                event.defaultPrevented ||
+                event.nativeEvent.isComposing ||
+                !event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.key !== 'Enter'
+              )
+                return;
+              event.preventDefault();
+              if (!event.repeat) setVisible((shown) => !shown);
+            }
+          : props.onKeyDown
+      }
     />
   );
   return (
@@ -35,7 +70,9 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
             type="button"
             aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
             aria-pressed={visible}
-            onClick={() => setVisible(!visible)}
+            aria-keyshortcuts={shortcutEnabled ? 'Alt+Enter' : undefined}
+            tabIndex={shortcutEnabled ? -1 : undefined}
+            onClick={() => setVisible((shown) => !shown)}
           >
             {visible ? (
               <FaRegEye aria-hidden="true" />
@@ -46,6 +83,11 @@ export function TextInput({ label, error, type = 'text', ...props }: Props) {
         </div>
       ) : (
         input
+      )}
+      {shortcutEnabled && (
+        <span id={shortcutHintId} hidden>
+          Press Alt+Enter to show or hide this password.
+        </span>
       )}
       {error && (
         <p id={`${id}-error`} className={styles.invalidFeedback} role="alert">
