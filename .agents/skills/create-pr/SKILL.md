@@ -32,7 +32,7 @@ Use the template's visible structure and order, ending with `## Notes:`. Fill it
 Replace placeholders with final prose.
 
 - Include genuine UI screenshots/recordings when appearance changes. Upload through supported media tooling, read back every hosted URL and embed those URLs, never local file paths.
-- Include the exact validation commands and their actual results. State what was not run and why; never claim absent/deferred tests passed.
+- Keep Validation to at most four short bullets. Say what passed and mention only gaps or failures that affect review. Leave commands and logs out of the PR body.
 
 Preserve accurate existing narrative and media when updating a PR. Remove obsolete claims, leftover instructional comments and unresolved placeholders; do not fabricate new validation or issue closures.
 
