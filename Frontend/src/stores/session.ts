@@ -151,6 +151,13 @@ export function signOut() {
 }
 
 function applyStoredSession(stored: Session) {
+  // A recovering tab must not replace its editor with another account's session.
+  if (
+    session.signInAgainFor !== null &&
+    stored.user?.id !== session.signInAgainFor
+  )
+    return;
+
   const previousUserId = session.user?.id ?? session.signInAgainFor;
   const next =
     stored.user || stored.signInAgainFor === previousUserId
@@ -167,22 +174,25 @@ function applyStoredSession(stored: Session) {
 }
 
 export function syncSession() {
-  applyStoredSession(readStoredSession());
+  if (!expireSession()) applyStoredSession(readStoredSession());
 }
 
 export function requireSignIn() {
-  if (!session.user) return;
+  const { user } = session;
+  if (!user) return;
   const stored = readStoredSession();
-  if (stored.user?.token === session.user.token) {
-    updateSession(suspendSession(session.user.id));
+  const storedUserId = stored.user?.id ?? stored.signInAgainFor;
+  if (stored.user?.token === user.token) {
+    updateSession(suspendSession(user.id));
+  } else if (storedUserId !== null && storedUserId !== user.id) {
+    updateSession({ ...emptySession, signInAgainFor: user.id });
   } else {
-    // Another tab may already have signed in with a fresh token.
     applyStoredSession(stored);
   }
 }
 
 export function expireSession() {
-  if (session.user && session.expiresAt <= Date.now()) {
-    requireSignIn();
-  }
+  if (!session.user || session.expiresAt > Date.now()) return false;
+  requireSignIn();
+  return true;
 }
