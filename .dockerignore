@@ -1,0 +1,10 @@
+**
+!global.json
+!Backend/
+!Backend/**
+Backend/bin/
+Backend/obj/
+Backend/**/.env*
+Backend/appsettings*.json
+!Backend/appsettings.RateLimiting.json
+Backend/Properties/launchSettings.json
