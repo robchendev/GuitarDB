@@ -316,6 +316,12 @@ const router = createBrowserRouter([
             children: [
               { index: true, element: null },
               {
+                path: 'materials',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/materials')).default,
+                }),
+              },
+              {
                 path: 'verifications',
                 lazy: async () => ({
                   Component: (await import('./routes/admin/verifications'))

@@ -1,9 +1,6 @@
 import { z } from 'zod';
 
-export const catalogExcerptSchema = z.object({
-  id: z.number().int().positive(),
-  name: z.string(),
-});
+import { catalogExcerptSchema } from '@/types/catalog';
 
 export const guitarSchema = z.object({
   id: z.number().int().positive(),

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 
-import { catalogExcerptSchema } from '../types/guitar';
+import { catalogExcerptSchema } from '@/types/catalog';
 
 const specificationOptionsSchema = z.object({
   guitarTypes: catalogExcerptSchema.array(),

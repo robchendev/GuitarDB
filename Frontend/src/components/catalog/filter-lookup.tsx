@@ -59,10 +59,12 @@ export function FilterLookup({
         error,
         selectedError,
         selectedResolved,
+        refresh,
         retry,
       }) => {
         const caption =
           value === null ? label : `${label}: ${name ?? `#${value}`}`;
+        const hasError = error !== null || selectedError !== null;
         const feedback =
           selectedError?.message ??
           (query === null ? error?.message : undefined) ??
@@ -123,7 +125,7 @@ export function FilterLookup({
                 {feedback}
               </span>
             )}
-            {(error || selectedError) && retry && (
+            {hasError && retry && (!open || !refresh) && (
               <button
                 type="button"
                 className={actions.secondary}
@@ -158,6 +160,21 @@ export function FilterLookup({
                   focusOnMount
                   inlineMenu
                 />
+                {refresh && (
+                  <button
+                    type="button"
+                    className={actions.secondary}
+                    disabled={pending}
+                    aria-label={
+                      hasError
+                        ? `Retry ${label.toLowerCase()} options`
+                        : undefined
+                    }
+                    onClick={refresh}
+                  >
+                    {hasError ? 'Try again' : 'Refresh options'}
+                  </button>
+                )}
               </div>
             )}
           </div>
