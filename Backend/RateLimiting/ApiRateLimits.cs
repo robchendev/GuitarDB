@@ -55,7 +55,7 @@ public static class ApiRateLimits
             })
             : RateLimitPartition.GetNoLimiter("unlimited")),
         Window(RequestsPerMinute, Minute, context => IsApiRequest(context)
-          && Scope(context) is not (ApiRateLimitScope.SignIn or ApiRateLimitScope.Registration)),
+          && Scope(context) != ApiRateLimitScope.SignIn),
         Window(DirectoryReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Directory),
         Window(DetailReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Detail),
         Window(SignInsPerHour, Hour, context => Scope(context) == ApiRateLimitScope.SignIn),
@@ -138,7 +138,8 @@ internal sealed class ApiRateLimitConvention : IApplicationModelConvention
           {
             var template = selector.AttributeRouteModel?.Template ?? "";
             var route = RoutePatternFactory.Parse(template);
-            scope = template is "lookup" or "specifications"
+            scope = (controller.ControllerType == typeof(CountriesController)
+              && action.ActionName == nameof(CountriesController.GetAll)) || template is "lookup" or "specifications"
               ? ApiRateLimitScope.Lookup
               : template.Length == 0 || template.EndsWith("/revisions", StringComparison.Ordinal)
                 || template.EndsWith("/revisions/diff", StringComparison.Ordinal)
