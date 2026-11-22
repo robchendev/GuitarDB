@@ -216,6 +216,14 @@ describe('material filter picker', () => {
       expect(
         screen.getByRole('combobox', { name: 'Back grade' }),
       ).toHaveFocus();
+      expect(
+        within(screen.getByRole('navigation', { name: 'Field picker path' }))
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual([
+        'Back',
+        ...Array.from({ length: depth }, (_, i) => `Category ${i + 1}`),
+      ]);
       await user.click(
         within(screen.getByRole('dialog')).getByRole('button', {
           name: 'Back to previous field level',
@@ -473,7 +481,7 @@ describe('catalog directory navigation', () => {
     );
     renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     const assigned = await screen.findByRole('row', {
-      name: 'Assigned model Workshop Brand (#4) Independent Builder (#9) United States (#US)',
+      name: 'Assigned model Workshop Brand Independent Builder United States',
     });
     const table = screen.getByRole('table');
     expect(
@@ -487,19 +495,19 @@ describe('catalog directory navigation', () => {
         .map((cell) => cell.textContent),
     ).toEqual([
       'Assigned model',
-      'Workshop Brand (#4)',
-      'Independent Builder (#9)',
-      'United States (#US)',
+      'Workshop Brand',
+      'Independent Builder',
+      'United States',
     ]);
     expect(within(assigned).getAllByRole('link')).toHaveLength(3);
     expect(
       within(assigned).getByRole('link', { name: 'Assigned model' }),
     ).toHaveAttribute('href', '/guitars/7');
     expect(
-      within(assigned).getByRole('link', { name: 'Workshop Brand (#4)' }),
+      within(assigned).getByRole('link', { name: 'Workshop Brand' }),
     ).toHaveAttribute('href', '/brands/4');
     expect(
-      within(assigned).getByRole('link', { name: 'Independent Builder (#9)' }),
+      within(assigned).getByRole('link', { name: 'Independent Builder' }),
     ).toHaveAttribute('href', '/luthiers/9');
     const unassigned = screen.getByRole('row', {
       name: 'Unassigned model \u2014 \u2014 \u2014',

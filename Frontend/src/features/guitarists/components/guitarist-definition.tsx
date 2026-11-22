@@ -137,7 +137,7 @@ export const guitaristDefinition: EntityDefinition<
     relationshipFilter('luthierId', 'Linked luthier', 'luthiers'),
   ],
   entityId: (revision) => revision.guitaristId,
-  directoryFields: [country],
+  directoryFields: [{ ...country, value: ({ country }) => country?.name }],
   detailFields: [country, gender, ...relationships],
   revisionFields: [country, gender, ...relationships],
 };
