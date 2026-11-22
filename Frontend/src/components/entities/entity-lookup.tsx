@@ -173,7 +173,7 @@ export function EntityLookup<T extends LookupReference>({
         styles={{
           control: (base) => ({
             ...base,
-            minHeight: 'var(--lookup-height, 38px)',
+            minHeight: 'var(--lookup-height, 34px)',
           }),
           menu: (base) => (inlineMenu ? { ...base, position: 'static' } : base),
           menuPortal: (base) => ({
