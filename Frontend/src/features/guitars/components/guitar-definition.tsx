@@ -5,6 +5,7 @@ import {
   relationshipFilter,
 } from '@/components/catalog/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
+import type { FilterCategory } from '@/types/catalog-filters';
 import { lookupLabel } from '@/utils/lookup';
 
 import { getGuitarQueryOptions } from '../api/get-guitar';
@@ -99,6 +100,35 @@ const materials: EntityField<Guitar>[] = guitarMaterialFields.map(
   }),
 );
 
+const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
+  ...cachedFilter(
+    `${key}Id`,
+    guitarFieldLabels[key],
+    'id',
+    getSpecificationOptionsQueryOptions,
+    (catalog) => catalog[options],
+  ),
+  pickerLabel: guitarFieldLabels[key].replace(
+    / (material|construction|grade)$/,
+    '',
+  ),
+}));
+const makerFilters = [
+  relationshipFilter('brandId', guitarFieldLabels.brand, 'brands', true),
+  relationshipFilter('luthierId', guitarFieldLabels.luthier, 'luthiers', true),
+];
+const materialCategories: FilterCategory[] = [
+  { key: 'materials', label: 'Material' },
+  { key: 'materialConstructions', label: 'Construction' },
+  { key: 'materialGrades', label: 'Grade' },
+].map(({ key, label }) => ({
+  key,
+  label,
+  items: materialFilters.filter(
+    (_, index) => guitarMaterialFields[index]?.options === key,
+  ),
+}));
+
 export const guitarDefinition: EntityDefinition<
   Guitar,
   GuitarRevision,
@@ -113,29 +143,8 @@ export const guitarDefinition: EntityDefinition<
   diff: getGuitarDiffQueryOptions,
   history: getGuitarHistoryQueryOptions,
   useDirectory: useGuitars,
-  filterFields: [
-    relationshipFilter('brandId', guitarFieldLabels.brand, 'brands', true),
-    relationshipFilter(
-      'luthierId',
-      guitarFieldLabels.luthier,
-      'luthiers',
-      true,
-    ),
-    cachedFilter(
-      'topMaterialId',
-      guitarFieldLabels.topMaterial,
-      'id',
-      getSpecificationOptionsQueryOptions,
-      (options) => options.materials,
-    ),
-    cachedFilter(
-      'topMaterialGradeId',
-      guitarFieldLabels.topMaterialGrade,
-      'id',
-      getSpecificationOptionsQueryOptions,
-      (options) => options.materialGrades,
-    ),
-  ],
+  filterFields: [...makerFilters, ...materialFilters],
+  filterCategories: [...makerFilters, ...materialCategories],
   entityId: (revision) => revision.guitarId,
   directoryFields: [brand, luthier, country],
   detailFields: [brand, luthier, country, ...specifications, ...materials],

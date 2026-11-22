@@ -61,7 +61,27 @@ public class GuitarSearchParams : DirectorySearchParams<Guitar>
       ["brandId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BrandId == id),
       ["luthierId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.LuthierId == id),
       ["topMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialId == id),
-      ["topMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialGradeId == id)
+      ["topMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialConstructionId == id),
+      ["topMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialGradeId == id),
+      ["backMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BackMaterialId == id),
+      ["backMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BackMaterialConstructionId == id),
+      ["backMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BackMaterialGradeId == id),
+      ["sidesMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SidesMaterialId == id),
+      ["sidesMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SidesMaterialConstructionId == id),
+      ["sidesMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SidesMaterialGradeId == id),
+      ["neckMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NeckMaterialId == id),
+      ["neckMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NeckMaterialConstructionId == id),
+      ["neckMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NeckMaterialGradeId == id),
+      ["fingerboardMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.FingerboardMaterialId == id),
+      ["fingerboardMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.FingerboardMaterialConstructionId == id),
+      ["fingerboardMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.FingerboardMaterialGradeId == id),
+      ["bridgeMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgeMaterialId == id),
+      ["bridgeMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgeMaterialConstructionId == id),
+      ["bridgeMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgeMaterialGradeId == id),
+      ["bindingMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BindingMaterialId == id),
+      ["saddleMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SaddleMaterialId == id),
+      ["nutMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NutMaterialId == id),
+      ["bridgePinMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgePinMaterialId == id)
     };
 }
 
