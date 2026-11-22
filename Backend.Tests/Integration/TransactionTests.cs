@@ -104,7 +104,7 @@ public sealed class TransactionTests : ApiTest
       "password" => await target.PostAsJsonAsync("/api/account/change-password",
         new { currentPassword = Password, newPassword = "Replacement-password-42", confirmNewPassword = "Replacement-password-42" }, cancellationToken: TestContext.Current.CancellationToken),
       "username" => await target.PostAsJsonAsync("/api/account/change-username", new { newUsername = "Renamed", password = Password }, cancellationToken: TestContext.Current.CancellationToken),
-      _ => await admin.PostAsync("/api/admin/edit-roles/Target?roles=Moderator", null, cancellationToken: TestContext.Current.CancellationToken)
+      _ => await EditRoles(admin, await RoleUser(admin, "Target"), "Moderator")
     };
     await Status(response, HttpStatusCode.InternalServerError);
     await InDatabase(async db =>
