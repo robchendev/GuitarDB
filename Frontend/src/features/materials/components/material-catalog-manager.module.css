@@ -15,3 +15,20 @@
 .dangerZone {
   margin-block-end: 16px;
 }
+
+.table {
+  table-layout: auto;
+
+  th:first-child,
+  td:first-child,
+  th:last-child {
+    width: 1%;
+    white-space: nowrap;
+  }
+}
+
+.controls {
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}

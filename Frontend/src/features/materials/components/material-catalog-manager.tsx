@@ -36,7 +36,7 @@ export function MaterialCatalogManager() {
   const isAdmin = roles.includes('Admin');
   const query = useQuery(getSpecificationOptionsQueryOptions());
   const mutation = useSaveMaterialLookup();
-  const busy = mutation.isPending || deleting !== null;
+  const busy = mutation.isPending;
   const form = useForm({
     resolver: zodResolver(materialNameSchema),
     defaultValues: { name: '' },
@@ -164,7 +164,9 @@ export function MaterialCatalogManager() {
           (options.length === 0 ? (
             <p>No lookup options yet.</p>
           ) : (
-            <table className={`${table.base} ${table.directory}`}>
+            <table
+              className={`${table.base} ${table.directory} ${styles.table}`}
+            >
               <thead>
                 <tr>
                   <th scope="col">ID</th>
@@ -178,29 +180,31 @@ export function MaterialCatalogManager() {
                     <td>#{lookup.id}</td>
                     <td>{lookup.name}</td>
                     <td>
-                      <button
-                        type="button"
-                        className={actions.secondary}
-                        disabled={busy}
-                        aria-label={`Rename ${lookup.name} (#${lookup.id})`}
-                        onClick={() => {
-                          choose(lookup);
-                          document.getElementById(nameId)?.focus();
-                        }}
-                      >
-                        Rename
-                      </button>
-                      {isAdmin && type === 'materials' && dangerZone && (
+                      <div className={styles.controls}>
                         <button
                           type="button"
                           className={actions.secondary}
                           disabled={busy}
-                          aria-label={`Delete ${lookup.name} (#${lookup.id})`}
-                          onClick={() => setDeleting(lookup)}
+                          aria-label={`Rename ${lookup.name} (#${lookup.id})`}
+                          onClick={() => {
+                            choose(lookup);
+                            document.getElementById(nameId)?.focus();
+                          }}
                         >
-                          Delete
+                          Rename
                         </button>
-                      )}
+                        {isAdmin && type === 'materials' && dangerZone && (
+                          <button
+                            type="button"
+                            className={actions.secondary}
+                            disabled={busy}
+                            aria-label={`Delete ${lookup.name} (#${lookup.id})`}
+                            onClick={() => setDeleting(lookup)}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
