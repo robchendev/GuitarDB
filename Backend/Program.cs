@@ -1,15 +1,20 @@
 using Backend.Extensions;
 using Backend.Middleware;
+using Backend.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddIdentityServices(builder.Configuration);
+builder.Services.AddApiRateLimiting();
 
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionMiddleware>();
-app.UseCors(x => x.AllowAnyHeader().AllowAnyMethod().WithOrigins("http://localhost:5173", "https://localhost:5173"));
+app.UseRouting();
+app.UseCors(x => x.AllowAnyHeader().AllowAnyMethod().WithOrigins("http://localhost:5173", "https://localhost:5173")
+  .WithExposedHeaders("Retry-After"));
+app.UseApiRateLimiting();
 
 if (app.Environment.IsDevelopment())
 {

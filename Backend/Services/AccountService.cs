@@ -4,13 +4,15 @@ using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Services;
+using Backend.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Backend.Services;
 
-public class AccountService(UserManager<User> userManager, ITokenService tokenService, DataContext context) : IAccountService
+public class AccountService(UserManager<User> userManager, ITokenService tokenService, DataContext context,
+  RegistrationReservation registration) : IAccountService
 {
   public async Task<ServiceResult<UserDto>> RegisterAsync(RegisterDto registerDto)
   {
@@ -37,6 +39,21 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
       UserName = registerDto.Username,
     };
 
+    if (!registration.IsAcquired)
+    {
+      foreach (var validator in userManager.UserValidators)
+      {
+        var validation = await validator.ValidateAsync(userManager, user);
+        if (!validation.Succeeded) return ServiceResult<UserDto>.Failure(400, validation.Errors.First().Description);
+      }
+      foreach (var validator in userManager.PasswordValidators)
+      {
+        var validation = await validator.ValidateAsync(userManager, user, registerDto.Password);
+        if (!validation.Succeeded) return ServiceResult<UserDto>.Failure(400, validation.Errors.First().Description);
+      }
+      registration.RequireAvailable();
+    }
+
     await using var transaction = await context.Database.BeginTransactionAsync();
     IdentityResult result;
     try
@@ -56,6 +73,7 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     result = await userManager.AddToRoleAsync(user, ApplicationRoles.Normal);
     if (!result.Succeeded) return ServiceResult<UserDto>.Failure(400, result.Errors.First().Description);
     await transaction.CommitAsync();
+    registration.Commit();
 
     var userDto = new UserDto
     {

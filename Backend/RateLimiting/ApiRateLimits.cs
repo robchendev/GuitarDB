@@ -1,0 +1,150 @@
+using System.Net;
+using System.Threading.RateLimiting;
+using Backend.Controllers;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
+using Microsoft.AspNetCore.Routing.Patterns;
+
+namespace Backend.RateLimiting;
+
+public enum ApiRateLimitScope
+{
+  Lookup,
+  Detail,
+  Directory,
+  SignIn,
+  Registration
+}
+
+public sealed record ApiRateLimitMetadata(ApiRateLimitScope Scope);
+
+public static class ApiRateLimits
+{
+  public const int RequestsPerMinute = 60;
+  public const int DetailReadsPerMinute = 15;
+  public const int DirectoryReadsPerMinute = 24;
+  public const int DirectoryConcurrency = 3;
+  public const int SignInsPerMinute = 6;
+  public const int SignInsPerHour = 30;
+  public const int RegistrationsPerDay = 6;
+  public static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
+  public static readonly TimeSpan Hour = TimeSpan.FromHours(1);
+  public static readonly TimeSpan RegistrationWindow = TimeSpan.FromHours(24);
+
+  public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
+  {
+    services.AddControllers(options => options.Conventions.Add(new ApiRateLimitConvention()));
+    services.AddSingleton(TimeProvider.System);
+    services.AddSingleton<RegistrationQuota>();
+    services.AddScoped<RegistrationReservation>();
+    services.AddRateLimiter(options =>
+    {
+      options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+      options.OnRejected = (context, cancellationToken) => new ValueTask(
+        WriteRejectionAsync(context.HttpContext,
+          context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter) ? retryAfter : null,
+          cancellationToken));
+      options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+          Scope(context) == ApiRateLimitScope.Directory
+            ? RateLimitPartition.GetConcurrencyLimiter(ClientIp(context), _ => new ConcurrencyLimiterOptions
+            {
+              PermitLimit = DirectoryConcurrency,
+              QueueLimit = 0
+            })
+            : RateLimitPartition.GetNoLimiter("unlimited")),
+        Window(RequestsPerMinute, Minute, context => IsApiRequest(context)
+          && Scope(context) is not (ApiRateLimitScope.SignIn or ApiRateLimitScope.Registration)),
+        Window(DirectoryReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Directory),
+        Window(DetailReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Detail),
+        Window(SignInsPerHour, Hour, context => Scope(context) == ApiRateLimitScope.SignIn),
+        Window(SignInsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.SignIn));
+    });
+    return services;
+  }
+
+  public static IApplicationBuilder UseApiRateLimiting(this IApplicationBuilder app)
+    => app.UseRateLimiter().UseMiddleware<RegistrationRateLimitMiddleware>();
+
+  internal static ApiRateLimitScope? Scope(HttpContext context)
+    => HttpMethods.IsOptions(context.Request.Method)
+      ? null
+      : context.GetEndpoint()?.Metadata.GetMetadata<ApiRateLimitMetadata>()?.Scope;
+
+  private static bool IsApiRequest(HttpContext context)
+    => !HttpMethods.IsOptions(context.Request.Method) && context.Request.Path.StartsWithSegments("/api");
+
+  internal static string ClientIp(HttpContext context)
+  {
+    var address = context.Connection.RemoteIpAddress;
+    if (address?.IsIPv4MappedToIPv6 == true) address = address.MapToIPv4();
+    return (address ?? IPAddress.None).ToString();
+  }
+
+  internal static Task WriteRejectionAsync(HttpContext context, TimeSpan? retryAfter, CancellationToken cancellationToken)
+  {
+    context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+    if (retryAfter.HasValue)
+      context.Response.Headers.RetryAfter = Math.Max(0, Math.Ceiling(retryAfter.Value.TotalSeconds))
+        .ToString(System.Globalization.CultureInfo.InvariantCulture);
+    return context.Response.WriteAsJsonAsync(new
+    {
+      status = StatusCodes.Status429TooManyRequests,
+      title = "Too many requests. Please wait before trying again."
+    }, cancellationToken);
+  }
+
+  private static PartitionedRateLimiter<HttpContext> Window(int permits, TimeSpan window, Func<HttpContext, bool> applies)
+    => PartitionedRateLimiter.Create<HttpContext, string>(context =>
+      applies(context)
+        ? RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => new FixedWindowRateLimiterOptions
+        {
+          PermitLimit = permits,
+          Window = window,
+          QueueLimit = 0,
+          AutoReplenishment = true
+        })
+        : RateLimitPartition.GetNoLimiter("unlimited"));
+}
+
+internal sealed class ApiRateLimitConvention : IApplicationModelConvention
+{
+  public void Apply(ApplicationModel application)
+  {
+    foreach (var controller in application.Controllers)
+    {
+      foreach (var action in controller.Actions)
+      {
+        foreach (var selector in action.Selectors)
+        {
+          ApiRateLimitScope? scope = null;
+          if (controller.ControllerType == typeof(AccountController))
+          {
+            scope = action.ActionName switch
+            {
+              nameof(AccountController.Login) => ApiRateLimitScope.SignIn,
+              nameof(AccountController.Register) => ApiRateLimitScope.Registration,
+              _ => null
+            };
+          }
+          else if (selector.ActionConstraints?.OfType<HttpMethodActionConstraint>()
+            .Any(constraint => constraint.HttpMethods.Contains("GET")) == true
+            && (action.Attributes.OfType<IAllowAnonymous>().Any() || controller.Attributes.OfType<IAllowAnonymous>().Any()))
+          {
+            var template = selector.AttributeRouteModel?.Template ?? "";
+            var route = RoutePatternFactory.Parse(template);
+            scope = template is "lookup" or "specifications"
+              ? ApiRateLimitScope.Lookup
+              : route.Parameters.Count == 0 || template.EndsWith("/revisions", StringComparison.Ordinal)
+                || template.EndsWith("/diff", StringComparison.Ordinal)
+                ? ApiRateLimitScope.Directory
+                : ApiRateLimitScope.Detail;
+          }
+          if (scope.HasValue && !selector.EndpointMetadata.OfType<ApiRateLimitMetadata>().Any())
+            selector.EndpointMetadata.Add(new ApiRateLimitMetadata(scope.Value));
+        }
+      }
+    }
+  }
+}
