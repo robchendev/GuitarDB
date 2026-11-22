@@ -6,18 +6,18 @@ import { usePagination } from '@/hooks/use-pagination';
 
 import {
   countFilterItems,
-  emptyFilterQuery,
-  guitarFilterDefinitions,
-  guitarFilterQuery,
   maxFilterDepth,
   maxFilterItems,
-  readGuitarFilters,
-  type GuitarFilterDefinition,
-  type GuitarFilterGroup,
-} from '../guitar-filters';
+  serializeFilterTree,
+  type FilterTreeState,
+} from '@/lib/catalog/filter-tree';
+import type {
+  FilterField,
+  FilterGroup as Group,
+} from '@/types/catalog-filters';
 
-import styles from './guitar-filters.module.css';
-import { GuitarLookupFilter } from './guitar-lookup-filter';
+import { FilterLookup } from './filter-lookup';
+import styles from './filter-tree-search.module.css';
 
 function FilterSelect({ className, ...props }: ComponentProps<'select'>) {
   return (
@@ -30,20 +30,24 @@ function FilterSelect({ className, ...props }: ComponentProps<'select'>) {
 
 function FilterGroup({
   group,
+  fields,
+  label,
   remaining,
   depth = 0,
   onChange,
   onRemove,
 }: {
-  group: GuitarFilterGroup;
+  group: Group;
+  fields: readonly FilterField[];
+  label: string;
   remaining: number;
   depth?: number;
-  onChange: (group: GuitarFilterGroup) => void;
+  onChange: (group: Group) => void;
   onRemove?: () => void;
 }) {
   const add = useRef<HTMLSelectElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
-  const [pending, setPending] = useState<GuitarFilterDefinition | null>(null);
+  const [pending, setPending] = useState<FilterField | null>(null);
   const focusGroupControl = useCallback(
     (adding = false) => {
       const enabledAdd = remaining > (adding ? 1 : 0);
@@ -61,19 +65,18 @@ function FilterGroup({
 
   const quickFilters =
     depth === 0
-      ? guitarFilterDefinitions.map((definition) => ({
-          definition,
-          index: group.items.findIndex(
-            (item) => 'field' in item && item.field === definition.key,
-          ),
-        }))
+      ? fields
+          .filter(({ quick }) => quick)
+          .map((definition) => ({
+            definition,
+            index: group.items.findIndex(
+              (item) => 'field' in item && item.field === definition.key,
+            ),
+          }))
       : [];
   const quickIndices = new Set(quickFilters.map(({ index }) => index));
 
-  function changeItem(
-    index: number,
-    item: GuitarFilterGroup['items'][number] | null,
-  ) {
+  function changeItem(index: number, item: Group['items'][number] | null) {
     const items = [...group.items];
     if (index < 0) {
       if (item === null || remaining === 0) return;
@@ -88,14 +91,14 @@ function FilterGroup({
   }
 
   function lookup(
-    definition: GuitarFilterDefinition,
+    definition: FilterField,
     index: number,
     key: string | number,
   ) {
     const item = group.items[index];
     return (
       <div key={key} className={styles.branch}>
-        <GuitarLookupFilter
+        <FilterLookup
           definition={definition}
           value={item && 'field' in item ? item.value : null}
           onChange={(value) => {
@@ -114,7 +117,7 @@ function FilterGroup({
     <div
       className={styles.group}
       role="group"
-      aria-label={depth === 0 ? 'Guitar filters' : 'Filter subgroup'}
+      aria-label={depth === 0 ? label : 'Filter subgroup'}
     >
       <FilterSelect
         ref={operatorControl}
@@ -143,6 +146,8 @@ function FilterGroup({
               <div key={index} className={styles.branch}>
                 <FilterGroup
                   group={item}
+                  fields={fields}
+                  label={label}
                   remaining={remaining}
                   depth={depth + 1}
                   onChange={(nested) => changeItem(index, nested)}
@@ -154,15 +159,13 @@ function FilterGroup({
               </div>
             );
           }
-          const definition = guitarFilterDefinitions.find(
-            ({ key }) => key === item.field,
-          );
-          if (!definition) throw new Error('Unsupported guitar filter.');
+          const definition = fields.find(({ key }) => key === item.field);
+          if (!definition) throw new Error('Unsupported catalog filter.');
           return lookup(definition, index, index);
         })}
         {pending && remaining > 0 && (
           <div className={styles.branch}>
-            <GuitarLookupFilter
+            <FilterLookup
               key={`pending-${pending.key}`}
               definition={pending}
               value={null}
@@ -190,17 +193,14 @@ function FilterGroup({
                 setPending(null);
                 changeItem(-1, { operator: 'and', items: [] });
               } else {
-                setPending(
-                  guitarFilterDefinitions.find(({ key }) => key === value) ??
-                    null,
-                );
+                setPending(fields.find(({ key }) => key === value) ?? null);
               }
             }}
           >
             <option value="" disabled>
               +
             </option>
-            {guitarFilterDefinitions.map(({ key, label }) => (
+            {fields.map(({ key, label }) => (
               <option key={key} value={key}>
                 {label}
               </option>
@@ -225,32 +225,40 @@ function FilterGroup({
   );
 }
 
-export function GuitarFilters() {
-  const { search, update } = usePagination();
-  const group = readGuitarFilters(search);
-  if (!group) {
+export function FilterTreeSearch({
+  state,
+  fields,
+  label,
+}: {
+  state: FilterTreeState;
+  fields: readonly FilterField[];
+  label: string;
+}) {
+  const { update } = usePagination();
+  if ('error' in state) {
     return (
       <div>
         <p className={styles.error} role="alert">
-          The guitar filters in this URL are invalid.
+          {state.error}
         </p>
         <button
           type="button"
           className={actions.secondary}
-          onClick={() => update(emptyFilterQuery, true)}
+          onClick={() => update({ filters: '' }, true)}
         >
           Clear filters
         </button>
       </div>
     );
   }
+  const { group } = state;
   return (
     <FilterGroup
       group={group}
+      fields={fields}
+      label={label}
       remaining={maxFilterItems - countFilterItems(group)}
-      onChange={(next) =>
-        update({ ...emptyFilterQuery, ...guitarFilterQuery(next) }, true)
-      }
+      onChange={(next) => update({ filters: serializeFilterTree(next) }, true)}
     />
   );
 }

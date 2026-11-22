@@ -1,6 +1,6 @@
 .group {
   --filter-height: 2.125rem;
-  --maker-filter-width: 12rem;
+  --filter-width: 12rem;
   --clear-width: 32px;
   --filter-column-gap: 4px;
   --chevron-size: 1rem;
@@ -110,13 +110,13 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--filter-column-gap);
-  inline-size: var(--maker-filter-width);
+  inline-size: var(--filter-width);
   max-inline-size: 100%;
 
   &[data-selected] {
     grid-template-columns: minmax(0, 1fr) auto;
     inline-size: calc(
-      var(--maker-filter-width) + var(--clear-width) + var(--filter-column-gap)
+      var(--filter-width) + var(--clear-width) + var(--filter-column-gap)
     );
   }
 }

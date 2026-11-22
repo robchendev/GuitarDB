@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { MdClose, MdExpandMore } from 'react-icons/md';
+
+import { EntityLookup } from '@/components/entities/entity-lookup';
+import actions from '@/components/ui/actions.module.css';
+import { Z_INDEX_RECORD } from '@/config/z-index-record';
+import type {
+  FilterField,
+  FilterOption,
+  FilterValue,
+} from '@/types/catalog-filters';
+
+import styles from './filter-tree-search.module.css';
+
+export function FilterLookup({
+  definition: { label, Options },
+  value,
+  onChange,
+  onDismiss,
+}: {
+  definition: FilterField;
+  value: FilterValue | null;
+  onChange: (id: FilterValue | null) => void;
+  onDismiss?: (restoreFocus: boolean) => void;
+}) {
+  const panelId = useId();
+  const group = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(onDismiss !== undefined);
+  const [query, setQuery] = useState<string | null>(null);
+  const close = useCallback(
+    (restoreFocus = false) => {
+      setOpen(false);
+      setQuery(null);
+      if (onDismiss) onDismiss(restoreFocus);
+      else if (restoreFocus) trigger.current?.focus();
+    },
+    [onDismiss],
+  );
+  useEffect(() => {
+    if (!open) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !group.current?.contains(event.target)
+      )
+        close();
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [close, open]);
+
+  return (
+    <Options open={open} query={query} value={value}>
+      {({ name, results, pending, error, selectedError, selectedResolved }) => {
+        const caption =
+          value === null ? label : `${label}: ${name ?? `#${value}`}`;
+        const feedback =
+          selectedError?.message ??
+          (value !== null && selectedResolved && name === undefined
+            ? `${label} #${value} was not found.`
+            : null);
+        return (
+          <div
+            ref={group}
+            className={styles.filter}
+            data-selected={value !== null || undefined}
+            role="group"
+            aria-label={`${label} filter`}
+            onBlur={(event) => {
+              if (
+                event.relatedTarget &&
+                !event.currentTarget.contains(event.relatedTarget)
+              )
+                close();
+            }}
+            onKeyDownCapture={(event) => {
+              if (open && event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                close(true);
+              }
+            }}
+          >
+            <button
+              ref={trigger}
+              type="button"
+              className={`${actions.secondary} ${styles.trigger}`}
+              aria-expanded={open}
+              aria-controls={open ? panelId : undefined}
+              onClick={() => {
+                if (open) close(true);
+                else setOpen(true);
+              }}
+            >
+              <span title={caption}>{caption}</span>
+              <MdExpandMore className={styles.chevron} aria-hidden="true" />
+            </button>
+            {value !== null && (
+              <button
+                className={`${actions.secondary} ${styles.clear}`}
+                type="button"
+                aria-label={`Clear ${label.toLowerCase()} filter`}
+                onClick={() => {
+                  close(true);
+                  onChange(null);
+                }}
+              >
+                <MdClose aria-hidden="true" />
+              </button>
+            )}
+            {feedback && (
+              <span className={styles.error} role="status">
+                {feedback}
+              </span>
+            )}
+            {open && (
+              <div
+                id={panelId}
+                className={styles.panel}
+                style={{ zIndex: Z_INDEX_RECORD.feedback }}
+              >
+                <EntityLookup<FilterOption>
+                  label={label}
+                  plural={`${label.toLowerCase()} options`}
+                  selected={null}
+                  onSelect={(option) => {
+                    if (option) {
+                      close(true);
+                      onChange(option.id);
+                    }
+                  }}
+                  query={query}
+                  onSearch={setQuery}
+                  results={results}
+                  pending={pending}
+                  error={error}
+                  focusOnMount
+                  inlineMenu
+                />
+              </div>
+            )}
+          </div>
+        );
+      }}
+    </Options>
+  );
+}

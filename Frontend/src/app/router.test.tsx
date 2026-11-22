@@ -44,6 +44,17 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     country: null,
   };
   const luthier = { id: 9, name: 'Independent Builder' };
+  const brandTree = JSON.stringify({
+    operator: 'and',
+    items: [{ field: 'brandId', value: brand.id }],
+  });
+  const bothMakersTree = JSON.stringify({
+    operator: 'and',
+    items: [
+      { field: 'brandId', value: brand.id },
+      { field: 'luthierId', value: luthier.id },
+    ],
+  });
   const fetch = vi
     .mocked(globalThis.fetch)
     .mockImplementation((input, options) => {
@@ -60,17 +71,22 @@ it('opens guitars by maker and combines searchable maker filters without losing 
         expect(new Headers(options?.headers).has('Authorization')).toBe(false);
         return Promise.resolve(json([luthier]));
       }
-      if (path === '/api/guitars' && url.searchParams.get('brandId') === '4') {
+      const filters = url.searchParams.get('filters');
+      if (
+        path === '/api/guitars' &&
+        (filters === brandTree || filters === bothMakersTree)
+      ) {
         return Promise.resolve(
           page(
             [
               {
                 ...guitar,
-                name: url.searchParams.has('luthierId')
-                  ? 'Matching model'
-                  : url.searchParams.has('name')
-                    ? 'Searched model'
-                    : 'Brand model',
+                name:
+                  filters === bothMakersTree
+                    ? 'Matching model'
+                    : url.searchParams.has('name')
+                      ? 'Searched model'
+                      : 'Brand model',
               },
             ],
             Number(url.searchParams.get('page')),
@@ -136,14 +152,19 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   ).toBeVisible();
   const applied = new URLSearchParams(router.state.location.search);
   expect(Object.fromEntries(applied)).toMatchObject({
-    brandId: '4',
-    luthierId: '9',
+    filters: bothMakersTree,
     n: 'model',
     p: '1',
   });
-  expect(fetch.mock.calls.map(([input]) => requestUrl(input))).toContainEqual(
-    expect.stringContaining('name=model&brandId=4&luthierId=9'),
-  );
+  expect(
+    fetch.mock.calls.some(([input]) => {
+      const url = new URL(requestUrl(input));
+      return (
+        url.searchParams.get('name') === 'model' &&
+        url.searchParams.get('filters') === bothMakersTree
+      );
+    }),
+  ).toBe(true);
   await user.click(
     screen.getByRole('button', { name: 'Clear luthier filter' }),
   );
@@ -151,8 +172,8 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   expect(
     await screen.findByRole('link', { name: 'Searched model' }),
   ).toBeVisible();
-  expect(new URLSearchParams(router.state.location.search).get('brandId')).toBe(
-    '4',
+  expect(new URLSearchParams(router.state.location.search).get('filters')).toBe(
+    brandTree,
   );
   await act(() => router.navigate(-1));
   expect(

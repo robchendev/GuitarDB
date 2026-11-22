@@ -1,3 +1,7 @@
+import { Link } from 'react-router';
+
+import { countryFilter } from '@/components/catalog/filter-options';
+import { guitarsByMakerPath } from '@/config/paths';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -30,6 +34,7 @@ export const brandDefinition: EntityDefinition<
   diff: getBrandDiffQueryOptions,
   history: getBrandHistoryQueryOptions,
   useDirectory: useBrands,
+  filterFields: [countryFilter],
   entityId: (revision) => revision.brandId,
   directoryFields: [country],
   detailFields: [
@@ -38,10 +43,11 @@ export const brandDefinition: EntityDefinition<
       key: 'guitars',
       label: 'Guitars',
       value: ({ id }) => (
-        <Link to={`/guitars?brandId=${id}`}>Guitars by this maker</Link>
+        <Link to={guitarsByMakerPath('brandId', id)}>
+          Guitars by this maker
+        </Link>
       ),
     },
   ],
   revisionFields: [country],
 };
-import { Link } from 'react-router';
