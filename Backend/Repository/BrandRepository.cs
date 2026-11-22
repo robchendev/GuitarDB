@@ -41,7 +41,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    return query.ApplyCatalogFilters(brandParams);
+    return query.ApplyFilterTree(brandParams);
   }
 
   public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)

@@ -31,7 +31,7 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       query = query.Where(g => EF.Property<string>(g, "NormalizedName").Contains(name));
     }
     return PagedList<GuitaristSummaryDto>.CreateAsync(
-      query.ApplyCatalogFilters(parameters).Select(g => new GuitaristSummaryDto
+      query.ApplyFilterTree(parameters).Select(g => new GuitaristSummaryDto
       {
         Id = g.Id,
         Name = g.Name,

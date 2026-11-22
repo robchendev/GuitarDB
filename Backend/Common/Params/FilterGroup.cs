@@ -3,27 +3,27 @@ using System.Text.Json;
 
 namespace Backend.Common.Params;
 
-public enum CatalogFilterOperator
+public enum FilterOperator
 {
   And,
   Or
 }
 
-public abstract record CatalogFilter;
+public abstract record FilterNode;
 
-public sealed record CatalogFilterCondition(string Field, JsonElement Value) : CatalogFilter;
+public sealed record FilterCondition(string Field, JsonElement Value) : FilterNode;
 
-public sealed record CatalogFilterGroup(CatalogFilterOperator Operator, IReadOnlyList<CatalogFilter> Items)
-  : CatalogFilter, IParsable<CatalogFilterGroup>
+public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNode> Items)
+  : FilterNode, IParsable<FilterGroup>
 {
   private const int MaxGroupDepth = 3;
   private const int MaxItems = 32;
   internal const int MaxLength = 4096;
 
-  public static CatalogFilterGroup Parse(string s, IFormatProvider? provider)
+  public static FilterGroup Parse(string s, IFormatProvider? provider)
     => TryParse(s, provider, out var result) ? result : throw new FormatException("Invalid catalog filter group.");
 
-  public static bool TryParse(string? s, IFormatProvider? provider, [NotNullWhen(true)] out CatalogFilterGroup? result)
+  public static bool TryParse(string? s, IFormatProvider? provider, [NotNullWhen(true)] out FilterGroup? result)
   {
     result = null;
     if (string.IsNullOrWhiteSpace(s) || s.Length > MaxLength)
@@ -42,19 +42,19 @@ public sealed record CatalogFilterGroup(CatalogFilterOperator Operator, IReadOnl
     }
   }
 
-  internal IEnumerable<CatalogFilterCondition> Conditions()
+  internal IEnumerable<FilterCondition> Conditions()
   {
     foreach (var item in Items)
     {
-      if (item is CatalogFilterCondition condition)
+      if (item is FilterCondition condition)
         yield return condition;
-      else if (item is CatalogFilterGroup group)
+      else if (item is FilterGroup group)
         foreach (var nested in group.Conditions())
           yield return nested;
     }
   }
 
-  private static CatalogFilterGroup? ReadGroup(JsonElement node, int depth, ref int remaining)
+  private static FilterGroup? ReadGroup(JsonElement node, int depth, ref int remaining)
   {
     if (depth > MaxGroupDepth || node.ValueKind != JsonValueKind.Object || node.GetPropertyCount() != 2
       || !node.TryGetProperty("operator", out var op) || op.ValueKind != JsonValueKind.String
@@ -63,35 +63,35 @@ public sealed record CatalogFilterGroup(CatalogFilterOperator Operator, IReadOnl
 
     var operation = op.GetString() switch
     {
-      "and" => CatalogFilterOperator.And,
-      "or" => CatalogFilterOperator.Or,
-      _ => (CatalogFilterOperator?)null
+      "and" => FilterOperator.And,
+      "or" => FilterOperator.Or,
+      _ => (FilterOperator?)null
     };
     if (operation == null || items.GetArrayLength() > remaining)
       return null;
 
-    var filters = new List<CatalogFilter>();
+    var filters = new List<FilterNode>();
     foreach (var item in items.EnumerateArray())
     {
       if (--remaining < 0 || item.ValueKind != JsonValueKind.Object)
         return null;
-      CatalogFilter? filter = item.TryGetProperty("operator", out _)
+      FilterNode? filter = item.TryGetProperty("operator", out _)
         ? ReadGroup(item, depth + 1, ref remaining)
         : ReadCondition(item);
       if (filter == null)
         return null;
       filters.Add(filter);
     }
-    return new CatalogFilterGroup(operation.Value, filters);
+    return new FilterGroup(operation.Value, filters);
   }
 
-  private static CatalogFilterCondition? ReadCondition(JsonElement node)
+  private static FilterCondition? ReadCondition(JsonElement node)
   {
     if (node.GetPropertyCount() != 2 || !node.TryGetProperty("field", out var field)
       || field.ValueKind != JsonValueKind.String || field.GetString() is not { Length: > 0 } name
       || !node.TryGetProperty("value", out var value)
       || value.ValueKind is not (JsonValueKind.Number or JsonValueKind.String))
       return null;
-    return new CatalogFilterCondition(name, value.Clone());
+    return new FilterCondition(name, value.Clone());
   }
 }
