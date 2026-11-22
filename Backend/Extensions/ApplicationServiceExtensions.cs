@@ -1,6 +1,8 @@
-using Backend.Data;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Backend.Common.Interfaces;
 using Backend.Common.Params;
+using Backend.Data;
 using Backend.DTOs;
 using Backend.DTOs.Abstract;
 using Backend.Entities;
@@ -29,8 +31,15 @@ public static class ApplicationServiceExtensions
     // Database
     services.AddDbContext<DataContext>(opt =>
       {
-        opt.UseNpgsql(config.GetConnectionString("DefaultConnection"))
-          .UseSnakeCaseNamingConvention();
+        var connectionString = config.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+          throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection for the backend and migration job.");
+
+        opt.UseNpgsql(connectionString, options =>
+        {
+          if (config["DB_CA_CERT"] is { Length: > 0 } certificatePem)
+            options.ConfigureDataSource(dataSource => dataSource.UseRootCertificate(ParseDatabaseCertificate(certificatePem)));
+        }).UseSnakeCaseNamingConvention();
       });
 
     // Cross-Origin Resource Sharing
@@ -100,6 +109,18 @@ public static class ApplicationServiceExtensions
     });
 
     return services;
+  }
+
+  private static X509Certificate2 ParseDatabaseCertificate(string pem)
+  {
+    try
+    {
+      return X509Certificate2.CreateFromPem(pem);
+    }
+    catch (CryptographicException ex)
+    {
+      throw new InvalidOperationException("DB_CA_CERT must contain a PEM-encoded database CA certificate.", ex);
+    }
   }
 
   private static void AddRevisionContent<TEntity, TRevision, TInput, TContent>(this IServiceCollection services)
