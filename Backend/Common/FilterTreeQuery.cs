@@ -5,22 +5,22 @@ using Microsoft.EntityFrameworkCore.Query;
 
 namespace Backend.Common;
 
-internal delegate Expression<Func<TEntity, bool>>? CatalogFilterRule<TEntity>(JsonElement value);
+internal delegate Expression<Func<TEntity, bool>>? FilterRule<TEntity>(JsonElement value);
 
-internal static class CatalogFilterQuery
+internal static class FilterTreeQuery
 {
-  public static CatalogFilterRule<TEntity> ById<TEntity>(Func<int, Expression<Func<TEntity, bool>>> match)
+  public static FilterRule<TEntity> ById<TEntity>(Func<int, Expression<Func<TEntity, bool>>> match)
     => value => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var id) && id > 0
       ? match(id)
       : null;
 
-  public static CatalogFilterRule<TEntity> ByCountry<TEntity>(Func<string, Expression<Func<TEntity, bool>>> match)
+  public static FilterRule<TEntity> ByCountry<TEntity>(Func<string, Expression<Func<TEntity, bool>>> match)
     => value => value.ValueKind == JsonValueKind.String && value.GetString() is { Length: 2 } code
       && code.All(char.IsAsciiLetter)
       ? match(code)
       : null;
 
-  public static IQueryable<TEntity> ApplyCatalogFilters<TEntity>(this IQueryable<TEntity> query, CatalogSearchParams<TEntity> parameters)
+  public static IQueryable<TEntity> ApplyFilterTree<TEntity>(this IQueryable<TEntity> query, DirectorySearchParams<TEntity> parameters)
   {
     if (parameters.Filters is not { } group)
       return query;
@@ -30,29 +30,29 @@ internal static class CatalogFilterQuery
     return predicate is null ? query : query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
   }
 
-  private static Expression? Build<TEntity>(CatalogFilterGroup group,
-    IReadOnlyDictionary<string, CatalogFilterRule<TEntity>> fields, ParameterExpression entity)
+  private static Expression? Build<TEntity>(FilterGroup group,
+    IReadOnlyDictionary<string, FilterRule<TEntity>> fields, ParameterExpression entity)
   {
     Expression? combined = null;
     foreach (var item in group.Items)
     {
       var expression = item switch
       {
-        CatalogFilterGroup subgroup => Build(subgroup, fields, entity),
-        CatalogFilterCondition condition => Bind(condition, fields, entity),
+        FilterGroup subgroup => Build(subgroup, fields, entity),
+        FilterCondition condition => Bind(condition, fields, entity),
         _ => throw new InvalidOperationException("Unsupported catalog filter node.")
       };
       if (expression is null)
         continue;
-      combined = combined is null ? expression : group.Operator == CatalogFilterOperator.Or
+      combined = combined is null ? expression : group.Operator == FilterOperator.Or
         ? Expression.OrElse(combined, expression)
         : Expression.AndAlso(combined, expression);
     }
     return combined;
   }
 
-  private static Expression Bind<TEntity>(CatalogFilterCondition condition,
-    IReadOnlyDictionary<string, CatalogFilterRule<TEntity>> fields, ParameterExpression entity)
+  private static Expression Bind<TEntity>(FilterCondition condition,
+    IReadOnlyDictionary<string, FilterRule<TEntity>> fields, ParameterExpression entity)
   {
     if (!fields.TryGetValue(condition.Field, out var rule) || rule(condition.Value) is not { } predicate)
       throw new InvalidOperationException("Catalog filter must be validated before building its query.");

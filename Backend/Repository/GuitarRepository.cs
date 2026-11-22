@@ -55,7 +55,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
     }
 
-    return query.ApplyCatalogFilters(guitarParams);
+    return query.ApplyFilterTree(guitarParams);
   }
 
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)

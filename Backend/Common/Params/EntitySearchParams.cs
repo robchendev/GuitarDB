@@ -28,11 +28,11 @@ public class CatalogLookupParams : EntityDirectoryParams
   public int? RevisionId { get; set; }
 }
 
-public abstract class CatalogSearchParams<TEntity> : EntityDirectoryParams, IValidatableObject
+public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IValidatableObject
 {
-  [ModelBinder(BinderType = typeof(CatalogFilterBinder))]
-  public CatalogFilterGroup? Filters { get; set; }
-  internal abstract IReadOnlyDictionary<string, CatalogFilterRule<TEntity>> FilterFields { get; }
+  [ModelBinder(BinderType = typeof(FilterTreeBinder))]
+  public FilterGroup? Filters { get; set; }
+  internal abstract IReadOnlyDictionary<string, FilterRule<TEntity>> FilterFields { get; }
   protected abstract string DirectoryName { get; }
 
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -50,18 +50,18 @@ public abstract class CatalogSearchParams<TEntity> : EntityDirectoryParams, IVal
   }
 }
 
-public class GuitarSearchParams : CatalogSearchParams<Guitar>
+public class GuitarSearchParams : DirectorySearchParams<Guitar>
 {
   protected override string DirectoryName => "guitars";
 
-  internal override IReadOnlyDictionary<string, CatalogFilterRule<Guitar>> FilterFields => Fields;
-  private static readonly IReadOnlyDictionary<string, CatalogFilterRule<Guitar>> Fields =
-    new Dictionary<string, CatalogFilterRule<Guitar>>(StringComparer.Ordinal)
+  internal override IReadOnlyDictionary<string, FilterRule<Guitar>> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule<Guitar>> Fields =
+    new Dictionary<string, FilterRule<Guitar>>(StringComparer.Ordinal)
     {
-      ["brandId"] = CatalogFilterQuery.ById<Guitar>(id => guitar => guitar.BrandId == id),
-      ["luthierId"] = CatalogFilterQuery.ById<Guitar>(id => guitar => guitar.LuthierId == id),
-      ["topMaterialId"] = CatalogFilterQuery.ById<Guitar>(id => guitar => guitar.TopMaterialId == id),
-      ["topMaterialGradeId"] = CatalogFilterQuery.ById<Guitar>(id => guitar => guitar.TopMaterialGradeId == id)
+      ["brandId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BrandId == id),
+      ["luthierId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.LuthierId == id),
+      ["topMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialId == id),
+      ["topMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialGradeId == id)
     };
 }
 
@@ -69,29 +69,29 @@ public class LuthierSearchParams : CatalogLookupParams
 {
 }
 
-public class BrandSearchParams : CatalogSearchParams<Brand>
+public class BrandSearchParams : DirectorySearchParams<Brand>
 {
   protected override string DirectoryName => "brands";
 
-  internal override IReadOnlyDictionary<string, CatalogFilterRule<Brand>> FilterFields => Fields;
-  private static readonly IReadOnlyDictionary<string, CatalogFilterRule<Brand>> Fields =
-    new Dictionary<string, CatalogFilterRule<Brand>>(StringComparer.Ordinal)
+  internal override IReadOnlyDictionary<string, FilterRule<Brand>> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule<Brand>> Fields =
+    new Dictionary<string, FilterRule<Brand>>(StringComparer.Ordinal)
     {
-      ["countryId"] = CatalogFilterQuery.ByCountry<Brand>(code => brand => brand.CountryId == code)
+      ["countryId"] = FilterTreeQuery.ByCountry<Brand>(code => brand => brand.CountryId == code)
     };
 }
 
-public class GuitaristSearchParams : CatalogSearchParams<Guitarist>
+public class GuitaristSearchParams : DirectorySearchParams<Guitarist>
 {
   protected override string DirectoryName => "guitarists";
 
-  internal override IReadOnlyDictionary<string, CatalogFilterRule<Guitarist>> FilterFields => Fields;
-  private static readonly IReadOnlyDictionary<string, CatalogFilterRule<Guitarist>> Fields =
-    new Dictionary<string, CatalogFilterRule<Guitarist>>(StringComparer.Ordinal)
+  internal override IReadOnlyDictionary<string, FilterRule<Guitarist>> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule<Guitarist>> Fields =
+    new Dictionary<string, FilterRule<Guitarist>>(StringComparer.Ordinal)
     {
-      ["countryId"] = CatalogFilterQuery.ByCountry<Guitarist>(code => guitarist => guitarist.CountryId == code),
-      ["guitarId"] = CatalogFilterQuery.ById<Guitarist>(id => guitarist => guitarist.Guitars.Any(link => link.GuitarId == id)),
-      ["brandId"] = CatalogFilterQuery.ById<Guitarist>(id => guitarist => guitarist.Brands.Any(link => link.BrandId == id)),
-      ["luthierId"] = CatalogFilterQuery.ById<Guitarist>(id => guitarist => guitarist.Luthiers.Any(link => link.LuthierId == id))
+      ["countryId"] = FilterTreeQuery.ByCountry<Guitarist>(code => guitarist => guitarist.CountryId == code),
+      ["guitarId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Guitars.Any(link => link.GuitarId == id)),
+      ["brandId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Brands.Any(link => link.BrandId == id)),
+      ["luthierId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Luthiers.Any(link => link.LuthierId == id))
     };
 }
