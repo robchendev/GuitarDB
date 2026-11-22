@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Backend.RateLimiting;
 
@@ -6,17 +7,19 @@ public sealed class RegistrationQuota : IDisposable
 {
   private readonly object sync = new();
   private readonly TimeProvider time;
+  private readonly ApiRateLimitOptions limits;
   private readonly ITimer timer;
   private readonly PartitionedRateLimiter<HttpContext> limiter;
   private readonly Dictionary<string, Queue<(RateLimitLease Lease, DateTimeOffset Expires)>> completed = new();
 
-  public RegistrationQuota(TimeProvider time)
+  public RegistrationQuota(TimeProvider time, IOptions<ApiRateLimitOptions> options)
   {
     this.time = time;
+    limits = options.Value;
     limiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
       RateLimitPartition.GetConcurrencyLimiter(ApiRateLimits.ClientIp(context), _ => new ConcurrencyLimiterOptions
       {
-        PermitLimit = ApiRateLimits.RegistrationsPerDay,
+        PermitLimit = limits.RegistrationsPerDay,
         QueueLimit = 0
       }));
     timer = time.CreateTimer(_ => ReleaseExpired(), null, ApiRateLimits.Minute, ApiRateLimits.Minute);
@@ -30,7 +33,7 @@ public sealed class RegistrationQuota : IDisposable
       var lease = limiter.AttemptAcquire(context);
       DateTimeOffset? retryAt = null;
       if (!lease.IsAcquired && completed.TryGetValue(ApiRateLimits.ClientIp(context), out var registrations)
-        && registrations.Count == ApiRateLimits.RegistrationsPerDay)
+        && registrations.Count == limits.RegistrationsPerDay)
         retryAt = registrations.Peek().Expires;
       return (lease, retryAt);
     }

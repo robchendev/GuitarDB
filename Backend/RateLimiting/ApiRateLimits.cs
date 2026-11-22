@@ -4,7 +4,9 @@ using Backend.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ActionConstraints;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.Options;
 
 namespace Backend.RateLimiting;
 
@@ -21,25 +23,24 @@ public sealed record ApiRateLimitMetadata(ApiRateLimitScope Scope);
 
 public static class ApiRateLimits
 {
-  public const int RequestsPerMinute = 60;
-  public const int DetailReadsPerMinute = 15;
-  public const int DirectoryReadsPerMinute = 24;
-  public const int DirectoryConcurrency = 3;
-  public const int SignInsPerMinute = 6;
-  public const int SignInsPerHour = 30;
-  public const int RegistrationsPerDay = 6;
   public static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
   public static readonly TimeSpan Hour = TimeSpan.FromHours(1);
   public static readonly TimeSpan RegistrationWindow = TimeSpan.FromHours(24);
 
   public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
   {
+    services.AddOptions<ApiRateLimitOptions>()
+      .BindConfiguration("RateLimiting")
+      .ValidateDataAnnotations()
+      .ValidateOnStart();
     services.AddControllers(options => options.Conventions.Add(new ApiRateLimitConvention()));
     services.AddSingleton(TimeProvider.System);
     services.AddSingleton<RegistrationQuota>();
     services.AddScoped<RegistrationReservation>();
-    services.AddRateLimiter(options =>
+    services.AddRateLimiter();
+    services.AddOptions<RateLimiterOptions>().Configure<IOptions<ApiRateLimitOptions>>((options, configuredLimits) =>
     {
+      var limits = configuredLimits.Value;
       options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
       options.OnRejected = (context, cancellationToken) => new ValueTask(
         WriteRejectionAsync(context.HttpContext,
@@ -50,16 +51,16 @@ public static class ApiRateLimits
           Scope(context) == ApiRateLimitScope.Directory
             ? RateLimitPartition.GetConcurrencyLimiter(ClientIp(context), _ => new ConcurrencyLimiterOptions
             {
-              PermitLimit = DirectoryConcurrency,
+              PermitLimit = limits.DirectoryConcurrency,
               QueueLimit = 0
             })
             : RateLimitPartition.GetNoLimiter("unlimited")),
-        Window(RequestsPerMinute, Minute, context => IsApiRequest(context)
+        Window(limits.RequestsPerMinute, Minute, context => IsApiRequest(context)
           && Scope(context) != ApiRateLimitScope.SignIn),
-        Window(DirectoryReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Directory),
-        Window(DetailReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Detail),
-        Window(SignInsPerHour, Hour, context => Scope(context) == ApiRateLimitScope.SignIn),
-        Window(SignInsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.SignIn));
+        Window(limits.DirectoryReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Directory),
+        Window(limits.DetailReadsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.Detail),
+        Window(limits.SignInsPerHour, Hour, context => Scope(context) == ApiRateLimitScope.SignIn),
+        Window(limits.SignInsPerMinute, Minute, context => Scope(context) == ApiRateLimitScope.SignIn));
     });
     return services;
   }
