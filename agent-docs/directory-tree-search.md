@@ -2,7 +2,7 @@
 
 > **Maintenance:** Only edit this guide when you change how directory tree search works.
 
-Each catalog directory can opt into the shared filter editor and choose which fields readers can search.
+Each directory page can use the shared filter editor and choose which fields to make searchable.
 
 ## How a search works
 
