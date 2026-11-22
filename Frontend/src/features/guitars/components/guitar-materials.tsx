@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { QueryFeedback } from '@/components/entities/query-feedback';
+import actions from '@/components/ui/actions.module.css';
+import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 
-import { getSpecificationOptionsQueryOptions } from '../api/get-specification-options';
 import { guitarFieldLabels } from '../constants/field-labels';
 import { guitarMaterialFields } from '../constants/material-fields';
 import type { Values } from '../types/editor';
@@ -20,6 +21,16 @@ export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
     <fieldset className={styles.specifications}>
       <legend>Materials</legend>
       <QueryFeedback query={result} loading="Loading material options..." />
+      <div>
+        <button
+          type="button"
+          className={actions.secondary}
+          disabled={result.isFetching}
+          onClick={() => void result.refetch()}
+        >
+          Refresh material options
+        </button>
+      </div>
       <div className={`${styles.fields} ${styles.materials}`}>
         {guitarMaterialFields.map((material) => (
           <GuitarCatalogField

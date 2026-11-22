@@ -253,6 +253,12 @@ export function AppNavigation({
                     Pending revisions
                   </NavLink>
                 </li>
+                <li>
+                  <NavLink to="/moderation/materials" end>
+                    <MdOutlineWarehouse aria-hidden="true" />
+                    Material catalog
+                  </NavLink>
+                </li>
               </ul>
             </div>
           )}

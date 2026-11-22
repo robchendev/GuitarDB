@@ -302,6 +302,13 @@ const router = createBrowserRouter([
             element: <RequireModerator />,
             children: [
               {
+                path: 'materials',
+                lazy: async () => ({
+                  Component: (await import('./routes/moderation/materials'))
+                    .default,
+                }),
+              },
+              {
                 index: true,
                 lazy: async () => ({
                   Component: (await import('./routes/moderation/queue'))

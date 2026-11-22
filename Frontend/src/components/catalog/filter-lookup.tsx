@@ -52,7 +52,15 @@ export function FilterLookup({
 
   return (
     <Options open={open} query={query} value={value}>
-      {({ name, results, pending, error, selectedError, selectedResolved }) => {
+      {({
+        name,
+        results,
+        pending,
+        error,
+        selectedError,
+        selectedResolved,
+        refresh,
+      }) => {
         const caption =
           value === null ? label : `${label}: ${name ?? `#${value}`}`;
         const feedback =
@@ -139,6 +147,16 @@ export function FilterLookup({
                   focusOnMount
                   inlineMenu
                 />
+                {refresh && (
+                  <button
+                    type="button"
+                    className={actions.secondary}
+                    disabled={pending}
+                    onClick={refresh}
+                  >
+                    Refresh options
+                  </button>
+                )}
               </div>
             )}
           </div>

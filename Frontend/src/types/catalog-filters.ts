@@ -17,6 +17,7 @@ export type FilterOptionState = {
   error: Error | null;
   selectedError: Error | null;
   selectedResolved: boolean;
+  refresh?: () => void;
 };
 export type FilterOptionsProps = {
   open: boolean;
