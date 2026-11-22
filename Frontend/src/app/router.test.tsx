@@ -182,8 +182,9 @@ it('opens guitars by maker and combines searchable maker filters without losing 
 });
 
 it('requires a moderator to reload a stale decision before using the newly reviewed version', async () => {
-  const proposal = { ...revision, guitarId: null, parentRevisionId: null };
+  const proposal = { ...revision, parentRevisionId: 10 };
   let rowVersion = proposal.rowVersion;
+  let diffVersion = rowVersion - 1;
   let rejected = false;
   const decisions: unknown[] = [];
   vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
@@ -205,6 +206,24 @@ it('requires a moderator to reload a stale decision before using the newly revie
           status: rejected ? 'Rejected' : 'Pending',
         }),
       );
+    if (pathname === '/api/guitars/revisions/10')
+      return Promise.resolve(
+        json({ ...revision, id: 10, version: 1, status: 'Committed' }),
+      );
+    if (pathname === '/api/guitars/7/revisions/diff')
+      return Promise.resolve(
+        json({
+          entityId: 7,
+          rowVersion: diffVersion,
+          changes: {
+            id: { old: 10, new: 11 },
+            version: { old: 1, new: null },
+            createdAt: { old: revision.createdAt, new: proposal.createdAt },
+            createdBy: { old: revision.createdBy, new: proposal.createdBy },
+            comment: { old: revision.comment, new: proposal.comment },
+          },
+        }),
+      );
     if (pathname.endsWith('/revision-statistics'))
       return Promise.resolve(
         json({
@@ -220,13 +239,29 @@ it('requires a moderator to reload a stale decision before using the newly revie
   setCurrentUser(sessionUser(['Admin']));
   renderRoute(
     <GuitarRevisionRoute />,
-    '/guitars/new/revisions/11',
+    '/guitars/7/revisions/11',
     '/guitars/:id/revisions/:revisionId1',
   );
   const user = userEvent.setup();
-  await user.click(
-    await screen.findByRole('button', { name: 'Reject revision' }),
+  expect(
+    await screen.findByText(
+      /revision changed while the comparison was loading/,
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: 'Approve revision' }),
+  ).toBeDisabled();
+  expect(
+    screen.getByRole('button', { name: 'Reject revision' }),
+  ).toBeDisabled();
+  diffVersion = rowVersion;
+  await user.click(screen.getByRole('button', { name: 'Reload review' }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'Reject revision' }),
+    ).toBeEnabled(),
   );
+  await user.click(screen.getByRole('button', { name: 'Reject revision' }));
   await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
   expect(
     await screen.findByText(/Reload and review its current contents/),
@@ -235,6 +270,7 @@ it('requires a moderator to reload a stale decision before using the newly revie
     screen.getByRole('button', { name: 'Confirm rejection' }),
   ).toBeDisabled();
   expect(decisions).toEqual([{ rowVersion: proposal.rowVersion }]);
+  diffVersion = rowVersion;
   await user.click(screen.getByRole('button', { name: 'Reload review' }));
   const reject = await screen.findByRole('button', { name: 'Reject revision' });
   await waitFor(() => expect(reject).toBeEnabled());

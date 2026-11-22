@@ -105,12 +105,29 @@ export function EntityRevision<
   const editable =
     newer?.createdById === user?.id &&
     ['Draft', 'Pending'].includes(newer?.status ?? '');
-  const ready = !compared || (diff.isSuccess && second.isSuccess);
   const proposal = newer ?? snapshot;
+  const comparedReady = compared && diff.isSuccess && second.isSuccess;
+  const ready =
+    !compared ||
+    (comparedReady &&
+      diff.data.changes.id.old === older?.id &&
+      diff.data.changes.id.new === proposal.id &&
+      diff.data.rowVersion === proposal.rowVersion);
   const currentComparison =
     proposal.parentRevisionId === null
       ? !compared
       : older?.id === proposal.parentRevisionId;
+  const reloading =
+    first.isFetching || (compared && (second.isFetching || diff.isFetching));
+  const reload = () => {
+    void Promise.all([
+      first.refetch(),
+      ...(compared ? [second.refetch(), diff.refetch()] : []),
+    ]).then((results) => {
+      if (results.every((result) => result.isSuccess))
+        setGeneration((current) => current + 1);
+    });
+  };
   return (
     <>
       <EntityRevisionView
@@ -128,6 +145,16 @@ export function EntityRevision<
             {compared && (diff.isPending || second.isPending) && (
               <p role="status">Loading comparison...</p>
             )}
+            {comparedReady && !ready && !reloading && (
+              <ErrorPanel
+                error={
+                  new Error(
+                    'The revision changed while the comparison was loading.',
+                  )
+                }
+                retry={reload}
+              />
+            )}
             <QueryFeedback query={diff} />
             <QueryFeedback query={second} />
           </>
@@ -142,19 +169,8 @@ export function EntityRevision<
           path={entity.path}
           label={entity.label}
           ready={ready && currentComparison}
-          reloading={
-            first.isFetching ||
-            (compared && (second.isFetching || diff.isFetching))
-          }
-          reload={() => {
-            void Promise.all([
-              first.refetch(),
-              ...(compared ? [second.refetch(), diff.refetch()] : []),
-            ]).then((results) => {
-              if (results.every((result) => result.isSuccess))
-                setGeneration((current) => current + 1);
-            });
-          }}
+          reloading={reloading}
+          reload={reload}
         />
       )}
     </>
