@@ -2,6 +2,7 @@ using Backend.Entities;
 using Backend.Entities.Catalog;
 using Backend.Entities.Revision;
 using Backend.Interfaces.Entities;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -18,8 +19,10 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   IdentityUserLogin<int>,
   IdentityRoleClaim<int>,
   IdentityUserToken<int>
->(options)
+>(options), IDataProtectionKeyContext
 {
+  public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
+
   // revisionable entitites
   public DbSet<Guitar> Guitars { get; set; }
   public DbSet<Luthier> Luthiers { get; set; }

@@ -3,6 +3,7 @@ using Backend.Common;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Extensions;
 using Backend.Interfaces.Services;
 using Backend.RateLimiting;
 using Microsoft.AspNetCore.Identity;
@@ -12,8 +13,23 @@ using Npgsql;
 namespace Backend.Services;
 
 public class AccountService(UserManager<User> userManager, ITokenService tokenService, DataContext context,
-  RegistrationReservation registration) : IAccountService
+  RegistrationReservation registration, RegistrationEmail registrationEmail, SignUpOptions signUp) : IAccountService
 {
+  public async Task<ServiceResult<bool>> RequestRegistrationEmailAsync(string email, bool google, string? redirectUrl, CancellationToken cancellationToken)
+  {
+    if (!RegistrationEmail.IsAddress(email))
+      return ServiceResult<bool>.Failure(400, "Enter a valid email address.");
+    if (!signUp.EmailEnabled)
+      return ServiceResult<bool>.Failure(503, "Email verification is not configured.");
+
+    if (await userManager.FindByEmailAsync(email) is not null)
+      return ServiceResult<bool>.Success(202, true);
+
+    return await registrationEmail.SendAsync(email, google, redirectUrl, cancellationToken)
+      ? ServiceResult<bool>.Success(202, true)
+      : ServiceResult<bool>.Failure(503, "We could not send a verification email. Try again later.");
+  }
+
   public async Task<ServiceResult<UserDto>> RegisterAsync(RegisterDto registerDto)
   {
     if (string.IsNullOrWhiteSpace(registerDto.Username) || string.IsNullOrWhiteSpace(registerDto.Password))
@@ -34,10 +50,57 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
       return ServiceResult<UserDto>.Failure(400, "Password and Confirm Password must match");
     }
 
-    var user = new User
-    {
-      UserName = registerDto.Username,
-    };
+    if (registrationEmail.ReadTicket(registerDto.Verification) is not { } email)
+      return ServiceResult<UserDto>.Failure(400, "This verification link is invalid or has expired. Request a new one.");
+
+    return await CreateUserAsync(registerDto.Username, email, registerDto.Password, null);
+  }
+
+  public async Task<ServiceResult<GoogleSignInDto>> CompleteGoogleAsync(ClaimsPrincipal google, CompleteGoogleDto input)
+  {
+    if (google.FindFirstValue("sub") is not { Length: > 0 and <= 255 } subject)
+      return ServiceResult<GoogleSignInDto>.Failure(401, "Sign in with Google again.");
+
+    var login = new UserLoginInfo(IdentityServiceExtensions.GoogleScheme, subject, "Google");
+    var existing = await userManager.FindByLoginAsync(login.LoginProvider, login.ProviderKey);
+    if (input.ExpectedUserId is int expected && expected != existing?.Id)
+      return ServiceResult<GoogleSignInDto>.Failure(403, "Sign in with the same account you were editing with.");
+    if (existing is not null)
+      return ServiceResult<GoogleSignInDto>.Success(200, new(await SessionAsync(existing)));
+
+    if (GoogleEmail(google) is not { } email)
+      return ServiceResult<GoogleSignInDto>.Failure(400, "Google did not provide a verified email address.");
+    if (await userManager.FindByEmailAsync(email) is not null)
+      return ServiceResult<GoogleSignInDto>.Failure(409, "Sign in with the method you originally used for this account.");
+
+    // Google is authoritative for Gmail and Google Workspace addresses, not third-party mailboxes.
+    var emailDomain = email[(email.LastIndexOf('@') + 1)..];
+    var googleManagesEmail = emailDomain.Equals("gmail.com", StringComparison.OrdinalIgnoreCase)
+      || emailDomain.Equals(google.FindFirstValue("hd"), StringComparison.OrdinalIgnoreCase);
+    if (!googleManagesEmail && (input.Verification is not { } ticket
+      || !string.Equals(userManager.NormalizeEmail(registrationEmail.ReadTicket(ticket)), userManager.NormalizeEmail(email), StringComparison.Ordinal)))
+      return ServiceResult<GoogleSignInDto>.Success(200, new(null, email));
+
+    if (input.Username is null)
+      return ServiceResult<GoogleSignInDto>.Success(200, new(null));
+
+    var result = await CreateUserAsync(input.Username, email, null, login);
+    return result.IsSuccess
+      ? ServiceResult<GoogleSignInDto>.Success(201, new(result.Data))
+      : ServiceResult<GoogleSignInDto>.Failure(result.StatusCode, result.Message!);
+  }
+
+  internal static string? GoogleEmail(ClaimsPrincipal principal)
+    => bool.TryParse(principal.FindFirstValue("email_verified"), out var verified) && verified
+      && principal.FindFirstValue("email") is { } email && RegistrationEmail.IsAddress(email) ? email : null;
+
+  private async Task<ServiceResult<UserDto>> CreateUserAsync(string username, string email, string? password, UserLoginInfo? login)
+  {
+    var usernameUnavailable = $"Username '{username}' is not available";
+    const string emailUnavailable = "An account already uses this email. Sign in with the method you originally used.";
+    if (await userManager.FindByEmailAsync(email) is not null)
+      return ServiceResult<UserDto>.Failure(409, emailUnavailable);
+    var user = new User { UserName = username, Email = email, EmailConfirmed = true };
 
     if (!registration.IsAcquired)
     {
@@ -46,11 +109,12 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
         var validation = await validator.ValidateAsync(userManager, user);
         if (!validation.Succeeded) return ServiceResult<UserDto>.Failure(400, validation.Errors.First().Description);
       }
-      foreach (var validator in userManager.PasswordValidators)
-      {
-        var validation = await validator.ValidateAsync(userManager, user, registerDto.Password);
-        if (!validation.Succeeded) return ServiceResult<UserDto>.Failure(400, validation.Errors.First().Description);
-      }
+      if (password is not null)
+        foreach (var validator in userManager.PasswordValidators)
+        {
+          var validation = await validator.ValidateAsync(userManager, user, password);
+          if (!validation.Succeeded) return ServiceResult<UserDto>.Failure(400, validation.Errors.First().Description);
+        }
       registration.RequireAvailable();
     }
 
@@ -58,31 +122,49 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     IdentityResult result;
     try
     {
-      result = await userManager.CreateAsync(user, registerDto.Password);
+      result = password is null ? await userManager.CreateAsync(user) : await userManager.CreateAsync(user, password);
     }
     catch (DbUpdateException ex) when (ex.InnerException is PostgresException
     { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "AspNetUsers", ConstraintName: "UserNameIndex" })
     {
       return ServiceResult<UserDto>.Failure(400, usernameUnavailable);
     }
+    catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+    { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "AspNetUsers", ConstraintName: "EmailIndex" })
+    {
+      return ServiceResult<UserDto>.Failure(409, emailUnavailable);
+    }
 
     if (!result.Succeeded)
-    {
       return ServiceResult<UserDto>.Failure(400, result.Errors.First().Description);
+    if (login is not null)
+    {
+      try
+      {
+        result = await userManager.AddLoginAsync(user, login);
+      }
+      catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+      { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "AspNetUserLogins" })
+      {
+        return ServiceResult<UserDto>.Failure(409, "This Google account is already registered. Sign in again.");
+      }
+      if (!result.Succeeded) return ServiceResult<UserDto>.Failure(409, "This Google account is already registered. Sign in again.");
     }
     result = await userManager.AddToRoleAsync(user, ApplicationRoles.Normal);
     if (!result.Succeeded) return ServiceResult<UserDto>.Failure(400, result.Errors.First().Description);
     await transaction.CommitAsync();
     registration.Commit();
 
-    var userDto = new UserDto
+    return ServiceResult<UserDto>.Success(201, await SessionAsync(user));
+  }
+
+  private async Task<UserDto> SessionAsync(User user)
+    => new()
     {
       Id = user.Id,
-      Username = user.UserName,
+      Username = user.UserName!,
       Token = await tokenService.CreateToken(user)
     };
-    return ServiceResult<UserDto>.Success(201, userDto);
-  }
 
   public async Task<ServiceResult<UserDto>> LoginAsync(LoginDto loginDto)
   {
@@ -105,13 +187,10 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
       return ServiceResult<UserDto>.Failure(401, "Invalid username or password");
     }
 
-    var userDto = new UserDto
-    {
-      Id = user.Id,
-      Username = user.UserName,
-      Token = await tokenService.CreateToken(user)
-    };
-    return ServiceResult<UserDto>.Success(200, userDto);
+    if (user.Email is not null && !user.EmailConfirmed)
+      return ServiceResult<UserDto>.Failure(403, "Verify your email before signing in.");
+
+    return ServiceResult<UserDto>.Success(200, await SessionAsync(user));
   }
 
   private async Task<bool> UserExistsAsync(string username)

@@ -4,6 +4,7 @@ export type Credentials = {
   username: string;
   password: string;
   confirmPassword?: string;
+  verification?: string;
 };
 
 export const userSchema = z.object({

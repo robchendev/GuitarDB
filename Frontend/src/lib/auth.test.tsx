@@ -27,6 +27,7 @@ it.each(['login', 'register'] as const)(
       username: 'Author',
       password: 'Test-password-42',
       confirmPassword: 'Test-password-42',
+      ...(action === 'register' ? { verification: 'valid-ticket' } : {}),
     });
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     const newer = sessionUser(['Admin'], { id: 2, username: 'Newer-session' });

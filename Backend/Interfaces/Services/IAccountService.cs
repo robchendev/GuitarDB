@@ -6,6 +6,10 @@ namespace Backend.Interfaces.Services;
 
 public interface IAccountService
 {
+  Task<ServiceResult<bool>> RequestRegistrationEmailAsync(string email, bool google, string? redirectUrl, CancellationToken cancellationToken);
+
+  Task<ServiceResult<GoogleSignInDto>> CompleteGoogleAsync(ClaimsPrincipal google, CompleteGoogleDto input);
+
   /// <summary>
   /// Registers a new user.
   /// </summary>

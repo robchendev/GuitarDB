@@ -124,8 +124,9 @@ internal sealed class ApiRateLimitConvention : IApplicationModelConvention
           {
             scope = action.ActionName switch
             {
-              nameof(AccountController.Login) => ApiRateLimitScope.SignIn,
-              nameof(AccountController.Register) => ApiRateLimitScope.Registration,
+              nameof(AccountController.Login) or nameof(AccountController.StartGoogle)
+                or nameof(AccountController.RequestRegistrationEmail) => ApiRateLimitScope.SignIn,
+              nameof(AccountController.Register) or nameof(AccountController.CompleteGoogle) => ApiRateLimitScope.Registration,
               _ => null
             };
           }
