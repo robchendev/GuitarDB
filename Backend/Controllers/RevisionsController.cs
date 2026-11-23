@@ -45,10 +45,9 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] PendingRevisionParams revisionParams)
     => (await revisions.GetPendingRevisionMetadatasAsync(revisionParams)).ToPagedActionResult(Response);
 
-  [Authorize]
+  [AllowAnonymous]
   [HttpGet("committed/{userId:int}")]
   [ProducesResponseType(200)]
-  [ProducesResponseType(401)]
   public async Task<IActionResult> GetCommittedRevisionMetadatas([FromQuery] RevisionParams revisionParams, int userId)
     => (await revisions.GetCommittedRevisionMetadatasAsync(revisionParams, userId)).ToPagedActionResult(Response);
 
