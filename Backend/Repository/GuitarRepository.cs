@@ -43,23 +43,9 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       .SingleOrDefaultAsync();
   }
 
-  private IQueryable<Guitar> Search(GuitarSearchParams guitarParams)
-  {
-    var query = context.Guitars.AsQueryable();
-    if (guitarParams.Id != null)
-      query = query.Where(g => g.Id == guitarParams.Id);
-
-    if (!string.IsNullOrWhiteSpace(guitarParams.Name))
-    {
-      var normalizedName = guitarParams.Name.ToLower();
-      query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
-    }
-
-    return query.ApplyFilterTree(guitarParams);
-  }
-
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
-    => PagedList<GuitarDto>.CreateAsync(Project(Search(parameters)).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
+    => FilterTreeQuery.PageAsync(context, parameters,
+      string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => Project(query));
 
   public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(

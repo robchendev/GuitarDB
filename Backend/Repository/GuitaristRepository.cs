@@ -21,24 +21,14 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
   }
 
   public Task<PagedList<GuitaristSummaryDto>> GetAllAsync(GuitaristSearchParams parameters)
-  {
-    var query = context.Guitarists.AsQueryable();
-    if (parameters.Id != null)
-      query = query.Where(g => g.Id == parameters.Id);
-    if (!string.IsNullOrWhiteSpace(parameters.Name))
-    {
-      var name = parameters.Name.Trim().ToLowerInvariant();
-      query = query.Where(g => EF.Property<string>(g, "NormalizedName").Contains(name));
-    }
-    return PagedList<GuitaristSummaryDto>.CreateAsync(
-      query.ApplyFilterTree(parameters).Select(g => new GuitaristSummaryDto
+    => FilterTreeQuery.PageAsync(context, parameters,
+      string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.Trim().ToLowerInvariant(), query => query.Select(g => new GuitaristSummaryDto
       {
         Id = g.Id,
         Name = g.Name,
         Description = g.Description,
         Country = g.Country == null ? null : new CountryExcerptDto { Id = g.Country.Id, Name = g.Country.Name }
-      }).OrderByDescending(g => g.Id), parameters.Page, parameters.PageSize);
-  }
+      }));
 
   private static IQueryable<GuitaristDto> Project(IQueryable<Entities.Guitarist> query, bool includeBase = false)
     => query.AsNoTracking().AsSplitQuery().Select(g => new GuitaristDto
