@@ -51,7 +51,9 @@ function FilterGroup({
 }) {
   const add = useRef<HTMLButtonElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
+  const subgroupToFocus = useRef<number | null>(null);
   const [adding, setAdding] = useState(false);
+  const canAddGroup = depth < maxFilterDepth && remaining > 0;
   const focusGroupControl = useCallback(
     (adding = false) => {
       const enabledAdd = remaining > (adding ? 1 : 0);
@@ -59,7 +61,7 @@ function FilterGroup({
     },
     [remaining],
   );
-  const closePicker = useCallback(() => setAdding(false), []);
+  const closePicker = useCallback(() => setAdding(false), [setAdding]);
 
   const quickFilters =
     depth === 0
@@ -95,7 +97,7 @@ function FilterGroup({
   ) {
     const item = group.items[index];
     return (
-      <div key={key} className={styles.branch}>
+      <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
         <FilterLookup
           definition={definition}
           value={item && 'field' in item ? item.value : null}
@@ -107,6 +109,27 @@ function FilterGroup({
             );
           }}
         />
+        {typeof key === 'number' && item && 'field' in item && (
+          <button
+            type="button"
+            className={`${actions.secondary} ${styles.clear} ${styles.wrap}`}
+            aria-label={`Group ${definition.label} filter`}
+            title={
+              remaining === 0
+                ? 'Filter limit reached'
+                : depth >= maxFilterDepth
+                  ? 'Group depth limit reached'
+                  : 'Group this filter'
+            }
+            disabled={!canAddGroup}
+            onClick={() => {
+              subgroupToFocus.current = index;
+              changeItem(index, { operator: 'and', items: [item] });
+            }}
+          >
+            +
+          </button>
+        )}
       </div>
     );
   }
@@ -114,6 +137,7 @@ function FilterGroup({
   return (
     <div
       className={styles.group}
+      data-empty-subgroup={(depth > 0 && group.items.length === 0) || undefined}
       role="group"
       aria-label={depth === 0 ? label : 'Filter subgroup'}
     >
@@ -141,7 +165,16 @@ function FilterGroup({
           if (quickIndices.has(index)) return null;
           if ('operator' in item) {
             return (
-              <div key={index} className={styles.branch}>
+              <div
+                key={index}
+                className={styles.branch}
+                ref={(branch) => {
+                  if (branch && subgroupToFocus.current === index) {
+                    branch.querySelector('select')?.focus();
+                    subgroupToFocus.current = null;
+                  }
+                }}
+              >
                 <FilterGroup
                   group={item}
                   fields={fields}
