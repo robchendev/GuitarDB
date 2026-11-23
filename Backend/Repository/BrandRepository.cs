@@ -30,20 +30,6 @@ public class BrandRepository(DataContext context) : IBrandRepository
       .SingleOrDefaultAsync();
   }
 
-  private IQueryable<Brand> Search(BrandSearchParams brandParams)
-  {
-    var query = context.Brands.AsQueryable();
-    if (brandParams.Id != null)
-      query = query.Where(b => b.Id == brandParams.Id);
-    if (!string.IsNullOrWhiteSpace(brandParams.Name))
-    {
-      var normalizedName = brandParams.Name.ToLower();
-      query = query.Where(g => g.Name.ToLower().Contains(normalizedName));
-    }
-
-    return query.ApplyFilterTree(brandParams);
-  }
-
   public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
       context.Brands.Select(b => new RelationshipOptionDto { Id = b.Id, RevisionId = null, Name = b.Name }),
@@ -52,21 +38,19 @@ public class BrandRepository(DataContext context) : IBrandRepository
         .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
       parameters.Name, parameters.Id, parameters.RevisionId);
 
-  public async Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams brandParams)
-  {
-    var dtoQuery = Search(brandParams).Select(g => new BrandDto
-    {
-      Id = g.Id,
-      Name = g.Name,
-      Description = g.Description,
-      Country = g.Country == null ? null : new CountryExcerptDto
+  public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)
+    => FilterTreeQuery.PageAsync(context, parameters,
+      string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => query.Select(g => new BrandDto
       {
-        Id = g.Country.Id,
-        Name = g.Country.Name
-      },
-    }).OrderByDescending(g => g.Id);
-    return await PagedList<BrandDto>.CreateAsync(dtoQuery, brandParams.Page, brandParams.PageSize);
-  }
+        Id = g.Id,
+        Name = g.Name,
+        Description = g.Description,
+        Country = g.Country == null ? null : new CountryExcerptDto
+        {
+          Id = g.Country.Id,
+          Name = g.Country.Name
+        },
+      }));
 
   public async Task<bool> DeleteAsync(int id)
   {
