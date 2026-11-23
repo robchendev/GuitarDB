@@ -32,8 +32,8 @@ public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IV
 {
   [ModelBinder(BinderType = typeof(FilterTreeBinder))]
   public FilterGroup? Filters { get; set; }
-  internal abstract IReadOnlyDictionary<string, FilterRule<TEntity>> FilterFields { get; }
-  protected abstract string DirectoryName { get; }
+  internal abstract IReadOnlyDictionary<string, FilterRule> FilterFields { get; }
+  internal abstract string DirectoryName { get; }
 
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
   {
@@ -44,7 +44,7 @@ public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IV
     {
       if (!FilterFields.TryGetValue(condition.Field, out var rule))
         yield return new ValidationResult($"'{condition.Field}' is not a filter for {DirectoryName}.", [nameof(Filters)]);
-      else if (rule(condition.Value) is null)
+      else if (rule.ReadValue(condition.Value) is null)
         yield return new ValidationResult($"Invalid value for the '{condition.Field}' filter.", [nameof(Filters)]);
     }
   }
@@ -52,36 +52,36 @@ public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IV
 
 public class GuitarSearchParams : DirectorySearchParams<Guitar>
 {
-  protected override string DirectoryName => "guitars";
+  internal override string DirectoryName => "guitars";
 
-  internal override IReadOnlyDictionary<string, FilterRule<Guitar>> FilterFields => Fields;
-  private static readonly IReadOnlyDictionary<string, FilterRule<Guitar>> Fields =
-    new Dictionary<string, FilterRule<Guitar>>(StringComparer.Ordinal)
+  internal override IReadOnlyDictionary<string, FilterRule> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule> Fields =
+    new Dictionary<string, FilterRule>(StringComparer.Ordinal)
     {
-      ["brandId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BrandId == id),
-      ["luthierId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.LuthierId == id),
-      ["topMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialId == id),
-      ["topMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialConstructionId == id),
-      ["topMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.TopMaterialGradeId == id),
-      ["backMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BackMaterialId == id),
-      ["backMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BackMaterialConstructionId == id),
-      ["backMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BackMaterialGradeId == id),
-      ["sidesMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SidesMaterialId == id),
-      ["sidesMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SidesMaterialConstructionId == id),
-      ["sidesMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SidesMaterialGradeId == id),
-      ["neckMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NeckMaterialId == id),
-      ["neckMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NeckMaterialConstructionId == id),
-      ["neckMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NeckMaterialGradeId == id),
-      ["fingerboardMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.FingerboardMaterialId == id),
-      ["fingerboardMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.FingerboardMaterialConstructionId == id),
-      ["fingerboardMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.FingerboardMaterialGradeId == id),
-      ["bridgeMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgeMaterialId == id),
-      ["bridgeMaterialConstructionId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgeMaterialConstructionId == id),
-      ["bridgeMaterialGradeId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgeMaterialGradeId == id),
-      ["bindingMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BindingMaterialId == id),
-      ["saddleMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.SaddleMaterialId == id),
-      ["nutMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.NutMaterialId == id),
-      ["bridgePinMaterialId"] = FilterTreeQuery.ById<Guitar>(id => guitar => guitar.BridgePinMaterialId == id)
+      ["brandId"] = FilterTreeQuery.ById("brand_id"),
+      ["luthierId"] = FilterTreeQuery.ById("luthier_id"),
+      ["topMaterialId"] = FilterTreeQuery.ById("top_material_id"),
+      ["topMaterialConstructionId"] = FilterTreeQuery.ById("top_material_construction_id"),
+      ["topMaterialGradeId"] = FilterTreeQuery.ById("top_material_grade_id"),
+      ["backMaterialId"] = FilterTreeQuery.ById("back_material_id"),
+      ["backMaterialConstructionId"] = FilterTreeQuery.ById("back_material_construction_id"),
+      ["backMaterialGradeId"] = FilterTreeQuery.ById("back_material_grade_id"),
+      ["sidesMaterialId"] = FilterTreeQuery.ById("sides_material_id"),
+      ["sidesMaterialConstructionId"] = FilterTreeQuery.ById("sides_material_construction_id"),
+      ["sidesMaterialGradeId"] = FilterTreeQuery.ById("sides_material_grade_id"),
+      ["neckMaterialId"] = FilterTreeQuery.ById("neck_material_id"),
+      ["neckMaterialConstructionId"] = FilterTreeQuery.ById("neck_material_construction_id"),
+      ["neckMaterialGradeId"] = FilterTreeQuery.ById("neck_material_grade_id"),
+      ["fingerboardMaterialId"] = FilterTreeQuery.ById("fingerboard_material_id"),
+      ["fingerboardMaterialConstructionId"] = FilterTreeQuery.ById("fingerboard_material_construction_id"),
+      ["fingerboardMaterialGradeId"] = FilterTreeQuery.ById("fingerboard_material_grade_id"),
+      ["bridgeMaterialId"] = FilterTreeQuery.ById("bridge_material_id"),
+      ["bridgeMaterialConstructionId"] = FilterTreeQuery.ById("bridge_material_construction_id"),
+      ["bridgeMaterialGradeId"] = FilterTreeQuery.ById("bridge_material_grade_id"),
+      ["bindingMaterialId"] = FilterTreeQuery.ById("binding_material_id"),
+      ["saddleMaterialId"] = FilterTreeQuery.ById("saddle_material_id"),
+      ["nutMaterialId"] = FilterTreeQuery.ById("nut_material_id"),
+      ["bridgePinMaterialId"] = FilterTreeQuery.ById("bridge_pin_material_id")
     };
 }
 
@@ -91,27 +91,27 @@ public class LuthierSearchParams : CatalogLookupParams
 
 public class BrandSearchParams : DirectorySearchParams<Brand>
 {
-  protected override string DirectoryName => "brands";
+  internal override string DirectoryName => "brands";
 
-  internal override IReadOnlyDictionary<string, FilterRule<Brand>> FilterFields => Fields;
-  private static readonly IReadOnlyDictionary<string, FilterRule<Brand>> Fields =
-    new Dictionary<string, FilterRule<Brand>>(StringComparer.Ordinal)
+  internal override IReadOnlyDictionary<string, FilterRule> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule> Fields =
+    new Dictionary<string, FilterRule>(StringComparer.Ordinal)
     {
-      ["countryId"] = FilterTreeQuery.ByCountry<Brand>(code => brand => brand.CountryId == code)
+      ["countryId"] = FilterTreeQuery.ByCountry()
     };
 }
 
 public class GuitaristSearchParams : DirectorySearchParams<Guitarist>
 {
-  protected override string DirectoryName => "guitarists";
+  internal override string DirectoryName => "guitarists";
 
-  internal override IReadOnlyDictionary<string, FilterRule<Guitarist>> FilterFields => Fields;
-  private static readonly IReadOnlyDictionary<string, FilterRule<Guitarist>> Fields =
-    new Dictionary<string, FilterRule<Guitarist>>(StringComparer.Ordinal)
+  internal override IReadOnlyDictionary<string, FilterRule> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule> Fields =
+    new Dictionary<string, FilterRule>(StringComparer.Ordinal)
     {
-      ["countryId"] = FilterTreeQuery.ByCountry<Guitarist>(code => guitarist => guitarist.CountryId == code),
-      ["guitarId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Guitars.Any(link => link.GuitarId == id)),
-      ["brandId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Brands.Any(link => link.BrandId == id)),
-      ["luthierId"] = FilterTreeQuery.ById<Guitarist>(id => guitarist => guitarist.Luthiers.Any(link => link.LuthierId == id))
+      ["countryId"] = FilterTreeQuery.ByCountry(),
+      ["guitarId"] = FilterTreeQuery.ByGuitaristLink("guitarists_guitars", "guitar_id"),
+      ["brandId"] = FilterTreeQuery.ByGuitaristLink("guitarists_brands", "brand_id"),
+      ["luthierId"] = FilterTreeQuery.ByGuitaristLink("guitarists_luthiers", "luthier_id")
     };
 }
