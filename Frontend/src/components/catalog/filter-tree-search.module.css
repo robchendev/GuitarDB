@@ -57,10 +57,18 @@
   }
 }
 
-.branchActions {
+.branchActions,
+.conditionRow {
   display: flex;
-  align-items: center;
   gap: var(--filter-column-gap);
+}
+
+.branchActions {
+  align-items: center;
+}
+
+.conditionRow {
+  align-items: flex-start;
 }
 
 .selectControl {
@@ -123,6 +131,7 @@
   align-items: start;
   gap: var(--filter-column-gap);
   inline-size: var(--filter-width);
+  min-inline-size: 0;
   max-inline-size: 100%;
 
   &[data-selected] {
@@ -163,6 +172,11 @@
   justify-content: center;
   inline-size: var(--clear-width);
   align-self: stretch;
+}
+
+.conditionRow .wrap {
+  flex: none;
+  align-self: flex-start;
 }
 
 .error {
