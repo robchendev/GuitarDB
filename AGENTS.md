@@ -66,6 +66,6 @@ PR bodies:
 
 ## Before opening a PR
 
-Follow [`.agents/skills/create-pr/SKILL.md`](.agents/skills/create-pr/SKILL.md) before creating or updating a PR. It covers formatting, lint/build/tests, fixing failed checks and verifying publication. The PR template contains only its visible structure; replace placeholders with final prose, not instructional comments.
+Follow [`.agents/skills/create-pr/SKILL.md`](.agents/skills/create-pr/SKILL.md) before creating or updating a PR. It covers formatting, lint/build/tests, fixing failed checks and verifying publication. Follow the PR template’s Validation limits and publish only final prose, without template comments or placeholders.
 
 For PRs that change queries used for browsing, filtering, opening details, or saving, inspect the generated SQL and benchmark it before and after on PostgreSQL with representative data. In the PR’s Validation section, report planning time, execution time, and end-to-end operation latency. For throughput-sensitive changes, also report p95 latency and database CPU at the tested request rate. If a measurement is unavailable, say what was not measured and why.
