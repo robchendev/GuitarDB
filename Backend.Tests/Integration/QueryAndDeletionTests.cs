@@ -246,9 +246,14 @@ public sealed class QueryAndDeletionTests : ApiTest
       cancellationToken: TestContext.Current.CancellationToken))).Length);
     await Status(await Anonymous.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     Assert.Equal(9, (await Read<JsonElement[]>(await moderator.GetAsync($"/api/users/{registered.Id}/revisions", cancellationToken: TestContext.Current.CancellationToken))).Length);
-    var committed = await Read<JsonElement[]>(await other.GetAsync($"/api/revisions/committed/{registered.Id}", cancellationToken: TestContext.Current.CancellationToken));
+    var draft = await Read<JsonElement>(await author.PostAsJsonAsync("/api/guitars/create?draft=true",
+      Content("Private draft"), cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal("Draft", draft.GetProperty("status").GetString());
+    var committed = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/revisions/committed/{registered.Id}", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(3, committed.Length);
     Assert.All(committed, item => Assert.Equal("Committed", item.GetProperty("status").GetString()));
+    Assert.Equal(all.Where(item => item.GetProperty("status").GetString() == "Committed").Select(item => item.GetProperty("id").GetInt32()),
+      committed.Select(item => item.GetProperty("id").GetInt32()));
     var filtered = await Read<JsonElement[]>(await author.GetAsync($"/api/users/{registered.Id}/revisions?status=Pending,Rejected", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(6, filtered.Length);
     Assert.DoesNotContain(filtered, item => item.GetProperty("status").GetString() == "Committed");

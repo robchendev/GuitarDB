@@ -27,17 +27,16 @@ export function UserHistory({ contributions }: { contributions: boolean }) {
       contributions ? '' : rawStatus,
       contributions,
     ),
-    enabled:
-      Boolean(user) && (contributions || (user?.id === member.id && valid)),
+    enabled: contributions || (user?.id === member.id && valid),
   });
-  if (!user)
+  if (!contributions && !user)
     return (
       <Navigate
         replace
         to={`/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search })}`}
       />
     );
-  if (!contributions && user.id !== member.id)
+  if (!contributions && user?.id !== member.id)
     return (
       <ErrorPanel
         error={new Error('You can only view your own My Revisions page.')}

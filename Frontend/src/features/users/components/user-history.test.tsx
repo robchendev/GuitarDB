@@ -63,12 +63,14 @@ describe('user revision histories', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('loads another member contributions from the committed endpoint without private status controls', async () => {
-    setCurrentUser(sessionUser());
+  it('loads public contributions without signing in or requesting private statuses', async () => {
     vi.mocked(fetch).mockResolvedValue(
       page([{ ...row, status: 'Committed', version: 1 }]),
     );
-    history('/users/Other/contributions', { id: 2, username: 'Other' });
+    history('/users/Other/contributions?status=Pending', {
+      id: 2,
+      username: 'Other',
+    });
     expect(await screen.findByRole('link', { name: 'r11' })).toHaveAttribute(
       'href',
       '/guitars/7/revisions/11',
@@ -80,9 +82,10 @@ describe('user revision histories', () => {
       screen.queryByRole('group', { name: 'statuses' }),
     ).not.toBeInTheDocument();
     const request = vi.mocked(fetch).mock.calls[0];
-    expect(new URL(requestUrl(request?.[0])).pathname).toBe(
-      '/api/revisions/committed/2',
-    );
+    const url = new URL(requestUrl(request?.[0]));
+    expect(url.pathname).toBe('/api/revisions/committed/2');
+    expect(url.searchParams.has('status')).toBe(false);
+    expect(new Headers(request?.[1]?.headers).has('Authorization')).toBe(false);
   });
 
   it('lets the user correct an invalid status URL and requery only valid selected statuses', async () => {
