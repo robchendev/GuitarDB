@@ -5,6 +5,7 @@
 }
 
 .group {
+  --operator-width: 4.5rem;
   --filter-width: 12rem;
   --clear-width: 28px;
   --filter-column-gap: 4px;
@@ -57,10 +58,18 @@
   }
 }
 
-.branchActions {
+.branchActions,
+.conditionRow {
   display: flex;
-  align-items: center;
   gap: var(--filter-column-gap);
+}
+
+.branchActions {
+  align-items: center;
+}
+
+.conditionRow {
+  align-items: flex-start;
 }
 
 .selectControl {
@@ -77,7 +86,7 @@
 }
 
 .operator {
-  inline-size: 4.5rem;
+  inline-size: var(--operator-width);
 }
 
 .add {
@@ -123,6 +132,7 @@
   align-items: start;
   gap: var(--filter-column-gap);
   inline-size: var(--filter-width);
+  min-inline-size: 0;
   max-inline-size: 100%;
 
   &[data-selected] {
@@ -163,6 +173,11 @@
   justify-content: center;
   inline-size: var(--clear-width);
   align-self: stretch;
+}
+
+.conditionRow .wrap {
+  flex: none;
+  align-self: flex-start;
 }
 
 .error {
@@ -260,31 +275,38 @@
 }
 
 @media (width <= 48rem) {
-  .group {
+  .group:not([data-empty-subgroup]) {
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--branch-gap);
-  }
 
-  .branches {
-    margin-inline-start: var(--branch-arm);
+    > .branches {
+      margin-inline-start: var(--branch-arm);
 
-    &::before {
-      content: "";
-      position: absolute;
-      inset-block-start: calc(-1 * var(--branch-gap));
-      inset-inline-start: 0;
-      block-size: calc(var(--branch-gap) + var(--filter-height) / 2);
-      border-inline-start: 1px solid var(--branch-line);
-      pointer-events: none;
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: calc(-1 * var(--branch-gap));
+        inset-inline-start: 0;
+        block-size: calc(var(--branch-gap) + var(--filter-height) / 2);
+        border-inline-start: 1px solid var(--branch-line);
+        pointer-events: none;
+      }
+
+      > .branch:first-child::before {
+        inline-size: var(--branch-arm);
+      }
     }
-  }
-
-  .branch:first-child::before {
-    inline-size: var(--branch-arm);
   }
 
   .panel {
     inline-size: min(18rem, 100%);
+  }
+
+  [data-empty-subgroup] > .branches > .branchActions > .addPanel {
+    --picker-offset: calc(var(--operator-width) + 2 * var(--branch-arm));
+
+    inset-inline-start: calc(-1 * var(--picker-offset));
+    inline-size: min(18rem, calc(100% + var(--picker-offset)));
   }
 
   .pickerChoices {
