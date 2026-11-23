@@ -137,6 +137,7 @@ function FilterGroup({
   return (
     <div
       className={styles.group}
+      data-empty-subgroup={(depth > 0 && group.items.length === 0) || undefined}
       role="group"
       aria-label={depth === 0 ? label : 'Filter subgroup'}
     >
