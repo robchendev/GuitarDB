@@ -44,7 +44,8 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       {
         Id = l.GuitarId,
         Name = l.Guitar.Name,
-        IsPrimary = l.IsPrimary
+        IsPrimary = l.IsPrimary,
+        Brand = l.Guitar.Brand == null ? null : l.Guitar.Brand.Name
       }).ToList(),
       Brands = g.Brands.OrderBy(l => l.BrandId).Select(l => new CatalogExcerptDto { Id = l.BrandId, Name = l.Brand.Name }).ToList(),
       Luthiers = g.Luthiers.OrderBy(l => l.LuthierId).Select(l => new CatalogExcerptDto { Id = l.LuthierId, Name = l.Luthier.Name }).ToList()
@@ -104,7 +105,8 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
         {
           Id = l.GuitarId,
           Name = l.Guitar.Name,
-          IsPrimary = l.IsPrimary
+          IsPrimary = l.IsPrimary,
+          Brand = l.Guitar.Brand == null ? null : l.Guitar.Brand.Name
         }).ToList(),
         Brands = r.Brands.OrderBy(l => l.BrandId).Select(l => new CatalogExcerptDto { Id = l.BrandId, Name = l.Brand.Name }).ToList(),
         Luthiers = r.Luthiers.OrderBy(l => l.LuthierId).Select(l => new CatalogExcerptDto { Id = l.LuthierId, Name = l.Luthier.Name }).ToList(),
