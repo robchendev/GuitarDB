@@ -49,10 +49,10 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
 
   public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
-      context.Guitars.Select(g => new RelationshipOptionDto { Id = g.Id, RevisionId = null, Name = g.Name }),
+      context.Guitars.Select(g => new RelationshipOptionDto { Id = g.Id, RevisionId = null, Name = g.Name, Brand = g.Brand == null ? null : g.Brand.Name }),
       context.GuitarRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
         && r.GuitarId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
-        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
+        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name, Brand = r.Brand == null ? null : r.Brand.Name }),
       parameters.Name, parameters.Id, parameters.RevisionId);
 
   private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
