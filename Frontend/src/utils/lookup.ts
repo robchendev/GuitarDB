@@ -3,6 +3,7 @@ export type LookupReference = {
   revisionId?: number | null;
   name: string;
   status?: string | undefined;
+  brand?: string | null | undefined;
 };
 
 export function lookupKey(option: LookupReference) {
@@ -15,9 +16,10 @@ export function lookupLabel(
 ): string | undefined;
 export function lookupLabel(option: LookupReference | null | undefined) {
   if (!option) return undefined;
+  const shown = option.brand ? `${option.brand} - ${option.name}` : option.name;
   return option.revisionId != null
-    ? `${option.name} (r${option.revisionId} · ${option.status ?? 'Pending'})`
-    : `${option.name} (#${option.id})`;
+    ? `${shown} (r${option.revisionId} · ${option.status ?? 'Pending'})`
+    : `${shown} (#${option.id})`;
 }
 
 export function matchesLookup(option: LookupReference, query: string) {

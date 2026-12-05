@@ -32,10 +32,10 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
   public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
-      context.Brands.Select(b => new RelationshipOptionDto { Id = b.Id, RevisionId = null, Name = b.Name }),
+      context.Brands.Select(b => new RelationshipOptionDto { Id = b.Id, RevisionId = null, Name = b.Name, Brand = null }),
       context.BrandRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
         && r.BrandId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
-        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
+        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name, Brand = null }),
       parameters.Name, parameters.Id, parameters.RevisionId);
 
   public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)

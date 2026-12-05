@@ -8,6 +8,7 @@ const optionSchema = z
     id: z.number().int().positive().nullable(),
     revisionId: z.number().int().positive().nullable().default(null),
     name: z.string(),
+    brand: z.string().nullable().optional(),
   })
   .refine((value) => (value.id === null) !== (value.revisionId === null));
 

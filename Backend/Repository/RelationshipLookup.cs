@@ -15,7 +15,7 @@ internal static class RelationshipLookup
     if (!string.IsNullOrWhiteSpace(name))
     {
       var normalized = name.Trim().ToLowerInvariant();
-      query = query.Where(r => r.Name.ToLower().Contains(normalized));
+      query = query.Where(r => r.Name.ToLower().Contains(normalized) || r.Brand != null && r.Brand.ToLower().Contains(normalized));
     }
     return query.OrderBy(r => r.RevisionId == null).ThenByDescending(r => r.RevisionId)
       .ThenByDescending(r => r.Id).Take(20).ToListAsync();
