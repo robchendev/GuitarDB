@@ -27,6 +27,13 @@ function DiffText({
   newer: boolean;
   multiline?: boolean;
 }) {
+  if (typeof (newer ? after : before) === 'number')
+    return (
+      <span className={newer ? styles.added : styles.removed}>
+        {newer ? after : before}
+      </span>
+    );
+
   if (
     (before != null && typeof before !== 'string') ||
     (after != null && typeof after !== 'string')
