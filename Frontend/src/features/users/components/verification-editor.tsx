@@ -59,6 +59,10 @@ export function VerificationEditor({ member }: { member: Member }) {
     <div className={editor.form}>
       <header className={editor.heading}>
         <h1>Verifications for {member.username ?? `user ${member.id}`}</h1>
+        <p>
+          Saving or revoking verification will invalidate this user's current
+          session. They will need to sign in again.
+        </p>
       </header>
       {mutation.error && <ErrorPanel error={mutation.error} />}
       <form
