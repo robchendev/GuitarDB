@@ -85,8 +85,16 @@ public class GuitarSearchParams : DirectorySearchParams<Guitar>
     };
 }
 
-public class LuthierSearchParams : CatalogLookupParams
+public class LuthierSearchParams : DirectorySearchParams<Luthier>
 {
+  internal override string DirectoryName => "luthiers";
+
+  internal override IReadOnlyDictionary<string, FilterRule> FilterFields => Fields;
+  private static readonly IReadOnlyDictionary<string, FilterRule> Fields =
+    new Dictionary<string, FilterRule>(StringComparer.Ordinal)
+    {
+      ["countryId"] = FilterTreeQuery.ByCountry()
+    };
 }
 
 public class BrandSearchParams : DirectorySearchParams<Brand>
