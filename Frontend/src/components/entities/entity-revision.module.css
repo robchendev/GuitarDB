@@ -94,3 +94,11 @@
 .removed {
   background: var(--diffBlob-deletionLine-bgColor);
 }
+
+[data-color-mode="dark"] .added {
+  background: var(--diffBlob-additionWord-bgColor);
+}
+
+[data-color-mode="dark"] .removed {
+  background: var(--diffBlob-deletionWord-bgColor);
+}
