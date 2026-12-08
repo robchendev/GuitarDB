@@ -284,6 +284,24 @@ export function AppNavigation({
                     Guitar Manager
                   </NavLink>
                 </li>
+                <li>
+                  <NavLink to="/admin/brands" end>
+                    <MdOutlineWarehouse aria-hidden="true" />
+                    Brand Manager
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/luthiers" end>
+                    <MdOutlineWarehouse aria-hidden="true" />
+                    Luthier Manager
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/guitarists" end>
+                    <MdOutlinePerson2 aria-hidden="true" />
+                    Guitarist Manager
+                  </NavLink>
+                </li>
               </ul>
             </div>
           )}
