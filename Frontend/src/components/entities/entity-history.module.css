@@ -4,10 +4,6 @@
     width: 5%;
   }
 
-  td:first-child {
-    white-space: nowrap;
-  }
-
   th:nth-child(3) {
     min-width: 200px;
     width: 10%;
