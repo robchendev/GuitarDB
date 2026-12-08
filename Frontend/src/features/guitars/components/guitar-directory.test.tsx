@@ -1,10 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { useSearchParams } from 'react-router';
 
-import { FilterTreeSearch } from '@/components/catalog/filter-tree-search';
-import { readFilterTree } from '@/lib/catalog/filter-tree';
 import type { FilterCategory, FilterField } from '@/types/catalog-filters';
 import { queryClient } from '@/lib/react-query';
 import {
@@ -30,24 +27,6 @@ const filterCatalog = {
   materialConstructions: [{ id: 102, name: 'Solid' }],
   materialGrades: [{ id: 103, name: 'AAA' }],
 };
-
-function PickerTestTree({
-  fields,
-  categories,
-}: {
-  fields: readonly FilterField[];
-  categories?: readonly (FilterCategory | FilterField)[];
-}) {
-  const [search] = useSearchParams();
-  return (
-    <FilterTreeSearch
-      fields={fields}
-      {...(categories ? { categories } : {})}
-      state={readFilterTree(search, fields, 'guitars')}
-      label="Guitar filters"
-    />
-  );
-}
 
 describe('material filter picker', () => {
   it.each(guitarMaterialFields)(
@@ -122,14 +101,27 @@ describe('material filter picker', () => {
           name: `${selected.name} (#${selected.id})`,
         }),
       );
+      expect(trigger).toHaveFocus();
+      expect(router.state.location.search).toBe('?n=model&p=2');
+      expect(
+        screen.getByRole('link', { name: 'Initial guitar' }),
+      ).toBeVisible();
+      expect(
+        fetch.mock.calls.filter(([input]) =>
+          /\/api\/guitars\/?$/.test(new URL(requestUrl(input)).pathname),
+        ),
+      ).toHaveLength(1);
+      const name = screen.getByRole('textbox', { name: 'Name' });
+      await user.clear(name);
+      await user.type(name, 'updated');
+      await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(
         await screen.findByRole('link', { name: 'Matching guitar' }),
       ).toBeVisible();
       const search = new URLSearchParams(router.state.location.search);
       expect(JSON.parse(search.get('filters') ?? '')).toEqual(filters);
-      expect(search.get('n')).toBe('model');
+      expect(search.get('n')).toBe('updated');
       expect(search.get('p')).toBe('1');
-      expect(trigger).toHaveFocus();
       expect(
         fetch.mock.calls.filter(
           ([input]) =>
@@ -189,11 +181,20 @@ describe('material filter picker', () => {
             items: entries,
           },
         ];
-      vi.mocked(fetch).mockResolvedValue(json(filterCatalog));
+      vi.mocked(fetch).mockImplementation((input) =>
+        Promise.resolve(
+          new URL(requestUrl(input)).pathname === '/api/guitars/specifications'
+            ? json(filterCatalog)
+            : page([guitar]),
+        ),
+      );
       const { router } = renderRoute(
-        <PickerTestTree
-          fields={[field]}
-          {...(depth ? { categories: entries } : {})}
+        <EntityDirectoryPage
+          entity={{
+            ...guitarDefinition,
+            filterFields: [field],
+            filterCategories: entries,
+          }}
         />,
         '/guitars',
         '/guitars',
@@ -237,6 +238,8 @@ describe('material filter picker', () => {
       await user.click(
         await screen.findByRole('option', { name: 'AAA (#103)' }),
       );
+      expect(trigger).toHaveFocus();
+      await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(
         JSON.parse(
           new URLSearchParams(router.state.location.search).get('filters') ??
@@ -246,7 +249,6 @@ describe('material filter picker', () => {
         operator: 'and',
         items: [{ field: 'backMaterialGradeId', value: 103 }],
       });
-      expect(trigger).toHaveFocus();
       await user.click(trigger);
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

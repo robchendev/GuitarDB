@@ -6,7 +6,8 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { usePagination } from '@/hooks/use-pagination';
 import { useAuth } from '@/lib/auth';
-import { readFilterTree } from '@/lib/catalog/filter-tree';
+import { readFilterTree, serializeFilterTree } from '@/lib/catalog/filter-tree';
+import type { FilterGroup } from '@/types/catalog-filters';
 import type {
   EntityDefinition,
   EntityDiff,
@@ -37,6 +38,16 @@ export function EntityDirectoryPage<
   const pagination = usePagination();
   const location = useLocation();
   const fields = !management ? entity.filterFields : undefined;
+  const filterSource = JSON.stringify([
+    entity.path,
+    pagination.search.getAll('filters'),
+  ]);
+  const [draft, setDraft] = useState<{
+    source: string;
+    group?: FilterGroup;
+  }>({ source: filterSource });
+  if (draft.source !== filterSource) setDraft({ source: filterSource });
+  const draftGroup = draft.source === filterSource ? draft.group : undefined;
   const filterState =
     fields &&
     readFilterTree(pagination.search, fields, entity.plural.toLowerCase());
@@ -80,18 +91,30 @@ export function EntityDirectoryPage<
               variant="directory"
               onSearch={(name) =>
                 fields
-                  ? pagination.update({ n: name }, true)
+                  ? pagination.update(
+                      {
+                        n: name,
+                        ...(draftGroup && {
+                          filters: serializeFilterTree(draftGroup),
+                        }),
+                      },
+                      true,
+                    )
                   : pagination.setFilter('n', name)
               }
+              {...(fields
+                ? { onReset: () => pagination.update({ n: '' }, true) }
+                : {})}
             />
             {fields && filterState && (
               <FilterTreeSearch
-                state={filterState}
+                state={draftGroup ? { group: draftGroup } : filterState}
                 fields={fields}
                 {...(entity.filterCategories
                   ? { categories: entity.filterCategories }
                   : {})}
                 label={`${entity.label} filters`}
+                onChange={(group) => setDraft({ source: filterSource, group })}
               />
             )}
           </>
