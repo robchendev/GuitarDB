@@ -127,6 +127,10 @@ export function VerificationEditor({ member }: { member: Member }) {
         {form.formState.errors.extended && (
           <p role="alert">{form.formState.errors.extended.message}</p>
         )}
+        <p>
+          Saving verification will invalidate this user's current session. They
+          will need to sign in again.
+        </p>
         <div className={actions.bottomRow}>
           <button
             type="submit"
@@ -139,6 +143,10 @@ export function VerificationEditor({ member }: { member: Member }) {
       </form>
       <section className={styles.grants} aria-label="Assigned verifications">
         <h2>Assigned verifications</h2>
+        <p>
+          Revoking verification will invalidate this user's current session.
+          They will need to sign in again.
+        </p>
         {query.isPending && <p role="status">Loading verifications...</p>}
         {query.isError && (
           <ErrorPanel
