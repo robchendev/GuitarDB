@@ -2,13 +2,10 @@ import { useCallback, useRef, useState, type ComponentProps } from 'react';
 import { MdClose, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
-import { usePagination } from '@/hooks/use-pagination';
-
 import {
   countFilterItems,
   maxFilterDepth,
   maxFilterItems,
-  serializeFilterTree,
   type FilterTreeState,
 } from '@/lib/catalog/filter-tree';
 import type {
@@ -249,13 +246,14 @@ export function FilterTreeSearch({
   fields,
   categories,
   label,
+  onChange,
 }: {
   state: FilterTreeState;
   fields: readonly FilterField[];
   categories?: readonly (FilterCategory | FilterField)[];
   label: string;
+  onChange: (group: Group) => void;
 }) {
-  const { update } = usePagination();
   if ('error' in state) {
     return (
       <div>
@@ -265,7 +263,7 @@ export function FilterTreeSearch({
         <button
           type="button"
           className={`${actions.secondary} ${styles.reset}`}
-          onClick={() => update({ filters: '' }, true)}
+          onClick={() => onChange({ operator: 'and', items: [] })}
         >
           Clear filters
         </button>
@@ -280,7 +278,7 @@ export function FilterTreeSearch({
       {...(categories ? { categories } : {})}
       label={label}
       remaining={maxFilterItems - countFilterItems(group)}
-      onChange={(next) => update({ filters: serializeFilterTree(next) }, true)}
+      onChange={onChange}
     />
   );
 }
