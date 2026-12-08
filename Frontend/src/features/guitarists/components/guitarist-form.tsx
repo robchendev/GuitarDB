@@ -24,6 +24,7 @@ export function GuitaristForm({
   initial,
   reload,
   reloading,
+  revertVersion,
 }: FormProps) {
   const [loaded] = useState(initial);
   const dependencies =
@@ -63,6 +64,7 @@ export function GuitaristForm({
     <EntityForm<Values>
       label="Guitarist"
       mode={mode}
+      revertVersion={revertVersion}
       id={id}
       schema={formSchema}
       draft={draftOptions<Values>(
@@ -79,11 +81,13 @@ export function GuitaristForm({
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
         comment:
-          mode === 'create'
-            ? 'Initial revision'
-            : loaded && 'comment' in loaded
-              ? loaded.comment
-              : '',
+          revertVersion !== undefined
+            ? `Revert to version ${revertVersion}`
+            : mode === 'create'
+              ? 'Initial revision'
+              : loaded && 'comment' in loaded
+                ? loaded.comment
+                : '',
         countryId: loaded?.country?.id ?? null,
         gender: loaded?.gender ?? null,
         guitars:

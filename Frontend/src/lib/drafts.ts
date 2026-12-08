@@ -58,6 +58,7 @@ export function useDraftSession<
   getValues: () => Input,
   options: DraftOptions<Input> | undefined,
   pending: boolean,
+  initiallyDirty = false,
 ) {
   const serialized = useWatch({
     control,
@@ -65,7 +66,9 @@ export function useDraftSession<
       JSON.stringify(options ? options.content(values) : values),
   });
   const [saved, setSaved] = useState(options?.initial ?? null);
-  const [fingerprint, setFingerprint] = useState(serialized);
+  const [fingerprint, setFingerprint] = useState<string | null>(
+    initiallyDirty ? null : serialized,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);

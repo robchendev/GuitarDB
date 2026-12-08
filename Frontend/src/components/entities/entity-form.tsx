@@ -34,6 +34,7 @@ export function EntityForm<
   reloading,
   children,
   draft,
+  revertVersion,
 }: {
   label: string;
   mode: EditorMode;
@@ -51,6 +52,7 @@ export function EntityForm<
   reloading: boolean;
   children: ReactNode;
   draft?: DraftOptions<Input> | undefined;
+  revertVersion?: number | undefined;
 }) {
   const headingId = useId();
   const form = useForm<Input, unknown, Output>({
@@ -58,7 +60,14 @@ export function EntityForm<
     defaultValues,
   });
   const noChanges = useWatch({ control: form.control, compute: unchanged });
-  const drafts = useDraftSession(form.control, form.getValues, draft, pending);
+  const reverting = revertVersion !== undefined;
+  const drafts = useDraftSession(
+    form.control,
+    form.getValues,
+    draft,
+    pending,
+    reverting,
+  );
   const navigate = useNavigate();
   const { signInAgainFor } = useAuth();
   const locked = signInAgainFor !== null;
@@ -107,6 +116,12 @@ export function EntityForm<
       >
         <header className={styles.heading}>
           <h1 id={headingId}>{title}</h1>
+          {reverting && (
+            <p>
+              Starting from version {revertVersion}. Saving creates a new
+              revision and preserves the revisions that came after it.
+            </p>
+          )}
           {mode !== 'create' && (
             <p>
               Eligible edits can publish immediately. Other edits go to review.
@@ -231,7 +246,7 @@ export function EntityForm<
                 drafts.saving ||
                 drafts.conflict ||
                 conflict ||
-                (noChanges && !drafts.saved)
+                (noChanges && !drafts.saved && !reverting)
               }
             >
               {drafts.saved ? 'Submit revision' : `${action} ${subject}`}

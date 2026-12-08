@@ -5,6 +5,7 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
 import table from '@/components/ui/table/table.module.css';
 import { usePagination } from '@/hooks/use-pagination';
+import { useAuth } from '@/lib/auth';
 import type {
   EntityContentDefinition,
   EntityDiff,
@@ -25,6 +26,11 @@ export function EntityHistory<
 >({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
   const { id } = useParams();
   const entityId = routeId(id);
+  const { user } = useAuth();
+  const current = useQuery({
+    ...entity.get(entityId ?? 0),
+    enabled: Boolean(user) && entityId !== null,
+  });
   const pagination = usePagination();
   const result = useQuery(
     entity.history(entityId, {
@@ -53,6 +59,7 @@ export function EntityHistory<
         onPage={pagination.setPage}
       />
       <QueryFeedback query={result} loading="Loading history..." />
+      <QueryFeedback query={current} />
       {result.data && (
         <div className={table.scroll}>
           <table className={`${table.history} ${styles.table}`}>
@@ -70,6 +77,21 @@ export function EntityHistory<
                 <tr key={revision.id}>
                   <td>
                     {revision.version ? `v${revision.version}` : 'pending'}
+                    {user &&
+                      revision.status === 'Committed' &&
+                      revision.version !== null &&
+                      revision.version > 0 &&
+                      current.data?.baseRevisionId != null &&
+                      revision.id !== current.data.baseRevisionId && (
+                        <>
+                          {' · '}
+                          <Link
+                            to={`${entity.path}/${entityId}/edit?revertRevisionId=${revision.id}`}
+                          >
+                            Revert to this revision
+                          </Link>
+                        </>
+                      )}
                   </td>
                   <td>
                     <Link

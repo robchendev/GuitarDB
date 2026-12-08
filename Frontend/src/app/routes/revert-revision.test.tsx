@@ -1,0 +1,422 @@
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { EntityEditor } from '@/components/entities/entity-editor';
+import { EntityHistory } from '@/components/entities/entity-history';
+import { EntityRevision } from '@/components/entities/entity-revision';
+import { brandDefinition } from '@/features/brands/components/brand-definition';
+import { BrandForm } from '@/features/brands/components/brand-form';
+import { guitaristDefinition } from '@/features/guitarists/components/guitarist-definition';
+import { GuitaristForm } from '@/features/guitarists/components/guitarist-form';
+import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
+import { GuitarForm } from '@/features/guitars/components/guitar-form';
+import { luthierDefinition } from '@/features/luthiers/components/luthier-definition';
+import { LuthierForm } from '@/features/luthiers/components/luthier-form';
+import { queryClient } from '@/lib/react-query';
+import { setCurrentUser } from '@/stores/session';
+import {
+  guitar,
+  guitarSpecificationInput,
+  json,
+  page,
+  requestBody,
+  requestUrl,
+  revision,
+  sessionUser,
+  specificationOptions,
+} from '@/testing/fixtures';
+import { renderRoute } from '@/testing/render';
+
+const current = {
+  ...guitar,
+  baseRevisionId: 30,
+  gender: null,
+  guitars: [],
+  brands: [],
+  luthiers: [],
+};
+const historical = {
+  ...revision,
+  id: 10,
+  status: 'Committed',
+  version: 1,
+  createdById: 2,
+  brandId: 7,
+  luthierId: 7,
+  guitaristId: 7,
+  name: 'Historical name',
+  description: 'Historical description',
+  country: { id: 'US', name: 'United States' },
+  numberOfStrings: 12,
+  scaleLength: 632.46,
+  isLeftHanded: false,
+  gender: 2,
+  guitars: [{ id: 4, name: 'Historical guitar', isPrimary: true }],
+  brands: [{ id: 5, name: 'Historical brand' }],
+  luthiers: [],
+};
+const editors = [
+  {
+    resource: 'guitars',
+    render: () => (
+      <EntityEditor entity={guitarDefinition} form={GuitarForm} mode="edit" />
+    ),
+    input: {
+      ...guitarSpecificationInput,
+      brandId: null,
+      luthierId: null,
+      numberOfStrings: 12,
+      scaleLength: 632.46,
+      isLeftHanded: false,
+    },
+  },
+  {
+    resource: 'brands',
+    render: () => (
+      <EntityEditor entity={brandDefinition} form={BrandForm} mode="edit" />
+    ),
+    input: {},
+  },
+  {
+    resource: 'luthiers',
+    render: () => (
+      <EntityEditor entity={luthierDefinition} form={LuthierForm} mode="edit" />
+    ),
+    input: {},
+  },
+  {
+    resource: 'guitarists',
+    render: () => (
+      <EntityEditor
+        entity={guitaristDefinition}
+        form={GuitaristForm}
+        mode="edit"
+      />
+    ),
+    input: {
+      gender: 2,
+      guitars: [{ guitarId: 4, isPrimary: true }],
+      brandIds: [5],
+      luthierIds: [],
+      pendingGuitars: [],
+      brandRevisionIds: [],
+      luthierRevisionIds: [],
+    },
+  },
+];
+
+describe('reverting historical revisions', () => {
+  beforeEach(() => {
+    setCurrentUser(sessionUser());
+    queryClient.setQueryData(['guitar-specifications'], specificationOptions);
+    queryClient.setQueryData(['countries', 'lookup'], [historical.country]);
+  });
+
+  it.each(editors)(
+    'opens historical $resource content and submits a new revision against the current head',
+    async ({ resource, render, input }) => {
+      const user = userEvent.setup();
+      const fetch = vi
+        .mocked(globalThis.fetch)
+        .mockImplementation((url, options) =>
+          Promise.resolve(
+            json(
+              options?.method === 'POST'
+                ? {
+                    ...historical,
+                    id: 31,
+                    status: 'Pending',
+                    version: null,
+                    parentRevisionId: 30,
+                  }
+                : requestUrl(url).endsWith('/revisions/10')
+                  ? historical
+                  : current,
+            ),
+          ),
+        );
+      renderRoute(
+        render(),
+        `/${resource}/7/edit?revertRevisionId=10`,
+        `/${resource}/:id/edit`,
+        [{ path: `/${resource}/7/revisions/31`, element: <p>New revision</p> }],
+      );
+      expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
+        'Historical name',
+      );
+      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(
+        'Historical description',
+      );
+      const summary = screen.getByRole('textbox', { name: 'Edit summary' });
+      expect(summary).toHaveValue('Revert to version 1');
+      expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
+      await user.clear(summary);
+      await user.type(summary, 'Restore the documented original values');
+      await user.click(
+        screen.getByRole('button', {
+          name: /^Edit (guitar|brand|luthier|guitarist)$/,
+        }),
+      );
+      await screen.findByText('New revision');
+      const writes = fetch.mock.calls.filter(
+        ([, options]) => options?.method === 'POST',
+      );
+      expect(writes).toHaveLength(1);
+      expect(requestUrl(writes[0]?.[0])).toContain(
+        `/api/${resource}/7/create-revision`,
+      );
+      expect(requestBody(writes[0]?.[1])).toEqual({
+        ...input,
+        name: historical.name,
+        description: historical.description,
+        countryId: 'US',
+        comment: 'Restore the documented original values',
+        baseRevisionId: 30,
+      });
+    },
+  );
+
+  it('saves the initially populated historical content as a private draft using the current base', async () => {
+    const user = userEvent.setup();
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((url, options) =>
+        Promise.resolve(
+          json(
+            options?.method === 'POST'
+              ? { ...historical, id: 31, status: 'Draft', parentRevisionId: 30 }
+              : options?.method === 'PATCH'
+                ? {
+                    ...historical,
+                    id: 31,
+                    status: 'Pending',
+                    parentRevisionId: 30,
+                  }
+                : requestUrl(url).endsWith('/revisions/10')
+                  ? historical
+                  : current,
+          ),
+        ),
+      );
+    renderRoute(
+      <EntityEditor entity={brandDefinition} form={BrandForm} mode="edit" />,
+      '/brands/7/edit?revertRevisionId=10',
+      '/brands/:id/edit',
+      [{ path: '/brands/7/revisions/31', element: <p>Submitted draft</p> }],
+    );
+    await user.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await screen.findByRole('button', { name: 'Submit revision' });
+    const saved = fetch.mock.calls.find(
+      ([, options]) => options?.method === 'POST',
+    );
+    expect(requestUrl(saved?.[0])).toContain(
+      '/brands/7/create-revision?draft=true',
+    );
+    expect(requestBody(saved?.[1])).toEqual({
+      baseRevisionId: 30,
+      name: historical.name,
+      description: historical.description,
+      countryId: 'US',
+      comment: 'Revert to version 1',
+    });
+    await user.click(screen.getByRole('button', { name: 'Submit revision' }));
+    await screen.findByText('Submitted draft');
+    const submitted = fetch.mock.calls.find(
+      ([, options]) => options?.method === 'PATCH',
+    );
+    expect(requestUrl(submitted?.[0])).toContain(
+      '/brands/revisions/31/edit?submit=true',
+    );
+    expect(requestBody(submitted?.[1])).toMatchObject({
+      baseRevisionId: 30,
+      rowVersion: 42,
+    });
+  });
+
+  it('keeps the loaded current-head token after refresh and requires explicit reload after a conflict', async () => {
+    const user = userEvent.setup();
+    let baseRevisionId = 30;
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((url, options) => {
+        if (options?.method === 'POST')
+          return Promise.resolve(
+            baseRevisionId === 30
+              ? json('The public entry changed after you opened it.', 409)
+              : json({
+                  ...historical,
+                  id: 31,
+                  status: 'Pending',
+                  version: null,
+                  parentRevisionId: baseRevisionId,
+                }),
+          );
+        return Promise.resolve(
+          json(
+            requestUrl(url).endsWith('/revisions/10')
+              ? historical
+              : { ...current, baseRevisionId },
+          ),
+        );
+      });
+    queryClient.setQueryData(['brands', 'detail', 7], {
+      ...current,
+      baseRevisionId: 5,
+    });
+    renderRoute(
+      <EntityEditor entity={brandDefinition} form={BrandForm} mode="edit" />,
+      '/brands/7/edit?revertRevisionId=10',
+      '/brands/:id/edit',
+      [{ path: '/brands/7/revisions/31', element: <p>Rebased revision</p> }],
+    );
+    await screen.findByRole('textbox', { name: 'Name' });
+    act(() => {
+      queryClient.setQueryData(['brands', 'detail', 7], {
+        ...current,
+        baseRevisionId: 40,
+      });
+    });
+    await user.click(screen.getByRole('button', { name: 'Edit brand' }));
+    await screen.findByText(/The public entry changed since you opened it/);
+    expect(screen.getByRole('button', { name: 'Edit brand' })).toBeDisabled();
+    expect(
+      requestBody(
+        fetch.mock.calls.find(([, options]) => options?.method === 'POST')?.[1],
+      ),
+    ).toMatchObject({ baseRevisionId: 30 });
+    baseRevisionId = 40;
+    await user.click(
+      screen.getByRole('button', { name: 'Reload current entry' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Edit brand' })).toBeEnabled(),
+    );
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue(
+      historical.name,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit brand' }));
+    await screen.findByText('Rebased revision');
+    expect(
+      requestBody(
+        fetch.mock.calls
+          .filter(([, options]) => options?.method === 'POST')
+          .at(-1)?.[1],
+      ),
+    ).toMatchObject({ baseRevisionId: 40 });
+  });
+
+  it.each([
+    { status: 'Draft', version: null },
+    { status: 'Pending', version: null },
+    { status: 'Rejected', version: null },
+    { status: 'Committed', version: null },
+    { status: 'Committed', id: 30 },
+    { status: 'Committed', brandId: 8 },
+    { status: 'Committed', brandId: null },
+  ])('rejects an ineligible direct source %#', async (source) => {
+    vi.mocked(fetch).mockImplementation((url) =>
+      Promise.resolve(
+        json(
+          requestUrl(url).includes('/revisions/')
+            ? { ...historical, ...source }
+            : current,
+        ),
+      ),
+    );
+    renderRoute(
+      <EntityEditor entity={brandDefinition} form={BrandForm} mode="edit" />,
+      '/brands/7/edit?revertRevisionId=10',
+      '/brands/:id/edit',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only an older committed revision',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Edit brand' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(['', 'abc', '0', '-1', '10&revertRevisionId=20'])(
+    'rejects malformed source IDs: %s',
+    async (source) => {
+      vi.mocked(fetch).mockResolvedValue(json(current));
+      renderRoute(
+        <EntityEditor entity={brandDefinition} form={BrandForm} mode="edit" />,
+        `/brands/7/edit?revertRevisionId=${source}`,
+        '/brands/:id/edit',
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Invalid source revision ID',
+      );
+    },
+  );
+
+  it('preserves access errors for unavailable or nonpublic sources even when a snapshot is cached', async () => {
+    queryClient.setQueryData(['brands', 'revision', 10], historical);
+    queryClient.setQueryData(['brands', 'detail', 7], current);
+    vi.mocked(fetch).mockImplementation((url) =>
+      Promise.resolve(
+        requestUrl(url).includes('/revisions/')
+          ? json('Revision not found or user has no access', 404)
+          : json(current),
+      ),
+    );
+    renderRoute(
+      <EntityEditor entity={brandDefinition} form={BrandForm} mode="edit" />,
+      '/brands/7/edit?revertRevisionId=10',
+      '/brands/:id/edit',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Revision not found or user has no access',
+    );
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('links only older committed history rows to the regular editor', async () => {
+    vi.mocked(fetch).mockImplementation((url) => {
+      if (new URL(requestUrl(url)).pathname.endsWith('/revisions')) {
+        const response = page(
+          [
+            { ...historical, id: 30, version: 2 },
+            historical,
+            { ...historical, id: 40, status: 'Pending', version: null },
+          ],
+          1,
+          20,
+        );
+        response.headers.set('Brand-Name', current.name);
+        return Promise.resolve(response);
+      }
+      return Promise.resolve(json(current));
+    });
+    renderRoute(
+      <EntityHistory entity={brandDefinition} />,
+      '/brands/7/history',
+      '/brands/:id/history',
+    );
+    const link = await screen.findByRole('link', {
+      name: 'Revert to this revision',
+    });
+    expect(
+      screen.getAllByRole('link', { name: 'Revert to this revision' }),
+    ).toHaveLength(1);
+    expect(link).toHaveAttribute('href', '/brands/7/edit?revertRevisionId=10');
+  });
+
+  it('exposes the same action on an older committed revision page', async () => {
+    vi.mocked(fetch).mockImplementation((url) =>
+      Promise.resolve(
+        json(requestUrl(url).includes('/revisions/') ? historical : current),
+      ),
+    );
+    renderRoute(
+      <EntityRevision entity={brandDefinition} />,
+      '/brands/7/revisions/10',
+      '/brands/:id/revisions/:revisionId1',
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Revert to this revision' }),
+    ).toHaveAttribute('href', '/brands/7/edit?revertRevisionId=10');
+  });
+});
