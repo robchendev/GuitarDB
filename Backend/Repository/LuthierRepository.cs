@@ -30,21 +30,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       .SingleOrDefaultAsync();
   }
 
-  private IQueryable<Luthier> Search(LuthierSearchParams luthierParams)
-  {
-    var query = context.Luthiers.AsQueryable();
-    if (luthierParams.Id != null)
-      query = query.Where(l => l.Id == luthierParams.Id);
-    if (!string.IsNullOrWhiteSpace(luthierParams.Name))
-    {
-      var normalizedName = luthierParams.Name.ToLower();
-      query = query.Where(l => l.Name.ToLower().Contains(normalizedName));
-    }
-
-    return query;
-  }
-
-  public Task<List<RelationshipOptionDto>> LookupAsync(LuthierSearchParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
       context.Luthiers.Select(l => new RelationshipOptionDto { Id = l.Id, RevisionId = null, Name = l.Name }),
       context.LuthierRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
@@ -52,21 +38,19 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
         .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
       parameters.Name, parameters.Id, parameters.RevisionId);
 
-  public async Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams luthierParams)
-  {
-    var dtoQuery = Search(luthierParams).Select(l => new LuthierDto
-    {
-      Id = l.Id,
-      Name = l.Name,
-      Description = l.Description,
-      Country = l.Country == null ? null : new CountryExcerptDto
+  public Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters)
+    => FilterTreeQuery.PageAsync(context, parameters,
+      string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => query.Select(l => new LuthierDto
       {
-        Id = l.Country.Id,
-        Name = l.Country.Name
-      },
-    }).OrderByDescending(l => l.Id);
-    return await PagedList<LuthierDto>.CreateAsync(dtoQuery, luthierParams.Page, luthierParams.PageSize);
-  }
+        Id = l.Id,
+        Name = l.Name,
+        Description = l.Description,
+        Country = l.Country == null ? null : new CountryExcerptDto
+        {
+          Id = l.Country.Id,
+          Name = l.Country.Name
+        },
+      }));
 
   public async Task<bool> DeleteAsync(int id)
   {
