@@ -8,8 +8,6 @@ Each directory page can use the shared filter editor and choose which fields to 
 
 An **And** group requires all its conditions to match. An **Or** group requires at least one. Groups can contain other groups, so you can express a search like “match either of these countries, and also match this material.” Empty groups have no effect. If you also search by name, a result has to match both the name and the tree.
 
-Filter edits stay in the editor until you select **Search**. Only then do the URL and results update.
-
 The URL stores the tree as JSON in `filters`, so you can share a search or return to it with the browser's Back button. Here's a tree before URL encoding:
 
 ```json
@@ -20,8 +18,6 @@ The URL stores the tree as JSON in `filters`, so you can share a search or retur
 ```
 
 [`EntityDirectoryPage`](../Frontend/src/components/entities/entity-directory.tsx) checks the tree against that directory's `filterFields`. If a condition is invalid, the page shows **Clear filters** and does not request results. The API checks independently and returns `400` for an invalid tree. It doesn't drop the bad condition and run a broader search. For a valid tree, the repository applies the whole filter in the database before counting or paging results.
-
-If a shared URL contains filters the directory doesn’t support, select **Clear filters**, then **Search**.
 
 ## Add a field to a directory
 
