@@ -148,6 +148,11 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   );
   await user.click(option);
   expect(
+    Object.fromEntries(new URLSearchParams(router.state.location.search)),
+  ).toMatchObject({ filters: brandTree, n: 'model', p: '2' });
+  expect(screen.getByRole('link', { name: 'Searched model' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
     await screen.findByRole('link', { name: 'Matching model' }),
   ).toBeVisible();
   const applied = new URLSearchParams(router.state.location.search);
@@ -169,6 +174,8 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     screen.getByRole('button', { name: 'Clear luthier filter' }),
   );
   expect(screen.getByRole('button', { name: 'Luthier' })).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'Matching model' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Search' }));
   expect(
     await screen.findByRole('link', { name: 'Searched model' }),
   ).toBeVisible();
@@ -178,6 +185,9 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   await act(() => router.navigate(-1));
   expect(
     await screen.findByRole('link', { name: 'Matching model' }),
+  ).toBeVisible();
+  expect(
+    await screen.findByRole('button', { name: 'Luthier: Independent Builder' }),
   ).toBeVisible();
 });
 
