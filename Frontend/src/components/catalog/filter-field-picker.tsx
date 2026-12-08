@@ -80,6 +80,28 @@ export function FilterFieldPicker({
   const level = current && 'items' in current ? current.items : entries;
 
   useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const position = () => {
+      panel.current?.style.setProperty(
+        '--picker-viewport-top',
+        `${viewport.offsetTop}px`,
+      );
+      panel.current?.style.setProperty(
+        '--picker-viewport-height',
+        `${viewport.height}px`,
+      );
+    };
+    position();
+    viewport.addEventListener('resize', position);
+    viewport.addEventListener('scroll', position);
+    return () => {
+      viewport.removeEventListener('resize', position);
+      viewport.removeEventListener('scroll', position);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     if (field) return;
     const buttons =
       choices.current?.querySelectorAll<HTMLButtonElement>('button');
