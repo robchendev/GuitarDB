@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { FilterTreeSearch } from '@/components/catalog/filter-tree-search';
@@ -11,10 +11,12 @@ import type { FilterGroup } from '@/types/catalog-filters';
 import type {
   EntityDefinition,
   EntityDiff,
+  EntityManagement,
   EntityRecord,
   EntityRevision,
 } from '@/types/entities';
 
+import { DeleteEntityDialog } from './delete-entity-dialog';
 import { EntityDirectoryView } from './entity-directory-view';
 import { QueryFeedback } from './query-feedback';
 
@@ -28,9 +30,7 @@ export function EntityDirectoryPage<
   management,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
-  management?: {
-    dialog: (record: DirectoryRecord, close: () => void) => ReactNode;
-  };
+  management?: EntityManagement;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
@@ -145,7 +145,14 @@ export function EntityDirectoryPage<
         }
         emptyMessage={`No ${entity.plural.toLowerCase()} found${management || params.name ? ' for your search!' : '.'}`}
       />
-      {selected && management?.dialog(selected, () => setSelected(null))}
+      {selected && management && (
+        <DeleteEntityDialog
+          entity={entity}
+          record={selected}
+          useDelete={management.useDelete}
+          close={() => setSelected(null)}
+        />
+      )}
     </>
   );
 }

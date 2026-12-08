@@ -1,4 +1,8 @@
-import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
+import type {
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult,
+} from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import type {
@@ -63,6 +67,9 @@ export type EntityFrame = {
   plural: string;
   path: string;
   fieldLabels: RevisionFieldLabels;
+};
+export type EntityManagement = {
+  useDelete: () => UseMutationResult<void, Error, number>;
 };
 export type EntityDefinition<
   T extends EntityRecord,

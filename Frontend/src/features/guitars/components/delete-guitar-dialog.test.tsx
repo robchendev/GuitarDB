@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DeleteEntityDialog } from '@/components/entities/delete-entity-dialog';
 import { setCurrentUser } from '@/stores/session';
 import {
   deferred,
@@ -14,7 +15,7 @@ import {
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
-import { DeleteGuitarDialog } from './delete-guitar-dialog';
+import { useDeleteGuitar } from '../api/delete-guitar';
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 import { guitarDefinition } from './guitar-definition';
 
@@ -29,8 +30,10 @@ describe('delete guitar confirmation', () => {
             Open deletion confirmation
           </button>
           {open && (
-            <DeleteGuitarDialog
-              guitar={guitar}
+            <DeleteEntityDialog
+              entity={guitarDefinition}
+              record={guitar}
+              useDelete={useDeleteGuitar}
               close={() => {
                 onClose();
                 setOpen(false);
@@ -76,11 +79,7 @@ describe('delete guitar confirmation', () => {
     renderRoute(
       <EntityDirectoryPage
         entity={guitarDefinition}
-        management={{
-          dialog: (record, close) => (
-            <DeleteGuitarDialog guitar={record} close={close} />
-          ),
-        }}
+        management={{ useDelete: useDeleteGuitar }}
       />,
       '/admin/guitars',
       '/admin/guitars',
@@ -123,7 +122,14 @@ describe('delete guitar confirmation', () => {
     );
     const close = vi.fn();
     const user = userEvent.setup();
-    renderRoute(<DeleteGuitarDialog guitar={guitar} close={close} />);
+    renderRoute(
+      <DeleteEntityDialog
+        entity={guitarDefinition}
+        record={guitar}
+        useDelete={useDeleteGuitar}
+        close={close}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: 'Delete guitar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Other entities reference this guitar',
