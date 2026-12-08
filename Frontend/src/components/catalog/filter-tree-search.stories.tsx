@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MemoryRouter, useSearchParams } from 'react-router';
+import { useState, type ComponentProps } from 'react';
 
-import { readFilterTree, serializeFilterTree } from '@/lib/catalog/filter-tree';
 import type {
   FilterField,
   FilterGroup,
@@ -64,13 +63,13 @@ const group: FilterGroup = {
   ],
 };
 
-function StoryTree({ label }: { label: string }) {
-  const [search] = useSearchParams();
+function StoryTree(props: ComponentProps<typeof FilterTreeSearch>) {
+  const [state, setState] = useState(props.state);
   return (
     <FilterTreeSearch
-      label={label}
-      fields={fields}
-      state={readFilterTree(search, fields, 'guitars')}
+      {...props}
+      state={state}
+      onChange={(group) => setState({ group })}
     />
   );
 }
@@ -79,16 +78,13 @@ const meta = {
   title: 'Catalog/Filter Tree Search',
   component: FilterTreeSearch,
   parameters: { controls: { disable: true } },
-  args: { fields, label: 'Guitar filters', state: { group } },
-  render: ({ label }) => (
-    <MemoryRouter
-      initialEntries={[
-        `/guitars?${new URLSearchParams({ filters: serializeFilterTree(group) })}`,
-      ]}
-    >
-      <StoryTree label={label} />
-    </MemoryRouter>
-  ),
+  args: {
+    fields,
+    label: 'Guitar filters',
+    state: { group },
+    onChange: () => undefined,
+  },
+  render: (args) => <StoryTree {...args} />,
 } satisfies Meta<typeof FilterTreeSearch>;
 
 export default meta;
