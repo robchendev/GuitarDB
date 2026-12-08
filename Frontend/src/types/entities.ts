@@ -19,6 +19,7 @@ import type {
 
 export type EntityRecord = {
   id: number;
+  baseRevisionId?: number | null | undefined;
   name: string;
   description: string | null;
 };
@@ -54,6 +55,7 @@ export type EntityFormProps<T, R> = {
   initial: T | R | null;
   reload: () => void;
   reloading: boolean;
+  revertVersion?: number | undefined;
 };
 export type EntityField<T> = {
   key: string;
@@ -96,6 +98,7 @@ export type EntityDefinition<
   filterFields?: readonly FilterField[];
   filterCategories?: readonly (FilterCategory | FilterField)[];
   entityId: (revision: R) => number | null;
+  revisionContent: (revision: R) => T;
   directoryFields: EntityField<DirectoryRecord>[];
   detailFields: EntityField<T>[];
   revisionFields: EntityField<R>[];

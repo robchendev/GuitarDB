@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ComponentType } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 
 import { EditorSignInNotice } from '@/components/auth/editor-sign-in-notice';
 import { ErrorPanel } from '@/components/errors/error-panel';
@@ -31,12 +31,17 @@ export function EntityEditor<
   form: ComponentType<EntityFormProps<T, R>>;
 }) {
   const params = useParams();
+  const [search] = useSearchParams();
+  const reverting = mode === 'edit' && search.has('revertRevisionId');
+  const sourceId = reverting
+    ? routeId(search.get('revertRevisionId') ?? undefined)
+    : null;
   const id = routeId(mode === 'revision' ? params.revisionId : params.id);
   const entityId = routeId(params.id);
   const { user, signInAgainFor } = useAuth();
   const ownerId = user?.id ?? signInAgainFor;
   const [generation, setGeneration] = useState(0);
-  const editorKey = `${mode}-${id}-${ownerId}-${generation}`;
+  const editorKey = `${mode}-${id}-${sourceId}-${ownerId}-${generation}`;
   const record = useQuery({
     ...entity.get(id ?? 0),
     enabled: Boolean(user) && mode === 'edit' && id !== null,
@@ -44,30 +49,41 @@ export function EntityEditor<
     staleTime: 0,
   });
   const revision = useQuery({
-    ...entity.revision(id),
-    enabled: Boolean(user) && mode === 'revision' && id !== null,
+    ...entity.revision(reverting ? sourceId : id),
+    enabled:
+      Boolean(user) &&
+      (mode === 'revision' || reverting) &&
+      (reverting ? sourceId !== null : id !== null),
     refetchOnWindowFocus: false,
     staleTime: 0,
   });
   const query = mode === 'revision' ? revision : record;
+  const recordData =
+    reverting && (!record.isFetchedAfterMount || !record.isSuccess)
+      ? undefined
+      : record.data;
+  const revisionData =
+    reverting && (!revision.isFetchedAfterMount || !revision.isSuccess)
+      ? undefined
+      : revision.data;
   // Keep the form's original snapshot across session recovery until an explicit reload.
   const [loaded, setLoaded] = useState({
     editorKey,
-    record: record.data,
-    revision: revision.data,
+    record: recordData,
+    revision: revisionData,
   });
   const loadedRecord =
-    (loaded.editorKey === editorKey ? loaded.record : undefined) ?? record.data;
+    (loaded.editorKey === editorKey ? loaded.record : undefined) ?? recordData;
   const loadedRevision =
     (loaded.editorKey === editorKey ? loaded.revision : undefined) ??
-    revision.data;
+    revisionData;
   if (
     loaded.editorKey !== editorKey ||
     loadedRecord !== loaded.record ||
     loadedRevision !== loaded.revision
   )
     setLoaded({ editorKey, record: loadedRecord, revision: loadedRevision });
-  const initial =
+  let initial =
     mode === 'revision'
       ? loadedRevision
       : mode === 'edit'
@@ -81,11 +97,42 @@ export function EntityEditor<
         }
       />
     );
-  if (mode !== 'create' && !initial) {
+  if (
+    reverting &&
+    (sourceId === null || search.getAll('revertRevisionId').length !== 1)
+  )
+    return <ErrorPanel error={new Error('Invalid source revision ID.')} />;
+  if (mode !== 'create' && (!initial || (reverting && !loadedRevision))) {
     if (signInAgainFor !== null)
       return <EditorSignInNotice userId={signInAgainFor} />;
     if (query.isError) return <QueryFeedback query={query} />;
+    if (reverting && revision.isError)
+      return <QueryFeedback query={revision} />;
     return <p role="status">Loading editor...</p>;
+  }
+  if (reverting && loadedRevision && loadedRecord) {
+    if (
+      entity.entityId(loadedRevision) !== entityId ||
+      loadedRevision.status !== 'Committed' ||
+      loadedRevision.version === null ||
+      loadedRevision.version < 1 ||
+      loadedRecord.baseRevisionId == null ||
+      loadedRevision.id === loadedRecord.baseRevisionId
+    )
+      return (
+        <ErrorPanel
+          error={
+            new Error(
+              'Only an older committed revision of this entry can be reverted.',
+            )
+          }
+        />
+      );
+    initial = {
+      ...entity.revisionContent(loadedRevision),
+      id: loadedRecord.id,
+      baseRevisionId: loadedRecord.baseRevisionId,
+    };
   }
   if (mode === 'revision' && loadedRevision) {
     const snapshot = loadedRevision;
@@ -122,10 +169,17 @@ export function EntityEditor<
       mode={mode}
       id={id}
       initial={initial ?? null}
-      reloading={query.isFetching}
+      revertVersion={
+        reverting ? (loadedRevision?.version ?? undefined) : undefined
+      }
+      reloading={query.isFetching || (reverting && revision.isFetching)}
       reload={() => {
-        void query.refetch().then((result) => {
-          if (result.isSuccess) setGeneration((current) => current + 1);
+        void Promise.all([
+          query.refetch(),
+          ...(reverting ? [revision.refetch()] : []),
+        ]).then((results) => {
+          if (results.every((result) => result.isSuccess))
+            setGeneration((current) => current + 1);
         });
       }}
     />

@@ -92,6 +92,7 @@ export function EntityRevisionView<R extends EntityRevision>({
   compared,
   changes,
   editable,
+  revertible = false,
   ready,
   feedback,
 }: {
@@ -103,6 +104,7 @@ export function EntityRevisionView<R extends EntityRevision>({
   compared: boolean;
   changes: EntityDiff['changes'] | undefined;
   editable: boolean;
+  revertible?: boolean;
   ready: boolean;
   feedback?: ReactNode;
 }) {
@@ -199,6 +201,14 @@ export function EntityRevisionView<R extends EntityRevision>({
             to={`${entity.path}/${entityId ?? 'new'}/revisions/${newer.id}/edit`}
           >
             Edit This Revision
+          </Link>
+        )}
+        {ready && revertible && (
+          <Link
+            className={styles.edit}
+            to={`${entity.path}/${entityId}/edit?revertRevisionId=${newer.id}`}
+          >
+            Revert to this revision
           </Link>
         )}
       </header>
