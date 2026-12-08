@@ -48,6 +48,11 @@ const older: GuitarRevision = {
   name: 'Stage Model',
   description:
     'A steel-string acoustic with a spruce top.\n\nThe satin-finished neck provides access to the upper frets.',
+  numberOfStrings: 6,
+  numberOfFrets: 20,
+  scaleLength: 647.7,
+  isLeftHanded: false,
+  weightGrams: 1900,
   comment: 'Original catalog description',
   updatedBy: 'catalog-reviewer',
   updatedById: 2,
@@ -57,6 +62,11 @@ const newer: GuitarRevision = {
   ...initial,
   guitarId: 7,
   parentRevisionId: 10,
+  numberOfStrings: 12,
+  numberOfFrets: 21,
+  scaleLength: 632.46,
+  isLeftHanded: true,
+  weightGrams: 2100,
   comment:
     'Clarify the model name and cutaway body. Source: 2024 maker catalog, p. 12.',
 };
@@ -101,6 +111,14 @@ export const Comparison: Story = {
       comment: { old: older.comment, new: newer.comment },
       name: { old: older.name, new: newer.name },
       description: { old: older.description, new: newer.description },
+      numberOfStrings: {
+        old: older.numberOfStrings,
+        new: newer.numberOfStrings,
+      },
+      numberOfFrets: { old: older.numberOfFrets, new: newer.numberOfFrets },
+      scaleLength: { old: older.scaleLength, new: newer.scaleLength },
+      isLeftHanded: { old: older.isLeftHanded, new: newer.isLeftHanded },
+      weightGrams: { old: older.weightGrams, new: newer.weightGrams },
     },
   },
 };
