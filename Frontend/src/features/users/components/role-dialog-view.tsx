@@ -68,6 +68,10 @@ export function RoleDialogView({
         </fieldset>
         {roleError && <ErrorPanel error={new Error(roleError)} />}
         {error !== undefined && <ErrorPanel error={error} />}
+        <p>
+          Saving roles will invalidate this user's current session. They will
+          need to sign in again.
+        </p>
         <button
           type="submit"
           disabled={
