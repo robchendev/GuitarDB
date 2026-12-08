@@ -302,11 +302,16 @@
     inline-size: min(18rem, 100%);
   }
 
-  [data-empty-subgroup] > .branches > .branchActions > .addPanel {
-    --picker-offset: calc(var(--operator-width) + 2 * var(--branch-arm));
-
-    inset-inline-start: calc(-1 * var(--picker-offset));
-    inline-size: min(18rem, calc(100% + var(--picker-offset)));
+  .addPanel {
+    position: fixed;
+    inset-block-start: calc(var(--picker-viewport-top, 0px) + 1rem);
+    inset-inline: 1rem;
+    inline-size: auto;
+    max-block-size: min(
+      32rem,
+      calc(var(--picker-viewport-height, 100dvh) - 2rem)
+    );
+    overscroll-behavior: contain;
   }
 
   .pickerChoices {
