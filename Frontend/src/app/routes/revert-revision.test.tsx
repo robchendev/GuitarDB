@@ -373,7 +373,8 @@ describe('reverting historical revisions', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
-  it('links only older committed history rows to the regular editor', async () => {
+  it('opens a historical revision from history and restores its content through the revision page action', async () => {
+    const user = userEvent.setup();
     vi.mocked(fetch).mockImplementation((url) => {
       if (new URL(requestUrl(url)).pathname.endsWith('/revisions')) {
         const response = page(
@@ -388,35 +389,48 @@ describe('reverting historical revisions', () => {
         response.headers.set('Brand-Name', current.name);
         return Promise.resolve(response);
       }
-      return Promise.resolve(json(current));
+      return Promise.resolve(
+        json(requestUrl(url).endsWith('/revisions/10') ? historical : current),
+      );
     });
     renderRoute(
       <EntityHistory entity={brandDefinition} />,
-      '/brands/7/history',
-      '/brands/:id/history',
+      '/brands/7/revisions',
+      '/brands/:id/revisions',
+      [
+        {
+          path: '/brands/:id/revisions/:revisionId1',
+          element: <EntityRevision entity={brandDefinition} />,
+        },
+        {
+          path: '/brands/:id/edit',
+          element: (
+            <EntityEditor
+              entity={brandDefinition}
+              form={BrandForm}
+              mode="edit"
+            />
+          ),
+        },
+      ],
     );
-    const link = await screen.findByRole('link', {
+    const revisionLink = await screen.findByRole('link', { name: 'r10' });
+    expect(revisionLink).toHaveAttribute('href', '/brands/7/revisions/10');
+    await user.click(revisionLink);
+    const revertLink = await screen.findByRole('link', {
       name: 'Revert to this revision',
     });
-    expect(
-      screen.getAllByRole('link', { name: 'Revert to this revision' }),
-    ).toHaveLength(1);
-    expect(link).toHaveAttribute('href', '/brands/7/edit?revertRevisionId=10');
-  });
-
-  it('exposes the same action on an older committed revision page', async () => {
-    vi.mocked(fetch).mockImplementation((url) =>
-      Promise.resolve(
-        json(requestUrl(url).includes('/revisions/') ? historical : current),
-      ),
+    expect(revertLink).toHaveAttribute(
+      'href',
+      '/brands/7/edit?revertRevisionId=10',
     );
-    renderRoute(
-      <EntityRevision entity={brandDefinition} />,
-      '/brands/7/revisions/10',
-      '/brands/:id/revisions/:revisionId1',
+    await user.click(revertLink);
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
+      historical.name,
     );
-    expect(
-      await screen.findByRole('link', { name: 'Revert to this revision' }),
-    ).toHaveAttribute('href', '/brands/7/edit?revertRevisionId=10');
+    expect(screen.getByRole('textbox', { name: 'Edit summary' })).toHaveValue(
+      'Revert to version 1',
+    );
+    expect(screen.getByRole('button', { name: 'Edit brand' })).toBeEnabled();
   });
 });
