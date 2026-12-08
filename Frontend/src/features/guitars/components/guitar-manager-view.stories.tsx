@@ -4,13 +4,13 @@ import { MemoryRouter } from 'react-router';
 import { action } from 'storybook/actions';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import { DeleteEntityDialogView } from '@/components/entities/delete-entity-dialog-view';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { guitarMaterials } from '@/testing/fixtures';
 
 import { guitarFieldLabels } from '../constants/field-labels';
 import type { Guitar } from '../types/guitar';
 
-import { DeleteGuitarDialogView } from './delete-guitar-dialog-view';
 import { EntityDirectoryView } from '@/components/entities/entity-directory-view';
 import { guitarDefinition } from './guitar-definition';
 
@@ -107,8 +107,9 @@ function ManagerPreview({ state, dialog, longContent }: Props) {
         onSelect={setSelected}
       />
       {selected && (
-        <DeleteGuitarDialogView
-          guitar={selected}
+        <DeleteEntityDialogView
+          entity={guitarDefinition}
+          record={selected}
           busy={dialog === 'busy'}
           error={
             dialog === 'error'
