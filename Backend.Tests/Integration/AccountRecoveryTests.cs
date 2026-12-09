@@ -173,6 +173,21 @@ public sealed class AccountRecoveryTests : ApiTest
   }
 
   [Fact]
+  public async Task Signup_delivery_failures_do_not_reveal_whether_the_account_exists()
+  {
+    await Register();
+    delivery.Status = HttpStatusCode.ServiceUnavailable;
+    var ordinary = await Signup("new-owner@example.test");
+    var duplicate = await Signup("AUTHOR@example.test");
+    Assert.True(await Read<bool>(ordinary, HttpStatusCode.Accepted));
+    Assert.True(await Read<bool>(duplicate, HttpStatusCode.Accepted));
+    Assert.True(ordinary.Headers.Contains("Set-Cookie"));
+    Assert.True(duplicate.Headers.Contains("Set-Cookie"));
+    Assert.Equal(2, delivery.Messages.Count);
+    await InDatabase(async db => Assert.Single(await db.Users.ToListAsync(TestContext.Current.CancellationToken)));
+  }
+
+  [Fact]
   public async Task Unverified_existing_addresses_never_receive_a_signup_notice_or_verification_link()
   {
     await Register();
