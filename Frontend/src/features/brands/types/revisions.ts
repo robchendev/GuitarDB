@@ -7,6 +7,7 @@ import { brandSchema } from './brand';
 export const brandRevisionSchema = brandSchema.extend({
   ...revisionMetadataSchema.shape,
   brandId: z.number().int().positive().nullable(),
+  canApproveOwnRevision: z.boolean(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),

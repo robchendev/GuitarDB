@@ -7,6 +7,7 @@ public class BrandRevisionSnapshotDto : BaseBrandDto, IRevisionSnapshotDto
 {
   public required int Id { get; set; }
   public int? BrandId { get; set; }
+  public bool CanApproveOwnRevision { get; set; }
 
   public string Comment { get; set; } = null!;
   public string Status { get; set; } = null!;

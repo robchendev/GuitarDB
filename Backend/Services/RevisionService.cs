@@ -157,12 +157,17 @@ public class RevisionService(
     where TEntity : class, IHasId
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
-    => ExecuteAsync(actor, true, async userId =>
+    => ExecuteAsync(actor, false, async userId =>
     {
       var revision = await context.Set<TRevision>().AsSplitQuery().Include(r => r.RevisionMetadata)
-        .SingleOrDefaultAsync(r => r.Id == revisionId);
+        .SingleOrDefaultAsync(r => r.Id == revisionId && (actor.IsModerator || r.RevisionMetadata.CreatedById == userId));
       if (revision == null)
-        return ServiceResult<int>.Failure(400, $"Revision for {content.EntityType} Revision ID '{revisionId}' does not exist, is the entity type wrong?");
+        return actor.IsModerator
+          ? ServiceResult<int>.Failure(400, $"Revision for {content.EntityType} Revision ID '{revisionId}' does not exist, is the entity type wrong?")
+          : ServiceResult<int>.Failure(403, "You can only approve your own revisions within your trusted or verified scope.");
+
+      if (!actor.IsModerator && !await HasOwnApprovalScopeAsync(content, revision, userId))
+        return ServiceResult<int>.Failure(403, "You can only approve your own revisions within your trusted or verified scope.");
 
       var metadata = revision.RevisionMetadata;
       if (metadata.Status != RevisionStatus.Pending)
@@ -172,14 +177,46 @@ public class RevisionService(
       return await CommitRevisionAsync(content, entityId, revision, userId);
     });
 
+  public async Task<bool> CanApproveOwnRevisionAsync<TEntity, TRevision, TInput>(
+    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, RevisionActor actor)
+    where TEntity : class, IHasId
+    where TRevision : class, IRevisionEntity
+    where TInput : BaseRevisionDto
+  {
+    if (actor.UserId == null) return false;
+    var revision = await context.Set<TRevision>().AsNoTracking().AsSplitQuery()
+      .SingleOrDefaultAsync(r => r.Id == revisionId && r.RevisionMetadata.CreatedById == actor.UserId
+        && r.RevisionMetadata.Status == RevisionStatus.Pending);
+    return revision != null && await HasOwnApprovalScopeAsync(content, revision, actor.UserId.Value);
+  }
+
+  private async Task<bool> HasOwnApprovalScopeAsync<TEntity, TRevision, TInput>(
+    IRevisionContent<TEntity, TRevision, TInput> content, TRevision revision, int userId)
+    where TEntity : class, IHasId
+    where TRevision : class, IRevisionEntity
+    where TInput : BaseRevisionDto
+  {
+    var entityId = content.GetEntityId(revision);
+    var original = entityId == null ? null
+      : await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
+    return await HasAutoApprovalScopeAsync(content, original, revision, userId);
+  }
+
+  private async Task<bool> HasAutoApprovalScopeAsync<TEntity, TRevision, TInput>(
+    IRevisionContent<TEntity, TRevision, TInput> content, TEntity? original, TRevision revision, int userId)
+    where TEntity : class, IHasId
+    where TRevision : class, IRevisionEntity
+    where TInput : BaseRevisionDto
+    => await context.UserRoles.AnyAsync(r => r.UserId == userId && r.Role.Name == ApplicationRoles.Trusted)
+      || await content.IsVerifiedAsync(userId, original, revision);
+
   private async Task<ServiceResult<int>> AutoApproveAsync<TEntity, TRevision, TInput>(
     IRevisionContent<TEntity, TRevision, TInput> content, TEntity? original, TRevision revision, int userId)
     where TEntity : class, IHasId
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
   {
-    var trusted = await context.UserRoles.AnyAsync(r => r.UserId == userId && r.Role.Name == ApplicationRoles.Trusted);
-    if ((!trusted && !await content.IsVerifiedAsync(userId, original, revision))
+    if (!await HasAutoApprovalScopeAsync(content, original, revision, userId)
       || !await content.ReferencesReadyAsync(revision))
       return ServiceResult<int>.Success(200, revision.Id);
 
