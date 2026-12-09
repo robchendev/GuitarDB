@@ -420,7 +420,7 @@ describe('reverting historical revisions', () => {
     const revertLink = await screen.findByRole('link', {
       name: 'Revert',
     });
-    expect(revertLink.closest('p')).toHaveTextContent(
+    expect(revertLink.parentElement).toHaveTextContent(
       'Brand #7 · Committed · Revert',
     );
     expect(revertLink).toHaveAttribute(
