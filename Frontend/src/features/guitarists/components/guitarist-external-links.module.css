@@ -1,0 +1,36 @@
+.links {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  overflow-wrap: anywhere;
+
+  li + li {
+    margin-top: 0.5rem;
+  }
+}
+
+.fields {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--borderColor-default);
+  padding: 1rem;
+
+  legend {
+    padding-inline: 0.25rem;
+    font-weight: 600;
+  }
+
+  ol {
+    padding-inline-start: 1.5rem;
+  }
+
+  li {
+    margin-block: 1rem;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

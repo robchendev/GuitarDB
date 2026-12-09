@@ -20,6 +20,7 @@ import {
 import type { GuitaristDiff, GuitaristRevision } from '../types/revisions';
 
 import { GuitaristLinkList } from './guitarist-link-list';
+import { GuitaristExternalLinks } from './guitarist-external-links';
 
 const country = {
   key: 'country',
@@ -32,6 +33,25 @@ const gender = {
   label: guitaristFieldLabels.gender,
   value: (record: Pick<Guitarist, 'gender'>) => genderName(record.gender),
 };
+
+const externalLinks = [
+  {
+    key: 'websites',
+    label: guitaristFieldLabels.websites,
+    value: (record: Guitarist) =>
+      record.websites.length ? (
+        <GuitaristExternalLinks websites={record.websites} />
+      ) : null,
+  },
+  {
+    key: 'platforms',
+    label: guitaristFieldLabels.platforms,
+    value: (record: Guitarist) =>
+      record.platforms.length ? (
+        <GuitaristExternalLinks platforms={record.platforms} />
+      ) : null,
+  },
+];
 
 function linkedEntries(
   entries: { id: number; name: string; isPrimary?: boolean }[],
@@ -143,6 +163,6 @@ export const guitaristDefinition: EntityDefinition<
   entityId: (revision) => revision.guitaristId,
   revisionContent: (revision) => guitaristSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],
-  detailFields: [country, gender, ...relationships],
-  revisionFields: [country, gender, ...relationships],
+  detailFields: [country, gender, ...relationships, ...externalLinks],
+  revisionFields: [country, gender, ...relationships, ...externalLinks],
 };

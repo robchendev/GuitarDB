@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { EntityFormProps } from '@/types/entities';
 import { createRevisionContentSchema } from '@/types/revisions';
+import { isExternalLink } from '@/utils/external-link';
 
 import { guitaristFieldLabels } from '../constants/field-labels';
 
@@ -9,10 +10,30 @@ import type { Guitarist } from './guitarist';
 import { genderSchema } from './guitarist';
 import type { GuitaristRevision } from './revisions';
 
+const externalUrlSchema = z.string().refine(isExternalLink, {
+  message:
+    'Use a full HTTP or HTTPS URL (up to 2048 characters) without credentials, whitespace or backslashes.',
+});
+
 export const formSchema = createRevisionContentSchema(guitaristFieldLabels)
   .extend({
     countryId: z.string().length(2).nullable(),
     gender: genderSchema,
+    websites: z.object({ url: externalUrlSchema }).array().max(10),
+    platforms: z
+      .object({
+        platform: z
+          .string()
+          .trim()
+          .min(1, 'Enter a platform name.')
+          .max(100)
+          .refine((value) => !/\p{Cc}/u.test(value), {
+            message: 'Platform names cannot contain control characters.',
+          }),
+        url: externalUrlSchema,
+      })
+      .array()
+      .max(100),
     guitars: z
       .object({
         guitarId: z.number().int().positive(),
@@ -57,3 +78,10 @@ export const formSchema = createRevisionContentSchema(guitaristFieldLabels)
 
 export type Values = z.infer<typeof formSchema>;
 export type FormProps = EntityFormProps<Guitarist, GuitaristRevision>;
+
+export function revisionInput(values: Values) {
+  return {
+    ...values,
+    websites: values.websites.map(({ url }) => url),
+  };
+}

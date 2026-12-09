@@ -35,6 +35,10 @@ const current = {
   guitars: [],
   brands: [],
   luthiers: [],
+  websites: ['https://current.example.test'],
+  platforms: [
+    { platform: 'Current service', url: 'https://current.example.test/music' },
+  ],
 };
 const historical = {
   ...revision,
@@ -55,6 +59,11 @@ const historical = {
   guitars: [{ id: 4, name: 'Historical guitar', isPrimary: true }],
   brands: [{ id: 5, name: 'Historical brand' }],
   luthiers: [],
+  websites: [
+    'https://artist.example.test',
+    'https://label.example.test/artist',
+  ],
+  platforms: [{ platform: 'Bandcamp', url: 'https://artist.bandcamp.com' }],
 };
 const editors = [
   {
@@ -96,6 +105,8 @@ const editors = [
     ),
     input: {
       gender: 2,
+      websites: historical.websites,
+      platforms: historical.platforms,
       guitars: [{ guitarId: 4, isPrimary: true }],
       brandIds: [5],
       luthierIds: [],
