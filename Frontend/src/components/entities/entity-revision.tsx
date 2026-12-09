@@ -39,6 +39,14 @@ export function EntityRevision<
   const { user } = useAuth();
   const [generation, setGeneration] = useState(0);
   const first = useQuery(entity.revision(firstId));
+  const current = useQuery({
+    ...entity.get(entityId ?? 0),
+    enabled:
+      Boolean(user) &&
+      entityId !== null &&
+      first.data?.status === 'Committed' &&
+      entity.entityId(first.data) === entityId,
+  });
   const comparisonId =
     secondId === undefined ? (first.data?.parentRevisionId ?? null) : secondId;
   const second = useQuery(entity.revision(comparisonId));
@@ -105,6 +113,13 @@ export function EntityRevision<
   const editable =
     newer?.createdById === user?.id &&
     ['Draft', 'Pending'].includes(newer?.status ?? '');
+  const revertible =
+    Boolean(user) &&
+    newer?.status === 'Committed' &&
+    newer.version !== null &&
+    newer.version > 0 &&
+    current.data?.baseRevisionId != null &&
+    newer.id !== current.data.baseRevisionId;
   const proposal = newer ?? snapshot;
   const comparedReady = compared && diff.isSuccess && second.isSuccess;
   const ready =
@@ -139,6 +154,7 @@ export function EntityRevision<
         compared={compared}
         changes={diff.data?.changes}
         editable={editable}
+        revertible={revertible}
         ready={ready}
         feedback={
           <>
@@ -157,6 +173,7 @@ export function EntityRevision<
             )}
             <QueryFeedback query={diff} />
             <QueryFeedback query={second} />
+            <QueryFeedback query={current} />
           </>
         }
       />

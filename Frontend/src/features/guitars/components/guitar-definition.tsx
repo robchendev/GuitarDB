@@ -19,7 +19,7 @@ import {
   guitarHandednessLabels,
 } from '../constants/field-labels';
 import { guitarMaterialFields } from '../constants/material-fields';
-import type { Guitar } from '../types/guitar';
+import { guitarSchema, type Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
 const brand = {
@@ -146,6 +146,7 @@ export const guitarDefinition: EntityDefinition<
   filterFields: [...makerFilters, ...materialFilters],
   filterCategories: [...makerFilters, ...materialCategories],
   entityId: (revision) => revision.guitarId,
+  revisionContent: (revision) => guitarSchema.parse(revision),
   directoryFields: [
     {
       ...brand,

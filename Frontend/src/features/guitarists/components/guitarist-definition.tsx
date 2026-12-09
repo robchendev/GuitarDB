@@ -12,7 +12,11 @@ import { getGuitaristDiffQueryOptions } from '../api/get-revision-diff';
 import { getGuitaristHistoryQueryOptions } from '../api/get-revision-history';
 import { guitaristFieldLabels } from '../constants/field-labels';
 import { genderName } from '../constants/genders';
-import type { Guitarist, GuitaristSummary } from '../types/guitarist';
+import {
+  guitaristSchema,
+  type Guitarist,
+  type GuitaristSummary,
+} from '../types/guitarist';
 import type { GuitaristDiff, GuitaristRevision } from '../types/revisions';
 
 import { GuitaristLinkList } from './guitarist-link-list';
@@ -137,6 +141,7 @@ export const guitaristDefinition: EntityDefinition<
     relationshipFilter('luthierId', 'Linked luthier', 'luthiers'),
   ],
   entityId: (revision) => revision.guitaristId,
+  revisionContent: (revision) => guitaristSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],
   detailFields: [country, gender, ...relationships],
   revisionFields: [country, gender, ...relationships],

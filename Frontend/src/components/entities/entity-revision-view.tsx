@@ -92,6 +92,7 @@ export function EntityRevisionView<R extends EntityRevision>({
   compared,
   changes,
   editable,
+  revertible = false,
   ready,
   feedback,
 }: {
@@ -103,6 +104,7 @@ export function EntityRevisionView<R extends EntityRevision>({
   compared: boolean;
   changes: EntityDiff['changes'] | undefined;
   editable: boolean;
+  revertible?: boolean;
   ready: boolean;
   feedback?: ReactNode;
 }) {
@@ -191,6 +193,16 @@ export function EntityRevisionView<R extends EntityRevision>({
               : `${entity.label} #${entityId}`}
             {' · '}
             {newer.status}
+            {ready && revertible && (
+              <>
+                {' · '}
+                <Link
+                  to={`${entity.path}/${entityId}/edit?revertRevisionId=${newer.id}`}
+                >
+                  Revert
+                </Link>
+              </>
+            )}
           </p>
         </div>
         {ready && editable && (
