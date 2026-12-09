@@ -99,7 +99,7 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   public async Task<IActionResult> GetRevisionDiff([FromQuery] int revisionId1, [FromQuery] int revisionId2, int luthierId)
     => (await luthiersService.GetRevisionDiffAsync(revisionId1, revisionId2, luthierId, Actor)).ToActionResult();
 
-  [Authorize(Policy = "RequireModeratorRole")]
+  [Authorize]
   [HttpPost("revisions/{revisionId:int}/approve")]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
@@ -110,10 +110,11 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   public async Task<IActionResult> ApproveCreateRevision(int revisionId, ConcurrencyDto revisionIterationDto)
     => (await luthiersService.ApproveCreateRevisionAsync(revisionId, revisionIterationDto.RowVersion, Actor)).ToActionResult();
 
-  [Authorize(Policy = "RequireModeratorRole")]
+  [Authorize]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
   [ProducesResponseType(401)]
+  [ProducesResponseType(403)]
   [ProducesResponseType(409)]
   [ProducesResponseType(500)]
   [HttpPost("{luthierId:int}/revisions/{revisionId:int}/approve")]  // update luthier

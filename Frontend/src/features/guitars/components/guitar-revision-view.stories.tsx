@@ -12,6 +12,7 @@ const initial: GuitarRevision = {
   ...guitarMaterials,
   id: 11,
   guitarId: null,
+  canApproveOwnRevision: false,
   name: 'Stage Acoustic',
   brand: { id: 1, name: 'Northwood Instruments' },
   description:

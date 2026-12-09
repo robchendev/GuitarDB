@@ -15,6 +15,7 @@ import {
 export const guitaristRevisionSchema = guitaristSchema.extend({
   ...revisionMetadataSchema.shape,
   guitaristId: z.number().int().positive().nullable(),
+  canApproveOwnRevision: z.boolean(),
   dependencies: revisionDependencySchema.array().default([]),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),

@@ -7,6 +7,7 @@ public class GuitaristRevisionSnapshotDto : BaseGuitaristDto, IRevisionSnapshotD
 {
   public required int Id { get; set; }
   public int? GuitaristId { get; set; }
+  public bool CanApproveOwnRevision { get; set; }
 
   [System.Text.Json.Serialization.JsonIgnore]
   public List<RevisionDependencyDto> PendingGuitars { get; set; } = [];
