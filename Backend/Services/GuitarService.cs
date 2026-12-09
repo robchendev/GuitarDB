@@ -72,6 +72,8 @@ public class GuitarService(
   public async Task<ServiceResult<GuitarRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
   {
     var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId);
+    if (snapshot?.Status == "Pending" && snapshot.CreatedById == actor.UserId)
+      snapshot.CanApproveOwnRevision = await revisions.CanApproveOwnRevisionAsync(content, revisionId, actor);
     return snapshot == null
       ? ServiceResult<GuitarRevisionSnapshotDto>.Failure(404, $"Revision ID '{revisionId}' not found or user has no access")
       : ServiceResult<GuitarRevisionSnapshotDto>.Success(200, snapshot);
