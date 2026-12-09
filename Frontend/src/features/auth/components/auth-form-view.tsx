@@ -104,6 +104,11 @@ export function AuthFormView({
           />
         )}
         {error && <ErrorPanel error={error} />}
+        {!registering && (
+          <Link className={actions.ephemeral} to="/forgot-password">
+            Forgot password
+          </Link>
+        )}
         <div className={styles.footer}>
           {!registering && !signingInAgain && (
             <Link

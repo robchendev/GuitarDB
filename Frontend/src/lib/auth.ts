@@ -102,6 +102,35 @@ export function useRegister() {
   });
 }
 
+export function useForgotPassword() {
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (input: { email: string }) =>
+      request('account/forgot-password', z.literal(true), {
+        method: 'POST',
+        body: JSON.stringify(input),
+        anonymous: true,
+      }),
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (input: {
+      userId: number;
+      token: string;
+      newPassword: string;
+      confirmNewPassword: string;
+    }) =>
+      request('account/reset-password', z.literal(true), {
+        method: 'POST',
+        body: JSON.stringify(input),
+        anonymous: true,
+      }),
+  });
+}
+
 export function useRegistrationEmail() {
   return useMutation({
     mutationFn: async (input: {
