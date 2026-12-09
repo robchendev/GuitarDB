@@ -17,8 +17,14 @@ import { useReviewRevision } from '../api/review-revision';
 import styles from './revision-review.module.css';
 
 export function RevisionReview(props: RevisionReviewProps) {
-  const { roles } = useAuth();
-  return canModerate(roles) ? <Review {...props} /> : null;
+  const { roles, user } = useAuth();
+  const moderator = canModerate(roles);
+  return moderator ||
+    (props.revision.status === 'Pending' &&
+      props.revision.createdById === user?.id &&
+      props.revision.canApproveOwnRevision) ? (
+    <Review {...props} moderator={moderator} />
+  ) : null;
 }
 
 function Review({
@@ -29,7 +35,8 @@ function Review({
   ready,
   reload,
   reloading,
-}: RevisionReviewProps) {
+  moderator,
+}: RevisionReviewProps & { moderator: boolean }) {
   const heading = useId();
   const [reviewed] = useState(revision);
   const [now] = useState(Date.now);
@@ -49,7 +56,7 @@ function Review({
     )?.focus();
   }, [confirmation]);
   const statistics = useQuery(
-    getSubmitterStatisticsQueryOptions(reviewed.createdById),
+    getSubmitterStatisticsQueryOptions(moderator ? reviewed.createdById : null),
   );
   const mutation = useReviewRevision(
     path,
@@ -85,81 +92,94 @@ function Review({
   const stats = statistics.data;
   return (
     <section className={styles.review} aria-labelledby={heading}>
-      <h2 id={heading}>Moderator review</h2>
-      <Link to={returnTo}>
-        {returnTo.startsWith('/moderation/approved')
-          ? 'Back to my approvals'
-          : 'Back to pending revisions'}
-      </Link>
-      <h3>
-        Submitter
-        {reviewed.createdBy && (
-          <>
-            :{' '}
-            <Link to={`/users/${encodeURIComponent(reviewed.createdBy)}`}>
-              @{reviewed.createdBy}
-            </Link>
-          </>
-        )}
-      </h3>
-      {reviewed.createdById === null ? (
-        <p>This account no longer exists.</p>
-      ) : (
+      <h2 id={heading}>
+        {moderator ? 'Moderator review' : 'Approve your revision'}
+      </h2>
+      {moderator ? (
         <>
-          {statistics.isPending && (
-            <p role="status">Loading submitter statistics...</p>
-          )}
-          {statistics.isError && (
-            <ErrorPanel
-              error={statistics.error}
-              retry={() => {
-                void statistics.refetch();
-              }}
-            />
-          )}
-          {stats && (
-            <dl className={styles.statistics}>
-              <div>
-                <dt>Account created</dt>
-                <dd>{readableDate(stats.createdAt)}</dd>
-              </div>
-              <div>
-                <dt>Account age</dt>
-                <dd>
-                  {Math.max(
-                    0,
-                    Math.floor(
-                      (now - new Date(stats.createdAt).getTime()) / 86_400_000,
-                    ),
-                  )}{' '}
-                  days
-                </dd>
-              </div>
-              <div>
-                <dt>Revisions submitted</dt>
-                <dd>{stats.submitted}</dd>
-              </div>
-              <div>
-                <dt>Approved</dt>
-                <dd>{stats.approved}</dd>
-              </div>
-              <div>
-                <dt>Pending</dt>
-                <dd>{stats.pending}</dd>
-              </div>
-              <div>
-                <dt>Rejected</dt>
-                <dd>{stats.rejected}</dd>
-              </div>
-            </dl>
+          <Link to={returnTo}>
+            {returnTo.startsWith('/moderation/approved')
+              ? 'Back to my approvals'
+              : 'Back to pending revisions'}
+          </Link>
+          <h3>
+            Submitter
+            {reviewed.createdBy && (
+              <>
+                :{' '}
+                <Link to={`/users/${encodeURIComponent(reviewed.createdBy)}`}>
+                  @{reviewed.createdBy}
+                </Link>
+              </>
+            )}
+          </h3>
+          {reviewed.createdById === null ? (
+            <p>This account no longer exists.</p>
+          ) : (
+            <>
+              {statistics.isPending && (
+                <p role="status">Loading submitter statistics...</p>
+              )}
+              {statistics.isError && (
+                <ErrorPanel
+                  error={statistics.error}
+                  retry={() => {
+                    void statistics.refetch();
+                  }}
+                />
+              )}
+              {stats && (
+                <dl className={styles.statistics}>
+                  <div>
+                    <dt>Account created</dt>
+                    <dd>{readableDate(stats.createdAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Account age</dt>
+                    <dd>
+                      {Math.max(
+                        0,
+                        Math.floor(
+                          (now - new Date(stats.createdAt).getTime()) /
+                            86_400_000,
+                        ),
+                      )}{' '}
+                      days
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Revisions submitted</dt>
+                    <dd>{stats.submitted}</dd>
+                  </div>
+                  <div>
+                    <dt>Approved</dt>
+                    <dd>{stats.approved}</dd>
+                  </div>
+                  <div>
+                    <dt>Pending</dt>
+                    <dd>{stats.pending}</dd>
+                  </div>
+                  <div>
+                    <dt>Rejected</dt>
+                    <dd>{stats.rejected}</dd>
+                  </div>
+                </dl>
+              )}
+            </>
           )}
         </>
+      ) : (
+        <p>
+          Review your changes before publishing. Referenced pending entries must
+          be approved separately first.
+        </p>
       )}
       {mutation.isError && <ErrorPanel error={mutation.error} />}
       {blocked && (
         <p role="alert">
-          All referenced entities must be committed before this revision can be
-          approved
+          All referenced entities must be committed and still public before this
+          revision can be approved. Reload the review after they are approved,
+          or edit this revision to replace unavailable references.
         </p>
       )}
       {conflict && (
@@ -245,18 +265,20 @@ function Review({
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className={actions.secondary}
-              disabled={!eligible}
-              data-action="reject"
-              onClick={() => {
-                lastAction.current = 'reject';
-                setConfirmation('reject');
-              }}
-            >
-              Reject revision
-            </button>
+            {moderator && (
+              <button
+                type="button"
+                className={actions.secondary}
+                disabled={!eligible}
+                data-action="reject"
+                onClick={() => {
+                  lastAction.current = 'reject';
+                  setConfirmation('reject');
+                }}
+              >
+                Reject revision
+              </button>
+            )}
             <button
               type="button"
               className={actions.primary}
