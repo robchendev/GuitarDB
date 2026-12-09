@@ -1,13 +1,16 @@
 import { useId, useState } from 'react';
-import { useFieldArray, useFormContext } from 'react-hook-form';
+import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 
 import actions from '@/components/ui/actions.module.css';
 import { TextInput } from '@/components/ui/form/text-input';
+import fieldStyles from '@/components/ui/form/field.module.css';
 
 import { guitaristFieldLabels } from '../constants/field-labels';
+import { streamingPlatforms } from '../constants/streaming-platforms';
 import type { Values } from '../types/editor';
 
 import styles from './guitarist-external-links.module.css';
+import { StreamingPlatformIcon } from './streaming-platform-icon';
 
 export function GuitaristExternalLinkFields() {
   const {
@@ -26,7 +29,7 @@ export function GuitaristExternalLinkFields() {
         <p id={hint}>
           Up to 10 websites, most relevant first. Use full HTTP or HTTPS URLs.
         </p>
-        <ol>
+        <ul className={styles.entries}>
           {websites.fields.map((field, index) => (
             <li key={field.id}>
               <TextInput
@@ -72,7 +75,7 @@ export function GuitaristExternalLinkFields() {
               </div>
             </li>
           ))}
-        </ol>
+        </ul>
         {errors.websites?.root?.message && (
           <p role="alert">{errors.websites.root.message}</p>
         )}
@@ -89,17 +92,47 @@ export function GuitaristExternalLinkFields() {
       <fieldset className={styles.fields}>
         <legend>{guitaristFieldLabels.platforms}</legend>
         <p>
-          Up to 100 links. Enter the service name and its full HTTP or HTTPS
-          URL. Any streaming service is supported.
+          Up to 100 links. Choose a streaming platform and enter its full HTTP
+          or HTTPS URL. Use Other for services not listed.
         </p>
-        <ol>
-          {platforms.fields.map((field, index) => (
-            <li key={field.id}>
-              <TextInput
-                label={`Platform ${index + 1} name`}
-                maxLength={100}
-                {...register(`platforms.${index}.platform`)}
-                error={errors.platforms?.[index]?.platform?.message}
+        <ul className={styles.entries}>
+          {platforms.fields.map((entry, index) => (
+            <li key={entry.id}>
+              <Controller
+                control={control}
+                name={`platforms.${index}.platform`}
+                render={({ field, fieldState }) => (
+                  <div className={fieldStyles.control}>
+                    <label htmlFor={`${hint}-platform-${entry.id}`}>
+                      Platform {index + 1}
+                    </label>
+                    <div className={styles.platformSelect}>
+                      <StreamingPlatformIcon platform={field.value} />
+                      <select
+                        {...field}
+                        id={`${hint}-platform-${entry.id}`}
+                        className={fieldStyles.input}
+                        aria-invalid={Boolean(fieldState.error)}
+                        aria-describedby={
+                          fieldState.error
+                            ? `${hint}-platform-${index}-error`
+                            : undefined
+                        }
+                      >
+                        {streamingPlatforms.map((platform) => (
+                          <option key={platform} value={platform}>
+                            {platform}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {fieldState.error && (
+                      <p id={`${hint}-platform-${index}-error`} role="alert">
+                        {fieldState.error.message}
+                      </p>
+                    )}
+                  </div>
+                )}
               />
               <TextInput
                 label={`Platform ${index + 1} URL`}
@@ -120,7 +153,7 @@ export function GuitaristExternalLinkFields() {
               </div>
             </li>
           ))}
-        </ol>
+        </ul>
         {errors.platforms?.root?.message && (
           <p role="alert">{errors.platforms.root.message}</p>
         )}
@@ -128,7 +161,7 @@ export function GuitaristExternalLinkFields() {
           type="button"
           className={actions.secondary}
           disabled={platforms.fields.length >= 100}
-          onClick={() => platforms.append({ platform: '', url: '' })}
+          onClick={() => platforms.append({ platform: 'Other', url: '' })}
         >
           Add platform ({platforms.fields.length}/100)
         </button>

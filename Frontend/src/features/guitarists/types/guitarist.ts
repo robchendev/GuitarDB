@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { streamingPlatforms } from '../constants/streaming-platforms';
+
 export const genderSchema = z
   .union([z.literal(1), z.literal(2), z.literal(3)])
   .nullable();
@@ -11,7 +13,7 @@ export const guitarLinkSchema = relationshipSchema.extend({
   isPrimary: z.boolean(),
 });
 export const platformLinkSchema = z.object({
-  platform: z.string(),
+  platform: z.enum(streamingPlatforms),
   url: z.string(),
 });
 
