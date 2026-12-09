@@ -4,6 +4,8 @@ namespace Backend.RateLimiting;
 
 public sealed class ApiRateLimitOptions : IValidatableObject
 {
+  public bool BypassInDevelopment { get; set; }
+
   public RateLimitWindow Requests { get; set; } = new();
   public RateLimitWindow DetailReads { get; set; } = new();
   public RateLimitWindow DirectoryReads { get; set; } = new();
