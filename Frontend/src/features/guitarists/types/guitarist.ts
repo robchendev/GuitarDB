@@ -10,6 +10,10 @@ export const relationshipSchema = z.object({
 export const guitarLinkSchema = relationshipSchema.extend({
   isPrimary: z.boolean(),
 });
+export const platformLinkSchema = z.object({
+  platform: z.string(),
+  url: z.string(),
+});
 
 export const guitaristSummarySchema = z.object({
   id: z.number().int().positive(),
@@ -21,6 +25,8 @@ export const guitaristSummarySchema = z.object({
 export const guitaristSchema = guitaristSummarySchema.extend({
   baseRevisionId: z.number().int().positive().nullable().optional(),
   gender: genderSchema,
+  websites: z.string().array(),
+  platforms: platformLinkSchema.array(),
   guitars: guitarLinkSchema.array(),
   brands: relationshipSchema.array(),
   luthiers: relationshipSchema.array(),
