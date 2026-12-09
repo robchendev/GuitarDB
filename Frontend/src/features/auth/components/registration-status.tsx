@@ -47,8 +47,9 @@ export function RegistrationStatus({
           !signup.isError && <p role="status">Verifying your email...</p>
         ) : (
           <p>
-            Open the verification link in this browser. If you already have an
-            account, sign in instead.
+            If this address is eligible, you&apos;ll receive an email with the
+            next step. For a new account, open the verification link in this
+            browser.
           </p>
         )}
         {signup.isError && <ErrorPanel error={signup.error} />}

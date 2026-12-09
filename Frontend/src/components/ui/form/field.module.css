@@ -9,6 +9,14 @@
   }
 }
 
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
 .textInput {
   position: relative;
   margin-top: var(--field-group-gap, 0.25rem);

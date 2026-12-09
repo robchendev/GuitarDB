@@ -85,6 +85,13 @@ export function AuthFormView({
         />
         <TextInput
           label="Password"
+          labelAction={
+            !registering && (
+              <Link className={styles.passwordRecovery} to="/forgot-password">
+                Forgot password
+              </Link>
+            )
+          }
           type="password"
           passwordRevealShortcut
           autoComplete={registering ? 'new-password' : 'current-password'}
