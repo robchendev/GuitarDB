@@ -193,6 +193,16 @@ export function EntityRevisionView<R extends EntityRevision>({
               : `${entity.label} #${entityId}`}
             {' · '}
             {newer.status}
+            {ready && revertible && (
+              <>
+                {' · '}
+                <Link
+                  to={`${entity.path}/${entityId}/edit?revertRevisionId=${newer.id}`}
+                >
+                  Revert
+                </Link>
+              </>
+            )}
           </p>
         </div>
         {ready && editable && (
@@ -201,14 +211,6 @@ export function EntityRevisionView<R extends EntityRevision>({
             to={`${entity.path}/${entityId ?? 'new'}/revisions/${newer.id}/edit`}
           >
             Edit This Revision
-          </Link>
-        )}
-        {ready && revertible && (
-          <Link
-            className={styles.edit}
-            to={`${entity.path}/${entityId}/edit?revertRevisionId=${newer.id}`}
-          >
-            Revert to this revision
           </Link>
         )}
       </header>
