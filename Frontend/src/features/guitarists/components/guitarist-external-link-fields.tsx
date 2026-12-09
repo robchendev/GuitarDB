@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 
 import actions from '@/components/ui/actions.module.css';
@@ -16,10 +16,13 @@ export function GuitaristExternalLinkFields() {
   const {
     control,
     register,
+    setFocus,
     formState: { errors },
   } = useFormContext<Values>();
   const websites = useFieldArray({ control, name: 'websites' });
   const platforms = useFieldArray({ control, name: 'platforms' });
+  const addWebsite = useRef<HTMLButtonElement>(null);
+  const addPlatform = useRef<HTMLButtonElement>(null);
   const hint = useId();
   const [announcement, setAnnouncement] = useState('');
   return (
@@ -32,8 +35,31 @@ export function GuitaristExternalLinkFields() {
         <ul className={styles.entries}>
           {websites.fields.map((field, index) => (
             <li key={field.id}>
+              <div className={styles.entryHeader}>
+                <label htmlFor={`${hint}-website-${field.id}`}>
+                  Website {index + 1} URL
+                </label>
+                <button
+                  type="button"
+                  className={actions.secondary}
+                  aria-label={`Remove website ${index + 1}`}
+                  onClick={() => {
+                    if (websites.fields.length > 1)
+                      setFocus(
+                        `websites.${index + 1 < websites.fields.length ? index + 1 : index - 1}.url`,
+                      );
+                    else addWebsite.current?.focus();
+                    websites.remove(index);
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
               <TextInput
-                label={`Website ${index + 1} URL`}
+                id={`${hint}-website-${field.id}`}
+                label=""
+                aria-label={`Website ${index + 1} URL`}
+                placeholder="https://"
                 type="url"
                 maxLength={2048}
                 {...register(`websites.${index}.url`)}
@@ -64,14 +90,6 @@ export function GuitaristExternalLinkFields() {
                 >
                   Move down
                 </button>
-                <button
-                  type="button"
-                  className={actions.secondary}
-                  aria-label={`Remove website ${index + 1}`}
-                  onClick={() => websites.remove(index)}
-                >
-                  Remove
-                </button>
               </div>
             </li>
           ))}
@@ -80,6 +98,7 @@ export function GuitaristExternalLinkFields() {
           <p role="alert">{errors.websites.root.message}</p>
         )}
         <button
+          ref={addWebsite}
           type="button"
           className={actions.secondary}
           disabled={websites.fields.length >= 10}
@@ -98,9 +117,26 @@ export function GuitaristExternalLinkFields() {
         <ul className={styles.entries}>
           {platforms.fields.map((entry, index) => (
             <li key={entry.id}>
-              <label htmlFor={`${hint}-platform-${entry.id}`}>
-                Platform {index + 1}
-              </label>
+              <div className={styles.entryHeader}>
+                <label htmlFor={`${hint}-platform-${entry.id}`}>
+                  Platform {index + 1}
+                </label>
+                <button
+                  type="button"
+                  className={actions.secondary}
+                  aria-label={`Remove platform ${index + 1}`}
+                  onClick={() => {
+                    if (platforms.fields.length > 1)
+                      setFocus(
+                        `platforms.${index + 1 < platforms.fields.length ? index + 1 : index - 1}.platform`,
+                      );
+                    else addPlatform.current?.focus();
+                    platforms.remove(index);
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
               <div className={styles.platformRow}>
                 <Controller
                   control={control}
@@ -146,16 +182,6 @@ export function GuitaristExternalLinkFields() {
                   error={errors.platforms?.[index]?.url?.message}
                 />
               </div>
-              <div className={styles.controls}>
-                <button
-                  type="button"
-                  className={actions.secondary}
-                  aria-label={`Remove platform ${index + 1}`}
-                  onClick={() => platforms.remove(index)}
-                >
-                  Remove
-                </button>
-              </div>
             </li>
           ))}
         </ul>
@@ -163,6 +189,7 @@ export function GuitaristExternalLinkFields() {
           <p role="alert">{errors.platforms.root.message}</p>
         )}
         <button
+          ref={addPlatform}
           type="button"
           className={actions.secondary}
           disabled={platforms.fields.length >= 100}
