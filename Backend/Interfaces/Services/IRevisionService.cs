@@ -36,5 +36,7 @@ public interface IRevisionService
   Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetUserRevisionMetadatasAsync(
     int userId, UserRevisionParams parameters, RevisionActor actor);
   Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetPendingRevisionMetadatasAsync(PendingRevisionParams parameters);
+  Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetApprovedRevisionMetadatasAsync(
+    RevisionParams parameters, RevisionActor actor);
   Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId);
 }

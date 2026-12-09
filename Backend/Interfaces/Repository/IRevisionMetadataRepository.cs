@@ -12,5 +12,6 @@ public interface IRevisionMetadataRepository
     UserRevisionParams parameters, int userId, List<RevisionStatus> statuses, bool includeDrafts = true);
   Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetDraftsAsync(RevisionParams parameters, int userId);
   Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetPendingRevisionMetadatasAsync(PendingRevisionParams parameters);
+  Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetApprovedRevisionMetadatasAsync(RevisionParams parameters, int userId);
   Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId);
 }

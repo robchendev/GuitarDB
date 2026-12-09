@@ -320,6 +320,13 @@ const router = createBrowserRouter([
                     .default,
                 }),
               },
+              {
+                path: 'approved',
+                lazy: async () => ({
+                  Component: (await import('./routes/moderation/approved'))
+                    .default,
+                }),
+              },
             ],
           },
           {

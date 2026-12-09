@@ -322,6 +322,18 @@ public class RevisionService(
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetPendingRevisionMetadatasAsync(PendingRevisionParams parameters)
     => metadataRepository.GetPendingRevisionMetadatasAsync(parameters);
 
+  public async Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetApprovedRevisionMetadatasAsync(
+    RevisionParams parameters, RevisionActor actor)
+  {
+    if (actor.UserId == null)
+      return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Authentication is required.");
+    if (!actor.IsModerator)
+      return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(403, "Only moderators can view their approvals.");
+
+    return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200,
+      await metadataRepository.GetApprovedRevisionMetadatasAsync(parameters, actor.UserId.Value));
+  }
+
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
     => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId);
 

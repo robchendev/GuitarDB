@@ -253,6 +253,12 @@ export function AppNavigation({
                     Pending revisions
                   </NavLink>
                 </li>
+                <li>
+                  <NavLink to="/moderation/approved" end>
+                    <MdOutlineAdminPanelSettings aria-hidden="true" />
+                    My approvals
+                  </NavLink>
+                </li>
               </ul>
             </div>
           )}
