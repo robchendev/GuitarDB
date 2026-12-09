@@ -80,9 +80,8 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
       return ServiceResult<bool>.Success(202, true);
     }
 
-    return await registrationEmail.SendGoogleAsync(email, redirectUrl, cancellationToken)
-      ? ServiceResult<bool>.Success(202, true)
-      : ServiceResult<bool>.Failure(503, "We could not send a verification email. Try again later.");
+    await registrationEmail.SendGoogleAsync(email, redirectUrl, cancellationToken);
+    return ServiceResult<bool>.Success(202, true);
   }
 
   public async Task<ServiceResult<string>> RegisterAsync(RegisterDto input, CancellationToken cancellationToken)
@@ -112,9 +111,8 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
       await NotifyExistingAccountAsync(existing, cancellationToken);
       return ServiceResult<string>.Success(202, cookie);
     }
-    return await registrationEmail.SendSignupAsync(pending, input.RedirectUrl, cancellationToken)
-      ? ServiceResult<string>.Success(202, cookie)
-      : ServiceResult<string>.Failure(503, "We could not send a verification email. Try again later.");
+    await registrationEmail.SendSignupAsync(pending, input.RedirectUrl, cancellationToken);
+    return ServiceResult<string>.Success(202, cookie);
   }
 
   public async Task<ServiceResult<UserDto>> VerifyRegistrationAsync(string verification, string? pendingCookie)
