@@ -14,8 +14,59 @@ using Npgsql;
 namespace Backend.Services;
 
 public class AccountService(UserManager<User> userManager, ITokenService tokenService, DataContext context,
-  RegistrationReservation registration, RegistrationEmail registrationEmail, SignUpOptions signUp) : IAccountService
+  RegistrationReservation registration, RegistrationEmail registrationEmail, SignUpOptions signUp,
+  AccountEmailQuota accountEmailQuota) : IAccountService
 {
+  public async Task<ServiceResult<bool>> ForgotPasswordAsync(string email, CancellationToken cancellationToken)
+  {
+    if (!RegistrationEmail.IsAddress(email))
+      return ServiceResult<bool>.Failure(400, "Enter a valid email address.");
+    if (!signUp.EmailEnabled)
+      return ServiceResult<bool>.Failure(503, "Account email is not configured.");
+
+    var user = await userManager.FindByEmailAsync(email);
+    if (user is { EmailConfirmed: true, Email: not null } && accountEmailQuota.TryAcquire(user.Id, recovery: true))
+    {
+      if (await userManager.HasPasswordAsync(user))
+      {
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        await registrationEmail.SendPasswordResetAsync(user.Email, user.Id, token, cancellationToken);
+      }
+      else
+        await registrationEmail.SendExistingAccountAsync(user.Email, false, false, cancellationToken);
+    }
+    return ServiceResult<bool>.Success(202, true);
+  }
+
+  public async Task<ServiceResult<bool>> ResetPasswordAsync(ResetPasswordDto input)
+  {
+    const string invalidLink = "This reset link is invalid or expired. Request a new link.";
+    if (input.NewPassword != input.ConfirmNewPassword)
+      return ServiceResult<bool>.Failure(400, "Passwords must match.");
+    var user = await userManager.FindByIdAsync(input.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    if (user is not { EmailConfirmed: true, Email: not null } || !await userManager.HasPasswordAsync(user))
+      return ServiceResult<bool>.Failure(400, invalidLink);
+
+    await using var transaction = await context.Database.BeginTransactionAsync();
+    var result = await userManager.ResetPasswordAsync(user, input.Token, input.NewPassword);
+    if (!result.Succeeded)
+      return ServiceResult<bool>.Failure(400, result.Errors.Any(error => error.Code is "InvalidToken" or "ConcurrencyFailure")
+        ? invalidLink : string.Join(", ", result.Errors.Select(error => error.Description)));
+
+    user.UpdatedById = user.Id;
+    user.UpdatedAt = DateTime.UtcNow;
+    if (!(await userManager.UpdateAsync(user)).Succeeded)
+      return ServiceResult<bool>.Failure(409, "The account changed while saving. Request a new reset link.");
+    await transaction.CommitAsync();
+    return ServiceResult<bool>.Success(200, true);
+  }
+
+  private async Task NotifyExistingAccountAsync(User user, CancellationToken cancellationToken)
+  {
+    if (user is { EmailConfirmed: true, Email: not null } && accountEmailQuota.TryAcquire(user.Id))
+      await registrationEmail.SendExistingAccountAsync(user.Email, await userManager.HasPasswordAsync(user), true, cancellationToken);
+  }
+
   public async Task<ServiceResult<bool>> RequestRegistrationEmailAsync(string email, string? redirectUrl, CancellationToken cancellationToken)
   {
     if (!RegistrationEmail.IsAddress(email))
@@ -23,8 +74,11 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     if (!signUp.EmailEnabled)
       return ServiceResult<bool>.Failure(503, "Email verification is not configured.");
 
-    if (await userManager.FindByEmailAsync(email) is not null)
+    if (await userManager.FindByEmailAsync(email) is { } existing)
+    {
+      await NotifyExistingAccountAsync(existing, cancellationToken);
       return ServiceResult<bool>.Success(202, true);
+    }
 
     return await registrationEmail.SendGoogleAsync(email, redirectUrl, cancellationToken)
       ? ServiceResult<bool>.Success(202, true)
@@ -50,12 +104,14 @@ public class AccountService(UserManager<User> userManager, ITokenService tokenSe
     }
     if (!signUp.EmailEnabled)
       return ServiceResult<string>.Failure(503, "Email verification is not configured.");
-    if (await userManager.FindByEmailAsync(input.Email) is not null)
-      return ServiceResult<string>.Success(202, null);
-
     var pending = new PendingRegistration(RandomNumberGenerator.GetHexString(32), input.Email,
       input.Username, userManager.PasswordHasher.HashPassword(user, input.Password));
     var cookie = registrationEmail.ProtectPending(pending);
+    if (await userManager.FindByEmailAsync(input.Email) is { } existing)
+    {
+      await NotifyExistingAccountAsync(existing, cancellationToken);
+      return ServiceResult<string>.Success(202, cookie);
+    }
     return await registrationEmail.SendSignupAsync(pending, input.RedirectUrl, cancellationToken)
       ? ServiceResult<string>.Success(202, cookie)
       : ServiceResult<string>.Failure(503, "We could not send a verification email. Try again later.");
