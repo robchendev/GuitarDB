@@ -129,9 +129,9 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
     if (input.Websites == null || input.Websites.Count > 10 || input.Websites.Any(url => !ExternalLink.IsValid(url)))
       return "Websites must contain at most 10 absolute HTTP or HTTPS URLs, each at most 2048 characters, without credentials, whitespace or backslashes.";
     if (input.Platforms == null || input.Platforms.Count > 100 || input.Platforms.Any(link => link == null
-      || string.IsNullOrWhiteSpace(link.Platform) || link.Platform.Length > 100 || link.Platform.Any(char.IsControl)
+      || !StreamingPlatforms.IsValid(link.Platform)
       || !ExternalLink.IsValid(link.Url)))
-      return "Platforms must contain at most 100 links, each with a platform name of 1-100 characters and a valid HTTP or HTTPS URL without credentials, whitespace or backslashes.";
+      return "Platforms must contain at most 100 links. Select YouTube, Apple Music, Amazon Music, Spotify, YouTube Music, Deezer or Other, and use a valid HTTP or HTTPS URL without credentials, whitespace or backslashes.";
     if (input.CountryId != null && await countries.GetByIdAsync(input.CountryId) == null)
       return $"Country ID {input.CountryId} does not exist.";
     if (input.Guitars == null || input.BrandIds == null || input.LuthierIds == null || input.Guitars.Any(g => g is null))

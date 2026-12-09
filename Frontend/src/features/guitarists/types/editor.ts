@@ -5,6 +5,7 @@ import { createRevisionContentSchema } from '@/types/revisions';
 import { isExternalLink } from '@/utils/external-link';
 
 import { guitaristFieldLabels } from '../constants/field-labels';
+import { streamingPlatforms } from '../constants/streaming-platforms';
 
 import type { Guitarist } from './guitarist';
 import { genderSchema } from './guitarist';
@@ -22,14 +23,7 @@ export const formSchema = createRevisionContentSchema(guitaristFieldLabels)
     websites: z.object({ url: externalUrlSchema }).array().max(10),
     platforms: z
       .object({
-        platform: z
-          .string()
-          .trim()
-          .min(1, 'Enter a platform name.')
-          .max(100)
-          .refine((value) => !/\p{Cc}/u.test(value), {
-            message: 'Platform names cannot contain control characters.',
-          }),
+        platform: z.enum(streamingPlatforms),
         url: externalUrlSchema,
       })
       .array()

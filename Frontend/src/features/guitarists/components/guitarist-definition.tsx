@@ -42,6 +42,20 @@ const externalLinks = [
       record.websites.length ? (
         <GuitaristExternalLinks websites={record.websites} />
       ) : null,
+    compare: (before: Guitarist, after: Guitarist) => ({
+      before: before.websites.length ? (
+        <GuitaristExternalLinks
+          websites={before.websites}
+          comparison={{ websites: after.websites, side: 'before' }}
+        />
+      ) : null,
+      after: after.websites.length ? (
+        <GuitaristExternalLinks
+          websites={after.websites}
+          comparison={{ websites: before.websites, side: 'after' }}
+        />
+      ) : null,
+    }),
   },
   {
     key: 'platforms',
@@ -50,6 +64,20 @@ const externalLinks = [
       record.platforms.length ? (
         <GuitaristExternalLinks platforms={record.platforms} />
       ) : null,
+    compare: (before: Guitarist, after: Guitarist) => ({
+      before: before.platforms.length ? (
+        <GuitaristExternalLinks
+          platforms={before.platforms}
+          comparison={{ platforms: after.platforms, side: 'before' }}
+        />
+      ) : null,
+      after: after.platforms.length ? (
+        <GuitaristExternalLinks
+          platforms={after.platforms}
+          comparison={{ platforms: before.platforms, side: 'after' }}
+        />
+      ) : null,
+    }),
   },
 ];
 

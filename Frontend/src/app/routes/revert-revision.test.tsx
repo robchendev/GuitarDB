@@ -36,9 +36,7 @@ const current = {
   brands: [],
   luthiers: [],
   websites: ['https://current.example.test'],
-  platforms: [
-    { platform: 'Current service', url: 'https://current.example.test/music' },
-  ],
+  platforms: [{ platform: 'Other', url: 'https://current.example.test/music' }],
 };
 const historical = {
   ...revision,
@@ -63,7 +61,9 @@ const historical = {
     'https://artist.example.test',
     'https://label.example.test/artist',
   ],
-  platforms: [{ platform: 'Bandcamp', url: 'https://artist.bandcamp.com' }],
+  platforms: [
+    { platform: 'Spotify', url: 'https://open.spotify.com/artist/example' },
+  ],
 };
 const editors = [
   {
