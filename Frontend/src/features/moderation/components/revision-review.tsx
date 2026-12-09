@@ -66,7 +66,9 @@ function Review({
     'moderationReturnTo' in state &&
     typeof state.moderationReturnTo === 'string' &&
     (state.moderationReturnTo === '/moderation' ||
-      state.moderationReturnTo.startsWith('/moderation?'))
+      state.moderationReturnTo.startsWith('/moderation?') ||
+      state.moderationReturnTo === '/moderation/approved' ||
+      state.moderationReturnTo.startsWith('/moderation/approved?'))
       ? state.moderationReturnTo
       : '/moderation';
   const conflict =
@@ -84,7 +86,11 @@ function Review({
   return (
     <section className={styles.review} aria-labelledby={heading}>
       <h2 id={heading}>Moderator review</h2>
-      <Link to={returnTo}>Back to pending revisions</Link>
+      <Link to={returnTo}>
+        {returnTo.startsWith('/moderation/approved')
+          ? 'Back to my approvals'
+          : 'Back to pending revisions'}
+      </Link>
       <h3>
         Submitter
         {reviewed.createdBy && (
