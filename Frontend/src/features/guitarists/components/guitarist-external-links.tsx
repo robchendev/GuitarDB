@@ -60,11 +60,6 @@ export function GuitaristExternalLinks({
                 : undefined
           }
         >
-          {change && (
-            <span className={styles.changeMarker}>
-              {change === 'added' ? '+' : '-'}
-            </span>
-          )}
           {platform && <StreamingPlatformIcon platform={platform} />}
           {isExternalLink(url) ? (
             <a href={url} target="_blank" rel="noopener noreferrer">
