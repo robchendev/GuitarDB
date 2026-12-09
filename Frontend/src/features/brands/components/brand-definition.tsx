@@ -11,7 +11,7 @@ import { getBrandRevisionQueryOptions } from '../api/get-revision';
 import { getBrandDiffQueryOptions } from '../api/get-revision-diff';
 import { getBrandHistoryQueryOptions } from '../api/get-revision-history';
 import { brandFieldLabels } from '../constants/field-labels';
-import type { Brand } from '../types/brand';
+import { brandSchema, type Brand } from '../types/brand';
 import type { BrandDiff, BrandRevision } from '../types/revisions';
 
 const country = {
@@ -36,6 +36,7 @@ export const brandDefinition: EntityDefinition<
   useDirectory: useBrands,
   filterFields: [countryFilter],
   entityId: (revision) => revision.brandId,
+  revisionContent: (revision) => brandSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],
   detailFields: [
     country,

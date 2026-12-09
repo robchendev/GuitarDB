@@ -20,6 +20,7 @@ export function LuthierForm({
   initial,
   reload,
   reloading,
+  revertVersion,
 }: FormProps) {
   const [loaded] = useState(initial);
   const rowVersion =
@@ -30,6 +31,7 @@ export function LuthierForm({
     <EntityForm<Values>
       label="Luthier"
       mode={mode}
+      revertVersion={revertVersion}
       id={id}
       schema={formSchema}
       draft={draftOptions<Values>(
@@ -46,11 +48,13 @@ export function LuthierForm({
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
         comment:
-          mode === 'create'
-            ? 'Initial revision'
-            : loaded && 'comment' in loaded
-              ? loaded.comment
-              : '',
+          revertVersion !== undefined
+            ? `Revert to version ${revertVersion}`
+            : mode === 'create'
+              ? 'Initial revision'
+              : loaded && 'comment' in loaded
+                ? loaded.comment
+                : '',
         countryId: loaded?.country?.id ?? null,
       }}
       unchanged={(values) =>
