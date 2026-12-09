@@ -53,6 +53,11 @@
   }
 }
 
+.passwordRecovery {
+  font-size: var(--label-size);
+  white-space: nowrap;
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;

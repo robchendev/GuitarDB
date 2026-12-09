@@ -85,6 +85,13 @@ export function AuthFormView({
         />
         <TextInput
           label="Password"
+          labelAction={
+            !registering && (
+              <Link className={styles.passwordRecovery} to="/forgot-password">
+                Forgot password
+              </Link>
+            )
+          }
           type="password"
           passwordRevealShortcut
           autoComplete={registering ? 'new-password' : 'current-password'}
@@ -104,11 +111,6 @@ export function AuthFormView({
           />
         )}
         {error && <ErrorPanel error={error} />}
-        {!registering && (
-          <Link className={actions.ephemeral} to="/forgot-password">
-            Forgot password
-          </Link>
-        )}
         <div className={styles.footer}>
           {!registering && !signingInAgain && (
             <Link
