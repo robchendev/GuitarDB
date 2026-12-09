@@ -49,6 +49,13 @@
   }
 }
 
+.platformRow {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+}
+
 .platformSelect {
   display: flex;
   align-items: center;

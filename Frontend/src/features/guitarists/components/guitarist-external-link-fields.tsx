@@ -98,49 +98,54 @@ export function GuitaristExternalLinkFields() {
         <ul className={styles.entries}>
           {platforms.fields.map((entry, index) => (
             <li key={entry.id}>
-              <Controller
-                control={control}
-                name={`platforms.${index}.platform`}
-                render={({ field, fieldState }) => (
-                  <div className={fieldStyles.control}>
-                    <label htmlFor={`${hint}-platform-${entry.id}`}>
-                      Platform {index + 1}
-                    </label>
-                    <div className={styles.platformSelect}>
-                      <StreamingPlatformIcon platform={field.value} />
-                      <select
-                        {...field}
-                        id={`${hint}-platform-${entry.id}`}
-                        className={fieldStyles.input}
-                        aria-invalid={Boolean(fieldState.error)}
-                        aria-describedby={
-                          fieldState.error
-                            ? `${hint}-platform-${index}-error`
-                            : undefined
-                        }
-                      >
-                        {streamingPlatforms.map((platform) => (
-                          <option key={platform} value={platform}>
-                            {platform}
-                          </option>
-                        ))}
-                      </select>
+              <label htmlFor={`${hint}-platform-${entry.id}`}>
+                Platform {index + 1}
+              </label>
+              <div className={styles.platformRow}>
+                <Controller
+                  control={control}
+                  name={`platforms.${index}.platform`}
+                  render={({ field, fieldState }) => (
+                    <div className={fieldStyles.control}>
+                      <div className={styles.platformSelect}>
+                        <StreamingPlatformIcon platform={field.value} />
+                        <select
+                          {...field}
+                          id={`${hint}-platform-${entry.id}`}
+                          className={fieldStyles.input}
+                          aria-label={`Platform ${index + 1} service`}
+                          aria-invalid={Boolean(fieldState.error)}
+                          aria-describedby={
+                            fieldState.error
+                              ? `${hint}-platform-${index}-error`
+                              : undefined
+                          }
+                        >
+                          {streamingPlatforms.map((platform) => (
+                            <option key={platform} value={platform}>
+                              {platform}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {fieldState.error && (
+                        <p id={`${hint}-platform-${index}-error`} role="alert">
+                          {fieldState.error.message}
+                        </p>
+                      )}
                     </div>
-                    {fieldState.error && (
-                      <p id={`${hint}-platform-${index}-error`} role="alert">
-                        {fieldState.error.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-              <TextInput
-                label={`Platform ${index + 1} URL`}
-                type="url"
-                maxLength={2048}
-                {...register(`platforms.${index}.url`)}
-                error={errors.platforms?.[index]?.url?.message}
-              />
+                  )}
+                />
+                <TextInput
+                  label=""
+                  aria-label={`Platform ${index + 1} URL`}
+                  placeholder="https://"
+                  type="url"
+                  maxLength={2048}
+                  {...register(`platforms.${index}.url`)}
+                  error={errors.platforms?.[index]?.url?.message}
+                />
+              </div>
               <div className={styles.controls}>
                 <button
                   type="button"
