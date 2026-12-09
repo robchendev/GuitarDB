@@ -47,6 +47,19 @@
     display: grid;
     gap: 0.5rem;
   }
+
+  li + li {
+    border-top: 1px solid var(--borderColor-muted);
+    padding-top: 1rem;
+  }
+}
+
+.entryHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .platformRow {
@@ -54,6 +67,10 @@
   grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
   align-items: start;
   gap: 0.5rem;
+
+  @media (width <= 36rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .platformSelect {
