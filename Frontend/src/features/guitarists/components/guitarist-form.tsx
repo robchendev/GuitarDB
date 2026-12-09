@@ -14,8 +14,9 @@ import { useSaveGuitarist } from '../api/save-guitarist';
 import { guitaristFieldLabels } from '../constants/field-labels';
 import { genders } from '../constants/genders';
 import type { FormProps, Values } from '../types/editor';
-import { formSchema } from '../types/editor';
+import { formSchema, revisionInput } from '../types/editor';
 
+import { GuitaristExternalLinkFields } from './guitarist-external-link-fields';
 import { GuitaristRelationships } from './guitarist-relationships';
 
 export function GuitaristForm({
@@ -76,6 +77,7 @@ export function GuitaristForm({
           : mode === 'edit'
             ? id
             : null,
+        revisionInput,
       )}
       defaultValues={{
         name: loaded?.name ?? '',
@@ -90,6 +92,8 @@ export function GuitaristForm({
                 : '',
         countryId: loaded?.country?.id ?? null,
         gender: loaded?.gender ?? null,
+        websites: loaded?.websites.map((url) => ({ url })) ?? [],
+        platforms: loaded?.platforms ?? [],
         guitars:
           loaded?.guitars.map((guitar) => ({
             guitarId: guitar.id,
@@ -108,6 +112,10 @@ export function GuitaristForm({
         values.description === (loaded?.description ?? '') &&
         values.countryId === (loaded?.country?.id ?? null) &&
         values.gender === (loaded?.gender ?? null) &&
+        JSON.stringify(values.websites.map(({ url }) => url)) ===
+          JSON.stringify(loaded?.websites ?? []) &&
+        JSON.stringify(values.platforms) ===
+          JSON.stringify(loaded?.platforms ?? []) &&
         JSON.stringify(values.pendingGuitars) ===
           JSON.stringify(pendingGuitars) &&
         JSON.stringify(values.brandRevisionIds) ===
@@ -194,6 +202,7 @@ export function GuitaristForm({
           )}
         />
         <GuitaristRelationships initial={loaded} dependencies={dependencies} />
+        <GuitaristExternalLinkFields />
       </RevisionFields>
     </EntityForm>
   );

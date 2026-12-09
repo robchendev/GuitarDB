@@ -110,6 +110,9 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       Description = revision.Description,
       CountryId = revision.CountryId,
       Gender = revision.Gender,
+      Websites = revision.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
+      Platforms = revision.Platforms.OrderBy(l => l.Position)
+        .Select(l => new GuitaristPlatformDto { Platform = l.Platform, Url = l.Url }).ToList(),
       Guitars = revision.Guitars.Select(g => new GuitaristGuitarInput { GuitarId = g.GuitarId, IsPrimary = g.IsPrimary }).ToList(),
       BrandIds = revision.Brands.Select(l => l.BrandId).ToList(),
       LuthierIds = revision.Luthiers.Select(l => l.LuthierId).ToList()
@@ -123,6 +126,12 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       return "Description must be at most 2000 characters long.";
     if (input.Gender != null && !Enum.IsDefined(input.Gender.Value))
       return "Gender must be 1, 2, 3 or null.";
+    if (input.Websites == null || input.Websites.Count > 10 || input.Websites.Any(url => !ExternalLink.IsValid(url)))
+      return "Websites must contain at most 10 absolute HTTP or HTTPS URLs, each at most 2048 characters, without credentials, whitespace or backslashes.";
+    if (input.Platforms == null || input.Platforms.Count > 100 || input.Platforms.Any(link => link == null
+      || !StreamingPlatforms.IsValid(link.Platform)
+      || !ExternalLink.IsValid(link.Url)))
+      return "Platforms must contain at most 100 links. Select YouTube, Apple Music, Amazon Music, Spotify, YouTube Music, Deezer or Other, and use a valid HTTP or HTTPS URL without credentials, whitespace or backslashes.";
     if (input.CountryId != null && await countries.GetByIdAsync(input.CountryId) == null)
       return $"Country ID {input.CountryId} does not exist.";
     if (input.Guitars == null || input.BrandIds == null || input.LuthierIds == null || input.Guitars.Any(g => g is null))
@@ -157,6 +166,9 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
     => content.Name != input.Name.Trim()
       || content.Description != RevisionText.NormalizeDescription(input.Description)
       || content.CountryId != input.CountryId || content.Gender != input.Gender
+      || !content.Websites.OrderBy(l => l.Position).Select(l => l.Url).SequenceEqual(input.Websites)
+      || !content.Platforms.OrderBy(l => l.Position).Select(l => (l.Platform, l.Url))
+        .SequenceEqual(input.Platforms.Select(l => (l.Platform.Trim(), l.Url)))
       || !content.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary))
         .SequenceEqual(input.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary)))
       || !content.Brands.Select(l => l.BrandId).Order().SequenceEqual(input.BrandIds.Order())
@@ -175,6 +187,14 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
     revision.Description = RevisionText.NormalizeDescription(input.Description);
     revision.CountryId = input.CountryId;
     revision.Gender = input.Gender;
+    Synchronize(revision.Websites, input.Websites.Select((url, position) => new GuitaristWebsite { Position = position, Url = url }),
+      l => l.Position, (current, value) => current.Url = value.Url);
+    Synchronize(revision.Platforms, input.Platforms.Select((link, position) => new GuitaristPlatform
+    {
+      Position = position,
+      Platform = link.Platform.Trim(),
+      Url = link.Url
+    }), l => l.Position, (current, value) => { current.Platform = value.Platform; current.Url = value.Url; });
     Synchronize(revision.Guitars, input.Guitars.Select(g => new GuitaristGuitar { GuitarId = g.GuitarId, IsPrimary = g.IsPrimary }),
       g => g.GuitarId, (current, value) => current.IsPrimary = value.IsPrimary);
     Synchronize(revision.Brands, input.BrandIds.Select(id => new GuitaristBrand { BrandId = id }), l => l.BrandId);
@@ -198,6 +218,10 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
     entity.Description = revision.Description;
     entity.CountryId = revision.CountryId;
     entity.Gender = revision.Gender;
+    Synchronize(entity.Websites, revision.Websites.Select(l => new GuitaristWebsite { Position = l.Position, Url = l.Url }),
+      l => l.Position, (current, value) => current.Url = value.Url);
+    Synchronize(entity.Platforms, revision.Platforms.Select(l => new GuitaristPlatform { Position = l.Position, Platform = l.Platform, Url = l.Url }),
+      l => l.Position, (current, value) => { current.Platform = value.Platform; current.Url = value.Url; });
     Synchronize(entity.Guitars, revision.Guitars.Select(g => new GuitaristGuitar { GuitarId = g.GuitarId, IsPrimary = g.IsPrimary }),
       g => g.GuitarId, (current, value) => current.IsPrimary = value.IsPrimary);
     Synchronize(entity.Brands, revision.Brands.Select(l => new GuitaristBrand { BrandId = l.BrandId }), l => l.BrandId);

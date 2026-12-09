@@ -39,6 +39,8 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       Name = g.Name,
       Description = g.Description,
       Gender = g.Gender,
+      Websites = g.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
+      Platforms = g.Platforms.OrderBy(l => l.Position).Select(l => new GuitaristPlatformDto { Platform = l.Platform, Url = l.Url }).ToList(),
       Country = g.Country == null ? null : new CountryExcerptDto { Id = g.Country.Id, Name = g.Country.Name },
       Guitars = g.Guitars.OrderBy(l => l.GuitarId).Select(l => new GuitaristGuitarDto
       {
@@ -99,6 +101,8 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
         Name = r.Name,
         Description = r.Description,
         Gender = r.Gender,
+        Websites = r.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
+        Platforms = r.Platforms.OrderBy(l => l.Position).Select(l => new GuitaristPlatformDto { Platform = l.Platform, Url = l.Url }).ToList(),
         Country = r.Country == null ? null : new CountryExcerptDto { Id = r.Country.Id, Name = r.Country.Name },
         Guitars = r.Guitars.OrderBy(l => l.GuitarId).Select(l => new GuitaristGuitarDto
         {

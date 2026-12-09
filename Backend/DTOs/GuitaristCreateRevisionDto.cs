@@ -18,6 +18,12 @@ public class GuitaristCreateRevisionDto : BaseRevisionDto, IValidatableObject
   [EnumDataType(typeof(Gender))]
   public Gender? Gender { get; set; }
 
+  [Required, MaxLength(10)]
+  public List<string> Websites { get; set; } = [];
+
+  [Required, MaxLength(100)]
+  public List<GuitaristPlatformDto> Platforms { get; set; } = [];
+
   [Required]
   public List<GuitaristGuitarInput> Guitars { get; set; } = [];
 
