@@ -1,0 +1,91 @@
+.links {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0 0 0.75rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.125rem 0.25rem;
+  }
+
+  svg {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 0.25em;
+  }
+
+  a {
+    min-width: 0;
+  }
+}
+
+.fields {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--borderColor-default);
+  padding: 1rem;
+
+  legend {
+    padding-inline: 0.25rem;
+    font-weight: 600;
+  }
+}
+
+.entries {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  li + li {
+    border-top: 1px solid var(--borderColor-muted);
+    padding-top: 1rem;
+  }
+}
+
+.entryHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.platformRow {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+
+  @media (width <= 36rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.platformSelect {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

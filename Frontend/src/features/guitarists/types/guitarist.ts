@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { streamingPlatforms } from '../constants/streaming-platforms';
+
 export const genderSchema = z
   .union([z.literal(1), z.literal(2), z.literal(3)])
   .nullable();
@@ -9,6 +11,10 @@ export const relationshipSchema = z.object({
 });
 export const guitarLinkSchema = relationshipSchema.extend({
   isPrimary: z.boolean(),
+});
+export const platformLinkSchema = z.object({
+  platform: z.enum(streamingPlatforms),
+  url: z.string(),
 });
 
 export const guitaristSummarySchema = z.object({
@@ -21,6 +27,8 @@ export const guitaristSummarySchema = z.object({
 export const guitaristSchema = guitaristSummarySchema.extend({
   baseRevisionId: z.number().int().positive().nullable().optional(),
   gender: genderSchema,
+  websites: z.string().array(),
+  platforms: platformLinkSchema.array(),
   guitars: guitarLinkSchema.array(),
   brands: relationshipSchema.array(),
   luthiers: relationshipSchema.array(),

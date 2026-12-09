@@ -1863,6 +1863,68 @@ namespace Backend.Migrations
                             b1.Navigation("Luthier");
                         });
 
+                    b.OwnsMany("Backend.Entities.GuitaristPlatform", "Platforms", b1 =>
+                        {
+                            b1.Property<int>("GuitaristId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Platform")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("platform");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("GuitaristId", "Position");
+
+                            b1.ToTable("guitarists_platforms", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarists_platforms_position", "position >= 0 AND position < 100");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristId")
+                                .HasConstraintName("fk_guitarists_platforms_guitarists_guitarist_id");
+                        });
+
+                    b.OwnsMany("Backend.Entities.GuitaristWebsite", "Websites", b1 =>
+                        {
+                            b1.Property<int>("GuitaristId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("GuitaristId", "Position");
+
+                            b1.ToTable("guitarists_websites", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarists_websites_position", "position >= 0 AND position < 10");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristId")
+                                .HasConstraintName("fk_guitarists_websites_guitarists_guitarist_id");
+                        });
+
                     b.Navigation("Brands");
 
                     b.Navigation("Country");
@@ -1870,6 +1932,10 @@ namespace Backend.Migrations
                     b.Navigation("Guitars");
 
                     b.Navigation("Luthiers");
+
+                    b.Navigation("Platforms");
+
+                    b.Navigation("Websites");
                 });
 
             modelBuilder.Entity("Backend.Entities.Luthier", b =>
@@ -2362,6 +2428,70 @@ namespace Backend.Migrations
                             b1.Navigation("Luthier");
                         });
 
+                    b.OwnsMany("Backend.Entities.GuitaristPlatform", "Platforms", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Platform")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("platform");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("GuitaristRevisionId", "Position")
+                                .HasName("pk_guitarist_revisions_platforms");
+
+                            b1.ToTable("guitarist_revisions_platforms", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revisions_platforms_position", "position >= 0 AND position < 100");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revisions_platforms_guitarist_revisions_guitarist");
+                        });
+
+                    b.OwnsMany("Backend.Entities.GuitaristWebsite", "Websites", b1 =>
+                        {
+                            b1.Property<int>("GuitaristRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitarist_revision_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("GuitaristRevisionId", "Position")
+                                .HasName("pk_guitarist_revisions_websites");
+
+                            b1.ToTable("guitarist_revisions_websites", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revisions_websites_position", "position >= 0 AND position < 10");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitaristRevisionId")
+                                .HasConstraintName("fk_guitarist_revisions_websites_guitarist_revisions_guitarist_");
+                        });
+
                     b.Navigation("Brands");
 
                     b.Navigation("Country");
@@ -2378,7 +2508,11 @@ namespace Backend.Migrations
 
                     b.Navigation("PendingLuthiers");
 
+                    b.Navigation("Platforms");
+
                     b.Navigation("RevisionMetadata");
+
+                    b.Navigation("Websites");
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.LuthierRevision", b =>
