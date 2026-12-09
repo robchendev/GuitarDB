@@ -26,6 +26,18 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: 'forgot-password',
+        lazy: async () => ({
+          Component: (await import('./routes/auth/forgot-password')).default,
+        }),
+      },
+      {
+        path: 'reset-password',
+        lazy: async () => ({
+          Component: (await import('./routes/auth/reset-password')).default,
+        }),
+      },
+      {
         path: 'register',
         lazy: async () => ({
           Component: (await import('./routes/auth/register')).default,

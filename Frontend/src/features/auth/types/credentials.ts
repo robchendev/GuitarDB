@@ -22,3 +22,17 @@ export const registerSchema = signInSchema
   });
 
 export type AuthValues = z.infer<typeof signInSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.email('Enter a valid email address.').max(254),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    newPassword: passwordSchema,
+    confirmNewPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .refine((value) => value.newPassword === value.confirmNewPassword, {
+    path: ['confirmNewPassword'],
+    message: 'Passwords must match',
+  });
