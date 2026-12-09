@@ -125,6 +125,15 @@ export const Comparison: Story = {
 export const ReadOnly: Story = {
   args: { editable: false },
 };
+export const HistoricalRevision: Story = {
+  args: {
+    snapshot: older,
+    entityId: 7,
+    newer: older,
+    editable: false,
+    revertible: true,
+  },
+};
 export const LoadingComparison: Story = {
   args: {
     compared: true,

@@ -418,8 +418,11 @@ describe('reverting historical revisions', () => {
     expect(revisionLink).toHaveAttribute('href', '/brands/7/revisions/10');
     await user.click(revisionLink);
     const revertLink = await screen.findByRole('link', {
-      name: 'Revert to this revision',
+      name: 'Revert',
     });
+    expect(revertLink.closest('p')).toHaveTextContent(
+      'Brand #7 · Committed · Revert',
+    );
     expect(revertLink).toHaveAttribute(
       'href',
       '/brands/7/edit?revertRevisionId=10',
