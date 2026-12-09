@@ -62,7 +62,13 @@ public static class ApiRateLimits
   }
 
   public static IApplicationBuilder UseApiRateLimiting(this IApplicationBuilder app)
-    => app.UseRateLimiter().UseMiddleware<RegistrationRateLimitMiddleware>();
+  {
+    var environment = app.ApplicationServices.GetRequiredService<IHostEnvironment>();
+    var limits = app.ApplicationServices.GetRequiredService<IOptions<ApiRateLimitOptions>>().Value;
+    if (!environment.IsDevelopment() || !limits.BypassInDevelopment)
+      app.UseRateLimiter();
+    return app.UseMiddleware<RegistrationRateLimitMiddleware>();
+  }
 
   internal static ApiRateLimitScope? Scope(HttpContext context)
     => !IsApiRequest(context)
