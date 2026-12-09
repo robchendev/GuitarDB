@@ -17,6 +17,26 @@ internal static class GuitaristPropertyConfiguration
     builder.HasIndex("NormalizedName");
     builder.HasOne(g => g.Country).WithMany().HasForeignKey(g => g.CountryId).OnDelete(DeleteBehavior.Restrict);
 
+    builder.OwnsMany(g => g.Websites, links =>
+    {
+      links.ToTable($"{table}_websites", t =>
+        t.HasCheckConstraint($"ck_{table}_websites_position", "position >= 0 AND position < 10"));
+      links.WithOwner().HasForeignKey(ownerKey);
+      links.HasKey(ownerKey, nameof(Entities.GuitaristWebsite.Position));
+      links.Property(l => l.Position).ValueGeneratedNever();
+      links.Property(l => l.Url).HasMaxLength(2048).IsRequired();
+    });
+    builder.OwnsMany(g => g.Platforms, links =>
+    {
+      links.ToTable($"{table}_platforms", t =>
+        t.HasCheckConstraint($"ck_{table}_platforms_position", "position >= 0 AND position < 100"));
+      links.WithOwner().HasForeignKey(ownerKey);
+      links.HasKey(ownerKey, nameof(Entities.GuitaristPlatform.Position));
+      links.Property(l => l.Position).ValueGeneratedNever();
+      links.Property(l => l.Platform).HasMaxLength(100).IsRequired();
+      links.Property(l => l.Url).HasMaxLength(2048).IsRequired();
+    });
+
     builder.OwnsMany(g => g.Guitars, links =>
     {
       links.ToTable($"{table}_guitars");

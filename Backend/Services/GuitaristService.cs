@@ -108,6 +108,10 @@ public class GuitaristService(
       diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
     if (oldRevision.Gender != newRevision.Gender)
       diff.Changes["gender"] = new Change { Old = oldRevision.Gender, New = newRevision.Gender };
+    if (!oldRevision.Websites.SequenceEqual(newRevision.Websites))
+      diff.Changes["websites"] = new Change { Old = oldRevision.Websites, New = newRevision.Websites };
+    if (!oldRevision.Platforms.Select(l => (l.Platform, l.Url)).SequenceEqual(newRevision.Platforms.Select(l => (l.Platform, l.Url))))
+      diff.Changes["platforms"] = new Change { Old = oldRevision.Platforms, New = newRevision.Platforms };
     if (!oldRevision.Guitars.Select(g => (g.Id, g.IsPrimary)).SequenceEqual(newRevision.Guitars.Select(g => (g.Id, g.IsPrimary))))
       diff.Changes["guitars"] = new Change { Old = oldRevision.Guitars, New = newRevision.Guitars };
     if (!oldRevision.Brands.Select(b => b.Id).SequenceEqual(newRevision.Brands.Select(b => b.Id)))
