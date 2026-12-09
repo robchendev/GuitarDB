@@ -36,7 +36,10 @@ public static class IdentityServiceExtensions
     })
       .AddRoles<Role>()
       .AddRoleManager<RoleManager<Role>>()
-      .AddEntityFrameworkStores<DataContext>();
+      .AddEntityFrameworkStores<DataContext>()
+      .AddDefaultTokenProviders();
+    services.Configure<DataProtectionTokenProviderOptions>(options =>
+      options.TokenLifespan = TimeSpan.FromMinutes(30));
 
     var authentication = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
       .AddJwtBearer(options =>

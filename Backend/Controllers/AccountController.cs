@@ -11,6 +11,16 @@ namespace Backend.Controllers;
 
 public class AccountController(IAccountService accountService, SignUpOptions options) : BaseApiController
 {
+  [HttpPost("forgot-password")]
+  [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+  public async Task<IActionResult> ForgotPassword(ForgotPasswordDto input, CancellationToken cancellationToken)
+    => (await accountService.ForgotPasswordAsync(input.Email, cancellationToken)).ToActionResult();
+
+  [HttpPost("reset-password")]
+  [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+  public async Task<IActionResult> ResetPassword(ResetPasswordDto input)
+    => (await accountService.ResetPasswordAsync(input)).ToActionResult();
+
   [HttpPost("registration-email")]
   public async Task<IActionResult> RequestRegistrationEmail(RegistrationEmailDto input, CancellationToken cancellationToken)
   {
