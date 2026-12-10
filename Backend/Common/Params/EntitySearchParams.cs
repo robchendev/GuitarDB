@@ -60,6 +60,9 @@ public class GuitarSearchParams : DirectorySearchParams<Guitar>
     {
       ["brandId"] = FilterTreeQuery.ById("brand_id"),
       ["luthierId"] = FilterTreeQuery.ById("luthier_id"),
+      ["countryId"] = FilterTreeQuery.ByCountry(),
+      ["guitarBodyShapeId"] = FilterTreeQuery.ById("guitar_body_shape_id"),
+      ["guitarBracingTypeId"] = FilterTreeQuery.ById("guitar_bracing_type_id"),
       ["topMaterialId"] = FilterTreeQuery.ById("top_material_id"),
       ["topMaterialConstructionId"] = FilterTreeQuery.ById("top_material_construction_id"),
       ["topMaterialGradeId"] = FilterTreeQuery.ById("top_material_grade_id"),
