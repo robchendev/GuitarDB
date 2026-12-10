@@ -234,6 +234,11 @@ export function FilterFieldPicker({
         />
       ) : (
         <div ref={choices} className={styles.pickerChoices}>
+          {path.length === 0 && allowGroup && (
+            <button type="button" onKeyDown={moveChoice} onClick={onGroup}>
+              And/Or
+            </button>
+          )}
           {level.map((entry) => (
             <button
               key={entry.key}
@@ -250,11 +255,6 @@ export function FilterFieldPicker({
               <MdChevronRight aria-hidden="true" />
             </button>
           ))}
-          {path.length === 0 && allowGroup && (
-            <button type="button" onKeyDown={moveChoice} onClick={onGroup}>
-              And/Or group
-            </button>
-          )}
         </div>
       )}
     </div>
