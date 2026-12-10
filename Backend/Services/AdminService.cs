@@ -49,7 +49,7 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
         var request = await context.VerificationRequests.SingleOrDefaultAsync(r => r.Id == requestId);
         if (request == null) return ServiceResult<int>.Failure(404, "Verification request not found.");
         if (request.Status != "Pending")
-          return ServiceResult<int>.Failure(409, "This request has already been reviewed. Reload the request list.");
+          return ServiceResult<int>.Failure(409, "Request already reviewed. Reload the list.");
         request.Status = approve ? "Approved" : "Rejected";
         request.ReviewedById = admin.Id;
         request.ReviewedAt = DateTime.UtcNow;
@@ -70,7 +70,7 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
       if (input == null || !new[] { "Guitar", "Brand", "Luthier", "Guitarist" }.Contains(input.EntityType) || input.EntityId <= 0
         || (input.Extended && input.EntityType is not ("Brand" or "Luthier"))
         || (input.LinkedAccount && input.EntityType != "Guitarist"))
-        return ServiceResult<int>.Failure(400, "Only Brand and Luthier verification can be extended, and only Guitarist accounts can be linked.");
+        return ServiceResult<int>.Failure(400, "Only Brand and Luthier verification can be extended; only Guitarist accounts can be linked.");
       var user = await userManager.FindByIdAsync(userId.ToString());
       if (user == null) return ServiceResult<int>.Failure(404, "User not found.");
       var current = await verifications.FindAsync(userId, input.EntityType, input.EntityId);
@@ -100,7 +100,7 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
         if (input.LinkedAccount && await context.UserGuitaristVerifications.AnyAsync(v => v.LinkedAccount
           && (v.UserId == userId || v.GuitaristId == input.EntityId)
           && !(v.UserId == userId && v.GuitaristId == input.EntityId)))
-          return ServiceResult<int>.Failure(409, "This account or Guitarist is already linked. Unlink the existing identity before assigning another.");
+          return ServiceResult<int>.Failure(409, "This account or Guitarist is already linked. Remove that link first.");
         if (current == null) verifications.Add(userId, input, admin.Id);
         else
         {

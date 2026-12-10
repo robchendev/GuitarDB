@@ -26,9 +26,8 @@ export function VerificationRequests() {
     >
       <h2>Pending verification requests</h2>
       <p>
-        Proof is private to admins. Confirm it independently before approving.
-        Guitarist approval links the account; other types receive direct
-        verification only.
+        Check the proof before approving. Guitarist approval links the account;
+        other approvals grant verification for the entry.
       </p>
       {query.isPending && <p role="status">Loading requests...</p>}
       {query.isError && (

@@ -57,10 +57,10 @@ export function VerificationEditor({ member }: { member: Member }) {
           toast.success(
             input.linkedAccount
               ? remove
-                ? 'Account unlinked. Any ordinary grant is unchanged.'
+                ? 'Account unlinked.'
                 : 'Account linked.'
               : remove
-                ? 'Ordinary verification revoked. Any account link is unchanged.'
+                ? 'Verification revoked. Account link unchanged.'
                 : 'Verification saved.',
           );
         },
@@ -147,8 +147,7 @@ export function VerificationEditor({ member }: { member: Member }) {
               disabled={mutation.isPending}
               {...form.register('linkedAccount')}
             />{' '}
-            Link this account as the Guitarist's identity instead of adding an
-            ordinary grant
+            Link this account to the Guitarist
           </label>
         )}
         {form.formState.errors.extended && (

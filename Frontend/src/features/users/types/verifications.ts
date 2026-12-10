@@ -44,11 +44,7 @@ export type VerificationInput = z.infer<typeof verificationInputSchema>;
 export const verificationRequestInputSchema = z.object({
   entityType: verificationTypeSchema,
   entityId: z.number().int().positive().max(2_147_483_647),
-  proof: z
-    .string()
-    .trim()
-    .min(1, 'Enter proof for admins to review.')
-    .max(4000),
+  proof: z.string().trim().min(1, 'Enter proof for review.').max(4000),
 });
 export type VerificationRequestInput = z.infer<
   typeof verificationRequestInputSchema
