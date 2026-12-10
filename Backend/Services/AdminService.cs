@@ -37,6 +37,7 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
   private async Task<ServiceResult<int>> ChangeVerificationAsync(int userId, UserVerificationInput? input, ClaimsPrincipal actor,
     bool remove, int? requestId = null, bool approve = true)
   {
+    var approvingRequest = requestId != null;
     try
     {
       await using var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
@@ -74,6 +75,8 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
       var user = await userManager.FindByIdAsync(userId.ToString());
       if (user == null) return ServiceResult<int>.Failure(404, "User not found.");
       var current = await verifications.FindAsync(userId, input.EntityType, input.EntityId);
+      if (approvingRequest && current is UserBrandVerification scopedBrand) input.Extended = scopedBrand.Extended;
+      if (approvingRequest && current is UserLuthierVerification scopedLuthier) input.Extended = scopedLuthier.Extended;
       if (remove)
       {
         if (current == null) return ServiceResult<int>.Failure(404, "Verification not found.");
