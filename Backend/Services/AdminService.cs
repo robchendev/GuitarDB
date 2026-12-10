@@ -75,8 +75,6 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
       var user = await userManager.FindByIdAsync(userId.ToString());
       if (user == null) return ServiceResult<int>.Failure(404, "User not found.");
       var current = await verifications.FindAsync(userId, input.EntityType, input.EntityId);
-      if (approvingRequest && current is UserBrandVerification scopedBrand) input.Extended = scopedBrand.Extended;
-      if (approvingRequest && current is UserLuthierVerification scopedLuthier) input.Extended = scopedLuthier.Extended;
       if (remove)
       {
         if (current == null) return ServiceResult<int>.Failure(404, "Verification not found.");
@@ -107,8 +105,8 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
         if (current == null) verifications.Add(userId, input, admin.Id);
         else
         {
-          if (current is UserBrandVerification brand) brand.Extended = input.Extended;
-          if (current is UserLuthierVerification luthier) luthier.Extended = input.Extended;
+          if (current is UserBrandVerification brand && !approvingRequest) brand.Extended = input.Extended;
+          if (current is UserLuthierVerification luthier && !approvingRequest) luthier.Extended = input.Extended;
           if (current is UserGuitaristVerification guitarist)
           {
             if (input.LinkedAccount) guitarist.LinkedAccount = true;
