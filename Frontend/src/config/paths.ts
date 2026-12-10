@@ -51,7 +51,7 @@ export function safeRedirect(value: string | null) {
     /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
     /^\/drafts\/?$/,
     /^\/moderation(?:\/approved)?\/?$/,
-    /^\/settings\/?$/,
+    /^\/settings(?:\/authoritative-verification)?\/?$/,
     /^\/admin(?:\/(?:users|guitars|materials|server-error))?\/?$/,
     /^\/admin\/verifications(?:\/[a-zA-Z0-9-]{1,20})?\/?$/,
   ];

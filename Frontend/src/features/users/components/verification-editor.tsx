@@ -38,7 +38,12 @@ export function VerificationEditor({ member }: { member: Member }) {
   const mutation = useChangeVerification(member.id);
   const form = useForm<VerificationInput>({
     resolver: zodResolver(verificationInputSchema),
-    defaultValues: { entityType: 'Guitar', entityId: 0, extended: false },
+    defaultValues: {
+      entityType: 'Guitar',
+      entityId: 0,
+      extended: false,
+      linkedAccount: false,
+    },
   });
   const type = useWatch({ control: form.control, name: 'entityType' });
   const targets = useQuery(getVerificationTargetsQueryOptions(type, search));
@@ -50,7 +55,13 @@ export function VerificationEditor({ member }: { member: Member }) {
         onSuccess: () => {
           setPage(1);
           toast.success(
-            remove ? 'Verification revoked.' : 'Verification saved.',
+            input.linkedAccount
+              ? remove
+                ? 'Account unlinked. Any ordinary grant is unchanged.'
+                : 'Account linked.'
+              : remove
+                ? 'Ordinary verification revoked. Any account link is unchanged.'
+                : 'Verification saved.',
           );
         },
       },
@@ -82,6 +93,7 @@ export function VerificationEditor({ member }: { member: Member }) {
             {...form.register('entityType', {
               onChange: () => {
                 form.setValue('extended', false);
+                form.setValue('linkedAccount', false);
                 form.setValue('entityId', 0);
                 form.clearErrors();
                 setSelected(null);
@@ -128,6 +140,17 @@ export function VerificationEditor({ member }: { member: Member }) {
             Include this {type.toLowerCase()}'s guitars
           </label>
         )}
+        {type === 'Guitarist' && (
+          <label>
+            <input
+              type="checkbox"
+              disabled={mutation.isPending}
+              {...form.register('linkedAccount')}
+            />{' '}
+            Link this account as the Guitarist's identity instead of adding an
+            ordinary grant
+          </label>
+        )}
         {form.formState.errors.extended && (
           <p role="alert">{form.formState.errors.extended.message}</p>
         )}
@@ -164,6 +187,10 @@ export function VerificationEditor({ member }: { member: Member }) {
                       {grant.entityType}: {grant.name} (#{grant.entityId})
                       {' · '}
                       {grant.extended ? 'Extended' : 'Direct'}
+                      {grant.linkedAccount && ' · Linked account'}
+                      {grant.entityType === 'Guitarist' &&
+                        grant.ordinaryGrant &&
+                        ' · Ordinary grant'}
                     </span>
                     <div className={styles.controls}>
                       <button
@@ -175,6 +202,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                             entityType: grant.entityType,
                             entityId: grant.entityId,
                             extended: grant.extended,
+                            linkedAccount: false,
                           });
                           setSelected({ id: grant.entityId, name: grant.name });
                           setSearch(null);
@@ -183,14 +211,36 @@ export function VerificationEditor({ member }: { member: Member }) {
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        disabled={mutation.isPending}
-                        aria-label={`Revoke ${grant.entityType} verification for ${grant.name}`}
-                        onClick={() => changeVerification(grant, true)}
-                      >
-                        Revoke
-                      </button>
+                      {grant.ordinaryGrant && (
+                        <button
+                          type="button"
+                          disabled={mutation.isPending}
+                          aria-label={`Revoke ${grant.entityType} verification for ${grant.name}`}
+                          onClick={() =>
+                            changeVerification(
+                              { ...grant, linkedAccount: false },
+                              true,
+                            )
+                          }
+                        >
+                          Revoke
+                        </button>
+                      )}
+                      {grant.linkedAccount && (
+                        <button
+                          type="button"
+                          disabled={mutation.isPending}
+                          aria-label={`Unlink account from ${grant.name}`}
+                          onClick={() =>
+                            changeVerification(
+                              { ...grant, linkedAccount: true },
+                              true,
+                            )
+                          }
+                        >
+                          Unlink account
+                        </button>
+                      )}
                     </div>
                   </li>
                 ))}
