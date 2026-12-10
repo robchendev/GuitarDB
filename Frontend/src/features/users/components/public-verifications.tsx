@@ -16,8 +16,8 @@ export function PublicVerifications({ userId }: { userId: number }) {
   );
   return (
     <div className={styles.grants}>
-      <h2>Public verifications</h2>
-      {query.isPending && <p role="status">Loading public verifications...</p>}
+      <h2>Verifications</h2>
+      {query.isPending && <p role="status">Loading verifications...</p>}
       {query.isError && (
         <ErrorPanel
           error={query.error}

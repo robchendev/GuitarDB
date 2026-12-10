@@ -55,7 +55,7 @@ function VisibilityForm({ visibility }: { visibility: Visibility }) {
       onSubmit={(event) => {
         void form.handleSubmit((input) =>
           mutation.mutate(input, {
-            onSuccess: () => toast.success('Verification visibility saved.'),
+            onSuccess: () => toast.success('Visibility saved.'),
           }),
         )(event);
       }}
@@ -63,9 +63,8 @@ function VisibilityForm({ visibility }: { visibility: Visibility }) {
       <fieldset className={styles.visibility}>
         <legend>Show verifications for entities</legend>
         <p>
-          Choose which verification types appear on your public profile. All
-          types are hidden by default. This never publishes your proof or
-          contact details.
+          Choose which types appear on your profile. All are hidden by default.
+          Proof and contact details stay private.
         </p>
         {options.map((option) => (
           <label key={option.name}>

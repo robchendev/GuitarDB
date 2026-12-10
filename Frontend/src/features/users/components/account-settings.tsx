@@ -16,7 +16,7 @@ export function AccountSettings() {
         <div className={styles.heading}>
           <h2>Authoritative Verification</h2>
         </div>
-        <p>Ask an admin to verify your authority over an existing entry.</p>
+        <p>Request verification for an entry.</p>
         <Link to="/settings/authoritative-verification">
           Authoritative Verification
         </Link>

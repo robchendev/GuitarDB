@@ -20,11 +20,11 @@ public class VerificationService(DataContext context, UserManager<User> users,
   public async Task<ServiceResult<int>> SubmitAsync(VerificationRequestInput input, ClaimsPrincipal actor)
   {
     var user = await users.GetUserAsync(actor);
-    if (user == null) return ServiceResult<int>.Failure(401, "Authentication is required.");
+    if (user == null) return ServiceResult<int>.Failure(401, "Sign in to continue.");
     if (string.IsNullOrWhiteSpace(input.Proof) || input.Proof.Length > 4000)
-      return ServiceResult<int>.Failure(400, "Proof must contain between 1 and 4000 characters.");
+      return ServiceResult<int>.Failure(400, "Proof must be 1 to 4000 characters.");
     var name = await verifications.TargetNameAsync(input.EntityType, input.EntityId);
-    if (name == null) return ServiceResult<int>.Failure(400, "Select an existing public entity.");
+    if (name == null) return ServiceResult<int>.Failure(400, "Select an existing entry.");
     var request = new VerificationRequest
     {
       UserId = user.Id,
@@ -42,7 +42,7 @@ public class VerificationService(DataContext context, UserManager<User> users,
     catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Verification request could not be submitted.");
-      return ServiceResult<int>.Failure(409, "A pending request already exists for this entity. Wait for an admin to review it.");
+      return ServiceResult<int>.Failure(409, "You already have a pending request for this entry.");
     }
   }
 
@@ -50,21 +50,21 @@ public class VerificationService(DataContext context, UserManager<User> users,
   {
     var user = await users.GetUserAsync(actor);
     return user == null
-      ? ServiceResult<VerificationVisibilityDto>.Failure(401, "Authentication is required.")
+      ? ServiceResult<VerificationVisibilityDto>.Failure(401, "Sign in to continue.")
       : ServiceResult<VerificationVisibilityDto>.Success(200, Visibility(user));
   }
 
   public async Task<ServiceResult<VerificationVisibilityDto>> SetVisibilityAsync(VerificationVisibilityDto input, ClaimsPrincipal actor)
   {
     var user = await users.GetUserAsync(actor);
-    if (user == null) return ServiceResult<VerificationVisibilityDto>.Failure(401, "Authentication is required.");
+    if (user == null) return ServiceResult<VerificationVisibilityDto>.Failure(401, "Sign in to continue.");
     user.ShowGuitarVerifications = input.Guitar;
     user.ShowBrandVerifications = input.Brand;
     user.ShowLuthierVerifications = input.Luthier;
     user.ShowGuitaristVerifications = input.Guitarist;
     var result = await users.UpdateAsync(user);
     if (!result.Succeeded)
-      return ServiceResult<VerificationVisibilityDto>.Failure(409, "Your account changed. Reload settings before trying again.");
+      return ServiceResult<VerificationVisibilityDto>.Failure(409, "Your account changed. Reload Settings and try again.");
     return ServiceResult<VerificationVisibilityDto>.Success(200, Visibility(user));
   }
 

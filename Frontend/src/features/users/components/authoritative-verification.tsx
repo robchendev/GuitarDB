@@ -36,7 +36,7 @@ export function AuthoritativeVerification() {
     ),
   );
   if (!type.success || (params.has('id') && id === null))
-    return <ErrorPanel error={new Error('Invalid verification target.')} />;
+    return <ErrorPanel error={new Error('Invalid entry.')} />;
   if (id !== null) {
     if (target.isPending) return <p role="status">Loading entity...</p>;
     if (target.isError)
@@ -49,9 +49,7 @@ export function AuthoritativeVerification() {
         />
       );
     if (!target.data[0])
-      return (
-        <ErrorPanel error={new Error('This entity is no longer available.')} />
-      );
+      return <ErrorPanel error={new Error('Entry not found.')} />;
   }
   return (
     <VerificationRequestForm
@@ -90,18 +88,13 @@ function VerificationRequestForm({
       <header className={editor.heading}>
         <h1>Authoritative Verification</h1>
         <p>
-          Request verification for an existing catalog entry. An admin will
-          review your proof. Guitarist approval links your account to that
-          Guitarist; other approvals grant direct verification for the selected
-          entry.
+          Ask an admin to verify you for an entry. For a Guitarist, approval
+          also links your account.
         </p>
         <Link to="/settings">User Settings</Link>
       </header>
       {submitted ? (
-        <p role="status">
-          Your request was submitted for admin review. It does not grant
-          permissions until approved.
-        </p>
+        <p role="status">Request submitted. An admin will review it.</p>
       ) : (
         <form
           className={styles.form}
@@ -114,7 +107,7 @@ function VerificationRequestForm({
                   form.reset();
                   mutation.reset();
                   setSubmitted(true);
-                  toast.success('Verification request submitted.');
+                  toast.success('Request submitted.');
                 },
               }),
             )(event);
@@ -153,7 +146,7 @@ function VerificationRequestForm({
             disabled={mutation.isPending}
             fieldError={
               form.formState.errors.entityId
-                ? 'Select an existing entity.'
+                ? 'Select an existing entry.'
                 : undefined
             }
             onSearch={(value) => {
@@ -171,28 +164,29 @@ function VerificationRequestForm({
             <label htmlFor={proofId}>Proof</label>
             <div id={`${proofId}-guidance`} className={styles.guidance}>
               <p>
-                Link to your own webpage that explicitly identifies your
-                GuitarDB username, or supply a publicly listed contact email so
-                admins can contact you privately.
+                Link to your website with a statement naming your GuitarDB
+                username, or give a publicly listed email where admins can
+                contact you privately.
               </p>
-              <p>Other practical options include:</p>
+              <p>Other options:</p>
               <ul>
                 <li>
-                  A public verification post from your official social account.
+                  A public post from your official social account naming your
+                  GuitarDB username.
                 </li>
                 <li>
-                  A credited label or management page with a published statement
-                  identifying your GuitarDB username.
+                  A statement naming your GuitarDB username on a label or
+                  management page that credits you.
                 </li>
                 <li>
-                  A verification statement on your official artist or streaming
-                  profile, where the service supports it.
+                  A statement on your official artist or streaming profile, if
+                  supported.
                 </li>
               </ul>
               <p>
-                Only admins can read your proof. Do not send passwords, private
-                IDs, or confidential documents. Verification is hidden publicly
-                unless you enable its entity type in Settings.
+                Only admins can read this proof. Don't send passwords, private
+                IDs, or confidential documents. Verification stays hidden on
+                your profile until you enable its type in Settings.
               </p>
             </div>
             <textarea
