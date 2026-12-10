@@ -100,6 +100,14 @@ const router = createBrowserRouter([
                 }),
               },
               {
+                path: 'settings/authoritative-verification',
+                lazy: async () => ({
+                  Component: (
+                    await import('./routes/users/authoritative-verification')
+                  ).default,
+                }),
+              },
+              {
                 path: 'settings',
                 lazy: async () => ({
                   Component: (await import('./routes/users/settings')).default,

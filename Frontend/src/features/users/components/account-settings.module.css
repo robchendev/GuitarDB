@@ -57,4 +57,17 @@
   ul {
     padding-inline-start: 20px;
   }
+
+  .visibility {
+    display: grid;
+    gap: 12px;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+
+    legend {
+      font-weight: 600;
+      margin-block-end: 8px;
+    }
+  }
 }
