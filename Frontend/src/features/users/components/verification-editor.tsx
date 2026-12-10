@@ -192,24 +192,61 @@ export function VerificationEditor({ member }: { member: Member }) {
                         ' · Ordinary grant'}
                     </span>
                     <div className={styles.controls}>
-                      <button
-                        type="button"
-                        disabled={mutation.isPending}
-                        aria-label={`Edit ${grant.entityType} verification for ${grant.name}`}
-                        onClick={() => {
-                          form.reset({
-                            entityType: grant.entityType,
-                            entityId: grant.entityId,
-                            extended: grant.extended,
-                            linkedAccount: false,
-                          });
-                          setSelected({ id: grant.entityId, name: grant.name });
-                          setSearch(null);
-                          document.getElementById(typeId)?.focus();
-                        }}
-                      >
-                        Edit
-                      </button>
+                      {grant.entityType !== 'Guitarist' && (
+                        <button
+                          type="button"
+                          disabled={mutation.isPending}
+                          aria-label={`Edit ${grant.entityType} verification for ${grant.name}`}
+                          onClick={() => {
+                            form.reset({
+                              entityType: grant.entityType,
+                              entityId: grant.entityId,
+                              extended: grant.extended,
+                              linkedAccount: false,
+                            });
+                            setSelected({
+                              id: grant.entityId,
+                              name: grant.name,
+                            });
+                            setSearch(null);
+                            document.getElementById(typeId)?.focus();
+                          }}
+                        >
+                          Edit
+                        </button>
+                      )}
+                      {grant.entityType === 'Guitarist' &&
+                        !grant.ordinaryGrant && (
+                          <button
+                            type="button"
+                            disabled={mutation.isPending}
+                            aria-label={`Grant ordinary verification for ${grant.name}`}
+                            onClick={() =>
+                              changeVerification(
+                                { ...grant, linkedAccount: false },
+                                false,
+                              )
+                            }
+                          >
+                            Grant ordinary
+                          </button>
+                        )}
+                      {grant.entityType === 'Guitarist' &&
+                        !grant.linkedAccount && (
+                          <button
+                            type="button"
+                            disabled={mutation.isPending}
+                            aria-label={`Link account to ${grant.name}`}
+                            onClick={() =>
+                              changeVerification(
+                                { ...grant, linkedAccount: true },
+                                false,
+                              )
+                            }
+                          >
+                            Link account
+                          </button>
+                        )}
                       {grant.ordinaryGrant && (
                         <button
                           type="button"
