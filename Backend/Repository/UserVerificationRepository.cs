@@ -43,17 +43,47 @@ public class UserVerificationRepository(DataContext context) : IUserVerification
   }
 
   public Task<PagedList<UserVerificationDto>> GetAsync(int userId, RevisionParams parameters)
+    => GetAsync(userId, parameters, false);
+
+  public Task<PagedList<UserVerificationDto>> GetPublicAsync(int userId, RevisionParams parameters)
+    => GetAsync(userId, parameters, true);
+
+  private Task<PagedList<UserVerificationDto>> GetAsync(int userId, RevisionParams parameters, bool publicOnly)
   {
-    var query = context.UserGuitarVerifications.Where(v => v.UserId == userId)
-      .Select(v => new UserVerificationDto { EntityType = "Guitar", EntityId = v.GuitarId, Name = v.Guitar.Name, Extended = false, GrantedAt = v.GrantedAt })
-      .Concat(context.UserBrandVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, GrantedAt = v.GrantedAt }))
-      .Concat(context.UserLuthierVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, GrantedAt = v.GrantedAt }))
-      .Concat(context.UserGuitaristVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Guitarist", EntityId = v.GuitaristId, Name = v.Guitarist.Name, Extended = false, GrantedAt = v.GrantedAt }));
+    var query = context.UserGuitarVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowGuitarVerifications))
+      .Select(v => new UserVerificationDto { EntityType = "Guitar", EntityId = v.GuitarId, Name = v.Guitar.Name, Extended = false, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
+      .Concat(context.UserBrandVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowBrandVerifications))
+        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
+      .Concat(context.UserLuthierVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowLuthierVerifications))
+        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
+      .Concat(context.UserGuitaristVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowGuitaristVerifications))
+        .Select(v => new UserVerificationDto { EntityType = "Guitarist", EntityId = v.GuitaristId, Name = v.Guitarist.Name, Extended = false, LinkedAccount = v.LinkedAccount, OrdinaryGrant = v.OrdinaryGrant, GrantedAt = v.GrantedAt }));
     return PagedList<UserVerificationDto>.CreateAsync(query.OrderBy(v => v.EntityType).ThenBy(v => v.EntityId), parameters.Page, parameters.PageSize);
   }
+
+  public Task<PagedList<VerificationRequestDto>> GetRequestsAsync(RevisionParams parameters)
+    => PagedList<VerificationRequestDto>.CreateAsync(context.VerificationRequests.AsNoTracking()
+      .Where(r => r.Status == "Pending").OrderBy(r => r.Id)
+      .Select(r => new VerificationRequestDto
+      {
+        Id = r.Id,
+        UserId = r.UserId,
+        Username = r.User.UserName,
+        EntityType = r.EntityType,
+        EntityId = r.EntityId,
+        EntityName = r.EntityName,
+        Proof = r.Proof,
+        CreatedAt = r.CreatedAt
+      }), parameters.Page, parameters.PageSize);
+
+  public Task<string?> TargetNameAsync(string type, int id) => type switch
+  {
+    "Guitar" => context.Guitars.Where(g => g.Id == id).Select(g => g.Name).SingleOrDefaultAsync(),
+    "Brand" => context.Brands.Where(g => g.Id == id).Select(g => g.Name).SingleOrDefaultAsync(),
+    "Luthier" => context.Luthiers.Where(g => g.Id == id).Select(g => g.Name).SingleOrDefaultAsync(),
+    "Guitarist" => context.Guitarists.Where(g => g.Id == id).Select(g => g.Name).SingleOrDefaultAsync(),
+    _ => Task.FromResult<string?>(null)
+  };
 
   public async Task<UserVerification?> FindAsync(int userId, string type, int entityId)
     => type switch
@@ -81,7 +111,7 @@ public class UserVerificationRepository(DataContext context) : IUserVerification
       "Guitar" => new UserGuitarVerification { GuitarId = input.EntityId },
       "Brand" => new UserBrandVerification { BrandId = input.EntityId, Extended = input.Extended },
       "Luthier" => new UserLuthierVerification { LuthierId = input.EntityId, Extended = input.Extended },
-      "Guitarist" => new UserGuitaristVerification { GuitaristId = input.EntityId },
+      "Guitarist" => new UserGuitaristVerification { GuitaristId = input.EntityId, LinkedAccount = input.LinkedAccount, OrdinaryGrant = !input.LinkedAccount },
       _ => throw new ArgumentException("Unsupported verification entity type.", nameof(input))
     };
     grant.UserId = userId;

@@ -37,5 +37,11 @@ public class UserVerificationConfiguration : IEntityTypeConfiguration<UserGuitar
     Common(builder);
     builder.HasKey(v => new { v.UserId, v.GuitaristId });
     builder.HasOne(v => v.Guitarist).WithMany().HasForeignKey(v => v.GuitaristId).OnDelete(DeleteBehavior.Cascade);
+    builder.Property(v => v.OrdinaryGrant).HasDefaultValue(true).HasSentinel(true);
+    builder.HasIndex(v => v.UserId).IsUnique().HasFilter("linked_account");
+    builder.HasIndex(v => v.GuitaristId);
+    builder.HasIndex(v => v.GuitaristId, "LinkedGuitarist")
+      .HasDatabaseName("ux_user_guitarist_verifications_linked_guitarist").IsUnique().HasFilter("linked_account");
+    builder.ToTable(table => table.HasCheckConstraint("ck_guitarist_verification_authority", "linked_account OR ordinary_grant"));
   }
 }

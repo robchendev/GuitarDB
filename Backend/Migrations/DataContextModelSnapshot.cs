@@ -1229,6 +1229,22 @@ namespace Backend.Migrations
                         .HasColumnType("text")
                         .HasColumnName("security_stamp");
 
+                    b.Property<bool>("ShowBrandVerifications")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_brand_verifications");
+
+                    b.Property<bool>("ShowGuitarVerifications")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_guitar_verifications");
+
+                    b.Property<bool>("ShowGuitaristVerifications")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_guitarist_verifications");
+
+                    b.Property<bool>("ShowLuthierVerifications")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_luthier_verifications");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("two_factor_enabled");
@@ -1349,6 +1365,16 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("granted_by_id");
 
+                    b.Property<bool>("LinkedAccount")
+                        .HasColumnType("boolean")
+                        .HasColumnName("linked_account");
+
+                    b.Property<bool>("OrdinaryGrant")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ordinary_grant");
+
                     b.HasKey("UserId", "GuitaristId")
                         .HasName("pk_user_guitarist_verifications");
 
@@ -1358,7 +1384,20 @@ namespace Backend.Migrations
                     b.HasIndex("GuitaristId")
                         .HasDatabaseName("ix_user_guitarist_verifications_guitarist_id");
 
-                    b.ToTable("user_guitarist_verifications", (string)null);
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_guitarist_verifications_user_id")
+                        .HasFilter("linked_account");
+
+                    b.HasIndex(new[] { "GuitaristId" }, "LinkedGuitarist")
+                        .IsUnique()
+                        .HasDatabaseName("ux_user_guitarist_verifications_linked_guitarist")
+                        .HasFilter("linked_account");
+
+                    b.ToTable("user_guitarist_verifications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_guitarist_verification_authority", "linked_account OR ordinary_grant");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Entities.UserLuthierVerification", b =>
@@ -1412,6 +1451,76 @@ namespace Backend.Migrations
                         .HasDatabaseName("ix_asp_net_user_roles_role_id");
 
                     b.ToTable("AspNetUserRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.VerificationRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("integer")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("entity_name");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("Proof")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("proof");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<int?>("ReviewedById")
+                        .HasColumnType("integer")
+                        .HasColumnName("reviewed_by_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_verification_requests");
+
+                    b.HasIndex("ReviewedById")
+                        .HasDatabaseName("ix_verification_requests_reviewed_by_id");
+
+                    b.HasIndex("Status", "Id")
+                        .HasDatabaseName("ix_verification_requests_status_id");
+
+                    b.HasIndex("UserId", "EntityType", "EntityId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_verification_requests_user_id_entity_type_entity_id")
+                        .HasFilter("status = 'Pending'");
+
+                    b.ToTable("verification_requests", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -2741,6 +2850,26 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_asp_net_user_roles_asp_net_users_user_id");
 
                     b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Entities.VerificationRequest", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_verification_requests_users_reviewed_by_id");
+
+                    b.HasOne("Backend.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_verification_requests_users_user_id");
+
+                    b.Navigation("ReviewedBy");
 
                     b.Navigation("User");
                 });
