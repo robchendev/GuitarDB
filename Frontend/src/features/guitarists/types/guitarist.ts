@@ -11,6 +11,7 @@ export const relationshipSchema = z.object({
 });
 export const guitarLinkSchema = relationshipSchema.extend({
   isPrimary: z.boolean(),
+  brand: z.string().nullable().optional(),
 });
 export const platformLinkSchema = z.object({
   platform: z.enum(streamingPlatforms),
