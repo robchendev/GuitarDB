@@ -18,6 +18,12 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
   public Task<PagedList<UserVerificationSummaryDto>> GetVerificationUsersAsync(UserParams parameters)
     => verifications.GetUsersAsync(parameters);
 
+  public Task<PagedList<VerificationRequestDto>> GetVerificationRequestsAsync(RevisionParams parameters)
+    => verifications.GetRequestsAsync(parameters);
+
+  public Task<ServiceResult<int>> ReviewVerificationAsync(int requestId, ReviewVerificationInput input, ClaimsPrincipal actor)
+    => ChangeVerificationAsync(0, null, actor, false, requestId, input.Approve);
+
   public async Task<ServiceResult<PagedList<UserVerificationDto>>> GetVerificationsAsync(int userId, RevisionParams parameters)
     => await userManager.Users.AnyAsync(user => user.Id == userId)
       ? ServiceResult<PagedList<UserVerificationDto>>.Success(200, await verifications.GetAsync(userId, parameters))
@@ -28,11 +34,9 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
   public Task<ServiceResult<int>> RemoveVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor)
     => ChangeVerificationAsync(userId, input, actor, true);
 
-  private async Task<ServiceResult<int>> ChangeVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor, bool remove)
+  private async Task<ServiceResult<int>> ChangeVerificationAsync(int userId, UserVerificationInput? input, ClaimsPrincipal actor,
+    bool remove, int? requestId = null, bool approve = true)
   {
-    if (!new[] { "Guitar", "Brand", "Luthier", "Guitarist" }.Contains(input.EntityType) || input.EntityId <= 0
-      || (input.Extended && input.EntityType is not ("Brand" or "Luthier")))
-      return ServiceResult<int>.Failure(400, "Only Brand and Luthier verification can be extended.");
     try
     {
       await using var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
@@ -40,23 +44,73 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
       if (admin == null) return ServiceResult<int>.Failure(401, "Authentication is required.");
       if (!await userManager.IsInRoleAsync(admin, ApplicationRoles.Admin))
         return ServiceResult<int>.Failure(403, "Only admins can change verification grants.");
+      if (requestId != null)
+      {
+        var request = await context.VerificationRequests.SingleOrDefaultAsync(r => r.Id == requestId);
+        if (request == null) return ServiceResult<int>.Failure(404, "Verification request not found.");
+        if (request.Status != "Pending")
+          return ServiceResult<int>.Failure(409, "This request has already been reviewed. Reload the request list.");
+        request.Status = approve ? "Approved" : "Rejected";
+        request.ReviewedById = admin.Id;
+        request.ReviewedAt = DateTime.UtcNow;
+        if (!approve)
+        {
+          await context.SaveChangesAsync();
+          await transaction.CommitAsync();
+          return ServiceResult<int>.Success(200, request.Id);
+        }
+        userId = request.UserId;
+        input = new UserVerificationInput
+        {
+          EntityType = request.EntityType,
+          EntityId = request.EntityId,
+          LinkedAccount = request.EntityType == "Guitarist"
+        };
+      }
+      if (input == null || !new[] { "Guitar", "Brand", "Luthier", "Guitarist" }.Contains(input.EntityType) || input.EntityId <= 0
+        || (input.Extended && input.EntityType is not ("Brand" or "Luthier"))
+        || (input.LinkedAccount && input.EntityType != "Guitarist"))
+        return ServiceResult<int>.Failure(400, "Only Brand and Luthier verification can be extended, and only Guitarist accounts can be linked.");
       var user = await userManager.FindByIdAsync(userId.ToString());
       if (user == null) return ServiceResult<int>.Failure(404, "User not found.");
       var current = await verifications.FindAsync(userId, input.EntityType, input.EntityId);
       if (remove)
       {
         if (current == null) return ServiceResult<int>.Failure(404, "Verification not found.");
-        verifications.Remove(current);
+        if (current is UserGuitaristVerification guitarist)
+        {
+          if (input.LinkedAccount)
+          {
+            if (!guitarist.LinkedAccount) return ServiceResult<int>.Failure(404, "Account link not found.");
+            guitarist.LinkedAccount = false;
+          }
+          else
+          {
+            if (!guitarist.OrdinaryGrant) return ServiceResult<int>.Failure(404, "Ordinary verification grant not found.");
+            guitarist.OrdinaryGrant = false;
+          }
+          if (!guitarist.LinkedAccount && !guitarist.OrdinaryGrant) verifications.Remove(current);
+        }
+        else verifications.Remove(current);
       }
       else
       {
         if (!await verifications.TargetExistsAsync(input.EntityType, input.EntityId))
           return ServiceResult<int>.Failure(400, "Verification requires an existing public entity.");
+        if (input.LinkedAccount && await context.UserGuitaristVerifications.AnyAsync(v => v.LinkedAccount
+          && (v.UserId == userId || v.GuitaristId == input.EntityId)
+          && !(v.UserId == userId && v.GuitaristId == input.EntityId)))
+          return ServiceResult<int>.Failure(409, "This account or Guitarist is already linked. Unlink the existing identity before assigning another.");
         if (current == null) verifications.Add(userId, input, admin.Id);
         else
         {
           if (current is UserBrandVerification brand) brand.Extended = input.Extended;
           if (current is UserLuthierVerification luthier) luthier.Extended = input.Extended;
+          if (current is UserGuitaristVerification guitarist)
+          {
+            if (input.LinkedAccount) guitarist.LinkedAccount = true;
+            else guitarist.OrdinaryGrant = true;
+          }
           current.GrantedById = admin.Id;
           current.GrantedAt = DateTime.UtcNow;
         }
