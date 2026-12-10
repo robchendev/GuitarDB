@@ -220,7 +220,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                           <button
                             type="button"
                             disabled={mutation.isPending}
-                            aria-label={`Grant ordinary verification for ${grant.name}`}
+                            aria-label={`Add User Verification for ${grant.name}`}
                             onClick={() =>
                               changeVerification(
                                 { ...grant, linkedAccount: false },
@@ -228,7 +228,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                               )
                             }
                           >
-                            Grant ordinary
+                            Add User Verification
                           </button>
                         )}
                       {grant.entityType === 'Guitarist' &&
