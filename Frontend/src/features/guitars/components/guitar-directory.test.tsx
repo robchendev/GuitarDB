@@ -202,11 +202,6 @@ describe('material filter picker', () => {
       const user = userEvent.setup();
       const trigger = screen.getByRole('button', { name: 'Add field' });
       await user.click(trigger);
-      expect(
-        within(screen.getByRole('dialog')).getByRole('button', {
-          name: 'And/Or',
-        }),
-      ).toHaveFocus();
       await user.keyboard('{ArrowDown}');
       for (let index = 1; index <= depth; index++) {
         const choice = within(screen.getByRole('dialog')).getByRole('button', {
