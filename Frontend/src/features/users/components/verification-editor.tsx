@@ -48,6 +48,20 @@ export function VerificationEditor({ member }: { member: Member }) {
   const type = useWatch({ control: form.control, name: 'entityType' });
   const targets = useQuery(getVerificationTargetsQueryOptions(type, search));
   const extended = type === 'Brand' || type === 'Luthier';
+  const payload = (
+    grant: {
+      entityType: VerificationInput['entityType'];
+      entityId: number;
+      extended: boolean;
+    },
+    linkedAccount: boolean,
+    extended = false,
+  ): VerificationInput => ({
+    entityType: grant.entityType,
+    entityId: grant.entityId,
+    extended,
+    linkedAccount,
+  });
   const changeVerification = (
     input: VerificationInput,
     remove = false,
@@ -233,15 +247,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                             disabled={mutation.isPending}
                             aria-label={`Add User Verification for ${grant.name}`}
                             onClick={() =>
-                              changeVerification(
-                                {
-                                  entityType: grant.entityType,
-                                  entityId: grant.entityId,
-                                  extended: false,
-                                  linkedAccount: false,
-                                },
-                                false,
-                              )
+                              changeVerification(payload(grant, false))
                             }
                           >
                             Add User Verification
@@ -254,15 +260,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                             disabled={mutation.isPending}
                             aria-label={`Link account to ${grant.name}`}
                             onClick={() =>
-                              changeVerification(
-                                {
-                                  entityType: grant.entityType,
-                                  entityId: grant.entityId,
-                                  extended: false,
-                                  linkedAccount: true,
-                                },
-                                false,
-                              )
+                              changeVerification(payload(grant, true))
                             }
                           >
                             Link account
@@ -275,12 +273,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                           aria-label={`Revoke ${grant.entityType} verification for ${grant.name}`}
                           onClick={() =>
                             changeVerification(
-                              {
-                                entityType: grant.entityType,
-                                entityId: grant.entityId,
-                                extended: grant.extended,
-                                linkedAccount: false,
-                              },
+                              payload(grant, false, grant.extended),
                               true,
                               grant.entityType === 'Guitarist' &&
                                 grant.linkedAccount,
@@ -296,15 +289,7 @@ export function VerificationEditor({ member }: { member: Member }) {
                           disabled={mutation.isPending}
                           aria-label={`Unlink account from ${grant.name}`}
                           onClick={() =>
-                            changeVerification(
-                              {
-                                entityType: grant.entityType,
-                                entityId: grant.entityId,
-                                extended: false,
-                                linkedAccount: true,
-                              },
-                              true,
-                            )
+                            changeVerification(payload(grant, true), true)
                           }
                         >
                           Unlink account
