@@ -46,9 +46,11 @@ export function GuitaristLinkList({
   const pages = Math.max(1, Math.ceil(matches.length / 20));
   const currentPage = Math.min(page, pages);
   const offset = (currentPage - 1) * 20;
+  const editable = Boolean(extra || onRemove || onRestore);
+  const searchable = entries.length > 20 || Boolean(search);
   return (
-    <div>
-      {(entries.length > 20 || search) && (
+    <div className={editable ? undefined : styles.compact}>
+      {searchable && (
         <div className={field.control}>
           <label htmlFor={searchId}>
             Filter {label.toLowerCase()} by name or #ID
@@ -68,16 +70,18 @@ export function GuitaristLinkList({
           />
         </div>
       )}
-      <p role="status">
-        {matches.length === 0
-          ? 'No matching links.'
-          : `${offset + 1}-${Math.min(offset + 20, matches.length)} of ${matches.length} ${removedCount ? 'entries' : 'linked'}`}
-        {removedCount
-          ? ` (${linkedCount} linked, ${removedCount} removed)`
-          : search
-            ? ` (${entries.length} total linked)`
-            : ''}
-      </p>
+      {(editable || searchable) && (
+        <p role="status">
+          {matches.length === 0
+            ? 'No matching links.'
+            : `${offset + 1}-${Math.min(offset + 20, matches.length)} of ${matches.length} ${removedCount ? 'entries' : 'linked'}`}
+          {removedCount
+            ? ` (${linkedCount} linked, ${removedCount} removed)`
+            : search
+              ? ` (${entries.length} total linked)`
+              : ''}
+        </p>
+      )}
       <ul className={styles.list}>
         {matches.slice(offset, offset + 20).map((entry) => {
           const removed = entry.removed === true;
