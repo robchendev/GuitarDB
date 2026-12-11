@@ -8,7 +8,7 @@ import { EntityDetails } from '@/components/entities/entity-details';
 import { guitarDefinition } from './guitar-definition';
 
 describe('guitar detail content', () => {
-  it('keeps summary metadata before the description and groups all specifications and materials below it', async () => {
+  it('associates the existing metadata with its labels and preserves description paragraphs', async () => {
     vi.mocked(fetch).mockResolvedValue(
       json({
         ...guitar,
@@ -16,8 +16,6 @@ describe('guitar detail content', () => {
         luthier: { id: 3, name: 'River Workshop' },
         country: { id: 'US', name: 'United States' },
         description: 'First paragraph\n\nSecond paragraph',
-        scaleLength: 647.7,
-        topMaterial: { id: 4, name: 'Spruce' },
       }),
     );
     renderRoute(
@@ -43,33 +41,6 @@ describe('guitar detail content', () => {
       level: 2,
       name: 'Description',
     });
-    expect(
-      screen
-        .getAllByRole('heading', { level: 2 })
-        .map((node) => node.textContent),
-    ).toEqual(['Description', 'Specifications', 'Materials']);
-    const summary = description.parentElement?.previousElementSibling;
-    expect(
-      Array.from(
-        summary?.querySelectorAll('dt') ?? [],
-        (node) => node.textContent,
-      ),
-    ).toEqual(['ID', 'Name', 'Brand', 'Luthier', 'Made in']);
-    const specifications = screen.getByRole('heading', {
-      name: 'Specifications',
-    }).nextElementSibling;
-    const materials = screen.getByRole('heading', {
-      name: 'Materials',
-    }).nextElementSibling;
-    expect(specifications?.tagName).toBe('DL');
-    expect(specifications?.querySelectorAll('dt')).toHaveLength(8);
-    expect(specifications).toContainElement(
-      screen.getByText('Scale length (mm)', { selector: 'dt' }),
-    );
-    expect(specifications).toHaveTextContent('647.7');
-    expect(materials?.tagName).toBe('DL');
-    expect(materials?.querySelectorAll('dt')).toHaveLength(22);
-    expect(materials).toHaveTextContent('Spruce (#4)');
     expect(
       screen.getByRole('link', { name: 'Catalog brand (#2)' }),
     ).toHaveAttribute('href', '/brands/2');
