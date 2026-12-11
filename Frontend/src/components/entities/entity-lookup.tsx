@@ -14,6 +14,7 @@ export type LookupOption<TId extends number | string = number> = {
 
 export function EntityLookup<T extends LookupReference>({
   label,
+  hint,
   plural,
   selected,
   onSelect,
@@ -34,6 +35,7 @@ export function EntityLookup<T extends LookupReference>({
   maxSearchLength = 100,
 }: {
   label: string;
+  hint?: string | undefined;
   plural: string;
   selected: T | null;
   onSelect: (option: T | null) => void;
@@ -84,6 +86,11 @@ export function EntityLookup<T extends LookupReference>({
   return (
     <div className={styles.picker}>
       <label htmlFor={id}>{label}</label>
+      {hint && (
+        <p id={`${id}-hint`} className={field.hint}>
+          {hint}
+        </p>
+      )}
       <Select<T>
         openMenuOnFocus={focusOnMount}
         {...(name === undefined ? {} : { name })}
@@ -160,7 +167,9 @@ export function EntityLookup<T extends LookupReference>({
             ? `${id}-error`
             : showLookupStatus
               ? `${id}-status`
-              : undefined
+              : hint
+                ? `${id}-hint`
+                : undefined
         }
         unstyled
         {...(inlineMenu

@@ -35,8 +35,6 @@ export function EntityForm<
   children,
   draft,
   revertVersion,
-  rules = [],
-  sourceExamples,
 }: {
   label: string;
   mode: EditorMode;
@@ -55,11 +53,8 @@ export function EntityForm<
   children: ReactNode;
   draft?: DraftOptions<Input> | undefined;
   revertVersion?: number | undefined;
-  rules?: readonly string[];
-  sourceExamples?: string;
 }) {
   const headingId = useId();
-  const rulesId = useId();
   const form = useForm<Input, unknown, Output>({
     resolver: zodResolver(schema),
     defaultValues,
@@ -127,21 +122,6 @@ export function EntityForm<
               revision and preserves the revisions that came after it.
             </p>
           )}
-          <section className={styles.rules} aria-labelledby={rulesId}>
-            <h2 id={rulesId}>Contribution rules</h2>
-            <ul>
-              <li>
-                Cite a public source in the Edit summary
-                {sourceExamples ? `, such as ${sourceExamples}` : ''}.
-              </li>
-              {rules.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-              <li>
-                Credit the original source of any quoted or adapted description.
-              </li>
-            </ul>
-          </section>
         </header>
         {children}
         <footer className={styles.footer}>

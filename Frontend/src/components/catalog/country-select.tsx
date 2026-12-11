@@ -11,11 +11,13 @@ import { matchesLookup } from '@/utils/lookup';
 
 export function CountrySelect({
   label,
+  hint,
   value,
   selectedCountry,
   onChange,
 }: {
   label: string;
+  hint?: string;
   value: string | null;
   selectedCountry?: Country | null;
   onChange: (id: string | null) => void;
@@ -31,6 +33,7 @@ export function CountrySelect({
     <div>
       <EntityLookup
         label={label}
+        hint={hint}
         plural="countries"
         placeholder="Search country by name or #ID..."
         selected={countries.find((country) => country.id === value) ?? null}

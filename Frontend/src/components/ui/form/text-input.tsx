@@ -7,6 +7,7 @@ import styles from './field.module.css';
 type Props = ComponentProps<'input'> & {
   label: string;
   labelAction?: ReactNode;
+  hint?: string | undefined;
   error?: string | undefined;
   passwordRevealShortcut?: boolean;
 };
@@ -14,6 +15,7 @@ type Props = ComponentProps<'input'> & {
 export function TextInput({
   label,
   labelAction,
+  hint,
   error,
   type = 'text',
   passwordRevealShortcut = false,
@@ -26,6 +28,7 @@ export function TextInput({
   const shortcutHintId = `${id}-reveal-hint`;
   const description = [
     props['aria-describedby'],
+    !error && hint && `${id}-hint`,
     error && `${id}-error`,
     shortcutEnabled && shortcutHintId,
   ]
@@ -72,6 +75,11 @@ export function TextInput({
         ) : (
           <label htmlFor={id}>{label}</label>
         ))}
+      {hint && (
+        <p id={`${id}-hint`} className={styles.hint}>
+          {hint}
+        </p>
+      )}
       {type === 'password' ? (
         <div className={styles.textInput}>
           {input}

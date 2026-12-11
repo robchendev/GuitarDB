@@ -9,6 +9,7 @@ import {
   type LookupOption,
 } from '@/components/entities/entity-lookup';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { ApiError } from '@/utils/errors';
 import { guitarSpecificationInput } from '@/testing/fixtures';
 
@@ -53,6 +54,7 @@ function PreviewCountry() {
   return (
     <EntityLookup
       label={guitarFieldLabels.country}
+      hint={entityFieldHints.guitar.country}
       plural="countries"
       placeholder="Search for a country..."
       selected={selected}
@@ -130,7 +132,7 @@ function PreviewFields({ state, lookupState }: PreviewProps) {
     if (state === 'validation') void trigger();
   }, [state, trigger]);
   return (
-    <RevisionFields labels={guitarFieldLabels}>
+    <RevisionFields labels={guitarFieldLabels} hints={entityFieldHints.guitar}>
       <PreviewLookup name="brand" options={brands} lookupState={lookupState} />
       <PreviewLookup
         name="luthier"
