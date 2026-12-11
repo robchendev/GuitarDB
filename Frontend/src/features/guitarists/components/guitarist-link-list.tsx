@@ -1,8 +1,10 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import diffStyles from '@/components/entities/entity-revision.module.css';
 import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
+import { readableDateRange } from '@/utils/dates';
 import { lookupKey, lookupLabel, matchesLookup } from '@/utils/lookup';
 
 import styles from './guitarist-link-list.module.css';
@@ -13,6 +15,8 @@ type Entry = {
   status?: string | undefined;
   name: string;
   isPrimary?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
   removed?: boolean;
 };
 
@@ -23,6 +27,7 @@ export function GuitaristLinkList({
   onRemove,
   onRestore,
   extra,
+  change,
 }: {
   entries: readonly Entry[];
   label: string;
@@ -30,6 +35,7 @@ export function GuitaristLinkList({
   onRemove?: (entry: Entry) => void;
   onRestore?: (entry: Entry) => void;
   extra?: ((entry: Entry) => ReactNode) | undefined;
+  change?: 'added' | 'removed' | undefined;
 }) {
   const searchId = useId();
   const [search, setSearch] = useState('');
@@ -93,7 +99,11 @@ export function GuitaristLinkList({
             );
           const action = removed ? onRestore : onRemove;
           return (
-            <li key={lookupKey(entry)} className={styles.row}>
+            <li
+              key={lookupKey(entry)}
+              className={`${styles.row}${change ? ` ${diffStyles[change]}` : ''}`}
+              data-change={change}
+            >
               <span className={styles.name}>
                 {removed ? (
                   <>
@@ -104,6 +114,9 @@ export function GuitaristLinkList({
                   <>
                     {name}
                     {!extra && entry.isPrimary ? ' (Primary)' : ''}
+                    {!extra && (entry.startDate || entry.endDate)
+                      ? ` · ${readableDateRange(entry.startDate, entry.endDate)}`
+                      : ''}
                   </>
                 )}
               </span>

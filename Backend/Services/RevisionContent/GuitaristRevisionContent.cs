@@ -68,9 +68,9 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
   public async Task<string?> ValidateReferencesAsync(GuitaristCreateRevisionDto input, int authorId, GuitaristRevision? existing)
     => await PendingReferences.ValidateAsync(GuitarTargets, input.PendingGuitars.Select(g => g.RevisionId).ToArray(),
         existing?.PendingGuitars.Select(g => g.RevisionId) ?? [], authorId)
-      ?? await PendingReferences.ValidateAsync(BrandTargets, input.BrandRevisionIds.ToArray(),
+      ?? await PendingReferences.ValidateAsync(BrandTargets, input.PendingBrands.Select(g => g.RevisionId).ToArray(),
         existing?.PendingBrands.Select(g => g.RevisionId) ?? [], authorId)
-      ?? await PendingReferences.ValidateAsync(LuthierTargets, input.LuthierRevisionIds.ToArray(),
+      ?? await PendingReferences.ValidateAsync(LuthierTargets, input.PendingLuthiers.Select(g => g.RevisionId).ToArray(),
         existing?.PendingLuthiers.Select(g => g.RevisionId) ?? [], authorId);
 
   public async Task<string?> ResolveReferencesAsync(GuitaristRevision revision)
@@ -88,11 +88,30 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       || brands.Any(r => revision.Brands.Any(b => b.BrandId == r.EntityId))
       || luthiers.Any(r => revision.Luthiers.Any(l => l.LuthierId == r.EntityId)))
       return "A dependency resolves to an entry already linked. Remove the duplicate before approval.";
-    var flags = revision.PendingGuitars.ToDictionary(g => g.RevisionId, g => g.IsPrimary);
+    var guitarLinks = revision.PendingGuitars.ToDictionary(g => g.RevisionId);
+    var brandLinks = revision.PendingBrands.ToDictionary(g => g.RevisionId);
+    var luthierLinks = revision.PendingLuthiers.ToDictionary(g => g.RevisionId);
     foreach (var target in guitars)
-      revision.Guitars.Add(new GuitaristGuitar { GuitarId = target.EntityId!.Value, IsPrimary = flags[target.RevisionId] });
-    foreach (var target in brands) revision.Brands.Add(new GuitaristBrand { BrandId = target.EntityId!.Value });
-    foreach (var target in luthiers) revision.Luthiers.Add(new GuitaristLuthier { LuthierId = target.EntityId!.Value });
+    {
+      var link = guitarLinks[target.RevisionId];
+      revision.Guitars.Add(new GuitaristGuitar
+      {
+        GuitarId = target.EntityId!.Value,
+        IsPrimary = link.IsPrimary,
+        StartDate = link.StartDate,
+        EndDate = link.EndDate
+      });
+    }
+    foreach (var target in brands)
+    {
+      var link = brandLinks[target.RevisionId];
+      revision.Brands.Add(new GuitaristBrand { BrandId = target.EntityId!.Value, StartDate = link.StartDate, EndDate = link.EndDate });
+    }
+    foreach (var target in luthiers)
+    {
+      var link = luthierLinks[target.RevisionId];
+      revision.Luthiers.Add(new GuitaristLuthier { LuthierId = target.EntityId!.Value, StartDate = link.StartDate, EndDate = link.EndDate });
+    }
     revision.PendingGuitars.Clear();
     revision.PendingBrands.Clear();
     revision.PendingLuthiers.Clear();
@@ -113,9 +132,15 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       Websites = revision.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
       Platforms = revision.Platforms.OrderBy(l => l.Position)
         .Select(l => new GuitaristPlatformDto { Platform = l.Platform, Url = l.Url }).ToList(),
-      Guitars = revision.Guitars.Select(g => new GuitaristGuitarInput { GuitarId = g.GuitarId, IsPrimary = g.IsPrimary }).ToList(),
-      BrandIds = revision.Brands.Select(l => l.BrandId).ToList(),
-      LuthierIds = revision.Luthiers.Select(l => l.LuthierId).ToList()
+      Guitars = revision.Guitars.Select(g => new GuitaristGuitarInput
+      {
+        GuitarId = g.GuitarId,
+        IsPrimary = g.IsPrimary,
+        StartDate = g.StartDate,
+        EndDate = g.EndDate
+      }).ToList(),
+      Brands = revision.Brands.Select(l => new GuitaristBrandInput { BrandId = l.BrandId, StartDate = l.StartDate, EndDate = l.EndDate }).ToList(),
+      Luthiers = revision.Luthiers.Select(l => new GuitaristLuthierInput { LuthierId = l.LuthierId, StartDate = l.StartDate, EndDate = l.EndDate }).ToList()
     });
 
   private async Task<string?> ValidateContentAsync(GuitaristCreateRevisionDto input, bool draft = false)
@@ -134,33 +159,41 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       return "Platforms must contain at most 100 links. Select YouTube, Apple Music, Amazon Music, Spotify, YouTube Music, Deezer or Other, and use a valid HTTP or HTTPS URL without credentials, whitespace or backslashes.";
     if (input.CountryId != null && await countries.GetByIdAsync(input.CountryId) == null)
       return $"Country ID {input.CountryId} does not exist.";
-    if (input.Guitars == null || input.BrandIds == null || input.LuthierIds == null || input.Guitars.Any(g => g is null))
+    if (input.Guitars == null || input.Brands == null || input.Luthiers == null
+      || input.Guitars.Any(g => g is null) || input.Brands.Any(g => g is null) || input.Luthiers.Any(g => g is null))
       return "Relationship collections cannot be null or contain null links.";
     var guitarIds = input.Guitars.Select(g => g.GuitarId).ToArray();
+    var brandIds = input.Brands.Select(g => g.BrandId).ToArray();
+    var luthierIds = input.Luthiers.Select(g => g.LuthierId).ToArray();
     if (guitarIds.Any(id => id <= 0) || guitarIds.Distinct().Count() != guitarIds.Length
-      || input.BrandIds.Any(id => id <= 0) || input.BrandIds.Distinct().Count() != input.BrandIds.Count
-      || input.LuthierIds.Any(id => id <= 0) || input.LuthierIds.Distinct().Count() != input.LuthierIds.Count)
+      || brandIds.Any(id => id <= 0) || brandIds.Distinct().Count() != brandIds.Length
+      || luthierIds.Any(id => id <= 0) || luthierIds.Distinct().Count() != luthierIds.Length)
       return "Relationship IDs must be positive and unique within each collection.";
+    if (input.Guitars.Cast<GuitaristRelationshipInput>().Concat(input.Brands).Concat(input.Luthiers)
+      .Any(g => g.StartDate > g.EndDate))
+      return "A relationship's end date must be on or after its start date.";
     if (input.Guitars.Count(g => g.IsPrimary) > 1)
       return "Only one guitar can be primary.";
     if (guitarIds.Length > 0 && await context.Guitars.CountAsync(g => guitarIds.Contains(g.Id)) != guitarIds.Length)
       return "One or more guitars do not exist.";
-    if (input.BrandIds.Count > 0 && await context.Brands.CountAsync(b => input.BrandIds.Contains(b.Id)) != input.BrandIds.Count)
+    if (brandIds.Length > 0 && await context.Brands.CountAsync(b => brandIds.Contains(b.Id)) != brandIds.Length)
       return "One or more Brands do not exist.";
-    if (input.LuthierIds.Count > 0 && await context.Luthiers.CountAsync(l => input.LuthierIds.Contains(l.Id)) != input.LuthierIds.Count)
+    if (luthierIds.Length > 0 && await context.Luthiers.CountAsync(l => luthierIds.Contains(l.Id)) != luthierIds.Length)
       return "One or more Luthiers do not exist.";
     return null;
   }
 
   public bool HasChanges(Guitarist entity, GuitaristCreateRevisionDto input)
     => HasContentChanges(entity, input)
-      || input.PendingGuitars.Count > 0 || input.BrandRevisionIds.Count > 0 || input.LuthierRevisionIds.Count > 0;
+      || input.PendingGuitars.Count > 0 || input.PendingBrands.Count > 0 || input.PendingLuthiers.Count > 0;
   public bool HasChanges(GuitaristRevision revision, GuitaristCreateRevisionDto input)
     => HasContentChanges(revision, input)
-      || !revision.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary))
-        .SequenceEqual(input.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary)))
-      || !revision.PendingBrands.Select(b => b.RevisionId).Order().SequenceEqual(input.BrandRevisionIds.Order())
-      || !revision.PendingLuthiers.Select(l => l.RevisionId).Order().SequenceEqual(input.LuthierRevisionIds.Order());
+      || !revision.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary, g.StartDate, g.EndDate))
+        .SequenceEqual(input.PendingGuitars.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.IsPrimary, g.StartDate, g.EndDate)))
+      || !revision.PendingBrands.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.StartDate, g.EndDate))
+        .SequenceEqual(input.PendingBrands.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.StartDate, g.EndDate)))
+      || !revision.PendingLuthiers.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.StartDate, g.EndDate))
+        .SequenceEqual(input.PendingLuthiers.OrderBy(g => g.RevisionId).Select(g => (g.RevisionId, g.StartDate, g.EndDate)));
 
   private static bool HasContentChanges(BaseGuitaristEntity content, GuitaristCreateRevisionDto input)
     => content.Name != input.Name.Trim()
@@ -169,10 +202,12 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       || !content.Websites.OrderBy(l => l.Position).Select(l => l.Url).SequenceEqual(input.Websites)
       || !content.Platforms.OrderBy(l => l.Position).Select(l => (l.Platform, l.Url))
         .SequenceEqual(input.Platforms.Select(l => (l.Platform.Trim(), l.Url)))
-      || !content.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary))
-        .SequenceEqual(input.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary)))
-      || !content.Brands.Select(l => l.BrandId).Order().SequenceEqual(input.BrandIds.Order())
-      || !content.Luthiers.Select(l => l.LuthierId).Order().SequenceEqual(input.LuthierIds.Order());
+      || !content.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary, g.StartDate, g.EndDate))
+        .SequenceEqual(input.Guitars.OrderBy(g => g.GuitarId).Select(g => (g.GuitarId, g.IsPrimary, g.StartDate, g.EndDate)))
+      || !content.Brands.OrderBy(g => g.BrandId).Select(g => (g.BrandId, g.StartDate, g.EndDate))
+        .SequenceEqual(input.Brands.OrderBy(g => g.BrandId).Select(g => (g.BrandId, g.StartDate, g.EndDate)))
+      || !content.Luthiers.OrderBy(g => g.LuthierId).Select(g => (g.LuthierId, g.StartDate, g.EndDate))
+        .SequenceEqual(input.Luthiers.OrderBy(g => g.LuthierId).Select(g => (g.LuthierId, g.StartDate, g.EndDate)));
 
   public GuitaristRevision CreateSnapshot(int metadataId, Guitarist? entity, GuitaristCreateRevisionDto input)
   {
@@ -195,14 +230,28 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       Platform = link.Platform.Trim(),
       Url = link.Url
     }), l => l.Position, (current, value) => { current.Platform = value.Platform; current.Url = value.Url; });
-    Synchronize(revision.Guitars, input.Guitars.Select(g => new GuitaristGuitar { GuitarId = g.GuitarId, IsPrimary = g.IsPrimary }),
-      g => g.GuitarId, (current, value) => current.IsPrimary = value.IsPrimary);
-    Synchronize(revision.Brands, input.BrandIds.Select(id => new GuitaristBrand { BrandId = id }), l => l.BrandId);
-    Synchronize(revision.Luthiers, input.LuthierIds.Select(id => new GuitaristLuthier { LuthierId = id }), l => l.LuthierId);
-    Synchronize(revision.PendingGuitars, input.PendingGuitars.Select(g => new GuitaristPendingGuitar { RevisionId = g.RevisionId, IsPrimary = g.IsPrimary }),
-      g => g.RevisionId, (current, value) => current.IsPrimary = value.IsPrimary);
-    Synchronize(revision.PendingBrands, input.BrandRevisionIds.Select(id => new GuitaristPendingBrand { RevisionId = id }), b => b.RevisionId);
-    Synchronize(revision.PendingLuthiers, input.LuthierRevisionIds.Select(id => new GuitaristPendingLuthier { RevisionId = id }), l => l.RevisionId);
+    Synchronize(revision.Guitars, input.Guitars.Select(g => new GuitaristGuitar
+    {
+      GuitarId = g.GuitarId,
+      IsPrimary = g.IsPrimary,
+      StartDate = g.StartDate,
+      EndDate = g.EndDate
+    }), g => g.GuitarId, (current, value) => { current.IsPrimary = value.IsPrimary; current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
+    Synchronize(revision.Brands, input.Brands.Select(g => new GuitaristBrand { BrandId = g.BrandId, StartDate = g.StartDate, EndDate = g.EndDate }),
+      g => g.BrandId, (current, value) => { current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
+    Synchronize(revision.Luthiers, input.Luthiers.Select(g => new GuitaristLuthier { LuthierId = g.LuthierId, StartDate = g.StartDate, EndDate = g.EndDate }),
+      g => g.LuthierId, (current, value) => { current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
+    Synchronize(revision.PendingGuitars, input.PendingGuitars.Select(g => new GuitaristPendingGuitar
+    {
+      RevisionId = g.RevisionId,
+      IsPrimary = g.IsPrimary,
+      StartDate = g.StartDate,
+      EndDate = g.EndDate
+    }), g => g.RevisionId, (current, value) => { current.IsPrimary = value.IsPrimary; current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
+    Synchronize(revision.PendingBrands, input.PendingBrands.Select(g => new GuitaristPendingBrand { RevisionId = g.RevisionId, StartDate = g.StartDate, EndDate = g.EndDate }),
+      g => g.RevisionId, (current, value) => { current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
+    Synchronize(revision.PendingLuthiers, input.PendingLuthiers.Select(g => new GuitaristPendingLuthier { RevisionId = g.RevisionId, StartDate = g.StartDate, EndDate = g.EndDate }),
+      g => g.RevisionId, (current, value) => { current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
   }
 
   public Guitarist CreateEntity(GuitaristRevision revision)
@@ -222,10 +271,17 @@ public class GuitaristRevisionContent(DataContext context, ICountryRepository co
       l => l.Position, (current, value) => current.Url = value.Url);
     Synchronize(entity.Platforms, revision.Platforms.Select(l => new GuitaristPlatform { Position = l.Position, Platform = l.Platform, Url = l.Url }),
       l => l.Position, (current, value) => { current.Platform = value.Platform; current.Url = value.Url; });
-    Synchronize(entity.Guitars, revision.Guitars.Select(g => new GuitaristGuitar { GuitarId = g.GuitarId, IsPrimary = g.IsPrimary }),
-      g => g.GuitarId, (current, value) => current.IsPrimary = value.IsPrimary);
-    Synchronize(entity.Brands, revision.Brands.Select(l => new GuitaristBrand { BrandId = l.BrandId }), l => l.BrandId);
-    Synchronize(entity.Luthiers, revision.Luthiers.Select(l => new GuitaristLuthier { LuthierId = l.LuthierId }), l => l.LuthierId);
+    Synchronize(entity.Guitars, revision.Guitars.Select(g => new GuitaristGuitar
+    {
+      GuitarId = g.GuitarId,
+      IsPrimary = g.IsPrimary,
+      StartDate = g.StartDate,
+      EndDate = g.EndDate
+    }), g => g.GuitarId, (current, value) => { current.IsPrimary = value.IsPrimary; current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
+    Synchronize(entity.Brands, revision.Brands.Select(g => new GuitaristBrand { BrandId = g.BrandId, StartDate = g.StartDate, EndDate = g.EndDate }),
+      g => g.BrandId, (current, value) => { current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
+    Synchronize(entity.Luthiers, revision.Luthiers.Select(g => new GuitaristLuthier { LuthierId = g.LuthierId, StartDate = g.StartDate, EndDate = g.EndDate }),
+      g => g.LuthierId, (current, value) => { current.StartDate = value.StartDate; current.EndDate = value.EndDate; });
   }
 
   private static void Synchronize<T>(ICollection<T> current, IEnumerable<T> values, Func<T, int> key, Action<T, T>? update = null)

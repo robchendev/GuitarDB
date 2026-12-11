@@ -1,6 +1,6 @@
 namespace Backend.DTOs;
 
-public class GuitaristGuitarDto : CatalogExcerptDto
+public class GuitaristGuitarDto : GuitaristRelationshipDto
 {
   public bool IsPrimary { get; set; }
 }
