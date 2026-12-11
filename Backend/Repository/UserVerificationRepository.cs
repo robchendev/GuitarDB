@@ -45,7 +45,7 @@ public class UserVerificationRepository(DataContext context) : IUserVerification
 
   public Task<PagedList<UserVerificationDto>> GetAsync(int userId, RevisionParams parameters)
     => PagedList<UserVerificationDto>.CreateAsync(
-      FullGrantQuery(userId).OrderBy(v => v.EntityType).ThenBy(v => v.EntityId),
+      GrantsQuery(userId, true, true, true, true)!.OrderBy(v => v.EntityType).ThenBy(v => v.EntityId),
       parameters.Page, parameters.PageSize);
 
   public async Task<PagedList<UserVerificationDto>> GetPublicAsync(int userId, RevisionParams parameters)
@@ -59,50 +59,34 @@ public class UserVerificationRepository(DataContext context) : IUserVerification
         u.ShowGuitaristVerifications
       })
       .SingleOrDefaultAsync();
-    if (visibility == null || (!visibility.ShowGuitarVerifications && !visibility.ShowBrandVerifications
-      && !visibility.ShowLuthierVerifications && !visibility.ShowGuitaristVerifications))
-      return new PagedList<UserVerificationDto>([], 0, parameters.Page, parameters.PageSize);
-
-    IQueryable<UserVerificationDto>? query = null;
-    if (visibility.ShowGuitarVerifications)
-    {
-      query = context.UserGuitarVerifications.Where(v => v.UserId == userId)
-      .Select(v => new UserVerificationDto { EntityType = "Guitar", EntityId = v.GuitarId, Name = v.Guitar.Name, Extended = false, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
-        .AsNoTracking();
-    }
-    if (visibility.ShowBrandVerifications)
-    {
-      query = Concatenate(query, context.UserBrandVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
-        .AsNoTracking());
-    }
-    if (visibility.ShowLuthierVerifications)
-    {
-      query = Concatenate(query, context.UserLuthierVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
-        .AsNoTracking());
-    }
-    if (visibility.ShowGuitaristVerifications)
-    {
-      query = Concatenate(query, context.UserGuitaristVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Guitarist", EntityId = v.GuitaristId, Name = v.Guitarist.Name, Extended = false, LinkedAccount = v.LinkedAccount, OrdinaryGrant = v.OrdinaryGrant, GrantedAt = v.GrantedAt })
-        .AsNoTracking());
-    }
-
-    return await PagedList<UserVerificationDto>.CreateAsync(
-      query!.OrderBy(v => v.EntityType).ThenBy(v => v.EntityId),
-      parameters.Page, parameters.PageSize);
+    var query = visibility == null
+      ? null
+      : GrantsQuery(userId, visibility.ShowGuitarVerifications, visibility.ShowBrandVerifications,
+        visibility.ShowLuthierVerifications, visibility.ShowGuitaristVerifications);
+    return query == null
+      ? new PagedList<UserVerificationDto>([], 0, parameters.Page, parameters.PageSize)
+      : await PagedList<UserVerificationDto>.CreateAsync(
+        query.OrderBy(v => v.EntityType).ThenBy(v => v.EntityId),
+        parameters.Page, parameters.PageSize);
   }
 
-  private IQueryable<UserVerificationDto> FullGrantQuery(int userId)
-    => context.UserGuitarVerifications.Where(v => v.UserId == userId)
-      .Select(v => new UserVerificationDto { EntityType = "Guitar", EntityId = v.GuitarId, Name = v.Guitar.Name, Extended = false, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
-      .Concat(context.UserBrandVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
-      .Concat(context.UserLuthierVerifications.Where(v => v.UserId == userId)
-        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
-      .Concat(context.UserGuitaristVerifications.Where(v => v.UserId == userId)
+  private IQueryable<UserVerificationDto>? GrantsQuery(int userId, bool guitars, bool brands, bool luthiers, bool guitarists)
+  {
+    IQueryable<UserVerificationDto>? query = null;
+    if (guitars)
+      query = Concatenate(query, context.UserGuitarVerifications.AsNoTracking().Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Guitar", EntityId = v.GuitarId, Name = v.Guitar.Name, Extended = false, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }));
+    if (brands)
+      query = Concatenate(query, context.UserBrandVerifications.AsNoTracking().Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }));
+    if (luthiers)
+      query = Concatenate(query, context.UserLuthierVerifications.AsNoTracking().Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }));
+    if (guitarists)
+      query = Concatenate(query, context.UserGuitaristVerifications.AsNoTracking().Where(v => v.UserId == userId)
         .Select(v => new UserVerificationDto { EntityType = "Guitarist", EntityId = v.GuitaristId, Name = v.Guitarist.Name, Extended = false, LinkedAccount = v.LinkedAccount, OrdinaryGrant = v.OrdinaryGrant, GrantedAt = v.GrantedAt }));
+    return query;
+  }
 
   private static IQueryable<T> Concatenate<T>(IQueryable<T>? source, IQueryable<T> add)
     => source == null ? add : source.Concat(add);
