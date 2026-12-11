@@ -1,3 +1,4 @@
+import { diffArrays } from 'diff';
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -8,19 +9,51 @@ import { readableDateRange } from '@/utils/dates';
 import { matchesLookup } from '@/utils/lookup';
 
 import styles from './revision-dependencies.module.css';
+import diffStyles from './entity-revision.module.css';
 
 export function RevisionDependencies({
   dependencies,
+  comparison,
 }: {
   dependencies: RevisionDependency[];
+  comparison?: {
+    dependencies: RevisionDependency[];
+    side: 'before' | 'after';
+  };
 }) {
   const searchId = useId();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const matches = useMemo(
-    () => dependencies.filter((item) => matchesLookup(item, search)),
-    [dependencies, search],
-  );
+  const matches = useMemo(() => {
+    const entries = comparison
+      ? diffArrays(
+          comparison.side === 'before' ? dependencies : comparison.dependencies,
+          comparison.side === 'after' ? dependencies : comparison.dependencies,
+          {
+            comparator: (a, b) =>
+              a.field === b.field &&
+              a.revisionId === b.revisionId &&
+              a.isPrimary === b.isPrimary &&
+              a.startDate === b.startDate &&
+              a.endDate === b.endDate,
+          },
+        )
+          .filter((part) =>
+            comparison.side === 'before' ? !part.added : !part.removed,
+          )
+          .flatMap((part) =>
+            part.value.map((item) => ({
+              ...item,
+              change: part.added
+                ? 'added'
+                : part.removed
+                  ? 'removed'
+                  : undefined,
+            })),
+          )
+      : dependencies.map((item) => ({ ...item, change: undefined }));
+    return entries.filter((item) => matchesLookup(item, search));
+  }, [dependencies, comparison, search]);
   const pages = Math.max(1, Math.ceil(matches.length / 20));
   const current = Math.min(page, pages);
   if (dependencies.length === 0) return null;
@@ -43,7 +76,17 @@ export function RevisionDependencies({
       )}
       <ul className={styles.list} aria-label="Referenced proposals">
         {matches.slice((current - 1) * 20, current * 20).map((item) => (
-          <li key={`${item.field}-${item.revisionId}`}>
+          <li
+            key={`${item.field}-${item.revisionId}`}
+            data-change={item.change}
+            className={
+              item.change === 'added'
+                ? diffStyles.added
+                : item.change === 'removed'
+                  ? diffStyles.removed
+                  : undefined
+            }
+          >
             {item.entityType}
             {': '}
             <Link

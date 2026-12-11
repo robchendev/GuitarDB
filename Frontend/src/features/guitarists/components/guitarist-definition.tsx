@@ -85,9 +85,15 @@ function linkedEntries(
   entries: (Guitarist['brands'][number] & { isPrimary?: boolean })[],
   path: string,
   label: string,
+  change?: 'added' | 'removed',
 ) {
   return entries.length === 0 ? null : (
-    <GuitaristLinkList entries={entries} path={path} label={label} />
+    <GuitaristLinkList
+      entries={entries}
+      path={path}
+      label={label}
+      change={change}
+    />
   );
 }
 
@@ -110,6 +116,7 @@ function compareEntries(
       ),
       path,
       label,
+      'removed',
     ),
     after: linkedEntries(
       after.filter(
@@ -121,6 +128,7 @@ function compareEntries(
       ),
       path,
       label,
+      'added',
     ),
   };
 }
