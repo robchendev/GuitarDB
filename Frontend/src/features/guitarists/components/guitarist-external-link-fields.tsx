@@ -4,6 +4,7 @@ import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 import actions from '@/components/ui/actions.module.css';
 import { TextInput } from '@/components/ui/form/text-input';
 import fieldStyles from '@/components/ui/form/field.module.css';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 
 import { guitaristFieldLabels } from '../constants/field-labels';
 import { streamingPlatforms } from '../constants/streaming-platforms';
@@ -27,8 +28,20 @@ export function GuitaristExternalLinkFields() {
   const [announcement, setAnnouncement] = useState('');
   return (
     <>
-      <fieldset className={styles.fields} aria-describedby={hint}>
+      <fieldset
+        className={styles.fields}
+        aria-describedby={
+          entityFieldHints.guitarist.websites
+            ? `${hint}-websites ${hint}`
+            : hint
+        }
+      >
         <legend>{guitaristFieldLabels.websites}</legend>
+        {entityFieldHints.guitarist.websites && (
+          <p id={`${hint}-websites`} className={fieldStyles.hint}>
+            {entityFieldHints.guitarist.websites}
+          </p>
+        )}
         <p id={hint}>
           Up to 10 websites, most relevant first. Use full HTTP or HTTPS URLs.
         </p>
@@ -108,8 +121,18 @@ export function GuitaristExternalLinkFields() {
         </button>
         <span role="status">{announcement}</span>
       </fieldset>
-      <fieldset className={styles.fields}>
+      <fieldset
+        className={styles.fields}
+        aria-describedby={
+          entityFieldHints.guitarist.platforms ? `${hint}-platforms` : undefined
+        }
+      >
         <legend>{guitaristFieldLabels.platforms}</legend>
+        {entityFieldHints.guitarist.platforms && (
+          <p id={`${hint}-platforms`} className={fieldStyles.hint}>
+            {entityFieldHints.guitarist.platforms}
+          </p>
+        )}
         <p>
           Up to 100 links. Choose a platform and enter its full HTTP or HTTPS
           URL. Use Other for services not listed.

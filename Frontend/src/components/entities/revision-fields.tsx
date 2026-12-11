@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { TextArea } from '@/components/ui/form/text-area';
@@ -12,12 +12,13 @@ import styles from './entity-form.module.css';
 
 export function RevisionFields({
   labels,
+  hints,
   children,
 }: {
   labels: RevisionFieldLabels;
+  hints: Record<keyof RevisionFieldLabels, string>;
   children?: ReactNode;
 }) {
-  const summaryHint = useId();
   const {
     register,
     control,
@@ -31,6 +32,7 @@ export function RevisionFields({
     <>
       <TextInput
         label={labels.name}
+        hint={hints.name}
         required
         {...register('name')}
         error={errors.name?.message}
@@ -38,6 +40,7 @@ export function RevisionFields({
       <div className={`${styles.field} ${styles.description}`}>
         <TextArea
           label={labels.description}
+          hint={hints.description}
           rows={8}
           {...register('description')}
           error={errors.description?.message}
@@ -48,15 +51,12 @@ export function RevisionFields({
       <div className={styles.field}>
         <TextArea
           label={labels.comment}
-          aria-describedby={summaryHint}
+          hint={hints.comment}
           rows={4}
           required
           {...register('comment')}
           error={errors.comment?.message}
         />
-        <p id={summaryHint}>
-          Explain what changed and why. Include a source if you have one.
-        </p>
         <p className={styles.counter}>{comment?.length ?? 0}/300</p>
       </div>
     </>

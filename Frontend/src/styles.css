@@ -81,6 +81,12 @@ select {
   font: inherit;
 }
 
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
 input,
 textarea,
 select,
