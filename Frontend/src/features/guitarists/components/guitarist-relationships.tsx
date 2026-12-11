@@ -3,7 +3,14 @@ import {
   type QueryKey,
   type UseQueryOptions,
 } from '@tanstack/react-query';
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
@@ -21,6 +28,7 @@ import type { Values } from '../types/editor';
 import type { Guitarist } from '../types/guitarist';
 
 import { GuitaristLinkList } from './guitarist-link-list';
+import styles from './guitarist-link-list.module.css';
 
 type DatedEntry = RelationshipOption & {
   startDate: string | null;
@@ -129,51 +137,55 @@ function RelationshipList<TKey extends QueryKey>({
             return (
               <>
                 {extra?.(entry)}
-                {(['startDate', 'endDate'] as const).map((field) => {
-                  const id = `${dateId}-${lookupKey(entry)}-${field}`;
-                  const label =
-                    field === 'startDate' ? 'Start date' : 'End date';
-                  const fieldError = dateError(entry, field);
-                  return (
-                    <div key={field} className={fieldStyles.control}>
-                      <label htmlFor={id}>{label}</label>
-                      <input
-                        id={id}
-                        className={fieldStyles.input}
-                        type="date"
-                        min="0001-01-01"
-                        max="9999-12-31"
-                        aria-label={`${label}: ${lookupLabel(entry)}`}
-                        aria-invalid={Boolean(fieldError || error)}
-                        aria-describedby={
-                          fieldError
-                            ? `${id}-error`
-                            : error
-                              ? `${dateId}-error`
-                              : undefined
-                        }
-                        value={selectedEntry[field] ?? ''}
-                        onChange={(event) =>
-                          update(
-                            selected.map((item) =>
-                              lookupKey(item) === lookupKey(entry)
-                                ? {
-                                    ...item,
-                                    [field]: event.target.value || null,
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                      />
-                      {fieldError && (
-                        <p id={`${id}-error`} role="alert">
-                          {fieldError}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
+                <div className={styles.dateRange}>
+                  {(['startDate', 'endDate'] as const).map((field) => {
+                    const id = `${dateId}-${lookupKey(entry)}-${field}`;
+                    const label =
+                      field === 'startDate' ? 'Start date' : 'End date';
+                    const fieldError = dateError(entry, field);
+                    return (
+                      <Fragment key={field}>
+                        {field === 'endDate' && <span>to</span>}
+                        <div className={fieldStyles.control}>
+                          <input
+                            id={id}
+                            className={fieldStyles.input}
+                            type="date"
+                            min="0001-01-01"
+                            max="9999-12-31"
+                            aria-label={`${label}: ${lookupLabel(entry)}`}
+                            aria-invalid={Boolean(fieldError || error)}
+                            aria-describedby={
+                              fieldError
+                                ? `${id}-error`
+                                : error
+                                  ? `${dateId}-error`
+                                  : undefined
+                            }
+                            value={selectedEntry[field] ?? ''}
+                            onChange={(event) =>
+                              update(
+                                selected.map((item) =>
+                                  lookupKey(item) === lookupKey(entry)
+                                    ? {
+                                        ...item,
+                                        [field]: event.target.value || null,
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                          />
+                          {fieldError && (
+                            <p id={`${id}-error`} role="alert">
+                              {fieldError}
+                            </p>
+                          )}
+                        </div>
+                      </Fragment>
+                    );
+                  })}
+                </div>
               </>
             );
           }}
