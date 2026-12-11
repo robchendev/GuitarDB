@@ -8,6 +8,8 @@ export const genderSchema = z
 export const relationshipSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
+  startDate: z.iso.date().nullable().default(null),
+  endDate: z.iso.date().nullable().default(null),
 });
 export const guitarLinkSchema = relationshipSchema.extend({
   isPrimary: z.boolean(),

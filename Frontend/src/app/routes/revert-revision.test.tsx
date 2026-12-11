@@ -54,8 +54,18 @@ const historical = {
   scaleLength: 632.46,
   isLeftHanded: false,
   gender: 2,
-  guitars: [{ id: 4, name: 'Historical guitar', isPrimary: true }],
-  brands: [{ id: 5, name: 'Historical brand' }],
+  guitars: [
+    {
+      id: 4,
+      name: 'Historical guitar',
+      isPrimary: true,
+      startDate: '1999-02-01',
+      endDate: '2001-12-31',
+    },
+  ],
+  brands: [
+    { id: 5, name: 'Historical brand', startDate: '2002-01-01', endDate: null },
+  ],
   luthiers: [],
   websites: [
     'https://artist.example.test',
@@ -107,12 +117,19 @@ const editors = [
       gender: 2,
       websites: historical.websites,
       platforms: historical.platforms,
-      guitars: [{ guitarId: 4, isPrimary: true }],
-      brandIds: [5],
-      luthierIds: [],
+      guitars: [
+        {
+          guitarId: 4,
+          isPrimary: true,
+          startDate: '1999-02-01',
+          endDate: '2001-12-31',
+        },
+      ],
+      brands: [{ brandId: 5, startDate: '2002-01-01', endDate: null }],
+      luthiers: [],
       pendingGuitars: [],
-      brandRevisionIds: [],
-      luthierRevisionIds: [],
+      pendingBrands: [],
+      pendingLuthiers: [],
     },
   },
 ];

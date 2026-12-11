@@ -14,6 +14,10 @@
   &:last-child {
     border-bottom: 0;
   }
+
+  @media (width <= 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .compact {
@@ -48,6 +52,7 @@
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 
@@ -58,4 +63,13 @@
     white-space: nowrap;
     font-weight: 400;
   }
+}
+
+.dateRange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }

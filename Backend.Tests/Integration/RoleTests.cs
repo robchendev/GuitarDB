@@ -259,11 +259,11 @@ public sealed class RoleTests : ApiTest
       websites = Array.Empty<string>(),
       platforms = Array.Empty<object>(),
       guitars = Array.Empty<object>(),
-      brandIds = Array.Empty<int>(),
-      luthierIds = Array.Empty<int>(),
+      brands = Array.Empty<object>(),
+      luthiers = Array.Empty<object>(),
       pendingGuitars = Array.Empty<object>(),
-      brandRevisionIds = Array.Empty<int>(),
-      luthierRevisionIds = Array.Empty<int>()
+      pendingBrands = Array.Empty<object>(),
+      pendingLuthiers = Array.Empty<object>()
     }))).GetProperty("id").GetInt32();
   private Task AssertGuitaristFlags(int userId, int guitaristId, bool linked, bool ordinary) => InDatabase(async db =>
   {

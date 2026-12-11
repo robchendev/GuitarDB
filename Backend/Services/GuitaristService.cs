@@ -97,8 +97,8 @@ public class GuitaristService(
   private static RevisionDiffDto CalculateDiff(int entityId, GuitaristRevisionSnapshotDto oldRevision, GuitaristRevisionSnapshotDto newRevision)
   {
     var diff = RevisionDiffDto.FromSnapshots(entityId, oldRevision, newRevision);
-    if (!oldRevision.Dependencies.Select(d => (d.Field, d.RevisionId, d.IsPrimary))
-      .SequenceEqual(newRevision.Dependencies.Select(d => (d.Field, d.RevisionId, d.IsPrimary))))
+    if (!oldRevision.Dependencies.Select(d => (d.Field, d.RevisionId, d.IsPrimary, d.StartDate, d.EndDate))
+      .SequenceEqual(newRevision.Dependencies.Select(d => (d.Field, d.RevisionId, d.IsPrimary, d.StartDate, d.EndDate))))
       diff.Changes["dependencies"] = new Change { Old = oldRevision.Dependencies, New = newRevision.Dependencies };
     if (oldRevision.Name != newRevision.Name)
       diff.Changes["name"] = new Change { Old = oldRevision.Name, New = newRevision.Name };
@@ -112,11 +112,11 @@ public class GuitaristService(
       diff.Changes["websites"] = new Change { Old = oldRevision.Websites, New = newRevision.Websites };
     if (!oldRevision.Platforms.Select(l => (l.Platform, l.Url)).SequenceEqual(newRevision.Platforms.Select(l => (l.Platform, l.Url))))
       diff.Changes["platforms"] = new Change { Old = oldRevision.Platforms, New = newRevision.Platforms };
-    if (!oldRevision.Guitars.Select(g => (g.Id, g.IsPrimary)).SequenceEqual(newRevision.Guitars.Select(g => (g.Id, g.IsPrimary))))
+    if (!oldRevision.Guitars.Select(g => (g.Id, g.IsPrimary, g.StartDate, g.EndDate)).SequenceEqual(newRevision.Guitars.Select(g => (g.Id, g.IsPrimary, g.StartDate, g.EndDate))))
       diff.Changes["guitars"] = new Change { Old = oldRevision.Guitars, New = newRevision.Guitars };
-    if (!oldRevision.Brands.Select(b => b.Id).SequenceEqual(newRevision.Brands.Select(b => b.Id)))
+    if (!oldRevision.Brands.Select(b => (b.Id, b.StartDate, b.EndDate)).SequenceEqual(newRevision.Brands.Select(b => (b.Id, b.StartDate, b.EndDate))))
       diff.Changes["brands"] = new Change { Old = oldRevision.Brands, New = newRevision.Brands };
-    if (!oldRevision.Luthiers.Select(l => l.Id).SequenceEqual(newRevision.Luthiers.Select(l => l.Id)))
+    if (!oldRevision.Luthiers.Select(l => (l.Id, l.StartDate, l.EndDate)).SequenceEqual(newRevision.Luthiers.Select(l => (l.Id, l.StartDate, l.EndDate))))
       diff.Changes["luthiers"] = new Change { Old = oldRevision.Luthiers, New = newRevision.Luthiers };
     return diff;
   }

@@ -1885,12 +1885,23 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("brand_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
+
                             b1.HasKey("GuitaristId", "BrandId");
 
                             b1.HasIndex("BrandId")
                                 .HasDatabaseName("ix_guitarists_brands_brand_id");
 
-                            b1.ToTable("guitarists_brands", (string)null);
+                            b1.ToTable("guitarists_brands", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarists_brands_dates", "start_date <= end_date");
+                                });
 
                             b1.HasOne("Backend.Entities.Brand", "Brand")
                                 .WithMany()
@@ -1916,16 +1927,33 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("guitar_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
                             b1.Property<bool>("IsPrimary")
                                 .HasColumnType("boolean")
                                 .HasColumnName("is_primary");
+
+                            b1.Property<int?>("PrimaryOwnerId")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("integer")
+                                .HasColumnName("primary_owner_id")
+                                .HasComputedColumnSql("CASE WHEN is_primary THEN guitarist_id END", true);
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
 
                             b1.HasKey("GuitaristId", "GuitarId");
 
                             b1.HasIndex("GuitarId")
                                 .HasDatabaseName("ix_guitarists_guitars_guitar_id");
 
-                            b1.ToTable("guitarists_guitars", (string)null);
+                            b1.ToTable("guitarists_guitars", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarists_guitars_dates", "start_date <= end_date");
+                                });
 
                             b1.HasOne("Backend.Entities.Guitar", "Guitar")
                                 .WithMany()
@@ -1951,12 +1979,23 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("luthier_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
+
                             b1.HasKey("GuitaristId", "LuthierId");
 
                             b1.HasIndex("LuthierId")
                                 .HasDatabaseName("ix_guitarists_luthiers_luthier_id");
 
-                            b1.ToTable("guitarists_luthiers", (string)null);
+                            b1.ToTable("guitarists_luthiers", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarists_luthiers_dates", "start_date <= end_date");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("GuitaristId")
@@ -2347,13 +2386,24 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("revision_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
+
                             b1.HasKey("GuitaristRevisionId", "RevisionId")
                                 .HasName("pk_guitarist_revision_pending_brands");
 
                             b1.HasIndex("RevisionId")
                                 .HasDatabaseName("ix_guitarist_revision_pending_brands_revision_id");
 
-                            b1.ToTable("guitarist_revision_pending_brands", (string)null);
+                            b1.ToTable("guitarist_revision_pending_brands", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revision_pending_brands_dates", "start_date <= end_date");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("GuitaristRevisionId")
@@ -2379,9 +2429,17 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("revision_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
                             b1.Property<bool>("IsPrimary")
                                 .HasColumnType("boolean")
                                 .HasColumnName("is_primary");
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
 
                             b1.HasKey("GuitaristRevisionId", "RevisionId")
                                 .HasName("pk_guitarist_revision_pending_guitars");
@@ -2389,7 +2447,10 @@ namespace Backend.Migrations
                             b1.HasIndex("RevisionId")
                                 .HasDatabaseName("ix_guitarist_revision_pending_guitars_revision_id");
 
-                            b1.ToTable("guitarist_revision_pending_guitars", (string)null);
+                            b1.ToTable("guitarist_revision_pending_guitars", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revision_pending_guitars_dates", "start_date <= end_date");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("GuitaristRevisionId")
@@ -2415,13 +2476,24 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("revision_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
+
                             b1.HasKey("GuitaristRevisionId", "RevisionId")
                                 .HasName("pk_guitarist_revision_pending_luthiers");
 
                             b1.HasIndex("RevisionId")
                                 .HasDatabaseName("ix_guitarist_revision_pending_luthiers_revision_id");
 
-                            b1.ToTable("guitarist_revision_pending_luthiers", (string)null);
+                            b1.ToTable("guitarist_revision_pending_luthiers", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revision_pending_luthiers_dates", "start_date <= end_date");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("GuitaristRevisionId")
@@ -2447,13 +2519,24 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("brand_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
+
                             b1.HasKey("GuitaristRevisionId", "BrandId")
                                 .HasName("pk_guitarist_revisions_brands");
 
                             b1.HasIndex("BrandId")
                                 .HasDatabaseName("ix_guitarist_revisions_brands_brand_id");
 
-                            b1.ToTable("guitarist_revisions_brands", (string)null);
+                            b1.ToTable("guitarist_revisions_brands", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revisions_brands_dates", "start_date <= end_date");
+                                });
 
                             b1.HasOne("Backend.Entities.Brand", "Brand")
                                 .WithMany()
@@ -2479,9 +2562,23 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("guitar_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
                             b1.Property<bool>("IsPrimary")
                                 .HasColumnType("boolean")
                                 .HasColumnName("is_primary");
+
+                            b1.Property<int?>("PrimaryOwnerId")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("integer")
+                                .HasColumnName("primary_owner_id")
+                                .HasComputedColumnSql("CASE WHEN is_primary THEN guitarist_revision_id END", true);
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
 
                             b1.HasKey("GuitaristRevisionId", "GuitarId")
                                 .HasName("pk_guitarist_revisions_guitars");
@@ -2489,7 +2586,10 @@ namespace Backend.Migrations
                             b1.HasIndex("GuitarId")
                                 .HasDatabaseName("ix_guitarist_revisions_guitars_guitar_id");
 
-                            b1.ToTable("guitarist_revisions_guitars", (string)null);
+                            b1.ToTable("guitarist_revisions_guitars", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revisions_guitars_dates", "start_date <= end_date");
+                                });
 
                             b1.HasOne("Backend.Entities.Guitar", "Guitar")
                                 .WithMany()
@@ -2515,13 +2615,24 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("luthier_id");
 
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
+                            b1.Property<DateOnly?>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
+
                             b1.HasKey("GuitaristRevisionId", "LuthierId")
                                 .HasName("pk_guitarist_revisions_luthiers");
 
                             b1.HasIndex("LuthierId")
                                 .HasDatabaseName("ix_guitarist_revisions_luthiers_luthier_id");
 
-                            b1.ToTable("guitarist_revisions_luthiers", (string)null);
+                            b1.ToTable("guitarist_revisions_luthiers", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_guitarist_revisions_luthiers_dates", "start_date <= end_date");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("GuitaristRevisionId")

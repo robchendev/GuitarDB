@@ -53,6 +53,8 @@ export const revisionDependencySchema = z.object({
   name: z.string(),
   status: revisionStatusSchema,
   isPrimary: z.boolean(),
+  startDate: z.iso.date().nullable().default(null),
+  endDate: z.iso.date().nullable().default(null),
 });
 export type RevisionDependency = z.infer<typeof revisionDependencySchema>;
 
