@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
 import type { RevisionDependency } from '@/types/revisions';
+import { readableDateRange } from '@/utils/dates';
 import { matchesLookup } from '@/utils/lookup';
 
 import styles from './revision-dependencies.module.css';
@@ -57,6 +58,9 @@ export function RevisionDependencies({
                 : `Ready (#${item.entityId})`
               : item.status}
             {item.isPrimary ? ' · Primary' : ''}
+            {item.startDate || item.endDate
+              ? ` · ${readableDateRange(item.startDate, item.endDate)}`
+              : ''}
           </li>
         ))}
       </ul>

@@ -3,10 +3,11 @@ import {
   type QueryKey,
   type UseQueryOptions,
 } from '@tanstack/react-query';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
+import fieldStyles from '@/components/ui/form/field.module.css';
 import { entityFieldHints } from '@/constants/entity-field-hints';
 import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
 import { getGuitarsQueryOptions } from '@/lib/catalog/get-guitars';
@@ -21,7 +22,11 @@ import type { Guitarist } from '../types/guitarist';
 
 import { GuitaristLinkList } from './guitarist-link-list';
 
-type SelectedEntry = RelationshipOption & { removed: boolean };
+type DatedEntry = RelationshipOption & {
+  startDate: string | null;
+  endDate: string | null;
+};
+type SelectedEntry = DatedEntry & { removed: boolean };
 
 function RelationshipList<TKey extends QueryKey>({
   label,
@@ -32,15 +37,16 @@ function RelationshipList<TKey extends QueryKey>({
   onChange,
   extra,
   error,
+  dateError,
 }: {
   label: string;
   hint: string;
   singular: string;
-  initial: RelationshipOption[];
+  initial: DatedEntry[];
   queryOptions: (
     name: string,
   ) => UseQueryOptions<RelationshipOption[], Error, RelationshipOption[], TKey>;
-  onChange: (items: RelationshipOption[]) => void;
+  onChange: (items: DatedEntry[]) => void;
   extra?: (item: {
     id: number | null;
     revisionId?: number | null;
@@ -48,10 +54,15 @@ function RelationshipList<TKey extends QueryKey>({
     status?: string | undefined;
   }) => ReactNode;
   error?: string | undefined;
+  dateError: (
+    item: { id: number | null; revisionId?: number | null },
+    field: 'startDate' | 'endDate',
+  ) => string | undefined;
 }) {
   const [selected, setSelected] = useState<SelectedEntry[]>(() =>
     initial.map((item) => ({ ...item, removed: false })),
   );
+  const dateId = useId();
   const selectedIds = useMemo(
     () => new Set(selected.filter((item) => !item.removed).map(lookupKey)),
     [selected],
@@ -97,7 +108,10 @@ function RelationshipList<TKey extends QueryKey>({
                       ? { ...current, name: item.name, removed: false }
                       : current,
                   )
-                : [...selected, { ...item, removed: false }],
+                : [
+                    ...selected,
+                    { ...item, startDate: null, endDate: null, removed: false },
+                  ],
             );
           }
           setQuery(null);
@@ -107,7 +121,62 @@ function RelationshipList<TKey extends QueryKey>({
         <GuitaristLinkList
           entries={selected}
           label={label}
-          extra={extra}
+          extra={(entry) => {
+            const selectedEntry = selected.find(
+              (item) => lookupKey(item) === lookupKey(entry),
+            );
+            if (!selectedEntry) return null;
+            return (
+              <>
+                {extra?.(entry)}
+                {(['startDate', 'endDate'] as const).map((field) => {
+                  const id = `${dateId}-${lookupKey(entry)}-${field}`;
+                  const label =
+                    field === 'startDate' ? 'Start date' : 'End date';
+                  const fieldError = dateError(entry, field);
+                  return (
+                    <div key={field} className={fieldStyles.control}>
+                      <label htmlFor={id}>{label}</label>
+                      <input
+                        id={id}
+                        className={fieldStyles.input}
+                        type="date"
+                        min="0001-01-01"
+                        max="9999-12-31"
+                        aria-label={`${label}: ${lookupLabel(entry)}`}
+                        aria-invalid={Boolean(fieldError || error)}
+                        aria-describedby={
+                          fieldError
+                            ? `${id}-error`
+                            : error
+                              ? `${dateId}-error`
+                              : undefined
+                        }
+                        value={selectedEntry[field] ?? ''}
+                        onChange={(event) =>
+                          update(
+                            selected.map((item) =>
+                              lookupKey(item) === lookupKey(entry)
+                                ? {
+                                    ...item,
+                                    [field]: event.target.value || null,
+                                  }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                      {fieldError && (
+                        <p id={`${id}-error`} role="alert">
+                          {fieldError}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </>
+            );
+          }}
           onRemove={(entry) =>
             update(
               selected.map((item) =>
@@ -128,7 +197,11 @@ function RelationshipList<TKey extends QueryKey>({
           }
         />
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p id={`${dateId}-error`} role="alert">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -161,7 +234,7 @@ export function GuitaristRelationships({
       ]),
     [guitars, pendingGuitars],
   );
-  const pending = (field: string): RelationshipOption[] =>
+  const pending = (field: string): DatedEntry[] =>
     dependencies
       .filter((item) => item.field === field)
       .map((item) => ({
@@ -169,13 +242,43 @@ export function GuitaristRelationships({
         revisionId: item.revisionId,
         name: item.name,
         status: item.status,
+        startDate: item.startDate,
+        endDate: item.endDate,
       }));
+  const dateError = (
+    collection: 'guitars' | 'brands' | 'luthiers',
+    item: { id: number | null; revisionId?: number | null },
+    field: 'startDate' | 'endDate',
+  ) => {
+    const pendingCollection = {
+      guitars: 'pendingGuitars',
+      brands: 'pendingBrands',
+      luthiers: 'pendingLuthiers',
+    } as const;
+    const pendingField = pendingCollection[collection];
+    if (item.id === null) {
+      const index = getValues(pendingField).findIndex(
+        (link) => link.revisionId === item.revisionId,
+      );
+      return errors[pendingField]?.[index]?.[field]?.message;
+    }
+    const index = getValues(collection).findIndex(
+      (link) =>
+        ('guitarId' in link
+          ? link.guitarId
+          : 'brandId' in link
+            ? link.brandId
+            : link.luthierId) === item.id,
+    );
+    return errors[collection]?.[index]?.[field]?.message;
+  };
   return (
     <>
       <RelationshipList
         label={guitaristFieldLabels.guitars}
         hint={entityFieldHints.guitarist.guitars}
         singular="guitar"
+        dateError={(item, field) => dateError('guitars', item, field)}
         initial={[
           ...(initial?.guitars ?? []).map((item) => ({
             ...item,
@@ -215,6 +318,8 @@ export function GuitaristRelationships({
                     {
                       guitarId: item.id,
                       isPrimary: lookupKey(item) === primary,
+                      startDate: item.startDate,
+                      endDate: item.endDate,
                     },
                   ],
             ),
@@ -229,6 +334,8 @@ export function GuitaristRelationships({
                     {
                       revisionId: item.revisionId,
                       isPrimary: lookupKey(item) === primary,
+                      startDate: item.startDate,
+                      endDate: item.endDate,
                     },
                   ],
             ),
@@ -268,12 +375,18 @@ export function GuitaristRelationships({
             Primary
           </label>
         )}
-        error={errors.guitars?.message ?? errors.guitars?.root?.message}
+        error={
+          errors.guitars?.message ??
+          errors.guitars?.root?.message ??
+          errors.pendingGuitars?.message ??
+          errors.pendingGuitars?.root?.message
+        }
       />
       <RelationshipList
         label={guitaristFieldLabels.brands}
         hint={entityFieldHints.guitarist.brands}
         singular="brand"
+        dateError={(item, field) => dateError('brands', item, field)}
         initial={[
           ...(initial?.brands ?? []).map((item) => ({
             ...item,
@@ -284,24 +397,48 @@ export function GuitaristRelationships({
         queryOptions={getBrandsQueryOptions}
         onChange={(items) => {
           setValue(
-            'brandIds',
-            items.flatMap((item) => (item.id === null ? [] : [item.id])),
+            'brands',
+            items.flatMap((item) =>
+              item.id === null
+                ? []
+                : [
+                    {
+                      brandId: item.id,
+                      startDate: item.startDate,
+                      endDate: item.endDate,
+                    },
+                  ],
+            ),
             { shouldDirty: true },
           );
           setValue(
-            'brandRevisionIds',
+            'pendingBrands',
             items.flatMap((item) =>
-              item.revisionId === null ? [] : [item.revisionId],
+              item.revisionId === null
+                ? []
+                : [
+                    {
+                      revisionId: item.revisionId,
+                      startDate: item.startDate,
+                      endDate: item.endDate,
+                    },
+                  ],
             ),
             { shouldDirty: true },
           );
         }}
-        error={errors.brandIds?.message ?? errors.brandIds?.root?.message}
+        error={
+          errors.brands?.message ??
+          errors.brands?.root?.message ??
+          errors.pendingBrands?.message ??
+          errors.pendingBrands?.root?.message
+        }
       />
       <RelationshipList
         label={guitaristFieldLabels.luthiers}
         hint={entityFieldHints.guitarist.luthiers}
         singular="luthier"
+        dateError={(item, field) => dateError('luthiers', item, field)}
         initial={[
           ...(initial?.luthiers ?? []).map((item) => ({
             ...item,
@@ -312,19 +449,42 @@ export function GuitaristRelationships({
         queryOptions={getLuthiersQueryOptions}
         onChange={(items) => {
           setValue(
-            'luthierIds',
-            items.flatMap((item) => (item.id === null ? [] : [item.id])),
+            'luthiers',
+            items.flatMap((item) =>
+              item.id === null
+                ? []
+                : [
+                    {
+                      luthierId: item.id,
+                      startDate: item.startDate,
+                      endDate: item.endDate,
+                    },
+                  ],
+            ),
             { shouldDirty: true },
           );
           setValue(
-            'luthierRevisionIds',
+            'pendingLuthiers',
             items.flatMap((item) =>
-              item.revisionId === null ? [] : [item.revisionId],
+              item.revisionId === null
+                ? []
+                : [
+                    {
+                      revisionId: item.revisionId,
+                      startDate: item.startDate,
+                      endDate: item.endDate,
+                    },
+                  ],
             ),
             { shouldDirty: true },
           );
         }}
-        error={errors.luthierIds?.message ?? errors.luthierIds?.root?.message}
+        error={
+          errors.luthiers?.message ??
+          errors.luthiers?.root?.message ??
+          errors.pendingLuthiers?.message ??
+          errors.pendingLuthiers?.root?.message
+        }
       />
     </>
   );
