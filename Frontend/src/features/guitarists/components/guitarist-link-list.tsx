@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
+import { readableDateRange } from '@/utils/dates';
 import { lookupKey, lookupLabel, matchesLookup } from '@/utils/lookup';
 
 import styles from './guitarist-link-list.module.css';
@@ -13,6 +14,8 @@ type Entry = {
   status?: string | undefined;
   name: string;
   isPrimary?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
   removed?: boolean;
 };
 
@@ -104,6 +107,9 @@ export function GuitaristLinkList({
                   <>
                     {name}
                     {!extra && entry.isPrimary ? ' (Primary)' : ''}
+                    {!extra && (entry.startDate || entry.endDate)
+                      ? ` · ${readableDateRange(entry.startDate, entry.endDate)}`
+                      : ''}
                   </>
                 )}
               </span>

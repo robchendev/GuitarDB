@@ -82,7 +82,7 @@ const externalLinks = [
 ];
 
 function linkedEntries(
-  entries: { id: number; name: string; isPrimary?: boolean }[],
+  entries: (Guitarist['brands'][number] & { isPrimary?: boolean })[],
   path: string,
   label: string,
 ) {
@@ -92,8 +92,8 @@ function linkedEntries(
 }
 
 function compareEntries(
-  before: { id: number; name: string; isPrimary?: boolean }[],
-  after: { id: number; name: string; isPrimary?: boolean }[],
+  before: (Guitarist['brands'][number] & { isPrimary?: boolean })[],
+  after: (Guitarist['brands'][number] & { isPrimary?: boolean })[],
   path: string,
   label: string,
 ) {
@@ -104,7 +104,9 @@ function compareEntries(
       before.filter(
         (entry) =>
           !newById.has(entry.id) ||
-          newById.get(entry.id)?.isPrimary !== entry.isPrimary,
+          newById.get(entry.id)?.isPrimary !== entry.isPrimary ||
+          newById.get(entry.id)?.startDate !== entry.startDate ||
+          newById.get(entry.id)?.endDate !== entry.endDate,
       ),
       path,
       label,
@@ -113,7 +115,9 @@ function compareEntries(
       after.filter(
         (entry) =>
           !oldById.has(entry.id) ||
-          oldById.get(entry.id)?.isPrimary !== entry.isPrimary,
+          oldById.get(entry.id)?.isPrimary !== entry.isPrimary ||
+          oldById.get(entry.id)?.startDate !== entry.startDate ||
+          oldById.get(entry.id)?.endDate !== entry.endDate,
       ),
       path,
       label,

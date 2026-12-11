@@ -37,26 +37,34 @@ export function GuitaristForm({
     .map((item) => ({
       revisionId: item.revisionId,
       isPrimary: item.isPrimary,
+      startDate: item.startDate,
+      endDate: item.endDate,
     }));
-  const brandRevisionIds = dependencies
+  const pendingBrands = dependencies
     .filter((item) => item.field === 'brands')
-    .map((item) => item.revisionId);
-  const luthierRevisionIds = dependencies
+    .map((item) => ({
+      revisionId: item.revisionId,
+      startDate: item.startDate,
+      endDate: item.endDate,
+    }));
+  const pendingLuthiers = dependencies
     .filter((item) => item.field === 'luthiers')
-    .map((item) => item.revisionId);
+    .map((item) => ({
+      revisionId: item.revisionId,
+      startDate: item.startDate,
+      endDate: item.endDate,
+    }));
   const loadedGuitars = useMemo(
-    () =>
-      new Map(
-        loaded?.guitars.map((guitar) => [guitar.id, guitar.isPrimary]) ?? [],
-      ),
+    () => new Map(loaded?.guitars.map((guitar) => [guitar.id, guitar]) ?? []),
     [loaded],
   );
   const loadedBrands = useMemo(
-    () => new Set(loaded?.brands.map((brand) => brand.id) ?? []),
+    () => new Map(loaded?.brands.map((brand) => [brand.id, brand]) ?? []),
     [loaded],
   );
   const loadedLuthiers = useMemo(
-    () => new Set(loaded?.luthiers.map((luthier) => luthier.id) ?? []),
+    () =>
+      new Map(loaded?.luthiers.map((luthier) => [luthier.id, luthier]) ?? []),
     [loaded],
   );
   const rowVersion =
@@ -100,12 +108,24 @@ export function GuitaristForm({
           loaded?.guitars.map((guitar) => ({
             guitarId: guitar.id,
             isPrimary: guitar.isPrimary,
+            startDate: guitar.startDate,
+            endDate: guitar.endDate,
           })) ?? [],
-        brandIds: loaded?.brands.map((brand) => brand.id) ?? [],
-        luthierIds: loaded?.luthiers.map((luthier) => luthier.id) ?? [],
+        brands:
+          loaded?.brands.map((brand) => ({
+            brandId: brand.id,
+            startDate: brand.startDate,
+            endDate: brand.endDate,
+          })) ?? [],
+        luthiers:
+          loaded?.luthiers.map((luthier) => ({
+            luthierId: luthier.id,
+            startDate: luthier.startDate,
+            endDate: luthier.endDate,
+          })) ?? [],
         pendingGuitars,
-        brandRevisionIds,
-        luthierRevisionIds,
+        pendingBrands,
+        pendingLuthiers,
       }}
       unchanged={(values) =>
         loaded !== null &&
@@ -120,18 +140,35 @@ export function GuitaristForm({
           JSON.stringify(loaded?.platforms ?? []) &&
         JSON.stringify(values.pendingGuitars) ===
           JSON.stringify(pendingGuitars) &&
-        JSON.stringify(values.brandRevisionIds) ===
-          JSON.stringify(brandRevisionIds) &&
-        JSON.stringify(values.luthierRevisionIds) ===
-          JSON.stringify(luthierRevisionIds) &&
+        JSON.stringify(values.pendingBrands) ===
+          JSON.stringify(pendingBrands) &&
+        JSON.stringify(values.pendingLuthiers) ===
+          JSON.stringify(pendingLuthiers) &&
         values.guitars.length === loaded?.guitars.length &&
-        values.guitars.every(
-          (guitar) => loadedGuitars.get(guitar.guitarId) === guitar.isPrimary,
-        ) &&
-        values.brandIds.length === loaded?.brands.length &&
-        values.brandIds.every((id) => loadedBrands.has(id)) &&
-        values.luthierIds.length === loaded?.luthiers.length &&
-        values.luthierIds.every((id) => loadedLuthiers.has(id))
+        values.guitars.every((guitar) => {
+          const original = loadedGuitars.get(guitar.guitarId);
+          return (
+            original?.isPrimary === guitar.isPrimary &&
+            original.startDate === guitar.startDate &&
+            original.endDate === guitar.endDate
+          );
+        }) &&
+        values.brands.length === loaded?.brands.length &&
+        values.brands.every((brand) => {
+          const original = loadedBrands.get(brand.brandId);
+          return (
+            original?.startDate === brand.startDate &&
+            original.endDate === brand.endDate
+          );
+        }) &&
+        values.luthiers.length === loaded?.luthiers.length &&
+        values.luthiers.every((luthier) => {
+          const original = loadedLuthiers.get(luthier.luthierId);
+          return (
+            original?.startDate === luthier.startDate &&
+            original.endDate === luthier.endDate
+          );
+        })
       }
       pending={mutation.isPending}
       error={mutation.error}
