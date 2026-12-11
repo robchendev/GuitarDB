@@ -5,7 +5,7 @@ export const guitaristFieldLabels = {
   country: 'Nationality',
   gender: 'Gender',
   websites: 'Websites',
-  platforms: 'Streaming platforms',
+  platforms: 'Platforms',
   guitars: 'Guitars',
   brands: 'Affiliated brands',
   luthiers: 'Affiliated luthiers',
