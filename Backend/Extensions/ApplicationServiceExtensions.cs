@@ -60,6 +60,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IUserService, UserService>();
     services.AddScoped<IAccountService, AccountService>();
     services.AddScoped<IAdminService, AdminService>();
+    services.AddScoped<IVerificationService, VerificationService>();
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IGuitaristService, GuitaristService>();

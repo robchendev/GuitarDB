@@ -4,6 +4,8 @@ import { EntityDetails } from '@/components/ui/details/entity-details';
 
 import type { Member } from '../types/user';
 
+import { PublicVerifications } from './public-verifications';
+
 export function UserProfile() {
   const member = useOutletContext<Member>();
   return (
@@ -16,6 +18,8 @@ export function UserProfile() {
           <dd>{member.id}</dd>
         </>
       }
-    />
+    >
+      <PublicVerifications key={member.id} userId={member.id} />
+    </EntityDetails>
   );
 }

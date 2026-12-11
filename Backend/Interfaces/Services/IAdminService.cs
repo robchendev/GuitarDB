@@ -26,4 +26,6 @@ public interface IAdminService
   Task<ServiceResult<PagedList<UserVerificationDto>>> GetVerificationsAsync(int userId, RevisionParams parameters);
   Task<ServiceResult<int>> SetVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor);
   Task<ServiceResult<int>> RemoveVerificationAsync(int userId, UserVerificationInput input, ClaimsPrincipal actor);
+  Task<PagedList<VerificationRequestDto>> GetVerificationRequestsAsync(RevisionParams parameters);
+  Task<ServiceResult<int>> ReviewVerificationAsync(int requestId, ReviewVerificationInput input, ClaimsPrincipal actor);
 }

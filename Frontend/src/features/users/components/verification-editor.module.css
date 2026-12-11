@@ -29,3 +29,25 @@
   display: flex;
   gap: 8px;
 }
+
+.guidance {
+  display: grid;
+  gap: 8px;
+  max-width: 80ch;
+
+  ul {
+    padding-inline-start: 24px;
+  }
+}
+
+.proof {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.request {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
