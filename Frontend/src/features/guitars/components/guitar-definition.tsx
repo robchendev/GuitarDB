@@ -184,7 +184,11 @@ export const guitarDefinition: EntityDefinition<
     },
     { ...country, value: ({ country }) => country?.name },
   ],
-  detailFields: [brand, luthier, country, ...specifications, ...materials],
+  detailFields: [brand, luthier, country],
+  detailSections: [
+    { title: 'Specifications', fields: specifications },
+    { title: 'Materials', fields: materials },
+  ],
   revisionFields: [
     {
       ...brand,
