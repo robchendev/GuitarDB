@@ -30,6 +30,7 @@ export function LuthierForm({
   return (
     <EntityForm<Values>
       label="Luthier"
+      sourceExamples="an official site, workshop page or catalog reference"
       mode={mode}
       revertVersion={revertVersion}
       id={id}

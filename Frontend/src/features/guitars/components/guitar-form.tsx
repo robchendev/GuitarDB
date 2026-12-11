@@ -41,6 +41,10 @@ export function GuitarForm({
   return (
     <EntityForm<Values>
       label="Guitar"
+      sourceExamples="an official brand or luthier page, catalog listing or spec sheet"
+      rules={[
+        "Made in is the guitar's manufacturing country, which can differ from the brand's or luthier's country.",
+      ]}
       mode={mode}
       revertVersion={revertVersion}
       id={id}
