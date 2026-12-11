@@ -19,7 +19,13 @@ export function EntityDetails<
   T extends EntityRecord,
   R extends EntityRevision,
   D extends EntityDiff,
->({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
+>({
+  entity,
+  action,
+}: {
+  entity: EntityContentDefinition<T, R, D>;
+  action?: (record: T) => ReactNode;
+}) {
   const { id: rawId } = useParams();
   const id = routeId(rawId);
   const result = useQuery({
@@ -57,7 +63,12 @@ export function EntityDetails<
   return (
     <Details
       title={record?.name}
-      navigation={<EntityFrame entity={entity} id={id} directory={directory} />}
+      navigation={
+        <>
+          <EntityFrame entity={entity} id={id} directory={directory} />
+          {record && action?.(record)}
+        </>
+      }
       feedback={
         <QueryFeedback
           query={result}

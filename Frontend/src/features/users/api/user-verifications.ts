@@ -56,6 +56,9 @@ export function useChangeVerification(userId: number) {
         queryClient.invalidateQueries({
           queryKey: ['admin', 'verification-users'],
         }),
+        queryClient.invalidateQueries({
+          queryKey: ['public-verifications'],
+        }),
       ]),
   });
 }
