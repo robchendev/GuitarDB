@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { luthierRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 
@@ -84,12 +85,16 @@ export function LuthierForm({
         });
       }}
     >
-      <RevisionFields labels={luthierFieldLabels}>
+      <RevisionFields
+        labels={luthierFieldLabels}
+        hints={entityFieldHints.luthier}
+      >
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
               label={luthierFieldLabels.country}
+              hint={entityFieldHints.luthier.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

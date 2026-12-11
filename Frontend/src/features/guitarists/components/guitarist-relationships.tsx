@@ -7,6 +7,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
 import { getGuitarsQueryOptions } from '@/lib/catalog/get-guitars';
 import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
@@ -24,6 +25,7 @@ type SelectedEntry = RelationshipOption & { removed: boolean };
 
 function RelationshipList<TKey extends QueryKey>({
   label,
+  hint,
   singular,
   initial,
   queryOptions,
@@ -32,6 +34,7 @@ function RelationshipList<TKey extends QueryKey>({
   error,
 }: {
   label: string;
+  hint: string;
   singular: string;
   initial: RelationshipOption[];
   queryOptions: (
@@ -69,6 +72,7 @@ function RelationshipList<TKey extends QueryKey>({
       <legend>{label}</legend>
       <EntityLookup
         label={`Add ${singular}`}
+        hint={hint}
         plural={label.toLowerCase()}
         selected={null}
         query={query}
@@ -170,6 +174,7 @@ export function GuitaristRelationships({
     <>
       <RelationshipList
         label={guitaristFieldLabels.guitars}
+        hint={entityFieldHints.guitarist.guitars}
         singular="guitar"
         initial={[
           ...(initial?.guitars ?? []).map((item) => ({
@@ -267,6 +272,7 @@ export function GuitaristRelationships({
       />
       <RelationshipList
         label={guitaristFieldLabels.brands}
+        hint={entityFieldHints.guitarist.brands}
         singular="brand"
         initial={[
           ...(initial?.brands ?? []).map((item) => ({
@@ -294,6 +300,7 @@ export function GuitaristRelationships({
       />
       <RelationshipList
         label={guitaristFieldLabels.luthiers}
+        hint={entityFieldHints.guitarist.luthiers}
         singular="luthier"
         initial={[
           ...(initial?.luthiers ?? []).map((item) => ({

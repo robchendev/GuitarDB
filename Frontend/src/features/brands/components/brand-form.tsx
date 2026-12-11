@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { brandRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 
@@ -84,12 +85,13 @@ export function BrandForm({
         });
       }}
     >
-      <RevisionFields labels={brandFieldLabels}>
+      <RevisionFields labels={brandFieldLabels} hints={entityFieldHints.brand}>
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
               label={brandFieldLabels.country}
+              hint={entityFieldHints.brand.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

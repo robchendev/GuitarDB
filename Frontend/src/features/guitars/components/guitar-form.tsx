@@ -7,6 +7,7 @@ import { revisionPath } from '@/config/paths';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
 import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
 import { draftOptions } from '@/lib/drafts';
@@ -200,7 +201,10 @@ export function GuitarForm({
         });
       }}
     >
-      <RevisionFields labels={guitarFieldLabels}>
+      <RevisionFields
+        labels={guitarFieldLabels}
+        hints={entityFieldHints.guitar}
+      >
         <GuitarRelationshipField
           relationship="brand"
           status={pendingBrand?.status}
@@ -216,6 +220,7 @@ export function GuitarForm({
           render={({ field }) => (
             <CountrySelect
               label={guitarFieldLabels.country}
+              hint={entityFieldHints.guitar.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

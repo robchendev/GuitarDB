@@ -122,11 +122,6 @@ export function EntityForm<
               revision and preserves the revisions that came after it.
             </p>
           )}
-          {mode !== 'create' && (
-            <p>
-              Eligible edits can publish immediately. Other edits go to review.
-            </p>
-          )}
         </header>
         {children}
         <footer className={styles.footer}>

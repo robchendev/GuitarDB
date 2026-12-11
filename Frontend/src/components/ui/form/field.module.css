@@ -17,6 +17,11 @@
   gap: 4px 12px;
 }
 
+.hint {
+  margin-block-start: var(--field-group-gap, 0.25rem);
+  font-size: 0.875rem;
+}
+
 .textInput {
   position: relative;
   margin-top: var(--field-group-gap, 0.25rem);

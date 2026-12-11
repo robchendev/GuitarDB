@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Controller } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
@@ -7,6 +7,7 @@ import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import fieldStyles from '@/components/ui/form/field.module.css';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { guitaristRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 
@@ -27,6 +28,7 @@ export function GuitaristForm({
   reloading,
   revertVersion,
 }: FormProps) {
+  const genderId = useId();
   const [loaded] = useState(initial);
   const dependencies =
     loaded && 'dependencies' in loaded ? loaded.dependencies : [];
@@ -151,12 +153,16 @@ export function GuitaristForm({
         });
       }}
     >
-      <RevisionFields labels={guitaristFieldLabels}>
+      <RevisionFields
+        labels={guitaristFieldLabels}
+        hints={entityFieldHints.guitarist}
+      >
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
               label={guitaristFieldLabels.country}
+              hint={entityFieldHints.guitarist.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}
@@ -167,32 +173,40 @@ export function GuitaristForm({
           name="gender"
           render={({ field, fieldState }) => (
             <div className={fieldStyles.control}>
-              <label>
-                {guitaristFieldLabels.gender}
-                <select
-                  {...field}
-                  className={fieldStyles.input}
-                  value={field.value ?? ''}
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.value === ''
-                        ? null
-                        : Number(event.target.value),
-                    )
-                  }
-                  aria-invalid={Boolean(fieldState.error)}
-                  aria-describedby={
-                    fieldState.error ? 'guitarist-gender-error' : undefined
-                  }
-                >
-                  <option value="">Not specified</option>
-                  {genders.map((gender) => (
-                    <option key={gender.id} value={gender.id}>
-                      {gender.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <label htmlFor={genderId}>{guitaristFieldLabels.gender}</label>
+              {entityFieldHints.guitarist.gender && (
+                <p id={`${genderId}-hint`} className={fieldStyles.hint}>
+                  {entityFieldHints.guitarist.gender}
+                </p>
+              )}
+              <select
+                {...field}
+                id={genderId}
+                className={fieldStyles.input}
+                value={field.value ?? ''}
+                onChange={(event) =>
+                  field.onChange(
+                    event.target.value === ''
+                      ? null
+                      : Number(event.target.value),
+                  )
+                }
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={
+                  fieldState.error
+                    ? 'guitarist-gender-error'
+                    : entityFieldHints.guitarist.gender
+                      ? `${genderId}-hint`
+                      : undefined
+                }
+              >
+                <option value="">Not specified</option>
+                {genders.map((gender) => (
+                  <option key={gender.id} value={gender.id}>
+                    {gender.name}
+                  </option>
+                ))}
+              </select>
               {fieldState.error && (
                 <p id="guitarist-gender-error" role="alert">
                   {fieldState.error.message}
