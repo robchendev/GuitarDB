@@ -9,4 +9,6 @@ public class RevisionDependencyDto
   public string Name { get; set; } = null!;
   public string Status { get; set; } = null!;
   public bool IsPrimary { get; set; }
+  public DateOnly? StartDate { get; set; }
+  public DateOnly? EndDate { get; set; }
 }

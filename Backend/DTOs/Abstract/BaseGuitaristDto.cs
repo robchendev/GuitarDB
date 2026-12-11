@@ -11,6 +11,6 @@ public class BaseGuitaristDto
   public List<string> Websites { get; set; } = [];
   public List<GuitaristPlatformDto> Platforms { get; set; } = [];
   public List<GuitaristGuitarDto> Guitars { get; set; } = [];
-  public List<CatalogExcerptDto> Brands { get; set; } = [];
-  public List<CatalogExcerptDto> Luthiers { get; set; } = [];
+  public List<GuitaristRelationshipDto> Brands { get; set; } = [];
+  public List<GuitaristRelationshipDto> Luthiers { get; set; } = [];
 }
