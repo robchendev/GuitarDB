@@ -52,6 +52,7 @@ export function GuitaristExternalLinks({
       {links.map(({ url, platform, change }, index) => (
         <li
           key={index}
+          data-change={change}
           className={
             change === 'added'
               ? diffStyles.added
