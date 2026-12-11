@@ -104,6 +104,23 @@ export function DetailsPreview({
             </>
           )
         }
+        sections={
+          loaded
+            ? [
+                {
+                  title: 'Specifications',
+                  metadata: (
+                    <>
+                      <dt>Number of strings</dt>
+                      <dd>{state === 'unassigned' ? '\u2014' : 6}</dd>
+                      <dt>Scale length (mm)</dt>
+                      <dd>{state === 'unassigned' ? '\u2014' : 647.7}</dd>
+                    </>
+                  ),
+                },
+              ]
+            : undefined
+        }
       >
         {loaded && (
           <>

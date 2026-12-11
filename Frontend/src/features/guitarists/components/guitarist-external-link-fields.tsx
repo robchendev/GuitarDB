@@ -111,8 +111,8 @@ export function GuitaristExternalLinkFields() {
       <fieldset className={styles.fields}>
         <legend>{guitaristFieldLabels.platforms}</legend>
         <p>
-          Up to 100 links. Choose a streaming platform and enter its full HTTP
-          or HTTPS URL. Use Other for services not listed.
+          Up to 100 links. Choose a platform and enter its full HTTP or HTTPS
+          URL. Use Other for services not listed.
         </p>
         <ul className={styles.entries}>
           {platforms.fields.map((entry, index) => (

@@ -16,6 +16,24 @@
   }
 }
 
+.compact {
+  .list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    list-style: none;
+  }
+
+  .row {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  [role="status"] {
+    margin-bottom: 4px;
+  }
+}
+
 .name {
   min-width: 0;
   overflow-wrap: anywhere;
