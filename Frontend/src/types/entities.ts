@@ -102,6 +102,7 @@ export type EntityDefinition<
   revisionContent: (revision: R) => T;
   directoryFields: EntityField<DirectoryRecord>[];
   detailFields: EntityField<T>[];
+  detailSections?: { title: string; fields: EntityField<T>[] }[];
   revisionFields: EntityField<R>[];
 };
 

@@ -191,6 +191,10 @@ export const guitaristDefinition: EntityDefinition<
   entityId: (revision) => revision.guitaristId,
   revisionContent: (revision) => guitaristSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],
-  detailFields: [country, gender, ...relationships, ...externalLinks],
+  detailFields: [country, gender],
+  detailSections: [
+    { title: 'Relationships', fields: relationships },
+    { title: 'Links', fields: externalLinks },
+  ],
   revisionFields: [country, gender, ...relationships, ...externalLinks],
 };
