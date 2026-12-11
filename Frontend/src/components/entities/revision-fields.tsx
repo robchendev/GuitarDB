@@ -55,7 +55,8 @@ export function RevisionFields({
           error={errors.comment?.message}
         />
         <p id={summaryHint}>
-          Explain what changed and why. Include a source if you have one.
+          Explain what changed and why, and cite a public source in the Edit
+          summary.
         </p>
         <p className={styles.counter}>{comment?.length ?? 0}/300</p>
       </div>

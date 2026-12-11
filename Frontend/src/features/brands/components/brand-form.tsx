@@ -30,6 +30,7 @@ export function BrandForm({
   return (
     <EntityForm<Values>
       label="Brand"
+      sourceExamples="the brand's official site or a catalog reference"
       mode={mode}
       revertVersion={revertVersion}
       id={id}

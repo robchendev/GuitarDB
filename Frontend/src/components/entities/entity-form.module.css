@@ -40,6 +40,27 @@
   min-width: 0;
 }
 
+.rules {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--color-panel);
+  border-radius: 4px;
+  background: var(--color-page);
+  font-size: 0.9375rem;
+
+  h2 {
+    font-size: 1rem;
+  }
+
+  ul {
+    display: grid;
+    gap: 6px;
+    max-width: 85ch;
+    padding-inline-start: 20px;
+  }
+}
+
 .counter {
   font-size: 0.875rem;
 }

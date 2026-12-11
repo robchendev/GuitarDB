@@ -64,6 +64,10 @@ export function GuitaristForm({
   return (
     <EntityForm<Values>
       label="Guitarist"
+      rules={[
+        "Use the guitarist's publicly used name, not an undisclosed real name.",
+        'Only add publicly disclosed nationality, gender, links and affiliations. Never add private information or leaks.',
+      ]}
       mode={mode}
       revertVersion={revertVersion}
       id={id}
