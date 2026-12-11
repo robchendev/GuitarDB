@@ -15,7 +15,7 @@ export function getVerificationTargetsQueryOptions(
   query: string | null,
 ) {
   return queryOptions({
-    queryKey: ['admin', 'verification-targets', type, query] as const,
+    queryKey: ['verification-targets', type, query] as const,
     enabled: query !== null,
     queryFn: async ({ signal }) => {
       const search = query?.trim() ?? '';

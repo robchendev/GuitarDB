@@ -48,7 +48,11 @@ export function VerificationEditor({ member }: { member: Member }) {
   const type = useWatch({ control: form.control, name: 'entityType' });
   const targets = useQuery(getVerificationTargetsQueryOptions(type, search));
   const extended = type === 'Brand' || type === 'Luthier';
-  const changeVerification = (input: VerificationInput, remove = false) =>
+  const changeVerification = (
+    input: VerificationInput,
+    remove = false,
+    preservesLink = false,
+  ) =>
     mutation.mutate(
       { input, remove },
       {
@@ -60,7 +64,9 @@ export function VerificationEditor({ member }: { member: Member }) {
                 ? 'Account unlinked.'
                 : 'Account linked.'
               : remove
-                ? 'Verification revoked. Account link unchanged.'
+                ? preservesLink
+                  ? 'Verification revoked. Account link unchanged.'
+                  : 'Verification revoked.'
                 : 'Verification saved.',
           );
         },
@@ -184,12 +190,17 @@ export function VerificationEditor({ member }: { member: Member }) {
                   <li key={`${grant.entityType}-${grant.entityId}`}>
                     <span>
                       {grant.entityType}: {grant.name} (#{grant.entityId})
-                      {' · '}
-                      {grant.extended ? 'Extended' : 'Direct'}
-                      {grant.linkedAccount && ' · Linked account'}
-                      {grant.entityType === 'Guitarist' &&
-                        grant.ordinaryGrant &&
-                        ' · Ordinary grant'}
+                      {grant.entityType === 'Guitarist' ? (
+                        <>
+                          {grant.ordinaryGrant && ' · User Verification'}
+                          {grant.linkedAccount && ' · Linked account'}
+                        </>
+                      ) : (
+                        <>
+                          {' · '}
+                          {grant.extended ? 'Extended' : 'Direct'}
+                        </>
+                      )}
                     </span>
                     <div className={styles.controls}>
                       {grant.entityType !== 'Guitarist' && (
@@ -223,7 +234,12 @@ export function VerificationEditor({ member }: { member: Member }) {
                             aria-label={`Add User Verification for ${grant.name}`}
                             onClick={() =>
                               changeVerification(
-                                { ...grant, linkedAccount: false },
+                                {
+                                  entityType: grant.entityType,
+                                  entityId: grant.entityId,
+                                  extended: false,
+                                  linkedAccount: false,
+                                },
                                 false,
                               )
                             }
@@ -239,7 +255,12 @@ export function VerificationEditor({ member }: { member: Member }) {
                             aria-label={`Link account to ${grant.name}`}
                             onClick={() =>
                               changeVerification(
-                                { ...grant, linkedAccount: true },
+                                {
+                                  entityType: grant.entityType,
+                                  entityId: grant.entityId,
+                                  extended: false,
+                                  linkedAccount: true,
+                                },
                                 false,
                               )
                             }
@@ -254,8 +275,15 @@ export function VerificationEditor({ member }: { member: Member }) {
                           aria-label={`Revoke ${grant.entityType} verification for ${grant.name}`}
                           onClick={() =>
                             changeVerification(
-                              { ...grant, linkedAccount: false },
+                              {
+                                entityType: grant.entityType,
+                                entityId: grant.entityId,
+                                extended: grant.extended,
+                                linkedAccount: false,
+                              },
                               true,
+                              grant.entityType === 'Guitarist' &&
+                                grant.linkedAccount,
                             )
                           }
                         >
@@ -269,7 +297,12 @@ export function VerificationEditor({ member }: { member: Member }) {
                           aria-label={`Unlink account from ${grant.name}`}
                           onClick={() =>
                             changeVerification(
-                              { ...grant, linkedAccount: true },
+                              {
+                                entityType: grant.entityType,
+                                entityId: grant.entityId,
+                                extended: false,
+                                linkedAccount: true,
+                              },
                               true,
                             )
                           }

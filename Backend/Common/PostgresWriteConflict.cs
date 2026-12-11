@@ -5,13 +5,18 @@ namespace Backend.Common;
 
 internal static class PostgresWriteConflict
 {
-  public static bool IsMatch(Exception exception) => exception switch
+  public static bool IsMatch(Exception exception)
+    => FindPostgresException(exception) is { } postgres && IsConflict(postgres);
+
+  public static bool IsUniqueViolation(Exception exception)
+    => FindPostgresException(exception)?.SqlState == PostgresErrorCodes.UniqueViolation;
+
+  private static PostgresException? FindPostgresException(Exception exception) => exception switch
   {
-    PostgresException postgres => IsConflict(postgres),
-    DbUpdateException { InnerException: PostgresException postgres } => IsConflict(postgres),
-    InvalidOperationException { InnerException: PostgresException postgres } => IsConflict(postgres),
-    InvalidOperationException { InnerException: DbUpdateException { InnerException: PostgresException postgres } } => IsConflict(postgres),
-    _ => false
+    PostgresException postgres => postgres,
+    DbUpdateException { InnerException: { } inner } => FindPostgresException(inner),
+    InvalidOperationException { InnerException: { } inner } => FindPostgresException(inner),
+    _ => null
   };
 
   private static bool IsConflict(PostgresException exception)

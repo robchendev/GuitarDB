@@ -3,6 +3,7 @@ using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,27 +44,72 @@ public class UserVerificationRepository(DataContext context) : IUserVerification
   }
 
   public Task<PagedList<UserVerificationDto>> GetAsync(int userId, RevisionParams parameters)
-    => GetAsync(userId, parameters, false);
+    => PagedList<UserVerificationDto>.CreateAsync(
+      FullGrantQuery(userId).OrderBy(v => v.EntityType).ThenBy(v => v.EntityId),
+      parameters.Page, parameters.PageSize);
 
-  public Task<PagedList<UserVerificationDto>> GetPublicAsync(int userId, RevisionParams parameters)
-    => GetAsync(userId, parameters, true);
-
-  private Task<PagedList<UserVerificationDto>> GetAsync(int userId, RevisionParams parameters, bool publicOnly)
+  public async Task<PagedList<UserVerificationDto>> GetPublicAsync(int userId, RevisionParams parameters)
   {
-    var query = context.UserGuitarVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowGuitarVerifications))
+    var visibility = await context.Users.AsNoTracking().Where(u => u.Id == userId)
+      .Select(u => new
+      {
+        u.ShowGuitarVerifications,
+        u.ShowBrandVerifications,
+        u.ShowLuthierVerifications,
+        u.ShowGuitaristVerifications
+      })
+      .SingleOrDefaultAsync();
+    if (visibility == null || (!visibility.ShowGuitarVerifications && !visibility.ShowBrandVerifications
+      && !visibility.ShowLuthierVerifications && !visibility.ShowGuitaristVerifications))
+      return new PagedList<UserVerificationDto>([], 0, parameters.Page, parameters.PageSize);
+
+    IQueryable<UserVerificationDto>? query = null;
+    if (visibility.ShowGuitarVerifications)
+    {
+      query = context.UserGuitarVerifications.Where(v => v.UserId == userId)
       .Select(v => new UserVerificationDto { EntityType = "Guitar", EntityId = v.GuitarId, Name = v.Guitar.Name, Extended = false, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
-      .Concat(context.UserBrandVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowBrandVerifications))
-        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
-      .Concat(context.UserLuthierVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowLuthierVerifications))
-        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
-      .Concat(context.UserGuitaristVerifications.Where(v => v.UserId == userId && (!publicOnly || v.User.ShowGuitaristVerifications))
-        .Select(v => new UserVerificationDto { EntityType = "Guitarist", EntityId = v.GuitaristId, Name = v.Guitarist.Name, Extended = false, LinkedAccount = v.LinkedAccount, OrdinaryGrant = v.OrdinaryGrant, GrantedAt = v.GrantedAt }));
-    return PagedList<UserVerificationDto>.CreateAsync(query.OrderBy(v => v.EntityType).ThenBy(v => v.EntityId), parameters.Page, parameters.PageSize);
+        .AsNoTracking();
+    }
+    if (visibility.ShowBrandVerifications)
+    {
+      query = Concatenate(query, context.UserBrandVerifications.Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
+        .AsNoTracking());
+    }
+    if (visibility.ShowLuthierVerifications)
+    {
+      query = Concatenate(query, context.UserLuthierVerifications.Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
+        .AsNoTracking());
+    }
+    if (visibility.ShowGuitaristVerifications)
+    {
+      query = Concatenate(query, context.UserGuitaristVerifications.Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Guitarist", EntityId = v.GuitaristId, Name = v.Guitarist.Name, Extended = false, LinkedAccount = v.LinkedAccount, OrdinaryGrant = v.OrdinaryGrant, GrantedAt = v.GrantedAt })
+        .AsNoTracking());
+    }
+
+    return await PagedList<UserVerificationDto>.CreateAsync(
+      query!.OrderBy(v => v.EntityType).ThenBy(v => v.EntityId),
+      parameters.Page, parameters.PageSize);
   }
+
+  private IQueryable<UserVerificationDto> FullGrantQuery(int userId)
+    => context.UserGuitarVerifications.Where(v => v.UserId == userId)
+      .Select(v => new UserVerificationDto { EntityType = "Guitar", EntityId = v.GuitarId, Name = v.Guitar.Name, Extended = false, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt })
+      .Concat(context.UserBrandVerifications.Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Brand", EntityId = v.BrandId, Name = v.Brand.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
+      .Concat(context.UserLuthierVerifications.Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Luthier", EntityId = v.LuthierId, Name = v.Luthier.Name, Extended = v.Extended, LinkedAccount = false, OrdinaryGrant = true, GrantedAt = v.GrantedAt }))
+      .Concat(context.UserGuitaristVerifications.Where(v => v.UserId == userId)
+        .Select(v => new UserVerificationDto { EntityType = "Guitarist", EntityId = v.GuitaristId, Name = v.Guitarist.Name, Extended = false, LinkedAccount = v.LinkedAccount, OrdinaryGrant = v.OrdinaryGrant, GrantedAt = v.GrantedAt }));
+
+  private static IQueryable<T> Concatenate<T>(IQueryable<T>? source, IQueryable<T> add)
+    => source == null ? add : source.Concat(add);
 
   public Task<PagedList<VerificationRequestDto>> GetRequestsAsync(RevisionParams parameters)
     => PagedList<VerificationRequestDto>.CreateAsync(context.VerificationRequests.AsNoTracking()
-      .Where(r => r.Status == "Pending").OrderBy(r => r.Id)
+      .Where(r => r.Status == VerificationRequestStatus.Pending).OrderBy(r => r.Id)
       .Select(r => new VerificationRequestDto
       {
         Id = r.Id,

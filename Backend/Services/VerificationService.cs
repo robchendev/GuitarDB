@@ -39,10 +39,15 @@ public class VerificationService(DataContext context, UserManager<User> users,
       await context.SaveChangesAsync();
       return ServiceResult<int>.Success(201, request.Id);
     }
+    catch (Exception ex) when (PostgresWriteConflict.IsUniqueViolation(ex))
+    {
+      logger.LogWarning(ex, "Duplicate verification request was rejected.");
+      return ServiceResult<int>.Failure(409, "You already have a pending request for this entry.");
+    }
     catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Verification request could not be submitted.");
-      return ServiceResult<int>.Failure(409, "You already have a pending request for this entry.");
+      return ServiceResult<int>.Failure(409, "Request could not be submitted because related data changed. Reload and try again.");
     }
   }
 
@@ -62,6 +67,8 @@ public class VerificationService(DataContext context, UserManager<User> users,
     user.ShowBrandVerifications = input.Brand;
     user.ShowLuthierVerifications = input.Luthier;
     user.ShowGuitaristVerifications = input.Guitarist;
+    user.UpdatedAt = DateTime.UtcNow;
+    user.UpdatedById = user.Id;
     var result = await users.UpdateAsync(user);
     if (!result.Succeeded)
       return ServiceResult<VerificationVisibilityDto>.Failure(409, "Your account changed. Reload Settings and try again.");
