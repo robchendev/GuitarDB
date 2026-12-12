@@ -42,7 +42,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
           const value =
             storedValue === null
               ? null
-              : getSoundProfileDisplayValue(storedValue, trait.twoSided);
+              : getSoundProfileDisplayValue(storedValue);
           return (
             <SoundProfileTraitRow
               key={key}
@@ -61,7 +61,6 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
                   <span>{low}</span>
                   <SoundProfileBar
                     value={value}
-                    twoSided={trait.twoSided}
                     labelId={labelId}
                     hintId={hintId}
                     valueText={

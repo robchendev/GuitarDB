@@ -32,6 +32,8 @@ import { renderRoute } from '@/testing/render';
 import type { User } from '@/types/auth';
 
 import GuitarDetailsRoute from './guitar';
+import GuitarReviewsRoute from './reviews';
+import GuitarVotesRoute from './votes';
 
 const noRatings = { count: 0, average: null, median: null };
 const emptySummary: SoundProfileSummary = {
@@ -135,11 +137,20 @@ function mockApi(
   };
 }
 
-function renderGuitar() {
-  return renderRoute(<GuitarDetailsRoute />, '/guitars/7', '/guitars/:id');
+function renderGuitar(path = '/guitars/7') {
+  return renderRoute(<GuitarDetailsRoute />, path, '/guitars/:id', [
+    { path: '/guitars/:id/sound-profiles', element: <GuitarVotesRoute /> },
+    { path: '/guitars/:id/reviews', element: <GuitarReviewsRoute /> },
+  ]);
 }
 
 async function editor() {
+  if (
+    screen.queryByRole('heading', { name: 'Recent votes' }) ||
+    screen.queryByRole('heading', { name: 'Reviews' })
+  ) {
+    await userEvent.click(screen.getByRole('link', { name: 'Details' }));
+  }
   if (!screen.queryByRole('form', { name: 'Your sound profile' })) {
     await userEvent.click(await screen.findByRole('button', { name: 'Vote' }));
   }
@@ -147,9 +158,10 @@ async function editor() {
 }
 
 async function recentVotes() {
-  const button = screen.getByRole('button', { name: 'Recent votes' });
-  if (button.getAttribute('aria-expanded') !== 'true') {
-    await userEvent.click(button);
+  if (!screen.queryByRole('heading', { name: 'Recent votes' })) {
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Recent votes' }),
+    );
   }
   return screen.findByRole('region', { name: 'Individual sound profiles' });
 }
@@ -168,7 +180,7 @@ describe('guitar sound profiles', () => {
       tone: { count: 4, average: 6.25, median: 6.5 },
       sustain: { count: 1, average: 0, median: 0 },
     };
-    renderGuitar();
+    const { router } = renderGuitar();
     const tone = await screen.findByRole('meter', { name: 'Tone' });
     expect(tone).toHaveAttribute('aria-valuenow', '1.25');
     expect(tone).toHaveAttribute(
@@ -215,6 +227,7 @@ describe('guitar sound profiles', () => {
       ),
     ).toHaveLength(0);
     const list = await recentVotes();
+    expect(router.state.location.pathname).toBe('/guitars/7/sound-profiles');
     expect(
       await within(list).findByRole('table', { name: 'Recent votes' }),
     ).toBeVisible();
@@ -224,9 +237,12 @@ describe('guitar sound profiles', () => {
     expect(
       within(list).getByRole('cell', { name: '-1, Warm to Bright' }),
     ).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Recent votes' }));
+    await user.click(screen.getByRole('link', { name: 'Details' }));
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(tone).toHaveAttribute('aria-valuenow', '1.5');
+    expect(await screen.findByRole('meter', { name: 'Tone' })).toHaveAttribute(
+      'aria-valuenow',
+      '1.25',
+    );
   });
 
   it('switches aggregate bars to personal ratings and toggles hints without submitting', async () => {
@@ -250,14 +266,10 @@ describe('guitar sound profiles', () => {
     await user.keyboard('{Enter}');
     expect(summaryHint).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText(soundProfileTraits[0].hint)).not.toBeVisible();
-    const list = await recentVotes();
     let form = await editor();
     expect(
       screen.queryByRole('meter', { name: 'Tone' }),
     ).not.toBeInTheDocument();
-    expect(
-      await within(list).findByRole('cell', { name: '-4, Warm to Bright' }),
-    ).toBeVisible();
     const tone = within(form).getByRole('slider', { name: 'Tone' });
     expect(tone).toHaveValue('-4');
     expect(tone).toHaveFocus();
@@ -446,16 +458,13 @@ describe('guitar sound profiles', () => {
       profile({ review: 'A clear sound and a comfortable neck.' }),
     ]);
     expect(screen.queryByRole('meter')).not.toBeInTheDocument();
-    const list = await recentVotes();
-    const disclosure = await within(list).findByText('Review', {
-      selector: 'summary',
-    });
-    const publishedReview = within(list).getByText(
+    await user.click(screen.getByRole('link', { name: 'Reviews' }));
+    const list = await screen.findByRole('region', { name: 'Reviews' });
+    const publishedReview = await within(list).findByText(
       'A clear sound and a comfortable neck.',
     );
-    expect(publishedReview).not.toBeVisible();
-    await user.click(disclosure);
     expect(publishedReview).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     form = await editor();
     review = within(form).getByRole('textbox', { name: 'Review (optional)' });
     expect(review).toHaveValue('A clear sound and a comfortable neck.');
@@ -584,9 +593,7 @@ describe('guitar sound profiles', () => {
       within(form).getByRole('button', { name: 'Save sound profile' }),
     ).toBeDisabled();
     expect(
-      await within(await recentVotes()).findByText(
-        'No sound profiles have been published yet.',
-      ),
+      await within(await recentVotes()).findByText('No votes on this page.'),
     ).toBeVisible();
   });
 
@@ -653,8 +660,7 @@ describe('guitar sound profiles', () => {
           }),
         ),
       );
-      renderGuitar();
-      await screen.findByRole('button', { name: 'Recent votes' });
+      const { router } = renderGuitar();
       const list = await recentVotes();
       expect(
         await within(list).findByRole('link', { name: 'Player-20' }),
@@ -665,14 +671,12 @@ describe('guitar sound profiles', () => {
       expect(
         within(list).getAllByRole('cell', { name: 'Unanswered' }),
       ).toHaveLength(70);
-      await user.click(
-        within(list).getByText('Review', { selector: 'summary' }),
-      );
-      expect(within(list).getByText('A published review.')).toBeVisible();
+      expect(screen.queryByText('A published review.')).not.toBeInTheDocument();
       await user.click(within(list).getByRole('button', { name: 'Next' }));
       expect(
         await within(list).findByRole('link', { name: 'Player-10' }),
       ).toHaveAttribute('href', '/users/Player-10');
+      expect(router.state.location.search).toBe('?p=2');
       expect(
         within(list).queryByRole('link', { name: 'Player-20' }),
       ).not.toBeInTheDocument();
@@ -697,6 +701,7 @@ describe('guitar sound profiles', () => {
       expect(
         within(list).getByRole('button', { name: 'Page 1' }),
       ).toHaveAttribute('aria-current', 'page');
+      expect(router.state.location.search).toBe('?p=1');
     },
   );
 
@@ -706,7 +711,7 @@ describe('guitar sound profiles', () => {
       profile({ userId: 2, username: 'Other-player', tone: 0 }),
     ]);
     renderGuitar();
-    await screen.findByRole('button', { name: 'Recent votes' });
+    await screen.findByRole('link', { name: 'Recent votes' });
     const list = await recentVotes();
     const link = await within(list).findByRole('link', {
       name: 'Other-player',
@@ -718,16 +723,106 @@ describe('guitar sound profiles', () => {
     expect(api.writes()).toHaveLength(0);
   });
 
-  it('does not render a sound-profile editor for a missing guitar', async () => {
-    setCurrentUser(sessionUser());
-    const fetch = vi
-      .mocked(globalThis.fetch)
-      .mockResolvedValue(json('Not found', 404));
-    renderGuitar();
+  it('loads vote-page URLs directly, keeps server paging, and excludes review-only profiles', async () => {
+    const user = userEvent.setup();
+    mockApi([
+      profile({ userId: 30, username: 'Reviewer', review: 'Only a review.' }),
+      ...Array.from({ length: 10 }, (_, index) =>
+        profile({ userId: 20 - index, username: `Player-${index}`, tone: 5 }),
+      ),
+    ]);
+    const { router } = renderGuitar('/guitars/7/sound-profiles?p=2');
+    const table = await screen.findByRole('table', { name: 'Recent votes' });
     expect(
-      await screen.findByRole('heading', { name: 'Guitar Not Found' }),
+      await within(table).findByRole('link', { name: 'Player-9' }),
     ).toBeVisible();
-    expect(screen.queryByRole('form')).not.toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(
+      within(table).getByRole('cell', { name: '0, Warm to Bright' }),
+    ).toBeVisible();
+    expect(router.state.location.search).toBe('?p=2');
+    await user.click(screen.getByRole('button', { name: 'Prev' }));
+    const firstPage = await screen.findByRole('table', {
+      name: 'Recent votes',
+    });
+    expect(
+      await within(firstPage).findByRole('link', { name: 'Player-0' }),
+    ).toBeVisible();
+    expect(
+      within(firstPage).queryByRole('link', { name: 'Reviewer' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Only a review.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Details' }));
+    expect(
+      await screen.findByRole('link', { name: 'Recent votes' }),
+    ).toHaveAttribute('href', '/guitars/7/sound-profiles');
+    expect(screen.getByRole('link', { name: 'Reviews' })).toHaveAttribute(
+      'href',
+      '/guitars/7/reviews',
+    );
   });
+
+  it('keeps review-page server pagination through sparse pages and authorized deletion', async () => {
+    setCurrentUser(sessionUser(['Moderator']));
+    const user = userEvent.setup();
+    const text = `Full review.\nhttps://example.invalid/${'a'.repeat(640)}`;
+    const api = mockApi([
+      ...Array.from({ length: 10 }, (_, index) =>
+        profile({ userId: 20 - index, username: `Player-${index}`, tone: 5 }),
+      ),
+      profile({ userId: 2, username: 'Reviewer', review: text }),
+    ]);
+    const { router } = renderGuitar('/guitars/7/reviews');
+    const reviews = await screen.findByRole('region', { name: 'Reviews' });
+    expect(
+      await within(reviews).findByText('No reviews on this page.'),
+    ).toBeVisible();
+    await user.click(within(reviews).getByRole('button', { name: 'Next' }));
+    expect(
+      await within(reviews).findByText(text, {
+        exact: false,
+        normalizer: (value) => value,
+      }),
+    ).toBeVisible();
+    expect(
+      within(reviews).getByRole('link', { name: 'Reviewer' }),
+    ).toHaveAttribute('href', '/users/Reviewer');
+    expect(router.state.location.search).toBe('?p=2');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await user.click(
+      within(reviews).getByRole('button', {
+        name: 'Delete sound profile by Reviewer',
+      }),
+    );
+    expect(api.writes()).toHaveLength(0);
+    await user.click(
+      within(reviews).getByRole('button', { name: 'Confirm delete' }),
+    );
+    await waitFor(() => expect(api.state.profiles).toHaveLength(10));
+    expect(
+      await within(reviews).findByText('No reviews on this page.'),
+    ).toBeVisible();
+    await waitFor(() => expect(router.state.location.search).toBe('?p=1'));
+  });
+
+  it.each([
+    '/guitars/7',
+    '/guitars/7/sound-profiles',
+    '/guitars/7/reviews',
+    '/guitars/invalid/reviews',
+  ])(
+    'does not render sound-profile content for a missing guitar at %s',
+    async (path) => {
+      setCurrentUser(sessionUser());
+      const fetch = vi
+        .mocked(globalThis.fetch)
+        .mockResolvedValue(json('Not found', 404));
+      renderGuitar(path);
+      expect(
+        await screen.findByRole('heading', { name: 'Guitar Not Found' }),
+      ).toBeVisible();
+      expect(screen.queryByRole('form')).not.toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledTimes(path.includes('invalid') ? 0 : 1);
+    },
+  );
 });

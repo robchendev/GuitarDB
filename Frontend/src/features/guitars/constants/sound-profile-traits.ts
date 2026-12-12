@@ -3,7 +3,6 @@ import type { SoundProfileTrait } from '../types/sound-profile';
 export const soundProfileTraits = [
   {
     key: 'tone',
-    twoSided: true,
     label: 'Tone',
     low: 'Warm',
     high: 'Bright',
@@ -11,7 +10,6 @@ export const soundProfileTraits = [
   },
   {
     key: 'sustain',
-    twoSided: true,
     label: 'Sustain',
     low: 'Short',
     high: 'Long',
@@ -19,7 +17,6 @@ export const soundProfileTraits = [
   },
   {
     key: 'attack',
-    twoSided: true,
     label: 'Attack',
     low: 'Soft',
     high: 'Sharp',
@@ -27,7 +24,6 @@ export const soundProfileTraits = [
   },
   {
     key: 'noteSeparation',
-    twoSided: true,
     label: 'Note separation',
     low: 'Blended',
     high: 'Distinct',
@@ -35,7 +31,6 @@ export const soundProfileTraits = [
   },
   {
     key: 'overtones',
-    twoSided: true,
     label: 'Overtones',
     low: 'Less',
     high: 'More',
@@ -43,7 +38,6 @@ export const soundProfileTraits = [
   },
   {
     key: 'fullness',
-    twoSided: true,
     label: 'Fullness',
     low: 'Thin',
     high: 'Full',
@@ -51,7 +45,6 @@ export const soundProfileTraits = [
   },
   {
     key: 'dynamicRange',
-    twoSided: true,
     label: 'Dynamic range',
     low: 'Narrow',
     high: 'Wide',
@@ -59,7 +52,6 @@ export const soundProfileTraits = [
   },
   {
     key: 'acousticVolume',
-    twoSided: true,
     label: 'Acoustic volume',
     low: 'Quiet',
     high: 'Loud',
@@ -67,13 +59,12 @@ export const soundProfileTraits = [
   },
 ] as const satisfies readonly {
   key: SoundProfileTrait;
-  twoSided: boolean;
   label: string;
   low: string;
   high: string;
   hint: string;
 }[];
 
-export function getSoundProfileDisplayValue(value: number, twoSided: boolean) {
-  return twoSided ? value - 5 : value;
+export function getSoundProfileDisplayValue(value: number) {
+  return value - 5;
 }

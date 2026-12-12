@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Fragment, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router';
 
@@ -7,6 +7,7 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
 import table from '@/components/ui/table/table.module.css';
+import { usePagination } from '@/hooks/use-pagination';
 import { useAuth } from '@/lib/auth';
 import { readableDate } from '@/utils/dates';
 import { canModerate } from '@/utils/roles';
@@ -17,37 +18,131 @@ import {
   getSoundProfileDisplayValue,
   soundProfileTraits,
 } from '../constants/sound-profile-traits';
+import type { SoundProfileVote } from '../types/sound-profile';
 
 import styles from './sound-profiles.module.css';
 
-export function SoundProfileList({ guitarId }: { guitarId: number }) {
+export function SoundProfileList({
+  guitarId,
+  view,
+}: {
+  guitarId: number;
+  view: 'votes' | 'reviews';
+}) {
   const id = useId();
   const { user, roles } = useAuth();
   const moderator = canModerate(roles);
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination();
   const [deleting, setDeleting] = useState<number | null>(null);
   const result = useQuery(getSoundProfilesQueryOptions(guitarId, page));
   const remove = useDeleteSoundProfile(guitarId, user?.id ?? 0);
   const pagination = result.data?.pagination;
   const lastPage = pagination ? Math.max(1, pagination.totalPages) : null;
 
-  if (lastPage !== null && page > lastPage) {
-    setPage(lastPage);
-    return null;
-  }
+  useEffect(() => {
+    if (lastPage !== null && page > lastPage) setPage(lastPage);
+  }, [lastPage, page, setPage]);
+  const items = result.data?.items.filter((profile) =>
+    view === 'reviews'
+      ? Boolean(profile.review)
+      : soundProfileTraits.some(({ key }) => profile[key] !== null),
+  );
+  const deleteAction = (profile: SoundProfileVote) => {
+    if (!moderator || profile.userId === user?.id) return null;
+    const name = profile.username ?? `User #${profile.userId}`;
+    return deleting === profile.userId ? (
+      <div className={styles.confirmation}>
+        <p>Delete the sound profile by {name}?</p>
+        <div className={styles.actions}>
+          <button
+            className={actions.secondary}
+            type="button"
+            disabled={remove.isPending}
+            onClick={() =>
+              remove.mutate(profile.userId, {
+                onSuccess: () => {
+                  setDeleting(null);
+                  toast.success('Sound profile deleted.');
+                },
+              })
+            }
+          >
+            Confirm delete
+          </button>
+          <button
+            className={actions.secondary}
+            type="button"
+            disabled={remove.isPending}
+            onClick={() => setDeleting(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    ) : (
+      <button
+        className={actions.secondary}
+        type="button"
+        disabled={remove.isPending}
+        onClick={() => setDeleting(profile.userId)}
+      >
+        Delete sound profile by {name}
+      </button>
+    );
+  };
 
   return (
-    <section className={styles.section} aria-label="Individual sound profiles">
-      {result.isFetching && <p role="status">Loading sound profiles...</p>}
+    <section
+      className={styles.section}
+      aria-label={view === 'reviews' ? 'Reviews' : 'Individual sound profiles'}
+    >
+      {result.isFetching && (
+        <p role="status">
+          {view === 'reviews'
+            ? 'Loading reviews...'
+            : 'Loading sound profiles...'}
+        </p>
+      )}
       {result.isError && (
         <ErrorPanel error={result.error} retry={() => void result.refetch()} />
       )}
       {result.data && (
         <>
-          {result.data.items.length === 0 && (
-            <p>No sound profiles have been published yet.</p>
+          {items?.length === 0 && (
+            <p>
+              {view === 'reviews'
+                ? 'No reviews on this page.'
+                : 'No votes on this page.'}
+            </p>
           )}
-          {result.data.items.length > 0 && (
+          {view === 'reviews' && items && items.length > 0 && (
+            <ul className={styles.reviews}>
+              {items.map((profile) => (
+                <li key={profile.userId}>
+                  <div className={styles.reviewHeading}>
+                    {profile.username ? (
+                      <Link
+                        to={`/users/${encodeURIComponent(profile.username)}`}
+                      >
+                        {profile.username}
+                      </Link>
+                    ) : (
+                      `User #${profile.userId}`
+                    )}
+                    <time
+                      dateTime={profile.updatedAt}
+                      className={styles.dateCell}
+                    >
+                      {readableDate(profile.updatedAt)}
+                    </time>
+                  </div>
+                  <p className={styles.review}>{profile.review}</p>
+                  {deleteAction(profile)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {view === 'votes' && items && items.length > 0 && (
             <div
               className={table.scroll}
               role="region"
@@ -86,138 +181,69 @@ export function SoundProfileList({ guitarId }: { guitarId: number }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {result.data.items.map((profile) => {
+                  {items.map((profile) => {
                     const name = profile.username ?? `User #${profile.userId}`;
                     const contributorId = `${id}-${profile.userId}-name`;
                     return (
-                      <Fragment key={profile.userId}>
-                        <tr>
-                          <th
-                            id={contributorId}
-                            scope="row"
-                            className={styles.contributorColumn}
-                          >
-                            {profile.username ? (
-                              <Link
-                                to={`/users/${encodeURIComponent(profile.username)}`}
-                              >
-                                {profile.username}
-                              </Link>
-                            ) : (
-                              name
-                            )}
-                          </th>
-                          {soundProfileTraits.map(
-                            ({ key, low, high, twoSided }) => {
-                              const value =
-                                profile[key] === null
-                                  ? null
-                                  : getSoundProfileDisplayValue(
-                                      profile[key],
-                                      twoSided,
-                                    );
-                              return (
-                                <td
-                                  key={key}
-                                  headers={`${contributorId} ${id}-${key}`}
-                                  className={styles.ratingCell}
-                                >
-                                  {value === null ? (
-                                    <>
-                                      <span aria-hidden="true">-</span>
-                                      <span className={styles.visuallyHidden}>
-                                        Unanswered
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <span aria-hidden="true">{value}</span>
-                                      <span className={styles.visuallyHidden}>
-                                        {value}, {low} to {high}
-                                      </span>
-                                    </>
-                                  )}
-                                </td>
-                              );
-                            },
-                          )}
-                          <td
-                            headers={`${contributorId} ${id}-updated`}
-                            className={styles.dateCell}
-                          >
-                            <time dateTime={profile.updatedAt}>
-                              {readableDate(profile.updatedAt)}
-                            </time>
-                          </td>
-                          {moderator && (
-                            <td headers={`${contributorId} ${id}-actions`}>
-                              {profile.userId !== user?.id &&
-                                (deleting === profile.userId ? (
-                                  <div className={styles.confirmation}>
-                                    <p>Delete the sound profile by {name}?</p>
-                                    <div className={styles.actions}>
-                                      <button
-                                        className={actions.secondary}
-                                        type="button"
-                                        disabled={remove.isPending}
-                                        onClick={() =>
-                                          remove.mutate(profile.userId, {
-                                            onSuccess: () => {
-                                              setDeleting(null);
-                                              toast.success(
-                                                'Sound profile deleted.',
-                                              );
-                                            },
-                                          })
-                                        }
-                                      >
-                                        Confirm delete
-                                      </button>
-                                      <button
-                                        className={actions.secondary}
-                                        type="button"
-                                        disabled={remove.isPending}
-                                        onClick={() => setDeleting(null)}
-                                      >
-                                        Cancel
-                                      </button>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <button
-                                    className={actions.secondary}
-                                    type="button"
-                                    disabled={remove.isPending}
-                                    onClick={() => setDeleting(profile.userId)}
-                                  >
-                                    Delete sound profile by {name}
-                                  </button>
-                                ))}
-                            </td>
-                          )}
-                        </tr>
-                        {profile.review && (
-                          <tr>
-                            <td
-                              colSpan={moderator ? 11 : 10}
-                              headers={contributorId}
+                      <tr key={profile.userId}>
+                        <th
+                          id={contributorId}
+                          scope="row"
+                          className={styles.contributorColumn}
+                        >
+                          {profile.username ? (
+                            <Link
+                              to={`/users/${encodeURIComponent(profile.username)}`}
                             >
-                              <details className={styles.reviewDisclosure}>
-                                <summary>
-                                  Review
+                              {profile.username}
+                            </Link>
+                          ) : (
+                            name
+                          )}
+                        </th>
+                        {soundProfileTraits.map(({ key, low, high }) => {
+                          const value =
+                            profile[key] === null
+                              ? null
+                              : getSoundProfileDisplayValue(profile[key]);
+                          return (
+                            <td
+                              key={key}
+                              headers={`${contributorId} ${id}-${key}`}
+                              className={styles.ratingCell}
+                            >
+                              {value === null ? (
+                                <>
+                                  <span aria-hidden="true">-</span>
                                   <span className={styles.visuallyHidden}>
-                                    {' '}
-                                    by {name}
+                                    Unanswered
                                   </span>
-                                </summary>
-                                <p className={styles.review}>
-                                  {profile.review}
-                                </p>
-                              </details>
+                                </>
+                              ) : (
+                                <>
+                                  <span aria-hidden="true">{value}</span>
+                                  <span className={styles.visuallyHidden}>
+                                    {value}, {low} to {high}
+                                  </span>
+                                </>
+                              )}
                             </td>
-                          </tr>
+                          );
+                        })}
+                        <td
+                          headers={`${contributorId} ${id}-updated`}
+                          className={styles.dateCell}
+                        >
+                          <time dateTime={profile.updatedAt}>
+                            {readableDate(profile.updatedAt)}
+                          </time>
+                        </td>
+                        {moderator && (
+                          <td headers={`${contributorId} ${id}-actions`}>
+                            {deleteAction(profile)}
+                          </td>
                         )}
-                      </Fragment>
+                      </tr>
                     );
                   })}
                 </tbody>
