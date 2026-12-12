@@ -132,6 +132,11 @@ internal sealed class ApiRateLimitConvention : IApplicationModelConvention
               _ => null
             };
           }
+          else if (controller.ControllerType == typeof(SoundProfilesController)
+            && action.ActionName == nameof(SoundProfilesController.Summary))
+          {
+            scope = ApiRateLimitScope.Detail;
+          }
           else if (selector.ActionConstraints?.OfType<HttpMethodActionConstraint>()
             .Any(constraint => constraint.HttpMethods.Contains("GET")) == true
             && (action.Attributes.OfType<IAllowAnonymous>().Any() || controller.Attributes.OfType<IAllowAnonymous>().Any()))
