@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using Backend.Entities;
 
 namespace Backend.DTOs;
 
 public class SoundProfileInput : IValidatableObject
 {
+  public string? Review { get; set; }
   public short? Tone { get; set; }
   public short? Sustain { get; set; }
   public short? Attack { get; set; }
@@ -16,9 +18,11 @@ public class SoundProfileInput : IValidatableObject
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
   {
     short?[] values = [Tone, Sustain, Attack, NoteSeparation, Overtones, Fullness, DynamicRange, AcousticVolume];
-    if (values.Any(value => value is < -5 or > 5))
-      yield return new ValidationResult("Ratings must be whole numbers from -5 to 5.");
-    if (values.All(value => value == null))
-      yield return new ValidationResult("Answer at least one trait, or delete your sound profile.");
+    if (values.Any(value => value is < 0 or > 10))
+      yield return new ValidationResult("Ratings must be whole numbers from 0 to 10.");
+    if (Review?.Length > SoundProfileVote.MaxReviewLength)
+      yield return new ValidationResult("Reviews must be at most 10,000 characters, including spaces.");
+    if (values.All(value => value == null) && string.IsNullOrWhiteSpace(Review))
+      yield return new ValidationResult("Answer at least one trait or write a review.");
   }
 }
