@@ -225,7 +225,14 @@ describe('guitar sound profiles', () => {
     expect(summaryHint).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText(soundProfileTraits[0].hint)).not.toBeVisible();
     let form = await editor();
-    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('meter', { name: 'Tone' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Individual sound profiles' }),
+      ).getByRole('meter', { name: 'Author Tone' }),
+    ).toHaveAttribute('aria-valuenow', '-4');
     const tone = within(form).getByRole('slider', { name: 'Tone' });
     expect(tone).toHaveValue('-4');
     expect(tone).toHaveFocus();

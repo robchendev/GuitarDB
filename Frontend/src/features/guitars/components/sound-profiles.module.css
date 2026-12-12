@@ -2,7 +2,6 @@
   display: grid;
   gap: 12px;
   min-width: 0;
-  max-width: 70ch;
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--color-panel);
@@ -23,6 +22,14 @@
   min-width: 0;
 }
 
+.soundProfiles > .toolbar,
+.soundProfiles > .actions,
+.soundProfiles > p,
+.summary,
+.editor {
+  max-width: 70ch;
+}
+
 .section {
   margin-top: 8px;
 }
@@ -32,6 +39,13 @@
   display: grid;
   min-width: 0;
   gap: 0;
+}
+
+.summary {
+  grid-template-columns:
+    9.5rem max-content minmax(0, 1fr)
+    max-content max-content max-content;
+  column-gap: 6px;
 }
 
 .traitRow {
@@ -44,16 +58,23 @@
 }
 
 .summary .traitRow {
-  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: inherit;
 }
 
 .summary .traitScale {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-column: 2 / 5;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 6px;
+  column-gap: inherit;
   font-size: 0.75rem;
   color: var(--fgColor-muted);
+}
+
+.summary .traitHint {
+  grid-column: 1 / -1;
 }
 
 .traitLabel,
@@ -212,9 +233,11 @@
 }
 
 .summaryValue {
-  display: flex;
+  display: grid;
+  grid-column: 5 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
-  gap: 8px;
+  column-gap: inherit;
   font-size: 0.875rem;
   white-space: nowrap;
 
@@ -228,17 +251,29 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 24px;
 }
 
 .profile {
   display: grid;
+  min-width: 0;
   gap: 8px;
   padding-block: 12px;
   border-top: 1px solid var(--color-panel);
+
+  > button {
+    justify-self: start;
+  }
 }
 
 .profileHeading {
+  h4 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   p {
     font-size: 0.875rem;
     color: var(--fgColor-muted);
@@ -247,14 +282,34 @@
 
 .ratings {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px 24px;
+  grid-template-columns: 8rem max-content minmax(0, 1fr) max-content 3ch;
+  gap: 4px 6px;
 
   > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    column-gap: inherit;
   }
+
+  dd {
+    display: grid;
+    grid-column: 2 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    column-gap: inherit;
+    min-width: 0;
+    font-size: 0.75rem;
+    color: var(--fgColor-muted);
+  }
+}
+
+.profileValue {
+  font-size: 0.875rem;
+  text-align: right;
+  color: var(--color-text);
+  white-space: nowrap;
 }
 
 .confirmation {
@@ -272,19 +327,35 @@
   white-space: nowrap;
 }
 
+@media (width <= 900px) {
+  .profiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ratings {
+    grid-template-columns: 6rem max-content minmax(0, 1fr) max-content 3ch;
+    column-gap: 4px;
+  }
+}
+
 @media (width <= 600px) {
   .traitRow {
     grid-template-columns: 6.25rem minmax(0, 1fr) 32px;
     column-gap: 8px;
   }
 
-  .summary .traitRow {
-    grid-template-columns: 6rem minmax(0, 1fr) auto;
-    column-gap: 4px;
+  .summary {
+    grid-template-columns:
+      5.5rem max-content minmax(0, 1fr)
+      max-content max-content max-content;
+    column-gap: 2px;
   }
 
-  .summary .traitScale,
+  .summary .hintToggle {
+    font-size: 0.875rem;
+  }
+
   .summaryValue {
-    gap: 4px;
+    font-size: 0.75rem;
   }
 }
