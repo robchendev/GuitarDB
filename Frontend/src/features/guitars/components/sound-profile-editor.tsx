@@ -85,11 +85,11 @@ export function SoundProfileEditor({
       }}
     >
       <p>
-        Your profile and review are public. Save publishes both immediately.
+        Your profile and review are public and publish immediately when saved.
       </p>
       <p id={`${id}-hint`}>
-        Click a scale or use arrow keys to rate. Space selects its current
-        value; reset leaves a trait unanswered.
+        Click a scale or use arrow keys to rate. Press Space to select the
+        current value; Reset leaves a trait unanswered.
       </p>
       <fieldset disabled={busy} className={styles.fields}>
         <legend className={styles.visuallyHidden}>Your trait ratings</legend>
@@ -216,12 +216,13 @@ export function SoundProfileEditor({
                 }}
               />
               <p id={`${id}-review-count`} className={styles.reviewCount}>
-                {values.review?.length ?? 0} / {soundProfileReviewMaxLength}
+                {(values.review?.length ?? 0).toLocaleString('en-US')} /{' '}
+                {soundProfileReviewMaxLength.toLocaleString('en-US')}
               </p>
             </div>
           )}
         />
-        {!hasAnswer && <p>Answer at least one trait or write a review.</p>}
+        {!hasAnswer && <p>Rate at least one trait or write a review.</p>}
         <div className={styles.actions}>
           <button
             className={actions.primary}
@@ -242,7 +243,7 @@ export function SoundProfileEditor({
         </div>
         {confirmDelete && (
           <div className={styles.confirmation}>
-            <p>Delete your entire published sound profile?</p>
+            <p>Delete your published sound profile and any review?</p>
             <div className={styles.actions}>
               <button
                 className={actions.secondary}

@@ -51,7 +51,7 @@ public class SoundProfileService(ISoundProfileRepository profiles, ILogger<Sound
     if (actorId == null) return ServiceResult<bool>.Failure(401, "Sign in to continue.");
     var target = ownerId ?? actorId.Value;
     if (target != actorId && !canModerate)
-      return ServiceResult<bool>.Failure(403, "You cannot remove another contributor's sound profile.");
+      return ServiceResult<bool>.Failure(403, "You cannot delete another contributor's sound profile.");
     if (!await profiles.GuitarExistsAsync(guitarId, cancellationToken))
       return ServiceResult<bool>.Failure(404, "Guitar not found.");
     return await profiles.DeleteAsync(guitarId, target, cancellationToken)

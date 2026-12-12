@@ -40,7 +40,7 @@ export const soundProfileInputSchema = soundProfileValuesSchema.refine(
   ({ review, ...ratings }) =>
     Object.values(ratings).some((value) => value !== null) ||
     Boolean(review?.trim()),
-  { message: 'Answer at least one trait or write a review.' },
+  { message: 'Rate at least one trait or write a review.' },
 );
 
 export const soundProfileSchema = soundProfileValuesSchema.extend({

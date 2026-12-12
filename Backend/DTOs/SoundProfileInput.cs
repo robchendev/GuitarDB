@@ -23,6 +23,6 @@ public class SoundProfileInput : IValidatableObject
     if (Review?.Length > SoundProfileVote.MaxReviewLength)
       yield return new ValidationResult("Reviews must be at most 10,000 characters, including spaces.");
     if (values.All(value => value == null) && string.IsNullOrWhiteSpace(Review))
-      yield return new ValidationResult("Answer at least one trait or write a review.");
+      yield return new ValidationResult("Rate at least one trait or write a review.");
   }
 }

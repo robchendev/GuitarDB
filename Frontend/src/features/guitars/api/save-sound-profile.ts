@@ -21,7 +21,7 @@ export function useSaveSoundProfile(guitarId: number, userId: number) {
     mutationFn: async (values: SoundProfileValues) => {
       const session = getSession();
       if (session.user?.id !== userId)
-        throw new Error('Sign in with the account you were editing with.');
+        throw new Error('Sign in with the account you were using to edit.');
       const input = soundProfileInputSchema.parse(values);
       await request(`guitars/${guitarId}/sound-profiles/mine`, z.unknown(), {
         method: 'PUT',

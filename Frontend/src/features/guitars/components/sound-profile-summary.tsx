@@ -36,6 +36,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
         {soundProfileTraits.map((trait) => {
           const { key, low, high } = trait;
           const aggregate = summary[key];
+          const countLabel = `${aggregate.count} ${aggregate.count === 1 ? 'rating' : 'ratings'}`;
           const storedValue = aggregate[statistic];
           const value =
             storedValue === null
@@ -50,10 +51,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
                   <span>
                     {value === null ? 'No ratings' : value.toFixed(1)}
                   </span>
-                  <span>
-                    {aggregate.count}{' '}
-                    {aggregate.count === 1 ? 'rating' : 'ratings'}
-                  </span>
+                  <span>{countLabel}</span>
                 </p>
               }
             >
@@ -75,7 +73,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
                     aria-valuetext={
                       value === null
                         ? undefined
-                        : `${statistic} ${value.toFixed(1)}, ${low} to ${high}, ${aggregate.count} ratings`
+                        : `${statistic} ${value.toFixed(1)}, ${low} to ${high}, ${countLabel}`
                     }
                   >
                     {trait.twoSided ? (
