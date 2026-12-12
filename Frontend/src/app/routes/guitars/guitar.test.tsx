@@ -146,6 +146,14 @@ async function editor() {
   return screen.findByRole('form', { name: 'Your sound profile' });
 }
 
+async function recentVotes() {
+  const button = screen.getByRole('button', { name: 'Recent votes' });
+  if (button.getAttribute('aria-expanded') !== 'true') {
+    await userEvent.click(button);
+  }
+  return screen.findByRole('region', { name: 'Individual sound profiles' });
+}
+
 describe('guitar sound profiles', () => {
   it('shows public aggregates from the first vote and switches to median without another request', async () => {
     const user = userEvent.setup();
@@ -180,9 +188,6 @@ describe('guitar sound profiles', () => {
     ).not.toBeInTheDocument();
     expect(screen.getAllByText('No ratings')).toHaveLength(6);
     expect(screen.getByText('1 rating')).toBeVisible();
-    expect(
-      await screen.findByRole('link', { name: 'Public-player' }),
-    ).toHaveAttribute('href', '/users/Public-player');
     const requests = api.fetch.mock.calls.length;
     await user.click(screen.getByRole('button', { name: 'Median' }));
     expect(tone).toHaveAttribute('aria-valuenow', '1.5');
@@ -201,6 +206,27 @@ describe('guitar sound profiles', () => {
         requestUrl(input).endsWith('/mine'),
       ),
     ).toBe(false);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(
+      api.fetch.mock.calls.filter(
+        ([input]) =>
+          new URL(requestUrl(input)).pathname ===
+          '/api/guitars/7/sound-profiles',
+      ),
+    ).toHaveLength(0);
+    const list = await recentVotes();
+    expect(
+      await within(list).findByRole('table', { name: 'Recent votes' }),
+    ).toBeVisible();
+    expect(
+      within(list).getByRole('link', { name: 'Public-player' }),
+    ).toHaveAttribute('href', '/users/Public-player');
+    expect(
+      within(list).getByRole('cell', { name: '-1, Warm to Bright' }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Recent votes' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(tone).toHaveAttribute('aria-valuenow', '1.5');
   });
 
   it('switches aggregate bars to personal ratings and toggles hints without submitting', async () => {
@@ -224,15 +250,14 @@ describe('guitar sound profiles', () => {
     await user.keyboard('{Enter}');
     expect(summaryHint).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText(soundProfileTraits[0].hint)).not.toBeVisible();
+    const list = await recentVotes();
     let form = await editor();
     expect(
       screen.queryByRole('meter', { name: 'Tone' }),
     ).not.toBeInTheDocument();
     expect(
-      within(
-        screen.getByRole('region', { name: 'Individual sound profiles' }),
-      ).getByRole('meter', { name: 'Author Tone' }),
-    ).toHaveAttribute('aria-valuenow', '-4');
+      await within(list).findByRole('cell', { name: '-4, Warm to Bright' }),
+    ).toBeVisible();
     const tone = within(form).getByRole('slider', { name: 'Tone' });
     expect(tone).toHaveValue('-4');
     expect(tone).toHaveFocus();
@@ -318,27 +343,25 @@ describe('guitar sound profiles', () => {
         name: 'Delete my sound profile',
       }),
     ).toBeEnabled();
-    const individual = screen.getByRole('region', {
-      name: 'Individual sound profiles',
-    });
+    const individual = await recentVotes();
     expect(
-      within(individual).getByRole('link', { name: 'Author' }),
+      await within(individual).findByRole('link', { name: 'Author' }),
     ).toHaveAttribute('href', '/users/Author');
     expect(
-      within(individual).getByText('Tone').nextElementSibling,
-    ).toHaveTextContent('0');
+      within(individual).getByRole('cell', { name: '0, Warm to Bright' }),
+    ).toBeVisible();
     expect(
-      within(individual).getByText('Sustain').nextElementSibling,
-    ).toHaveTextContent('0');
+      within(individual).getByRole('cell', { name: '0, Short to Long' }),
+    ).toBeVisible();
     expect(
-      within(individual).getByRole('meter', { name: 'Author Fullness' }),
-    ).toHaveAttribute('aria-valuenow', '5');
+      within(individual).getByRole('cell', { name: '5, Thin to Full' }),
+    ).toBeVisible();
     expect(
-      within(individual).getByRole('meter', { name: 'Author Acoustic volume' }),
-    ).toHaveAttribute('aria-valuenow', '-5');
+      within(individual).getByRole('cell', { name: '-5, Quiet to Loud' }),
+    ).toBeVisible();
     expect(
-      within(individual).getByText('Attack').nextElementSibling,
-    ).toHaveTextContent('Unanswered');
+      within(individual).getAllByRole('cell', { name: 'Unanswered' }),
+    ).toHaveLength(4);
   });
 
   it('replaces all saved traits, invalidates the public summary, and retains edits on failed save and background refetch', async () => {
@@ -423,11 +446,16 @@ describe('guitar sound profiles', () => {
       profile({ review: 'A clear sound and a comfortable neck.' }),
     ]);
     expect(screen.queryByRole('meter')).not.toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole('region', { name: 'Individual sound profiles' }),
-      ).getByText('A clear sound and a comfortable neck.'),
-    ).toBeVisible();
+    const list = await recentVotes();
+    const disclosure = await within(list).findByText('Review', {
+      selector: 'summary',
+    });
+    const publishedReview = within(list).getByText(
+      'A clear sound and a comfortable neck.',
+    );
+    expect(publishedReview).not.toBeVisible();
+    await user.click(disclosure);
+    expect(publishedReview).toBeVisible();
     form = await editor();
     review = within(form).getByRole('textbox', { name: 'Review (optional)' });
     expect(review).toHaveValue('A clear sound and a comfortable neck.');
@@ -556,7 +584,9 @@ describe('guitar sound profiles', () => {
       within(form).getByRole('button', { name: 'Save sound profile' }),
     ).toBeDisabled();
     expect(
-      await screen.findByText('No sound profiles have been published yet.'),
+      await within(await recentVotes()).findByText(
+        'No sound profiles have been published yet.',
+      ),
     ).toBeVisible();
   });
 
@@ -618,17 +648,27 @@ describe('guitar sound profiles', () => {
           profile({
             userId: 20 - index,
             username: `Player-${20 - index}`,
-            tone: 0,
+            tone: index === 0 ? 5 : 0,
+            review: index === 0 ? 'A published review.' : null,
           }),
         ),
       );
       renderGuitar();
-      const list = await screen.findByRole('region', {
-        name: 'Individual sound profiles',
-      });
+      await screen.findByRole('button', { name: 'Recent votes' });
+      const list = await recentVotes();
       expect(
         await within(list).findByRole('link', { name: 'Player-20' }),
       ).toHaveAttribute('href', '/users/Player-20');
+      expect(
+        within(list).getByRole('cell', { name: '0, Warm to Bright' }),
+      ).toBeVisible();
+      expect(
+        within(list).getAllByRole('cell', { name: 'Unanswered' }),
+      ).toHaveLength(70);
+      await user.click(
+        within(list).getByText('Review', { selector: 'summary' }),
+      );
+      expect(within(list).getByText('A published review.')).toBeVisible();
       await user.click(within(list).getByRole('button', { name: 'Next' }));
       expect(
         await within(list).findByRole('link', { name: 'Player-10' }),
@@ -636,6 +676,9 @@ describe('guitar sound profiles', () => {
       expect(
         within(list).queryByRole('link', { name: 'Player-20' }),
       ).not.toBeInTheDocument();
+      expect(
+        within(list).getByRole('cell', { name: '-5, Warm to Bright' }),
+      ).toBeVisible();
       await user.click(
         within(list).getByRole('button', {
           name: 'Delete sound profile by Player-10',
@@ -663,7 +706,11 @@ describe('guitar sound profiles', () => {
       profile({ userId: 2, username: 'Other-player', tone: 0 }),
     ]);
     renderGuitar();
-    const link = await screen.findByRole('link', { name: 'Other-player' });
+    await screen.findByRole('button', { name: 'Recent votes' });
+    const list = await recentVotes();
+    const link = await within(list).findByRole('link', {
+      name: 'Other-player',
+    });
     expect(link).toHaveAttribute('href', '/users/Other-player');
     expect(
       screen.queryByRole('button', { name: /Delete sound profile by/ }),
