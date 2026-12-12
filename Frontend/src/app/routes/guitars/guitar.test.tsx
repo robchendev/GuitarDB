@@ -1,0 +1,522 @@
+import { onlineManager } from '@tanstack/react-query';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { soundProfileKeys } from '@/features/guitars/api/sound-profile-query-keys';
+import {
+  emptySoundProfile,
+  soundProfileValuesSchema,
+  type SoundProfileSummary,
+  type SoundProfileVote,
+} from '@/features/guitars/types/sound-profile';
+import { queryClient } from '@/lib/react-query';
+import { getSession, setCurrentUser, signOut } from '@/stores/session';
+import {
+  deferred,
+  guitar,
+  json,
+  page,
+  requestBody,
+  requestUrl,
+  sessionUser,
+} from '@/testing/fixtures';
+import { renderRoute } from '@/testing/render';
+import type { User } from '@/types/auth';
+
+import GuitarDetailsRoute from './guitar';
+
+const noRatings = { count: 0, average: null, median: null };
+const emptySummary: SoundProfileSummary = {
+  tone: noRatings,
+  sustain: noRatings,
+  attack: noRatings,
+  noteSeparation: noRatings,
+  overtones: noRatings,
+  fullness: noRatings,
+  dynamicRange: noRatings,
+  acousticVolume: noRatings,
+};
+
+function profile(values: Partial<SoundProfileVote> = {}): SoundProfileVote {
+  return {
+    ...emptySoundProfile,
+    userId: 1,
+    username: 'Author',
+    updatedAt: '2026-12-01T10:00:00Z',
+    ...values,
+  };
+}
+
+function mockApi(
+  initialProfiles: SoundProfileVote[] = [],
+  users: User[] = getSession().user ? [getSession().user!] : [],
+) {
+  const state = {
+    profiles: initialProfiles,
+    summary: emptySummary,
+    saveFailures: 0,
+    networkOffline: false,
+    pendingSave: undefined as Promise<Response> | undefined,
+  };
+  const fetch = vi
+    .mocked(globalThis.fetch)
+    .mockImplementation(async (input, options) => {
+      const url = new URL(requestUrl(input));
+      const method = options?.method ?? 'GET';
+      const token = new Headers(options?.headers).get('Authorization');
+      const actor = users.find((user) => token === `Bearer ${user.token}`);
+      const base = '/api/guitars/7/sound-profiles';
+      if (url.pathname === '/api/guitars/7') return json(guitar);
+      if (url.pathname === `${base}/summary`) return json(state.summary);
+      if (url.pathname === base && method === 'GET') {
+        const currentPage = Number(url.searchParams.get('page'));
+        expect(url.searchParams.get('pageSize')).toBe('10');
+        return page(
+          state.profiles.slice((currentPage - 1) * 10, currentPage * 10),
+          currentPage,
+          10,
+          state.profiles.length,
+        );
+      }
+      if (url.pathname === `${base}/mine`) {
+        if (!actor) return json('Unauthorized', 401);
+        if (method === 'GET')
+          return json({
+            profile:
+              state.profiles.find((item) => item.userId === actor.id) ?? null,
+          });
+        if (method === 'PUT') {
+          if (state.networkOffline) throw new TypeError('Network unavailable.');
+          if (state.saveFailures-- > 0) return json('Save failed', 500);
+          if (state.pendingSave) {
+            const response = await state.pendingSave;
+            if (!response.ok) return response;
+          }
+          const values = soundProfileValuesSchema.parse(requestBody(options));
+          state.profiles = [
+            profile({ ...values, userId: actor.id, username: actor.username }),
+            ...state.profiles.filter((item) => item.userId !== actor.id),
+          ];
+          return json(true);
+        }
+        if (method === 'DELETE') {
+          state.profiles = state.profiles.filter(
+            (item) => item.userId !== actor.id,
+          );
+          return new Response(null, { status: 204 });
+        }
+      }
+      if (url.pathname.startsWith(`${base}/`) && method === 'DELETE') {
+        if (!actor) return json('Unauthorized', 401);
+        const target = Number(url.pathname.split('/').at(-1));
+        state.profiles = state.profiles.filter(
+          (item) => item.userId !== target,
+        );
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected request: ${method} ${url.pathname}`);
+    });
+  return {
+    state,
+    fetch,
+    writes: () =>
+      fetch.mock.calls.filter(([, options]) =>
+        ['PUT', 'DELETE'].includes(options?.method ?? ''),
+      ),
+  };
+}
+
+function renderGuitar() {
+  return renderRoute(<GuitarDetailsRoute />, '/guitars/7', '/guitars/:id');
+}
+
+async function editor() {
+  return screen.findByRole('form', { name: 'Your sound profile' });
+}
+
+describe('guitar sound profiles', () => {
+  it('shows public aggregates from the first vote and switches to median without another request', async () => {
+    const user = userEvent.setup();
+    const api = mockApi([
+      profile({ tone: -1, sustain: 0, userId: 2, username: 'Public-player' }),
+      profile({ tone: 1, userId: 3 }),
+      profile({ tone: 2, userId: 4 }),
+      profile({ tone: 3, userId: 5 }),
+    ]);
+    api.state.summary = {
+      ...emptySummary,
+      tone: { count: 4, average: 1.25, median: 1.5 },
+      sustain: { count: 1, average: 0, median: 0 },
+    };
+    renderGuitar();
+    const tone = await screen.findByRole('meter', { name: 'Tone' });
+    expect(tone).toHaveAttribute('aria-valuenow', '1.25');
+    expect(tone).toHaveAttribute(
+      'aria-valuetext',
+      'average 1.3, Warm to Bright, 4 ratings',
+    );
+    expect(screen.getByRole('meter', { name: 'Sustain' })).toHaveAttribute(
+      'aria-valuenow',
+      '0',
+    );
+    expect(
+      screen.queryByRole('meter', { name: 'Attack' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('No ratings · 0 ratings')).toHaveLength(6);
+    expect(screen.getByText('0.0 · 1 rating')).toBeVisible();
+    expect(
+      await screen.findByRole('link', { name: 'Public-player' }),
+    ).toHaveAttribute('href', '/users/Public-player');
+    const requests = api.fetch.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Median' }));
+    expect(tone).toHaveAttribute('aria-valuenow', '1.5');
+    expect(tone).toHaveAttribute(
+      'aria-valuetext',
+      'median 1.5, Warm to Bright, 4 ratings',
+    );
+    expect(screen.getByRole('button', { name: 'Median' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(api.fetch).toHaveBeenCalledTimes(requests);
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(
+      api.fetch.mock.calls.some(([input]) =>
+        requestUrl(input).endsWith('/mine'),
+      ),
+    ).toBe(false);
+  });
+
+  it('keeps unanswered distinct from deliberate zero, clears a trait, and publishes one whole profile', async () => {
+    setCurrentUser(sessionUser());
+    const user = userEvent.setup();
+    const api = mockApi();
+    renderGuitar();
+    const form = await editor();
+    const tone = within(form).getByRole('slider', { name: 'Tone' });
+    const save = within(form).getByRole('button', {
+      name: 'Save sound profile',
+    });
+    expect(tone).toHaveAttribute('aria-valuetext', 'Unanswered');
+    expect(save).toBeDisabled();
+    fireEvent.submit(form);
+    await user.click(
+      within(form).getByRole('button', { name: 'Set Tone to 0' }),
+    );
+    expect(tone).toHaveAttribute('aria-valuetext', '0, Warm to Bright');
+    expect(save).toBeEnabled();
+    await user.click(within(form).getByRole('button', { name: 'Clear Tone' }));
+    expect(tone).toHaveAttribute('aria-valuetext', 'Unanswered');
+    expect(save).toBeDisabled();
+    fireEvent.change(within(form).getByRole('slider', { name: 'Sustain' }), {
+      target: { value: '5' },
+    });
+    await user.click(
+      within(form).getByRole('button', { name: 'Set Tone to 0' }),
+    );
+    expect(api.writes()).toHaveLength(0);
+    await user.click(save);
+    await waitFor(() => expect(api.writes()).toHaveLength(1));
+    const [url, options] = api.writes()[0]!;
+    expect(requestUrl(url)).toMatch(/\/api\/guitars\/7\/sound-profiles\/mine$/);
+    expect(options?.method).toBe('PUT');
+    expect(requestBody(options)).toEqual({
+      ...emptySoundProfile,
+      tone: 0,
+      sustain: 5,
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Delete my sound profile' }),
+    ).toBeEnabled();
+    const individual = screen.getByRole('region', {
+      name: 'Individual sound profiles',
+    });
+    expect(
+      within(individual).getByRole('link', { name: 'Author' }),
+    ).toHaveAttribute('href', '/users/Author');
+    expect(
+      within(individual).getByText('Tone').nextElementSibling,
+    ).toHaveTextContent('0');
+    expect(
+      within(individual).getByText('Attack').nextElementSibling,
+    ).toHaveTextContent('Unanswered');
+  });
+
+  it('replaces all saved traits, invalidates the public summary, and retains edits on failed save and background refetch', async () => {
+    setCurrentUser(sessionUser());
+    const user = userEvent.setup();
+    const api = mockApi([profile({ tone: -4, sustain: 2 })]);
+    api.state.saveFailures = 1;
+    renderGuitar();
+    const form = await editor();
+    const tone = within(form).getByRole('slider', { name: 'Tone' });
+    await user.click(
+      within(form).getByRole('button', { name: 'Set Tone to 0' }),
+    );
+    await user.click(
+      within(form).getByRole('button', { name: 'Clear Sustain' }),
+    );
+    fireEvent.change(within(form).getByRole('slider', { name: 'Fullness' }), {
+      target: { value: '-5' },
+    });
+    await user.click(
+      within(form).getByRole('button', { name: 'Save sound profile' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/server/);
+    expect(tone).toHaveValue('0');
+    expect(
+      within(form).getByRole('slider', { name: 'Sustain' }),
+    ).toHaveAttribute('aria-valuetext', 'Unanswered');
+    api.state.profiles = [profile({ tone: 5, sustain: -3 })];
+    await act(() =>
+      queryClient.invalidateQueries({
+        queryKey: soundProfileKeys.mine(7, 1),
+      }),
+    );
+    expect(tone).toHaveValue('0');
+    expect(within(form).getByRole('slider', { name: 'Fullness' })).toHaveValue(
+      '-5',
+    );
+    api.state.summary = {
+      ...emptySummary,
+      tone: { count: 1, average: 0, median: 0 },
+    };
+    await user.click(
+      within(form).getByRole('button', { name: 'Save sound profile' }),
+    );
+    await waitFor(() => expect(api.writes()).toHaveLength(2));
+    expect(requestBody(api.writes()[1]?.[1])).toEqual({
+      ...emptySoundProfile,
+      tone: 0,
+      fullness: -5,
+    });
+    expect(await screen.findByRole('meter', { name: 'Tone' })).toHaveAttribute(
+      'aria-valuenow',
+      '0',
+    );
+  });
+
+  it('reports an offline save without queuing it and keeps the draft for an explicit retry', async () => {
+    setCurrentUser(sessionUser());
+    const user = userEvent.setup();
+    const api = mockApi();
+    renderGuitar();
+    const form = await editor();
+    await user.click(
+      within(form).getByRole('button', { name: 'Set Tone to 0' }),
+    );
+    try {
+      api.state.networkOffline = true;
+      act(() => onlineManager.setOnline(false));
+      await user.click(
+        within(form).getByRole('button', { name: 'Save sound profile' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Unable to reach GuitarDB',
+      );
+      expect(api.writes()).toHaveLength(1);
+      expect(within(form).getByRole('slider', { name: 'Tone' })).toHaveValue(
+        '0',
+      );
+      expect(
+        within(form).getByRole('button', { name: 'Save sound profile' }),
+      ).toBeEnabled();
+      api.state.networkOffline = false;
+      await act(async () => {
+        onlineManager.setOnline(true);
+        await queryClient.resumePausedMutations();
+      });
+      expect(api.writes()).toHaveLength(1);
+      expect(api.state.profiles).toHaveLength(0);
+      await user.click(
+        within(form).getByRole('button', { name: 'Save sound profile' }),
+      );
+      await waitFor(() => expect(api.state.profiles).toHaveLength(1));
+      expect(api.writes()).toHaveLength(2);
+      expect(api.state.profiles[0]?.tone).toBe(0);
+    } finally {
+      act(() => onlineManager.setOnline(true));
+    }
+  });
+
+  it('sends one save while pending and deletes the entire published profile after confirmation', async () => {
+    setCurrentUser(sessionUser());
+    const user = userEvent.setup();
+    const api = mockApi([profile({ attack: -2 })]);
+    const pending = deferred<Response>();
+    api.state.pendingSave = pending.promise;
+    renderGuitar();
+    const form = await editor();
+    const save = within(form).getByRole('button', {
+      name: 'Save sound profile',
+    });
+    await user.click(save);
+    expect(
+      within(form).getByRole('button', { name: 'Saving...' }),
+    ).toBeDisabled();
+    expect(within(form).getByRole('slider', { name: 'Attack' })).toBeDisabled();
+    fireEvent.submit(form);
+    expect(api.writes()).toHaveLength(1);
+    pending.resolve(json(true));
+    const deleteButton = await screen.findByRole('button', {
+      name: 'Delete my sound profile',
+    });
+    await waitFor(() => expect(deleteButton).toBeEnabled());
+    await user.click(
+      within(form).getByRole('button', { name: 'Clear Attack' }),
+    );
+    expect(
+      within(form).getByRole('button', { name: 'Save sound profile' }),
+    ).toBeDisabled();
+    await user.click(deleteButton);
+    expect(api.writes()).toHaveLength(1);
+    await user.click(
+      within(form).getByRole('button', { name: 'Confirm delete' }),
+    );
+    await waitFor(() => expect(api.state.profiles).toHaveLength(0));
+    await waitFor(() =>
+      expect(
+        within(form).getByRole('slider', { name: 'Attack' }),
+      ).toHaveAttribute('aria-valuetext', 'Unanswered'),
+    );
+    expect(requestUrl(api.writes()[1]?.[0])).toMatch(/\/sound-profiles\/mine$/);
+    expect(api.writes()[1]?.[1]?.method).toBe('DELETE');
+    expect(
+      within(form).getByRole('button', { name: 'Save sound profile' }),
+    ).toBeDisabled();
+    expect(
+      await screen.findByText('No sound profiles have been published yet.'),
+    ).toBeVisible();
+  });
+
+  it('keeps drafts account-scoped across sign-out, account switches, and the auth query-cache reset', async () => {
+    const author = sessionUser();
+    const other = sessionUser([], { id: 2, username: 'Other-player' });
+    setCurrentUser(author);
+    const user = userEvent.setup();
+    const api = mockApi([], [author, other]);
+    renderGuitar();
+    let form = await editor();
+    fireEvent.change(within(form).getByRole('slider', { name: 'Tone' }), {
+      target: { value: '3' },
+    });
+    act(() => setCurrentUser(other));
+    form = await editor();
+    expect(within(form).getByRole('slider', { name: 'Tone' })).toHaveAttribute(
+      'aria-valuetext',
+      'Unanswered',
+    );
+    fireEvent.change(within(form).getByRole('slider', { name: 'Attack' }), {
+      target: { value: '-2' },
+    });
+    act(() => signOut());
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    act(() => setCurrentUser(author));
+    form = await editor();
+    expect(within(form).getByRole('slider', { name: 'Tone' })).toHaveValue('3');
+    expect(
+      within(form).getByRole('slider', { name: 'Attack' }),
+    ).toHaveAttribute('aria-valuetext', 'Unanswered');
+    await user.click(
+      within(form).getByRole('button', { name: 'Save sound profile' }),
+    );
+    await waitFor(() => expect(api.writes()).toHaveLength(1));
+    const options = api.writes()[0]?.[1];
+    expect(new Headers(options?.headers).get('Authorization')).toBe(
+      `Bearer ${author.token}`,
+    );
+    expect(requestBody(options)).toEqual({ ...emptySoundProfile, tone: 3 });
+    act(() => setCurrentUser(other));
+    form = await editor();
+    expect(within(form).getByRole('slider', { name: 'Attack' })).toHaveValue(
+      '-2',
+    );
+    expect(within(form).getByRole('slider', { name: 'Tone' })).toHaveAttribute(
+      'aria-valuetext',
+      'Unanswered',
+    );
+  });
+
+  it.each(['Moderator', 'Admin'])(
+    'paginates attributed public profiles and lets %s delete another profile, recovering when the last page becomes empty',
+    async (role) => {
+      setCurrentUser(sessionUser([role]));
+      const user = userEvent.setup();
+      const api = mockApi(
+        Array.from({ length: 11 }, (_, index) =>
+          profile({
+            userId: 20 - index,
+            username: `Player-${20 - index}`,
+            tone: 0,
+          }),
+        ),
+      );
+      renderGuitar();
+      const list = await screen.findByRole('region', {
+        name: 'Individual sound profiles',
+      });
+      expect(
+        await within(list).findByRole('link', { name: 'Player-20' }),
+      ).toHaveAttribute('href', '/users/Player-20');
+      await user.click(within(list).getByRole('button', { name: 'Next' }));
+      expect(
+        await within(list).findByRole('link', { name: 'Player-10' }),
+      ).toHaveAttribute('href', '/users/Player-10');
+      expect(
+        within(list).queryByRole('link', { name: 'Player-20' }),
+      ).not.toBeInTheDocument();
+      await user.click(
+        within(list).getByRole('button', {
+          name: 'Delete sound profile by Player-10',
+        }),
+      );
+      expect(api.writes()).toHaveLength(0);
+      await user.click(
+        within(list).getByRole('button', { name: 'Confirm delete' }),
+      );
+      await waitFor(() => expect(api.writes()).toHaveLength(1));
+      expect(requestUrl(api.writes()[0]?.[0])).toMatch(/\/sound-profiles\/10$/);
+      expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
+      expect(
+        await within(list).findByRole('link', { name: 'Player-20' }),
+      ).toBeVisible();
+      expect(
+        within(list).getByRole('button', { name: 'Page 1' }),
+      ).toHaveAttribute('aria-current', 'page');
+    },
+  );
+
+  it('does not expose moderation controls to regular signed-in accounts', async () => {
+    setCurrentUser(sessionUser());
+    const api = mockApi([
+      profile({ userId: 2, username: 'Other-player', tone: -5 }),
+    ]);
+    renderGuitar();
+    const link = await screen.findByRole('link', { name: 'Other-player' });
+    expect(link).toHaveAttribute('href', '/users/Other-player');
+    expect(
+      screen.queryByRole('button', { name: /Delete sound profile by/ }),
+    ).not.toBeInTheDocument();
+    expect(api.writes()).toHaveLength(0);
+  });
+
+  it('does not render a sound-profile editor for a missing guitar', async () => {
+    setCurrentUser(sessionUser());
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockResolvedValue(json('Not found', 404));
+    renderGuitar();
+    expect(
+      await screen.findByRole('heading', { name: 'Guitar Not Found' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+});
