@@ -12,7 +12,6 @@ import { soundProfileKeys } from '../api/sound-profile-query-keys';
 import type { SoundProfileDrafts } from '../types/sound-profile';
 
 import { SoundProfileEditor } from './sound-profile-editor';
-import { SoundProfileList } from './sound-profile-list';
 import { SoundProfileSummary } from './sound-profile-summary';
 import styles from './sound-profiles.module.css';
 
@@ -27,7 +26,6 @@ export function SoundProfiles({
   const { user } = useAuth();
   const location = useLocation();
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
-  const [recentVotesOpen, setRecentVotesOpen] = useState(false);
   const editing = user?.id === editingUserId;
   const voteButton = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
@@ -103,18 +101,8 @@ export function SoundProfiles({
         </>
       )}
       <div className={styles.actions}>
-        <button
-          className={actions.secondary}
-          type="button"
-          aria-expanded={recentVotesOpen}
-          aria-controls={`${id}-recent-votes`}
-          onClick={() => setRecentVotesOpen((open) => !open)}
-        >
-          Recent votes
-        </button>
-      </div>
-      <div id={`${id}-recent-votes`} hidden={!recentVotesOpen}>
-        {recentVotesOpen && <SoundProfileList guitarId={guitarId} />}
+        <Link to={`/guitars/${guitarId}/sound-profiles`}>Recent votes</Link>
+        <Link to={`/guitars/${guitarId}/reviews`}>Reviews</Link>
       </div>
     </section>
   );

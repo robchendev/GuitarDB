@@ -181,18 +181,11 @@
 }
 
 .aggregateBars {
-  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
   height: 8px;
   margin-block: 8px;
-  background: var(--color-panel);
-  border-radius: 2px;
-
-  &[data-two-sided] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    background: transparent;
-  }
 }
 
 .aggregateHalf {
@@ -225,6 +218,33 @@
 .review {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.reviews {
+  display: grid;
+  gap: 16px;
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+  list-style: none;
+  padding: 0;
+
+  li {
+    display: grid;
+    gap: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--color-panel);
+  }
+}
+
+.reviewHeading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.reviewHeading .dateCell {
+  font-size: 0.875rem;
 }
 
 .summaryValue {
@@ -276,9 +296,10 @@ table.votesTable {
 
 .rotatedLabel {
   position: absolute;
-  top: 50%;
+  bottom: 8px;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(-90deg);
+  transform-origin: left bottom;
+  transform: rotate(-90deg) translateY(50%);
   white-space: nowrap;
 }
 
@@ -291,14 +312,6 @@ table.votesTable {
 .dateCell {
   color: var(--fgColor-muted);
   white-space: nowrap;
-}
-
-.reviewDisclosure {
-  max-width: min(70ch, calc(100vw - 64px));
-
-  summary {
-    cursor: pointer;
-  }
 }
 
 .confirmation {

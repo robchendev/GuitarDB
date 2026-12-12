@@ -108,10 +108,7 @@ export function SoundProfileEditor({
                   >
                     {field.value === null
                       ? 'Unanswered'
-                      : getSoundProfileDisplayValue(
-                          field.value,
-                          trait.twoSided,
-                        )}
+                      : getSoundProfileDisplayValue(field.value)}
                   </output>
                 }
                 action={
@@ -136,41 +133,29 @@ export function SoundProfileEditor({
                       className={styles.slider}
                       data-unanswered={field.value === null || undefined}
                       type="range"
-                      min={trait.twoSided ? -5 : 0}
-                      max={trait.twoSided ? 5 : 10}
+                      min={-5}
+                      max={5}
                       step={1}
-                      value={getSoundProfileDisplayValue(
-                        field.value ?? 5,
-                        trait.twoSided,
-                      )}
+                      value={getSoundProfileDisplayValue(field.value ?? 5)}
                       aria-labelledby={labelId}
                       aria-valuetext={
                         field.value === null
                           ? 'Unanswered'
-                          : `${getSoundProfileDisplayValue(field.value, trait.twoSided)}, ${trait.low} to ${trait.high}`
+                          : `${getSoundProfileDisplayValue(field.value)}, ${trait.low} to ${trait.high}`
                       }
                       aria-describedby={`${id}-${trait.key}-scale ${hintId} ${id}-hint`}
                       onChange={(event) =>
-                        change(
-                          trait.key,
-                          Number(event.currentTarget.value) +
-                            (trait.twoSided ? 5 : 0),
-                        )
+                        change(trait.key, Number(event.currentTarget.value) + 5)
                       }
                       onClick={(event) =>
-                        change(
-                          trait.key,
-                          Number(event.currentTarget.value) +
-                            (trait.twoSided ? 5 : 0),
-                        )
+                        change(trait.key, Number(event.currentTarget.value) + 5)
                       }
                       onKeyDown={(event) => {
                         if (event.key === ' ') {
                           event.preventDefault();
                           change(
                             trait.key,
-                            Number(event.currentTarget.value) +
-                              (trait.twoSided ? 5 : 0),
+                            Number(event.currentTarget.value) + 5,
                           );
                         }
                       }}
@@ -179,12 +164,8 @@ export function SoundProfileEditor({
                       className={styles.endpoints}
                       id={`${id}-${trait.key}-scale`}
                     >
-                      <span>
-                        {trait.low} ({trait.twoSided ? '-5' : '0'})
-                      </span>
-                      <span>
-                        {trait.high} ({trait.twoSided ? '+5' : '10'})
-                      </span>
+                      <span>{trait.low} (-5)</span>
+                      <span>{trait.high} (+5)</span>
                     </div>
                   </>
                 )}
