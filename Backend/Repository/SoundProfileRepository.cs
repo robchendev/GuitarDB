@@ -54,6 +54,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
       UserId = v.UserId,
       Username = v.User.UserName,
       UpdatedAt = v.UpdatedAt,
+      Review = v.Review,
       Tone = v.Tone,
       Sustain = v.Sustain,
       Attack = v.Attack,
@@ -67,15 +68,17 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   public async Task SaveAsync(int guitarId, int userId, SoundProfileInput input, CancellationToken cancellationToken)
   {
     // Atomic replacement also handles simultaneous first saves without duplicate contributions.
+    var review = string.IsNullOrWhiteSpace(input.Review) ? null : input.Review.Trim();
     await context.Database.ExecuteSqlAsync($"""
       INSERT INTO sound_profile_votes
-        (guitar_id, user_id, updated_at, tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume)
+        (guitar_id, user_id, updated_at, tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume, review)
       VALUES ({guitarId}, {userId}, {DateTime.UtcNow}, {input.Tone}, {input.Sustain}, {input.Attack},
-        {input.NoteSeparation}, {input.Overtones}, {input.Fullness}, {input.DynamicRange}, {input.AcousticVolume})
+        {input.NoteSeparation}, {input.Overtones}, {input.Fullness}, {input.DynamicRange}, {input.AcousticVolume}, {review})
       ON CONFLICT (guitar_id, user_id) DO UPDATE SET
         updated_at = EXCLUDED.updated_at, tone = EXCLUDED.tone, sustain = EXCLUDED.sustain,
         attack = EXCLUDED.attack, note_separation = EXCLUDED.note_separation, overtones = EXCLUDED.overtones,
-        fullness = EXCLUDED.fullness, dynamic_range = EXCLUDED.dynamic_range, acoustic_volume = EXCLUDED.acoustic_volume
+        fullness = EXCLUDED.fullness, dynamic_range = EXCLUDED.dynamic_range, acoustic_volume = EXCLUDED.acoustic_volume,
+        review = EXCLUDED.review
       """, cancellationToken);
   }
 

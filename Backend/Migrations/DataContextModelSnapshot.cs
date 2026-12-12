@@ -1129,6 +1129,11 @@ namespace Backend.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("overtones");
 
+                    b.Property<string>("Review")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("review");
+
                     b.Property<short?>("Sustain")
                         .HasColumnType("smallint")
                         .HasColumnName("sustain");
@@ -1157,23 +1162,23 @@ namespace Backend.Migrations
 
                     b.ToTable("sound_profile_votes", null, t =>
                         {
-                            t.HasCheckConstraint("ck_sound_profile_votes_acoustic_volume", "acoustic_volume BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_acoustic_volume", "acoustic_volume BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_answered", "COALESCE(tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume) IS NOT NULL");
+                            t.HasCheckConstraint("ck_sound_profile_votes_answered", "COALESCE(tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume) IS NOT NULL OR COALESCE(review ~ '[^[:space:]]', FALSE)");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_attack", "attack BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_attack", "attack BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_dynamic_range", "dynamic_range BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_dynamic_range", "dynamic_range BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_fullness", "fullness BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_fullness", "fullness BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_note_separation", "note_separation BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_note_separation", "note_separation BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_overtones", "overtones BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_overtones", "overtones BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_sustain", "sustain BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_sustain", "sustain BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_tone", "tone BETWEEN -5 AND 5");
+                            t.HasCheckConstraint("ck_sound_profile_votes_tone", "tone BETWEEN 0 AND 10");
                         });
                 });
 
