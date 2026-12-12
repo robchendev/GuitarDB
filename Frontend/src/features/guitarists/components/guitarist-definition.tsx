@@ -12,10 +12,15 @@ import { getGuitaristDiffQueryOptions } from '../api/get-revision-diff';
 import { getGuitaristHistoryQueryOptions } from '../api/get-revision-history';
 import { guitaristFieldLabels } from '../constants/field-labels';
 import { genderName } from '../constants/genders';
-import type { Guitarist, GuitaristSummary } from '../types/guitarist';
+import {
+  guitaristSchema,
+  type Guitarist,
+  type GuitaristSummary,
+} from '../types/guitarist';
 import type { GuitaristDiff, GuitaristRevision } from '../types/revisions';
 
 import { GuitaristLinkList } from './guitarist-link-list';
+import { GuitaristExternalLinks } from './guitarist-external-links';
 
 const country = {
   key: 'country',
@@ -29,19 +34,72 @@ const gender = {
   value: (record: Pick<Guitarist, 'gender'>) => genderName(record.gender),
 };
 
+const externalLinks = [
+  {
+    key: 'websites',
+    label: guitaristFieldLabels.websites,
+    value: (record: Guitarist) =>
+      record.websites.length ? (
+        <GuitaristExternalLinks websites={record.websites} />
+      ) : null,
+    compare: (before: Guitarist, after: Guitarist) => ({
+      before: before.websites.length ? (
+        <GuitaristExternalLinks
+          websites={before.websites}
+          comparison={{ websites: after.websites, side: 'before' }}
+        />
+      ) : null,
+      after: after.websites.length ? (
+        <GuitaristExternalLinks
+          websites={after.websites}
+          comparison={{ websites: before.websites, side: 'after' }}
+        />
+      ) : null,
+    }),
+  },
+  {
+    key: 'platforms',
+    label: guitaristFieldLabels.platforms,
+    value: (record: Guitarist) =>
+      record.platforms.length ? (
+        <GuitaristExternalLinks platforms={record.platforms} />
+      ) : null,
+    compare: (before: Guitarist, after: Guitarist) => ({
+      before: before.platforms.length ? (
+        <GuitaristExternalLinks
+          platforms={before.platforms}
+          comparison={{ platforms: after.platforms, side: 'before' }}
+        />
+      ) : null,
+      after: after.platforms.length ? (
+        <GuitaristExternalLinks
+          platforms={after.platforms}
+          comparison={{ platforms: before.platforms, side: 'after' }}
+        />
+      ) : null,
+    }),
+  },
+];
+
 function linkedEntries(
-  entries: { id: number; name: string; isPrimary?: boolean }[],
+  entries: (Guitarist['brands'][number] & { isPrimary?: boolean })[],
   path: string,
   label: string,
+  change?: 'added' | 'removed',
 ) {
   return entries.length === 0 ? null : (
-    <GuitaristLinkList entries={entries} path={path} label={label} />
+    <GuitaristLinkList
+      entries={entries}
+      path={path}
+      label={label}
+      change={change}
+    />
   );
 }
 
 function compareEntries(
-  before: { id: number; name: string; isPrimary?: boolean }[],
-  after: { id: number; name: string; isPrimary?: boolean }[],
+  before: (Guitarist['brands'][number] & { isPrimary?: boolean })[],
+  after: (Guitarist['brands'][number] & { isPrimary?: boolean })[],
   path: string,
   label: string,
 ) {
@@ -52,19 +110,25 @@ function compareEntries(
       before.filter(
         (entry) =>
           !newById.has(entry.id) ||
-          newById.get(entry.id)?.isPrimary !== entry.isPrimary,
+          newById.get(entry.id)?.isPrimary !== entry.isPrimary ||
+          newById.get(entry.id)?.startDate !== entry.startDate ||
+          newById.get(entry.id)?.endDate !== entry.endDate,
       ),
       path,
       label,
+      'removed',
     ),
     after: linkedEntries(
       after.filter(
         (entry) =>
           !oldById.has(entry.id) ||
-          oldById.get(entry.id)?.isPrimary !== entry.isPrimary,
+          oldById.get(entry.id)?.isPrimary !== entry.isPrimary ||
+          oldById.get(entry.id)?.startDate !== entry.startDate ||
+          oldById.get(entry.id)?.endDate !== entry.endDate,
       ),
       path,
       label,
+      'added',
     ),
   };
 }
@@ -137,7 +201,12 @@ export const guitaristDefinition: EntityDefinition<
     relationshipFilter('luthierId', 'Linked luthier', 'luthiers'),
   ],
   entityId: (revision) => revision.guitaristId,
+  revisionContent: (revision) => guitaristSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],
-  detailFields: [country, gender, ...relationships],
-  revisionFields: [country, gender, ...relationships],
+  detailFields: [country, gender],
+  detailSections: [
+    { title: 'Relationships', fields: relationships },
+    { title: 'Links', fields: externalLinks },
+  ],
+  revisionFields: [country, gender, ...relationships, ...externalLinks],
 };

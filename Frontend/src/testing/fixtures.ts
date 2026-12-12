@@ -160,6 +160,7 @@ export const revision = {
   ...guitar,
   id: 11,
   guitarId: 7,
+  canApproveOwnRevision: false,
   status: 'Pending',
   rowVersion: 42,
   version: null,

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { brandRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 
@@ -14,7 +15,14 @@ import { brandFieldLabels } from '../constants/field-labels';
 import type { FormProps, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
 
-export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
+export function BrandForm({
+  mode,
+  id,
+  initial,
+  reload,
+  reloading,
+  revertVersion,
+}: FormProps) {
   const [loaded] = useState(initial);
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
@@ -24,6 +32,7 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
     <EntityForm<Values>
       label="Brand"
       mode={mode}
+      revertVersion={revertVersion}
       id={id}
       schema={formSchema}
       draft={draftOptions<Values>(
@@ -40,11 +49,13 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
         comment:
-          mode === 'create'
-            ? 'Initial revision'
-            : loaded && 'comment' in loaded
-              ? loaded.comment
-              : '',
+          revertVersion !== undefined
+            ? `Revert to version ${revertVersion}`
+            : mode === 'create'
+              ? 'Initial revision'
+              : loaded && 'comment' in loaded
+                ? loaded.comment
+                : '',
         countryId: loaded?.country?.id ?? null,
       }}
       unchanged={(values) =>
@@ -74,12 +85,13 @@ export function BrandForm({ mode, id, initial, reload, reloading }: FormProps) {
         });
       }}
     >
-      <RevisionFields labels={brandFieldLabels}>
+      <RevisionFields labels={brandFieldLabels} hints={entityFieldHints.brand}>
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
               label={brandFieldLabels.country}
+              hint={entityFieldHints.brand.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

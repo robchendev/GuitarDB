@@ -32,14 +32,23 @@
   }
 }
 
-.content {
+.content,
+.section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  max-width: 70ch;
   overflow-wrap: anywhere;
 
   h2 {
     font-size: var(--section-size, 1rem);
   }
+}
+
+.content {
+  max-width: 70ch;
+}
+
+.section {
+  border-top: 1px solid var(--color-panel);
+  padding-top: 12px;
 }

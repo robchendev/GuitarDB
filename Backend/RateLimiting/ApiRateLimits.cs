@@ -31,6 +31,7 @@ public static class ApiRateLimits
       .ValidateOnStart();
     services.AddControllers(options => options.Conventions.Add(new ApiRateLimitConvention()));
     services.AddSingleton(TimeProvider.System);
+    services.AddSingleton<AccountEmailQuota>();
     services.AddSingleton<RegistrationQuota>();
     services.AddScoped<RegistrationReservation>();
     services.AddRateLimiter();
@@ -125,7 +126,8 @@ internal sealed class ApiRateLimitConvention : IApplicationModelConvention
             scope = action.ActionName switch
             {
               nameof(AccountController.Login) or nameof(AccountController.StartGoogle)
-                or nameof(AccountController.RequestRegistrationEmail) or nameof(AccountController.Register) => ApiRateLimitScope.SignIn,
+                or nameof(AccountController.RequestRegistrationEmail) or nameof(AccountController.Register)
+                or nameof(AccountController.ForgotPassword) or nameof(AccountController.ResetPassword) => ApiRateLimitScope.SignIn,
               nameof(AccountController.VerifyRegistration) or nameof(AccountController.CompleteGoogle) => ApiRateLimitScope.Registration,
               _ => null
             };

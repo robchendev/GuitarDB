@@ -1,5 +1,9 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
-import Select, { type SelectInstance } from 'react-select';
+import Select, {
+  components,
+  type InputProps,
+  type SelectInstance,
+} from 'react-select';
 
 import field from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
@@ -12,8 +16,27 @@ export type LookupOption<TId extends number | string = number> = {
   name: string;
 };
 
+function LookupInput<T extends LookupReference>(props: InputProps<T, false>) {
+  const { selectProps } = props;
+  const description =
+    'aria-describedby' in selectProps &&
+    typeof selectProps['aria-describedby'] === 'string'
+      ? selectProps['aria-describedby']
+      : undefined;
+  return (
+    <components.Input
+      {...props}
+      aria-describedby={
+        [props['aria-describedby'], description].filter(Boolean).join(' ') ||
+        undefined
+      }
+    />
+  );
+}
+
 export function EntityLookup<T extends LookupReference>({
   label,
+  hint,
   plural,
   selected,
   onSelect,
@@ -34,6 +57,7 @@ export function EntityLookup<T extends LookupReference>({
   maxSearchLength = 100,
 }: {
   label: string;
+  hint?: string | undefined;
   plural: string;
   selected: T | null;
   onSelect: (option: T | null) => void;
@@ -84,6 +108,11 @@ export function EntityLookup<T extends LookupReference>({
   return (
     <div className={styles.picker}>
       <label htmlFor={id}>{label}</label>
+      {hint && (
+        <p id={`${id}-hint`} className={field.hint}>
+          {hint}
+        </p>
+      )}
       <Select<T>
         openMenuOnFocus={focusOnMount}
         {...(name === undefined ? {} : { name })}
@@ -160,14 +189,17 @@ export function EntityLookup<T extends LookupReference>({
             ? `${id}-error`
             : showLookupStatus
               ? `${id}-status`
-              : undefined
+              : hint
+                ? `${id}-hint`
+                : undefined
         }
         unstyled
-        {...(inlineMenu
-          ? {
-              components: { DropdownIndicator: null, IndicatorSeparator: null },
-            }
-          : {})}
+        components={{
+          Input: LookupInput,
+          ...(inlineMenu
+            ? { DropdownIndicator: null, IndicatorSeparator: null }
+            : {}),
+        }}
         {...(inlineMenu ? {} : { menuPortalTarget: document.body })}
         menuPosition={inlineMenu ? 'absolute' : 'fixed'}
         styles={{

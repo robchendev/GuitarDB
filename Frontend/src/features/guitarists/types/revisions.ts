@@ -10,11 +10,13 @@ import {
   genderSchema,
   guitarLinkSchema,
   relationshipSchema,
+  platformLinkSchema,
 } from './guitarist';
 
 export const guitaristRevisionSchema = guitaristSchema.extend({
   ...revisionMetadataSchema.shape,
   guitaristId: z.number().int().positive().nullable(),
+  canApproveOwnRevision: z.boolean(),
   dependencies: revisionDependencySchema.array().default([]),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
@@ -41,6 +43,8 @@ export const guitaristDiffSchema = z.object({
     description: change(z.string()).optional(),
     country: change(z.object({ id: z.string(), name: z.string() })).optional(),
     gender: change(genderSchema).optional(),
+    websites: change(z.string().array()).optional(),
+    platforms: change(platformLinkSchema.array()).optional(),
     guitars: change(guitarLinkSchema.array()).optional(),
     brands: change(relationshipSchema.array()).optional(),
     luthiers: change(relationshipSchema.array()).optional(),

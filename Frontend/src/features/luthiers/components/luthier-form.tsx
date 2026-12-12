@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { luthierRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 
@@ -20,6 +21,7 @@ export function LuthierForm({
   initial,
   reload,
   reloading,
+  revertVersion,
 }: FormProps) {
   const [loaded] = useState(initial);
   const rowVersion =
@@ -30,6 +32,7 @@ export function LuthierForm({
     <EntityForm<Values>
       label="Luthier"
       mode={mode}
+      revertVersion={revertVersion}
       id={id}
       schema={formSchema}
       draft={draftOptions<Values>(
@@ -46,11 +49,13 @@ export function LuthierForm({
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
         comment:
-          mode === 'create'
-            ? 'Initial revision'
-            : loaded && 'comment' in loaded
-              ? loaded.comment
-              : '',
+          revertVersion !== undefined
+            ? `Revert to version ${revertVersion}`
+            : mode === 'create'
+              ? 'Initial revision'
+              : loaded && 'comment' in loaded
+                ? loaded.comment
+                : '',
         countryId: loaded?.country?.id ?? null,
       }}
       unchanged={(values) =>
@@ -80,12 +85,16 @@ export function LuthierForm({
         });
       }}
     >
-      <RevisionFields labels={luthierFieldLabels}>
+      <RevisionFields
+        labels={luthierFieldLabels}
+        hints={entityFieldHints.luthier}
+      >
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
               label={luthierFieldLabels.country}
+              hint={entityFieldHints.luthier.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}

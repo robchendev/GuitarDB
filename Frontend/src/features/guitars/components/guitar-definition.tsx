@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 
 import {
   cachedFilter,
+  countryFilter,
   relationshipFilter,
 } from '@/components/catalog/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
@@ -19,7 +20,7 @@ import {
   guitarHandednessLabels,
 } from '../constants/field-labels';
 import { guitarMaterialFields } from '../constants/material-fields';
-import type { Guitar } from '../types/guitar';
+import { guitarSchema, type Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
 const brand = {
@@ -113,9 +114,26 @@ const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
     '',
   ),
 }));
-const makerFilters = [
+const originFilters = [
   relationshipFilter('brandId', guitarFieldLabels.brand, 'brands', true),
   relationshipFilter('luthierId', guitarFieldLabels.luthier, 'luthiers', true),
+  { ...countryFilter, label: guitarFieldLabels.country, quick: false },
+];
+const specificationFilters = [
+  cachedFilter(
+    'guitarBodyShapeId',
+    guitarFieldLabels.guitarBodyShape,
+    'id',
+    getSpecificationOptionsQueryOptions,
+    (catalog) => catalog.bodyShapes,
+  ),
+  cachedFilter(
+    'guitarBracingTypeId',
+    guitarFieldLabels.guitarBracingType,
+    'id',
+    getSpecificationOptionsQueryOptions,
+    (catalog) => catalog.bracingTypes,
+  ),
 ];
 const materialCategories: FilterCategory[] = [
   { key: 'materials', label: 'Material' },
@@ -143,9 +161,14 @@ export const guitarDefinition: EntityDefinition<
   diff: getGuitarDiffQueryOptions,
   history: getGuitarHistoryQueryOptions,
   useDirectory: useGuitars,
-  filterFields: [...makerFilters, ...materialFilters],
-  filterCategories: [...makerFilters, ...materialCategories],
+  filterFields: [...originFilters, ...specificationFilters, ...materialFilters],
+  filterCategories: [
+    ...originFilters,
+    ...specificationFilters,
+    ...materialCategories,
+  ],
   entityId: (revision) => revision.guitarId,
+  revisionContent: (revision) => guitarSchema.parse(revision),
   directoryFields: [
     {
       ...brand,
@@ -161,7 +184,11 @@ export const guitarDefinition: EntityDefinition<
     },
     { ...country, value: ({ country }) => country?.name },
   ],
-  detailFields: [brand, luthier, country, ...specifications, ...materials],
+  detailFields: [brand, luthier, country],
+  detailSections: [
+    { title: 'Specifications', fields: specifications },
+    { title: 'Materials', fields: materials },
+  ],
   revisionFields: [
     {
       ...brand,

@@ -253,6 +253,12 @@ export function AppNavigation({
                     Pending revisions
                   </NavLink>
                 </li>
+                <li>
+                  <NavLink to="/moderation/approved" end>
+                    <MdOutlineAdminPanelSettings aria-hidden="true" />
+                    My approvals
+                  </NavLink>
+                </li>
               </ul>
             </div>
           )}
@@ -282,6 +288,24 @@ export function AppNavigation({
                   <NavLink to="/admin/guitars" end>
                     <MdOutlineSquare aria-hidden="true" />
                     Guitar Manager
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/brands" end>
+                    <MdOutlineWarehouse aria-hidden="true" />
+                    Brand Manager
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/luthiers" end>
+                    <MdOutlineWarehouse aria-hidden="true" />
+                    Luthier Manager
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/guitarists" end>
+                    <MdOutlinePerson2 aria-hidden="true" />
+                    Guitarist Manager
                   </NavLink>
                 </li>
               </ul>

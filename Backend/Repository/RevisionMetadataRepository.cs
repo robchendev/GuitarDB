@@ -88,6 +88,9 @@ public class RevisionMetadataRepository(
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
     => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed), parameters);
 
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetApprovedRevisionMetadatasAsync(RevisionParams parameters, int userId)
+    => PageAsync(context.RevisionMetadatas.Where(r => r.UpdatedById == userId && r.Status == RevisionStatus.Committed), parameters);
+
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetDraftsAsync(RevisionParams parameters, int userId)
     => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Draft), parameters);
 
