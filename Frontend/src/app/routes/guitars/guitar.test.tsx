@@ -171,6 +171,10 @@ describe('guitar sound profiles', () => {
       'aria-valuenow',
       '0',
     );
+    expect(screen.getByRole('meter', { name: 'Sustain' })).toHaveAttribute(
+      'aria-valuetext',
+      'average 0.0, Short to Long, 1 rating',
+    );
     expect(
       screen.queryByRole('meter', { name: 'Attack' }),
     ).not.toBeInTheDocument();

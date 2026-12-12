@@ -18,7 +18,7 @@ export function getMySoundProfileQueryOptions(
     queryFn: async ({ signal }) => {
       const session = getSession();
       if (!userId || session.user?.id !== userId)
-        throw new Error('Sign in with the account you were editing with.');
+        throw new Error('Sign in with the account you were using to edit.');
       const result = await request(
         `guitars/${guitarId}/sound-profiles/mine`,
         z.object({ profile: soundProfileSchema.nullable() }),
