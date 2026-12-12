@@ -1,17 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import toast from 'react-hot-toast';
+import { MdRestartAlt } from 'react-icons/md';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
+import { TextArea } from '@/components/ui/form/text-area';
 
 import { useDeleteSoundProfile } from '../api/delete-sound-profile';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
-import { soundProfileTraits } from '../constants/sound-profile-traits';
+import {
+  getSoundProfileDisplayValue,
+  soundProfileTraits,
+} from '../constants/sound-profile-traits';
 import {
   emptySoundProfile,
   soundProfileInputSchema,
+  soundProfileReviewMaxLength,
   soundProfileValuesSchema,
   type SoundProfileDrafts,
   type SoundProfileTrait,
@@ -19,6 +25,7 @@ import {
   type SoundProfileVote,
 } from '../types/sound-profile';
 
+import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profiles.module.css';
 
 export function SoundProfileEditor({
@@ -26,16 +33,18 @@ export function SoundProfileEditor({
   userId,
   profile,
   drafts,
+  onDone,
 }: {
   guitarId: number;
   userId: number;
   profile: SoundProfileVote | null;
   drafts: SoundProfileDrafts;
+  onDone: () => void;
 }) {
   const id = useId();
   const draftKey = `${guitarId}:${userId}`;
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { control, getValues, setValue, handleSubmit, reset } =
+  const { control, getValues, setValue, setFocus, handleSubmit, reset } =
     useForm<SoundProfileValues>({
       resolver: zodResolver(soundProfileInputSchema),
       defaultValues:
@@ -43,10 +52,13 @@ export function SoundProfileEditor({
         soundProfileValuesSchema.parse(profile ?? emptySoundProfile),
     });
   const values = useWatch({ control });
-  const hasAnswer = Object.values(values).some((value) => value != null);
+  const hasAnswer =
+    soundProfileTraits.some(({ key }) => values[key] != null) ||
+    Boolean(values.review?.trim());
   const save = useSaveSoundProfile(guitarId, userId);
   const remove = useDeleteSoundProfile(guitarId, userId);
   const busy = save.isPending || remove.isPending;
+  useEffect(() => setFocus('tone'), [setFocus]);
 
   function change(trait: SoundProfileTrait, value: number | null) {
     setValue(trait, value, { shouldDirty: true });
@@ -66,87 +78,150 @@ export function SoundProfileEditor({
               drafts.delete(draftKey);
               reset(input);
               toast.success('Sound profile saved.');
+              onDone();
             },
           });
         })(event);
       }}
     >
       <p>
-        Rate only the traits you can judge. Your profile is public and
-        attributed to you. Save publishes all your answers immediately, without
-        revision approval.
+        Your profile and review are public. Save publishes both immediately.
       </p>
       <p id={`${id}-hint`}>
-        Each scale runs from -5 to +5. Unanswered is different from 0. Move a
-        slider or choose Set to 0; Clear leaves that trait unanswered.
+        Click a scale or use arrow keys to rate. Space selects its current
+        value; reset leaves a trait unanswered.
       </p>
       <fieldset disabled={busy} className={styles.fields}>
         <legend className={styles.visuallyHidden}>Your trait ratings</legend>
-        {soundProfileTraits.map(({ key, label, low, high }) => (
+        {soundProfileTraits.map((trait) => (
           <Controller
-            key={key}
-            name={key}
+            key={trait.key}
+            name={trait.key}
             control={control}
             render={({ field }) => (
-              <div className={styles.trait}>
-                <div className={styles.traitHeading}>
-                  <label htmlFor={`${id}-${key}`}>{label}</label>
-                  <output htmlFor={`${id}-${key}`}>
-                    {field.value === null ? 'Unanswered' : field.value}
-                  </output>
-                </div>
-                <div className={styles.endpoints} id={`${id}-${key}-scale`}>
-                  <span>{low} (-5)</span>
-                  <span>{high} (+5)</span>
-                </div>
-                <input
-                  id={`${id}-${key}`}
-                  name={field.name}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  className={styles.slider}
-                  data-unanswered={field.value === null || undefined}
-                  type="range"
-                  min={-5}
-                  max={5}
-                  step={1}
-                  value={field.value ?? 0}
-                  aria-valuetext={
-                    field.value === null
+              <SoundProfileTraitRow
+                trait={trait}
+                detail={
+                  <output
+                    className={styles.answer}
+                    htmlFor={`${id}-${trait.key}`}
+                  >
+                    {field.value === null
                       ? 'Unanswered'
-                      : `${field.value}, ${low} to ${high}`
-                  }
-                  aria-describedby={`${id}-${key}-scale ${id}-hint`}
-                  onChange={(event) =>
-                    change(key, Number(event.currentTarget.value))
-                  }
-                />
-                <div className={styles.traitActions}>
+                      : getSoundProfileDisplayValue(
+                          field.value,
+                          trait.twoSided,
+                        )}
+                  </output>
+                }
+                action={
                   <button
-                    className={actions.secondary}
+                    className={styles.reset}
                     type="button"
-                    aria-label={`Set ${label} to 0`}
-                    onClick={() => change(key, 0)}
-                  >
-                    Set to 0
-                  </button>
-                  <button
-                    className={actions.secondary}
-                    type="button"
-                    aria-label={`Clear ${label}`}
+                    aria-label={`Reset ${trait.label}`}
                     disabled={field.value === null}
-                    onClick={() => change(key, null)}
+                    onClick={() => change(trait.key, null)}
                   >
-                    Clear
+                    <MdRestartAlt aria-hidden="true" />
                   </button>
-                </div>
-              </div>
+                }
+              >
+                {({ labelId, hintId }) => (
+                  <>
+                    <input
+                      id={`${id}-${trait.key}`}
+                      name={field.name}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      className={styles.slider}
+                      data-unanswered={field.value === null || undefined}
+                      type="range"
+                      min={trait.twoSided ? -5 : 0}
+                      max={trait.twoSided ? 5 : 10}
+                      step={1}
+                      value={getSoundProfileDisplayValue(
+                        field.value ?? 5,
+                        trait.twoSided,
+                      )}
+                      aria-labelledby={labelId}
+                      aria-valuetext={
+                        field.value === null
+                          ? 'Unanswered'
+                          : `${getSoundProfileDisplayValue(field.value, trait.twoSided)}, ${trait.low} to ${trait.high}`
+                      }
+                      aria-describedby={`${id}-${trait.key}-scale ${hintId} ${id}-hint`}
+                      onChange={(event) =>
+                        change(
+                          trait.key,
+                          Number(event.currentTarget.value) +
+                            (trait.twoSided ? 5 : 0),
+                        )
+                      }
+                      onClick={(event) =>
+                        change(
+                          trait.key,
+                          Number(event.currentTarget.value) +
+                            (trait.twoSided ? 5 : 0),
+                        )
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === ' ') {
+                          event.preventDefault();
+                          change(
+                            trait.key,
+                            Number(event.currentTarget.value) +
+                              (trait.twoSided ? 5 : 0),
+                          );
+                        }
+                      }}
+                    />
+                    <div
+                      className={styles.endpoints}
+                      id={`${id}-${trait.key}-scale`}
+                    >
+                      <span>
+                        {trait.low} ({trait.twoSided ? '-5' : '0'})
+                      </span>
+                      <span>
+                        {trait.high} ({trait.twoSided ? '+5' : '10'})
+                      </span>
+                    </div>
+                  </>
+                )}
+              </SoundProfileTraitRow>
             )}
           />
         ))}
-        {!hasAnswer && (
-          <p>Answer at least one trait, or delete your sound profile.</p>
-        )}
+        <Controller
+          name="review"
+          control={control}
+          render={({ field, fieldState }) => (
+            <div className={styles.reviewField}>
+              <TextArea
+                label="Review (optional)"
+                hint="Up to 10,000 characters, including spaces."
+                name={field.name}
+                ref={field.ref}
+                onBlur={field.onBlur}
+                value={field.value ?? ''}
+                rows={4}
+                maxLength={soundProfileReviewMaxLength}
+                aria-describedby={`${id}-review-count`}
+                error={fieldState.error?.message}
+                onChange={(event) => {
+                  setValue('review', event.currentTarget.value || null, {
+                    shouldDirty: true,
+                  });
+                  drafts.set(draftKey, { ...getValues() });
+                }}
+              />
+              <p id={`${id}-review-count`} className={styles.reviewCount}>
+                {values.review?.length ?? 0} / {soundProfileReviewMaxLength}
+              </p>
+            </div>
+          )}
+        />
+        {!hasAnswer && <p>Answer at least one trait or write a review.</p>}
         <div className={styles.actions}>
           <button
             className={actions.primary}
@@ -179,6 +254,7 @@ export function SoundProfileEditor({
                       reset(emptySoundProfile);
                       setConfirmDelete(false);
                       toast.success('Sound profile deleted.');
+                      onDone();
                     },
                   })
                 }

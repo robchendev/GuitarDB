@@ -1,14 +1,17 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
 import actions from '@/components/ui/actions.module.css';
 
-import { soundProfileTraits } from '../constants/sound-profile-traits';
+import {
+  getSoundProfileDisplayValue,
+  soundProfileTraits,
+} from '../constants/sound-profile-traits';
 import type { SoundProfileSummary as Summary } from '../types/sound-profile';
 
+import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profiles.module.css';
 
 export function SoundProfileSummary({ summary }: { summary: Summary }) {
-  const id = useId();
   const [statistic, setStatistic] = useState<'average' | 'median'>('average');
   return (
     <>
@@ -29,49 +32,88 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
           </button>
         ))}
       </div>
-      <dl className={styles.summary} aria-live="polite">
-        {soundProfileTraits.map(({ key, label, low, high }) => {
+      <div className={styles.summary} aria-live="polite">
+        {soundProfileTraits.map((trait) => {
+          const { key, low, high } = trait;
           const aggregate = summary[key];
-          const value = aggregate[statistic];
+          const storedValue = aggregate[statistic];
+          const value =
+            storedValue === null
+              ? null
+              : getSoundProfileDisplayValue(storedValue, trait.twoSided);
           return (
-            <div key={key} className={styles.trait}>
-              <dt id={`${id}-${key}`}>{label}</dt>
-              <dd>
-                <p>
-                  {value === null ? 'No ratings' : value.toFixed(1)}
-                  {' · '}
-                  {aggregate.count}{' '}
-                  {aggregate.count === 1 ? 'rating' : 'ratings'}
+            <SoundProfileTraitRow
+              key={key}
+              trait={trait}
+              action={
+                <p className={styles.summaryValue}>
+                  <span>
+                    {value === null ? 'No ratings' : value.toFixed(1)}
+                  </span>
+                  <span>
+                    {aggregate.count}{' '}
+                    {aggregate.count === 1 ? 'rating' : 'ratings'}
+                  </span>
                 </p>
-                <div
-                  className={styles.scale}
-                  role={value === null ? undefined : 'meter'}
-                  aria-labelledby={value === null ? undefined : `${id}-${key}`}
-                  aria-valuemin={value === null ? undefined : -5}
-                  aria-valuemax={value === null ? undefined : 5}
-                  aria-valuenow={value ?? undefined}
-                  aria-valuetext={
-                    value === null
-                      ? undefined
-                      : `${statistic} ${value.toFixed(1)}, ${low} to ${high}, ${aggregate.count} ratings`
-                  }
-                >
-                  {value !== null && (
-                    <span
-                      className={styles.marker}
-                      style={{ left: `${((value + 5) / 10) * 100}%` }}
-                    />
-                  )}
-                </div>
-                <div className={styles.endpoints}>
-                  <span>{low} (-5)</span>
-                  <span>{high} (+5)</span>
-                </div>
-              </dd>
-            </div>
+              }
+            >
+              {({ labelId, hintId }) => (
+                <>
+                  <div
+                    className={styles.aggregateBars}
+                    data-two-sided={trait.twoSided || undefined}
+                    role={value === null ? undefined : 'meter'}
+                    aria-labelledby={value === null ? undefined : labelId}
+                    aria-describedby={hintId}
+                    aria-valuemin={
+                      value === null ? undefined : trait.twoSided ? -5 : 0
+                    }
+                    aria-valuemax={
+                      value === null ? undefined : trait.twoSided ? 5 : 10
+                    }
+                    aria-valuenow={value ?? undefined}
+                    aria-valuetext={
+                      value === null
+                        ? undefined
+                        : `${statistic} ${value.toFixed(1)}, ${low} to ${high}, ${aggregate.count} ratings`
+                    }
+                  >
+                    {trait.twoSided ? (
+                      <>
+                        <span className={styles.aggregateHalf}>
+                          <span
+                            className={`${styles.aggregateFill} ${styles.negative}`}
+                            style={{
+                              width: `${value === null ? 0 : Math.max(0, -value) * 20}%`,
+                            }}
+                          />
+                        </span>
+                        <span className={styles.aggregateHalf}>
+                          <span
+                            className={styles.aggregateFill}
+                            style={{
+                              width: `${value === null ? 0 : Math.max(0, value) * 20}%`,
+                            }}
+                          />
+                        </span>
+                      </>
+                    ) : (
+                      <span
+                        className={styles.aggregateFill}
+                        style={{ width: `${value === null ? 0 : value * 10}%` }}
+                      />
+                    )}
+                  </div>
+                  <div className={styles.endpoints}>
+                    <span>{low}</span>
+                    <span>{high}</span>
+                  </div>
+                </>
+              )}
+            </SoundProfileTraitRow>
           );
         })}
-      </dl>
+      </div>
     </>
   );
 }
