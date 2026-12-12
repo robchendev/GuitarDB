@@ -8,6 +8,7 @@ import {
 } from '../constants/sound-profile-traits';
 import type { SoundProfileSummary as Summary } from '../types/sound-profile';
 
+import { SoundProfileBar } from './sound-profile-bar';
 import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profiles.module.css';
 
@@ -58,51 +59,17 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
               {({ labelId, hintId }) => (
                 <>
                   <span>{low}</span>
-                  <div
-                    className={styles.aggregateBars}
-                    data-two-sided={trait.twoSided || undefined}
-                    role={value === null ? undefined : 'meter'}
-                    aria-labelledby={value === null ? undefined : labelId}
-                    aria-describedby={hintId}
-                    aria-valuemin={
-                      value === null ? undefined : trait.twoSided ? -5 : 0
-                    }
-                    aria-valuemax={
-                      value === null ? undefined : trait.twoSided ? 5 : 10
-                    }
-                    aria-valuenow={value ?? undefined}
-                    aria-valuetext={
+                  <SoundProfileBar
+                    value={value}
+                    twoSided={trait.twoSided}
+                    labelId={labelId}
+                    hintId={hintId}
+                    valueText={
                       value === null
                         ? undefined
                         : `${statistic} ${value.toFixed(1)}, ${low} to ${high}, ${countLabel}`
                     }
-                  >
-                    {trait.twoSided ? (
-                      <>
-                        <span className={styles.aggregateHalf}>
-                          <span
-                            className={`${styles.aggregateFill} ${styles.negative}`}
-                            style={{
-                              width: `${value === null ? 0 : Math.max(0, -value) * 20}%`,
-                            }}
-                          />
-                        </span>
-                        <span className={styles.aggregateHalf}>
-                          <span
-                            className={styles.aggregateFill}
-                            style={{
-                              width: `${value === null ? 0 : Math.max(0, value) * 20}%`,
-                            }}
-                          />
-                        </span>
-                      </>
-                    ) : (
-                      <span
-                        className={styles.aggregateFill}
-                        style={{ width: `${value === null ? 0 : value * 10}%` }}
-                      />
-                    )}
-                  </div>
+                  />
                   <span>{high}</span>
                 </>
               )}

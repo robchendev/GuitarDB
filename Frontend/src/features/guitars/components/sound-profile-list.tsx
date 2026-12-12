@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router';
 
@@ -17,9 +17,11 @@ import {
   soundProfileTraits,
 } from '../constants/sound-profile-traits';
 
+import { SoundProfileBar } from './sound-profile-bar';
 import styles from './sound-profiles.module.css';
 
 export function SoundProfileList({ guitarId }: { guitarId: number }) {
+  const id = useId();
   const { user, roles } = useAuth();
   const moderator = canModerate(roles);
   const [page, setPage] = useState(1);
@@ -52,7 +54,7 @@ export function SoundProfileList({ guitarId }: { guitarId: number }) {
               return (
                 <li key={profile.userId} className={styles.profile}>
                   <div className={styles.profileHeading}>
-                    <h4>
+                    <h4 id={`${id}-${profile.userId}-name`}>
                       {profile.username ? (
                         <Link
                           to={`/users/${encodeURIComponent(profile.username)}`}
@@ -74,19 +76,52 @@ export function SoundProfileList({ guitarId }: { guitarId: number }) {
                     <p className={styles.review}>{profile.review}</p>
                   )}
                   <dl className={styles.ratings}>
-                    {soundProfileTraits.map(({ key, label, twoSided }) => (
-                      <div key={key}>
-                        <dt>{label}</dt>
-                        <dd>
-                          {profile[key] === null
-                            ? 'Unanswered'
+                    {soundProfileTraits.map(
+                      ({ key, label, low, high, twoSided }) => {
+                        const value =
+                          profile[key] === null
+                            ? null
                             : getSoundProfileDisplayValue(
                                 profile[key],
                                 twoSided,
-                              )}
-                        </dd>
-                      </div>
-                    ))}
+                              );
+                        const labelId = `${id}-${profile.userId}-${key}`;
+                        return (
+                          <div key={key}>
+                            <dt id={labelId}>{label}</dt>
+                            <dd>
+                              <span aria-hidden="true">{low}</span>
+                              <SoundProfileBar
+                                value={value}
+                                twoSided={twoSided}
+                                labelId={`${id}-${profile.userId}-name ${labelId}`}
+                                valueText={
+                                  value === null
+                                    ? undefined
+                                    : `${value}, ${low} to ${high}`
+                                }
+                              />
+                              <span aria-hidden="true">{high}</span>
+                              <span
+                                className={styles.profileValue}
+                                aria-hidden={value !== null || undefined}
+                              >
+                                {value === null ? (
+                                  <>
+                                    <span aria-hidden="true">-</span>
+                                    <span className={styles.visuallyHidden}>
+                                      Unanswered
+                                    </span>
+                                  </>
+                                ) : (
+                                  value
+                                )}
+                              </span>
+                            </dd>
+                          </div>
+                        );
+                      },
+                    )}
                   </dl>
                   {moderator &&
                     profile.userId !== user?.id &&
