@@ -11,7 +11,7 @@ export const soundProfileTraits = [
   },
   {
     key: 'sustain',
-    twoSided: false,
+    twoSided: true,
     label: 'Sustain',
     low: 'Short',
     high: 'Long',
@@ -35,7 +35,7 @@ export const soundProfileTraits = [
   },
   {
     key: 'overtones',
-    twoSided: false,
+    twoSided: true,
     label: 'Overtones',
     low: 'Less',
     high: 'More',
@@ -43,7 +43,7 @@ export const soundProfileTraits = [
   },
   {
     key: 'fullness',
-    twoSided: false,
+    twoSided: true,
     label: 'Fullness',
     low: 'Thin',
     high: 'Full',
@@ -51,7 +51,7 @@ export const soundProfileTraits = [
   },
   {
     key: 'dynamicRange',
-    twoSided: false,
+    twoSided: true,
     label: 'Dynamic range',
     low: 'Narrow',
     high: 'Wide',
@@ -59,7 +59,7 @@ export const soundProfileTraits = [
   },
   {
     key: 'acousticVolume',
-    twoSided: false,
+    twoSided: true,
     label: 'Acoustic volume',
     low: 'Quiet',
     high: 'Loud',
