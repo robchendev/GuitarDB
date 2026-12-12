@@ -57,6 +57,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
             >
               {({ labelId, hintId }) => (
                 <>
+                  <span>{low}</span>
                   <div
                     className={styles.aggregateBars}
                     data-two-sided={trait.twoSided || undefined}
@@ -102,10 +103,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
                       />
                     )}
                   </div>
-                  <div className={styles.endpoints}>
-                    <span>{low}</span>
-                    <span>{high}</span>
-                  </div>
+                  <span>{high}</span>
                 </>
               )}
             </SoundProfileTraitRow>

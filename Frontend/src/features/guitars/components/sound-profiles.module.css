@@ -44,7 +44,16 @@
 }
 
 .summary .traitRow {
-  grid-template-columns: 9.5rem minmax(0, 1fr) 5.5rem;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+}
+
+.summary .traitScale {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--fgColor-muted);
 }
 
 .traitLabel,
@@ -203,9 +212,11 @@
 }
 
 .summaryValue {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 0.875rem;
-  text-align: right;
+  white-space: nowrap;
 
   span + span {
     font-size: 0.75rem;
@@ -268,6 +279,12 @@
   }
 
   .summary .traitRow {
-    grid-template-columns: 6.25rem minmax(0, 1fr) 4.5rem;
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    column-gap: 4px;
+  }
+
+  .summary .traitScale,
+  .summaryValue {
+    gap: 4px;
   }
 }
