@@ -12,7 +12,10 @@ import { canModerate } from '@/utils/roles';
 
 import { useDeleteSoundProfile } from '../api/delete-sound-profile';
 import { getSoundProfilesQueryOptions } from '../api/get-sound-profiles';
-import { soundProfileTraits } from '../constants/sound-profile-traits';
+import {
+  getSoundProfileDisplayValue,
+  soundProfileTraits,
+} from '../constants/sound-profile-traits';
 
 import styles from './sound-profiles.module.css';
 
@@ -67,11 +70,21 @@ export function SoundProfileList({ guitarId }: { guitarId: number }) {
                       </time>
                     </p>
                   </div>
+                  {profile.review && (
+                    <p className={styles.review}>{profile.review}</p>
+                  )}
                   <dl className={styles.ratings}>
-                    {soundProfileTraits.map(({ key, label }) => (
+                    {soundProfileTraits.map(({ key, label, twoSided }) => (
                       <div key={key}>
                         <dt>{label}</dt>
-                        <dd>{profile[key] ?? 'Unanswered'}</dd>
+                        <dd>
+                          {profile[key] === null
+                            ? 'Unanswered'
+                            : getSoundProfileDisplayValue(
+                                profile[key],
+                                twoSided,
+                              )}
+                        </dd>
                       </div>
                     ))}
                   </dl>

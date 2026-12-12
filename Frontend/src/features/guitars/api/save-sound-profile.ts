@@ -9,10 +9,14 @@ import {
   type SoundProfileValues,
 } from '../types/sound-profile';
 
-import { invalidateSoundProfiles } from './sound-profile-query-keys';
+import {
+  invalidateSoundProfiles,
+  soundProfileKeys,
+} from './sound-profile-query-keys';
 
 export function useSaveSoundProfile(guitarId: number, userId: number) {
   return useMutation({
+    mutationKey: soundProfileKeys.write(guitarId, userId),
     networkMode: 'always',
     mutationFn: async (values: SoundProfileValues) => {
       const session = getSession();

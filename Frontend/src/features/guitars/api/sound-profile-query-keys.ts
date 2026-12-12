@@ -12,6 +12,8 @@ export const soundProfileKeys = {
     ] as const,
   mine: (guitarId: number, userId: number | undefined) =>
     [...soundProfileKeys.all(guitarId), 'mine', userId] as const,
+  write: (guitarId: number, userId: number | undefined) =>
+    [...soundProfileKeys.all(guitarId), 'write', userId] as const,
 };
 
 export function invalidateSoundProfiles(guitarId: number) {
