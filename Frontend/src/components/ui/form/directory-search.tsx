@@ -12,6 +12,7 @@ type Props = {
   initial: string;
   maxLength: number;
   onSearch: (value: string) => void;
+  onReset?: () => void;
   inline?: boolean;
   variant?: 'default' | 'directory';
 };
@@ -21,6 +22,7 @@ export function DirectorySearch({
   initial,
   maxLength,
   onSearch,
+  onReset = () => onSearch(''),
   inline = false,
   variant = 'default',
 }: Props) {
@@ -59,7 +61,7 @@ export function DirectorySearch({
         type="button"
         onClick={() => {
           reset({ query: '' });
-          onSearch('');
+          onReset();
         }}
       >
         Reset {inline && <MdRestartAlt aria-hidden="true" />}

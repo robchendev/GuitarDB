@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Controller } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
@@ -7,6 +7,7 @@ import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import fieldStyles from '@/components/ui/form/field.module.css';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { guitaristRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 
@@ -14,8 +15,9 @@ import { useSaveGuitarist } from '../api/save-guitarist';
 import { guitaristFieldLabels } from '../constants/field-labels';
 import { genders } from '../constants/genders';
 import type { FormProps, Values } from '../types/editor';
-import { formSchema } from '../types/editor';
+import { formSchema, revisionInput } from '../types/editor';
 
+import { GuitaristExternalLinkFields } from './guitarist-external-link-fields';
 import { GuitaristRelationships } from './guitarist-relationships';
 
 export function GuitaristForm({
@@ -24,7 +26,9 @@ export function GuitaristForm({
   initial,
   reload,
   reloading,
+  revertVersion,
 }: FormProps) {
+  const genderId = useId();
   const [loaded] = useState(initial);
   const dependencies =
     loaded && 'dependencies' in loaded ? loaded.dependencies : [];
@@ -33,26 +37,34 @@ export function GuitaristForm({
     .map((item) => ({
       revisionId: item.revisionId,
       isPrimary: item.isPrimary,
+      startDate: item.startDate,
+      endDate: item.endDate,
     }));
-  const brandRevisionIds = dependencies
+  const pendingBrands = dependencies
     .filter((item) => item.field === 'brands')
-    .map((item) => item.revisionId);
-  const luthierRevisionIds = dependencies
+    .map((item) => ({
+      revisionId: item.revisionId,
+      startDate: item.startDate,
+      endDate: item.endDate,
+    }));
+  const pendingLuthiers = dependencies
     .filter((item) => item.field === 'luthiers')
-    .map((item) => item.revisionId);
+    .map((item) => ({
+      revisionId: item.revisionId,
+      startDate: item.startDate,
+      endDate: item.endDate,
+    }));
   const loadedGuitars = useMemo(
-    () =>
-      new Map(
-        loaded?.guitars.map((guitar) => [guitar.id, guitar.isPrimary]) ?? [],
-      ),
+    () => new Map(loaded?.guitars.map((guitar) => [guitar.id, guitar]) ?? []),
     [loaded],
   );
   const loadedBrands = useMemo(
-    () => new Set(loaded?.brands.map((brand) => brand.id) ?? []),
+    () => new Map(loaded?.brands.map((brand) => [brand.id, brand]) ?? []),
     [loaded],
   );
   const loadedLuthiers = useMemo(
-    () => new Set(loaded?.luthiers.map((luthier) => luthier.id) ?? []),
+    () =>
+      new Map(loaded?.luthiers.map((luthier) => [luthier.id, luthier]) ?? []),
     [loaded],
   );
   const rowVersion =
@@ -63,6 +75,7 @@ export function GuitaristForm({
     <EntityForm<Values>
       label="Guitarist"
       mode={mode}
+      revertVersion={revertVersion}
       id={id}
       schema={formSchema}
       draft={draftOptions<Values>(
@@ -74,28 +87,45 @@ export function GuitaristForm({
           : mode === 'edit'
             ? id
             : null,
+        revisionInput,
       )}
       defaultValues={{
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
         comment:
-          mode === 'create'
-            ? 'Initial revision'
-            : loaded && 'comment' in loaded
-              ? loaded.comment
-              : '',
+          revertVersion !== undefined
+            ? `Revert to version ${revertVersion}`
+            : mode === 'create'
+              ? 'Initial revision'
+              : loaded && 'comment' in loaded
+                ? loaded.comment
+                : '',
         countryId: loaded?.country?.id ?? null,
         gender: loaded?.gender ?? null,
+        websites: loaded?.websites.map((url) => ({ url })) ?? [],
+        platforms: loaded?.platforms ?? [],
         guitars:
           loaded?.guitars.map((guitar) => ({
             guitarId: guitar.id,
             isPrimary: guitar.isPrimary,
+            startDate: guitar.startDate,
+            endDate: guitar.endDate,
           })) ?? [],
-        brandIds: loaded?.brands.map((brand) => brand.id) ?? [],
-        luthierIds: loaded?.luthiers.map((luthier) => luthier.id) ?? [],
+        brands:
+          loaded?.brands.map((brand) => ({
+            brandId: brand.id,
+            startDate: brand.startDate,
+            endDate: brand.endDate,
+          })) ?? [],
+        luthiers:
+          loaded?.luthiers.map((luthier) => ({
+            luthierId: luthier.id,
+            startDate: luthier.startDate,
+            endDate: luthier.endDate,
+          })) ?? [],
         pendingGuitars,
-        brandRevisionIds,
-        luthierRevisionIds,
+        pendingBrands,
+        pendingLuthiers,
       }}
       unchanged={(values) =>
         loaded !== null &&
@@ -104,20 +134,41 @@ export function GuitaristForm({
         values.description === (loaded?.description ?? '') &&
         values.countryId === (loaded?.country?.id ?? null) &&
         values.gender === (loaded?.gender ?? null) &&
+        JSON.stringify(values.websites.map(({ url }) => url)) ===
+          JSON.stringify(loaded?.websites ?? []) &&
+        JSON.stringify(values.platforms) ===
+          JSON.stringify(loaded?.platforms ?? []) &&
         JSON.stringify(values.pendingGuitars) ===
           JSON.stringify(pendingGuitars) &&
-        JSON.stringify(values.brandRevisionIds) ===
-          JSON.stringify(brandRevisionIds) &&
-        JSON.stringify(values.luthierRevisionIds) ===
-          JSON.stringify(luthierRevisionIds) &&
+        JSON.stringify(values.pendingBrands) ===
+          JSON.stringify(pendingBrands) &&
+        JSON.stringify(values.pendingLuthiers) ===
+          JSON.stringify(pendingLuthiers) &&
         values.guitars.length === loaded?.guitars.length &&
-        values.guitars.every(
-          (guitar) => loadedGuitars.get(guitar.guitarId) === guitar.isPrimary,
-        ) &&
-        values.brandIds.length === loaded?.brands.length &&
-        values.brandIds.every((id) => loadedBrands.has(id)) &&
-        values.luthierIds.length === loaded?.luthiers.length &&
-        values.luthierIds.every((id) => loadedLuthiers.has(id))
+        values.guitars.every((guitar) => {
+          const original = loadedGuitars.get(guitar.guitarId);
+          return (
+            original?.isPrimary === guitar.isPrimary &&
+            original.startDate === guitar.startDate &&
+            original.endDate === guitar.endDate
+          );
+        }) &&
+        values.brands.length === loaded?.brands.length &&
+        values.brands.every((brand) => {
+          const original = loadedBrands.get(brand.brandId);
+          return (
+            original?.startDate === brand.startDate &&
+            original.endDate === brand.endDate
+          );
+        }) &&
+        values.luthiers.length === loaded?.luthiers.length &&
+        values.luthiers.every((luthier) => {
+          const original = loadedLuthiers.get(luthier.luthierId);
+          return (
+            original?.startDate === luthier.startDate &&
+            original.endDate === luthier.endDate
+          );
+        })
       }
       pending={mutation.isPending}
       error={mutation.error}
@@ -139,12 +190,16 @@ export function GuitaristForm({
         });
       }}
     >
-      <RevisionFields labels={guitaristFieldLabels}>
+      <RevisionFields
+        labels={guitaristFieldLabels}
+        hints={entityFieldHints.guitarist}
+      >
         <Controller<Values, 'countryId'>
           name="countryId"
           render={({ field }) => (
             <CountrySelect
               label={guitaristFieldLabels.country}
+              hint={entityFieldHints.guitarist.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}
@@ -155,32 +210,40 @@ export function GuitaristForm({
           name="gender"
           render={({ field, fieldState }) => (
             <div className={fieldStyles.control}>
-              <label>
-                {guitaristFieldLabels.gender}
-                <select
-                  {...field}
-                  className={fieldStyles.input}
-                  value={field.value ?? ''}
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.value === ''
-                        ? null
-                        : Number(event.target.value),
-                    )
-                  }
-                  aria-invalid={Boolean(fieldState.error)}
-                  aria-describedby={
-                    fieldState.error ? 'guitarist-gender-error' : undefined
-                  }
-                >
-                  <option value="">Not specified</option>
-                  {genders.map((gender) => (
-                    <option key={gender.id} value={gender.id}>
-                      {gender.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <label htmlFor={genderId}>{guitaristFieldLabels.gender}</label>
+              {entityFieldHints.guitarist.gender && (
+                <p id={`${genderId}-hint`} className={fieldStyles.hint}>
+                  {entityFieldHints.guitarist.gender}
+                </p>
+              )}
+              <select
+                {...field}
+                id={genderId}
+                className={fieldStyles.input}
+                value={field.value ?? ''}
+                onChange={(event) =>
+                  field.onChange(
+                    event.target.value === ''
+                      ? null
+                      : Number(event.target.value),
+                  )
+                }
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={
+                  fieldState.error
+                    ? 'guitarist-gender-error'
+                    : entityFieldHints.guitarist.gender
+                      ? `${genderId}-hint`
+                      : undefined
+                }
+              >
+                <option value="">Not specified</option>
+                {genders.map((gender) => (
+                  <option key={gender.id} value={gender.id}>
+                    {gender.name}
+                  </option>
+                ))}
+              </select>
               {fieldState.error && (
                 <p id="guitarist-gender-error" role="alert">
                   {fieldState.error.message}
@@ -190,6 +253,7 @@ export function GuitaristForm({
           )}
         />
         <GuitaristRelationships initial={loaded} dependencies={dependencies} />
+        <GuitaristExternalLinkFields />
       </RevisionFields>
     </EntityForm>
   );

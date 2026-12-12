@@ -7,6 +7,7 @@ public class LuthierRevisionSnapshotDto : BaseLuthierDto, IRevisionSnapshotDto
 {
   public required int Id { get; set; }
   public int? LuthierId { get; set; }
+  public bool CanApproveOwnRevision { get; set; }
 
   public string Comment { get; set; } = null!;
   public string Status { get; set; } = null!;

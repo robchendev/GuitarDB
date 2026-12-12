@@ -1,9 +1,9 @@
 import { queryClient } from '@/lib/react-query';
-import type { PageParams } from '@/types/pagination';
+import type { DirectorySearchParams } from '@/types/catalog-filters';
 
 export const luthierKeys = {
   all: ['luthiers'] as const,
-  list: (params: PageParams & { name: string }) =>
+  list: (params: DirectorySearchParams) =>
     ['luthiers', 'list', params] as const,
   detail: (id: number) => ['luthiers', 'detail', id] as const,
 };

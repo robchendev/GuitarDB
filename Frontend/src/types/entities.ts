@@ -1,4 +1,8 @@
-import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
+import type {
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult,
+} from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import type {
@@ -15,6 +19,7 @@ import type {
 
 export type EntityRecord = {
   id: number;
+  baseRevisionId?: number | null | undefined;
   name: string;
   description: string | null;
 };
@@ -23,6 +28,7 @@ export type EntityRevision = RevisionMetadata & {
   description: string | null;
   rowVersion: number;
   createdById: number | null;
+  canApproveOwnRevision: boolean;
   updatedBy?: string | null;
   dependencies?: RevisionDependency[];
 };
@@ -50,6 +56,7 @@ export type EntityFormProps<T, R> = {
   initial: T | R | null;
   reload: () => void;
   reloading: boolean;
+  revertVersion?: number | undefined;
 };
 export type EntityField<T> = {
   key: string;
@@ -63,6 +70,9 @@ export type EntityFrame = {
   plural: string;
   path: string;
   fieldLabels: RevisionFieldLabels;
+};
+export type EntityManagement = {
+  useDelete: () => UseMutationResult<void, Error, number>;
 };
 export type EntityDefinition<
   T extends EntityRecord,
@@ -89,8 +99,10 @@ export type EntityDefinition<
   filterFields?: readonly FilterField[];
   filterCategories?: readonly (FilterCategory | FilterField)[];
   entityId: (revision: R) => number | null;
+  revisionContent: (revision: R) => T;
   directoryFields: EntityField<DirectoryRecord>[];
   detailFields: EntityField<T>[];
+  detailSections?: { title: string; fields: EntityField<T>[] }[];
   revisionFields: EntityField<R>[];
 };
 

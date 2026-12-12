@@ -6,6 +6,10 @@ namespace Backend.Interfaces.Services;
 
 public interface IAccountService
 {
+  Task<ServiceResult<bool>> ForgotPasswordAsync(string email, CancellationToken cancellationToken);
+
+  Task<ServiceResult<bool>> ResetPasswordAsync(ResetPasswordDto input);
+
   Task<ServiceResult<bool>> RequestRegistrationEmailAsync(string email, string? redirectUrl, CancellationToken cancellationToken);
 
   Task<ServiceResult<GoogleSignInDto>> CompleteGoogleAsync(ClaimsPrincipal google, CompleteGoogleDto input);

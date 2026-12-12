@@ -1,8 +1,10 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import diffStyles from '@/components/entities/entity-revision.module.css';
 import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
+import { readableDateRange } from '@/utils/dates';
 import { lookupKey, lookupLabel, matchesLookup } from '@/utils/lookup';
 
 import styles from './guitarist-link-list.module.css';
@@ -13,6 +15,8 @@ type Entry = {
   status?: string | undefined;
   name: string;
   isPrimary?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
   removed?: boolean;
 };
 
@@ -23,6 +27,7 @@ export function GuitaristLinkList({
   onRemove,
   onRestore,
   extra,
+  change,
 }: {
   entries: readonly Entry[];
   label: string;
@@ -30,6 +35,7 @@ export function GuitaristLinkList({
   onRemove?: (entry: Entry) => void;
   onRestore?: (entry: Entry) => void;
   extra?: ((entry: Entry) => ReactNode) | undefined;
+  change?: 'added' | 'removed' | undefined;
 }) {
   const searchId = useId();
   const [search, setSearch] = useState('');
@@ -46,9 +52,11 @@ export function GuitaristLinkList({
   const pages = Math.max(1, Math.ceil(matches.length / 20));
   const currentPage = Math.min(page, pages);
   const offset = (currentPage - 1) * 20;
+  const editable = Boolean(extra || onRemove || onRestore);
+  const searchable = entries.length > 20 || Boolean(search);
   return (
-    <div>
-      {(entries.length > 20 || search) && (
+    <div className={editable ? undefined : styles.compact}>
+      {searchable && (
         <div className={field.control}>
           <label htmlFor={searchId}>
             Filter {label.toLowerCase()} by name or #ID
@@ -68,16 +76,18 @@ export function GuitaristLinkList({
           />
         </div>
       )}
-      <p role="status">
-        {matches.length === 0
-          ? 'No matching links.'
-          : `${offset + 1}-${Math.min(offset + 20, matches.length)} of ${matches.length} ${removedCount ? 'entries' : 'linked'}`}
-        {removedCount
-          ? ` (${linkedCount} linked, ${removedCount} removed)`
-          : search
-            ? ` (${entries.length} total linked)`
-            : ''}
-      </p>
+      {(editable || searchable) && (
+        <p role="status">
+          {matches.length === 0
+            ? 'No matching links.'
+            : `${offset + 1}-${Math.min(offset + 20, matches.length)} of ${matches.length} ${removedCount ? 'entries' : 'linked'}`}
+          {removedCount
+            ? ` (${linkedCount} linked, ${removedCount} removed)`
+            : search
+              ? ` (${entries.length} total linked)`
+              : ''}
+        </p>
+      )}
       <ul className={styles.list}>
         {matches.slice(offset, offset + 20).map((entry) => {
           const removed = entry.removed === true;
@@ -89,7 +99,11 @@ export function GuitaristLinkList({
             );
           const action = removed ? onRestore : onRemove;
           return (
-            <li key={lookupKey(entry)} className={styles.row}>
+            <li
+              key={lookupKey(entry)}
+              className={`${styles.row}${change ? ` ${diffStyles[change]}` : ''}`}
+              data-change={change}
+            >
               <span className={styles.name}>
                 {removed ? (
                   <>
@@ -100,6 +114,9 @@ export function GuitaristLinkList({
                   <>
                     {name}
                     {!extra && entry.isPrimary ? ' (Primary)' : ''}
+                    {!extra && (entry.startDate || entry.endDate)
+                      ? ` · ${readableDateRange(entry.startDate, entry.endDate)}`
+                      : ''}
                   </>
                 )}
               </span>

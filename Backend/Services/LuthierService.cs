@@ -20,7 +20,7 @@ public class LuthierService(
   public Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(LuthierSearchParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
     => repository.LookupAsync(parameters, userId);
 
   public async Task<ServiceResult<LuthierDto>> GetByIdAsync(int id)
@@ -69,6 +69,8 @@ public class LuthierService(
   public async Task<ServiceResult<LuthierRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
   {
     var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId);
+    if (snapshot?.Status == "Pending" && snapshot.CreatedById == actor.UserId)
+      snapshot.CanApproveOwnRevision = await revisions.CanApproveOwnRevisionAsync(content, revisionId, actor);
     return snapshot == null
       ? ServiceResult<LuthierRevisionSnapshotDto>.Failure(404, $"Revision ID '{revisionId}' not found or user has no access")
       : ServiceResult<LuthierRevisionSnapshotDto>.Success(200, snapshot);

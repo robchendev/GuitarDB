@@ -26,6 +26,18 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: 'forgot-password',
+        lazy: async () => ({
+          Component: (await import('./routes/auth/forgot-password')).default,
+        }),
+      },
+      {
+        path: 'reset-password',
+        lazy: async () => ({
+          Component: (await import('./routes/auth/reset-password')).default,
+        }),
+      },
+      {
         path: 'register',
         lazy: async () => ({
           Component: (await import('./routes/auth/register')).default,
@@ -85,6 +97,14 @@ const router = createBrowserRouter([
                 path: 'drafts',
                 lazy: async () => ({
                   Component: (await import('./routes/drafts')).default,
+                }),
+              },
+              {
+                path: 'settings/authoritative-verification',
+                lazy: async () => ({
+                  Component: (
+                    await import('./routes/users/authoritative-verification')
+                  ).default,
                 }),
               },
               {
@@ -308,6 +328,13 @@ const router = createBrowserRouter([
                     .default,
                 }),
               },
+              {
+                path: 'approved',
+                lazy: async () => ({
+                  Component: (await import('./routes/moderation/approved'))
+                    .default,
+                }),
+              },
             ],
           },
           {
@@ -345,6 +372,25 @@ const router = createBrowserRouter([
                 path: 'guitars',
                 lazy: async () => ({
                   Component: (await import('./routes/admin/guitars')).default,
+                }),
+              },
+              {
+                path: 'brands',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/brands')).default,
+                }),
+              },
+              {
+                path: 'luthiers',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/luthiers')).default,
+                }),
+              },
+              {
+                path: 'guitarists',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/guitarists'))
+                    .default,
                 }),
               },
               {

@@ -7,12 +7,14 @@ export function EntityDetails({
   navigation,
   feedback,
   metadata,
+  sections,
   children,
 }: {
   title: string | undefined;
   navigation: ReactNode;
   feedback?: ReactNode;
   metadata?: ReactNode;
+  sections?: { title: string; metadata: ReactNode }[] | undefined;
   children?: ReactNode;
 }) {
   return (
@@ -24,6 +26,12 @@ export function EntityDetails({
       {feedback}
       {metadata && <dl className={styles.metadata}>{metadata}</dl>}
       {children && <section className={styles.content}>{children}</section>}
+      {sections?.map((section) => (
+        <section key={section.title} className={styles.section}>
+          <h2>{section.title}</h2>
+          <dl className={styles.metadata}>{section.metadata}</dl>
+        </section>
+      ))}
     </div>
   );
 }

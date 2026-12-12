@@ -39,16 +39,32 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
       Name = g.Name,
       Description = g.Description,
       Gender = g.Gender,
+      Websites = g.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
+      Platforms = g.Platforms.OrderBy(l => l.Position).Select(l => new GuitaristPlatformDto { Platform = l.Platform, Url = l.Url }).ToList(),
       Country = g.Country == null ? null : new CountryExcerptDto { Id = g.Country.Id, Name = g.Country.Name },
       Guitars = g.Guitars.OrderBy(l => l.GuitarId).Select(l => new GuitaristGuitarDto
       {
         Id = l.GuitarId,
         Name = l.Guitar.Name,
         IsPrimary = l.IsPrimary,
+        StartDate = l.StartDate,
+        EndDate = l.EndDate,
         Brand = l.Guitar.Brand == null ? null : l.Guitar.Brand.Name
       }).ToList(),
-      Brands = g.Brands.OrderBy(l => l.BrandId).Select(l => new CatalogExcerptDto { Id = l.BrandId, Name = l.Brand.Name }).ToList(),
-      Luthiers = g.Luthiers.OrderBy(l => l.LuthierId).Select(l => new CatalogExcerptDto { Id = l.LuthierId, Name = l.Luthier.Name }).ToList()
+      Brands = g.Brands.OrderBy(l => l.BrandId).Select(l => new GuitaristRelationshipDto
+      {
+        Id = l.BrandId,
+        Name = l.Brand.Name,
+        StartDate = l.StartDate,
+        EndDate = l.EndDate
+      }).ToList(),
+      Luthiers = g.Luthiers.OrderBy(l => l.LuthierId).Select(l => new GuitaristRelationshipDto
+      {
+        Id = l.LuthierId,
+        Name = l.Luthier.Name,
+        StartDate = l.StartDate,
+        EndDate = l.EndDate
+      }).ToList()
     });
 
   public async Task<bool> DeleteAsync(int id)
@@ -77,7 +93,9 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
           EntityId = l.Revision.GuitarId,
           Name = l.Revision.Name,
           Status = l.Revision.RevisionMetadata.Status.ToString(),
-          IsPrimary = l.IsPrimary
+          IsPrimary = l.IsPrimary,
+          StartDate = l.StartDate,
+          EndDate = l.EndDate
         }).ToList(),
         PendingBrands = r.PendingBrands.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
         {
@@ -86,7 +104,9 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
           RevisionId = l.RevisionId,
           EntityId = l.Revision.BrandId,
           Name = l.Revision.Name,
-          Status = l.Revision.RevisionMetadata.Status.ToString()
+          Status = l.Revision.RevisionMetadata.Status.ToString(),
+          StartDate = l.StartDate,
+          EndDate = l.EndDate
         }).ToList(),
         PendingLuthiers = r.PendingLuthiers.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
         {
@@ -95,21 +115,39 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
           RevisionId = l.RevisionId,
           EntityId = l.Revision.LuthierId,
           Name = l.Revision.Name,
-          Status = l.Revision.RevisionMetadata.Status.ToString()
+          Status = l.Revision.RevisionMetadata.Status.ToString(),
+          StartDate = l.StartDate,
+          EndDate = l.EndDate
         }).ToList(),
         Name = r.Name,
         Description = r.Description,
         Gender = r.Gender,
+        Websites = r.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
+        Platforms = r.Platforms.OrderBy(l => l.Position).Select(l => new GuitaristPlatformDto { Platform = l.Platform, Url = l.Url }).ToList(),
         Country = r.Country == null ? null : new CountryExcerptDto { Id = r.Country.Id, Name = r.Country.Name },
         Guitars = r.Guitars.OrderBy(l => l.GuitarId).Select(l => new GuitaristGuitarDto
         {
           Id = l.GuitarId,
           Name = l.Guitar.Name,
           IsPrimary = l.IsPrimary,
+          StartDate = l.StartDate,
+          EndDate = l.EndDate,
           Brand = l.Guitar.Brand == null ? null : l.Guitar.Brand.Name
         }).ToList(),
-        Brands = r.Brands.OrderBy(l => l.BrandId).Select(l => new CatalogExcerptDto { Id = l.BrandId, Name = l.Brand.Name }).ToList(),
-        Luthiers = r.Luthiers.OrderBy(l => l.LuthierId).Select(l => new CatalogExcerptDto { Id = l.LuthierId, Name = l.Luthier.Name }).ToList(),
+        Brands = r.Brands.OrderBy(l => l.BrandId).Select(l => new GuitaristRelationshipDto
+        {
+          Id = l.BrandId,
+          Name = l.Brand.Name,
+          StartDate = l.StartDate,
+          EndDate = l.EndDate
+        }).ToList(),
+        Luthiers = r.Luthiers.OrderBy(l => l.LuthierId).Select(l => new GuitaristRelationshipDto
+        {
+          Id = l.LuthierId,
+          Name = l.Luthier.Name,
+          StartDate = l.StartDate,
+          EndDate = l.EndDate
+        }).ToList(),
         Version = r.RevisionMetadata.Version,
         ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
         RowVersion = r.RevisionMetadata.RowVersion,

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { FilterTreeSearch } from '@/components/catalog/filter-tree-search';
@@ -6,14 +6,17 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { usePagination } from '@/hooks/use-pagination';
 import { useAuth } from '@/lib/auth';
-import { readFilterTree } from '@/lib/catalog/filter-tree';
+import { readFilterTree, serializeFilterTree } from '@/lib/catalog/filter-tree';
+import type { FilterGroup } from '@/types/catalog-filters';
 import type {
   EntityDefinition,
   EntityDiff,
+  EntityManagement,
   EntityRecord,
   EntityRevision,
 } from '@/types/entities';
 
+import { DeleteEntityDialog } from './delete-entity-dialog';
 import { EntityDirectoryView } from './entity-directory-view';
 import { QueryFeedback } from './query-feedback';
 
@@ -27,9 +30,7 @@ export function EntityDirectoryPage<
   management,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
-  management?: {
-    dialog: (record: DirectoryRecord, close: () => void) => ReactNode;
-  };
+  management?: EntityManagement;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
@@ -37,6 +38,16 @@ export function EntityDirectoryPage<
   const pagination = usePagination();
   const location = useLocation();
   const fields = !management ? entity.filterFields : undefined;
+  const filterSource = JSON.stringify([
+    entity.path,
+    pagination.search.getAll('filters'),
+  ]);
+  const [draft, setDraft] = useState<{
+    source: string;
+    group?: FilterGroup;
+  }>({ source: filterSource });
+  if (draft.source !== filterSource) setDraft({ source: filterSource });
+  const draftGroup = draft.source === filterSource ? draft.group : undefined;
   const filterState =
     fields &&
     readFilterTree(pagination.search, fields, entity.plural.toLowerCase());
@@ -80,18 +91,30 @@ export function EntityDirectoryPage<
               variant="directory"
               onSearch={(name) =>
                 fields
-                  ? pagination.update({ n: name }, true)
+                  ? pagination.update(
+                      {
+                        n: name,
+                        ...(draftGroup && {
+                          filters: serializeFilterTree(draftGroup),
+                        }),
+                      },
+                      true,
+                    )
                   : pagination.setFilter('n', name)
               }
+              {...(fields
+                ? { onReset: () => pagination.update({ n: '' }, true) }
+                : {})}
             />
             {fields && filterState && (
               <FilterTreeSearch
-                state={filterState}
+                state={draftGroup ? { group: draftGroup } : filterState}
                 fields={fields}
                 {...(entity.filterCategories
                   ? { categories: entity.filterCategories }
                   : {})}
                 label={`${entity.label} filters`}
+                onChange={(group) => setDraft({ source: filterSource, group })}
               />
             )}
           </>
@@ -122,7 +145,14 @@ export function EntityDirectoryPage<
         }
         emptyMessage={`No ${entity.plural.toLowerCase()} found${management || params.name ? ' for your search!' : '.'}`}
       />
-      {selected && management?.dialog(selected, () => setSelected(null))}
+      {selected && management && (
+        <DeleteEntityDialog
+          entity={entity}
+          record={selected}
+          useDelete={management.useDelete}
+          close={() => setSelected(null)}
+        />
+      )}
     </>
   );
 }

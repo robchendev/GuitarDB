@@ -21,17 +21,33 @@ function DiffText({
   after,
   newer,
   multiline = false,
+  customComparison = false,
 }: {
   before: ReactNode;
   after: ReactNode;
   newer: boolean;
   multiline?: boolean;
+  customComparison?: boolean;
 }) {
+  if (customComparison) return <>{(newer ? after : before) ?? '\u2014'}</>;
+  if (typeof (newer ? after : before) === 'number')
+    return (
+      <span className={newer ? styles.added : styles.removed}>
+        {newer ? after : before}
+      </span>
+    );
+
   if (
     (before != null && typeof before !== 'string') ||
     (after != null && typeof after !== 'string')
-  )
-    return <>{(newer ? after : before) ?? '\u2014'}</>;
+  ) {
+    const value = newer ? after : before;
+    return value == null ? (
+      '\u2014'
+    ) : (
+      <div className={newer ? styles.added : styles.removed}>{value}</div>
+    );
+  }
   const lines = multiline
     ? alignParagraphs(before ?? '', after ?? '')
     : [[before ?? '', after ?? '']];
@@ -85,6 +101,7 @@ export function EntityRevisionView<R extends EntityRevision>({
   compared,
   changes,
   editable,
+  revertible = false,
   ready,
   feedback,
 }: {
@@ -96,6 +113,7 @@ export function EntityRevisionView<R extends EntityRevision>({
   compared: boolean;
   changes: EntityDiff['changes'] | undefined;
   editable: boolean;
+  revertible?: boolean;
   ready: boolean;
   feedback?: ReactNode;
 }) {
@@ -155,6 +173,26 @@ export function EntityRevisionView<R extends EntityRevision>({
         revision.dependencies?.length ? (
           <RevisionDependencies dependencies={revision.dependencies} />
         ) : null,
+      compare: (before, after) => ({
+        before: before.dependencies?.length ? (
+          <RevisionDependencies
+            dependencies={before.dependencies}
+            comparison={{
+              dependencies: after.dependencies ?? [],
+              side: 'before',
+            }}
+          />
+        ) : null,
+        after: after.dependencies?.length ? (
+          <RevisionDependencies
+            dependencies={after.dependencies}
+            comparison={{
+              dependencies: before.dependencies ?? [],
+              side: 'after',
+            }}
+          />
+        ) : null,
+      }),
     },
   ];
   const textRows = fields.map((field) => {
@@ -169,6 +207,7 @@ export function EntityRevisionView<R extends EntityRevision>({
           ? field.value(older)
           : null,
       after: comparison ? comparison.after : field.value(newer),
+      customComparison: comparison !== undefined,
       changed,
     };
   });
@@ -184,6 +223,16 @@ export function EntityRevisionView<R extends EntityRevision>({
               : `${entity.label} #${entityId}`}
             {' · '}
             {newer.status}
+            {ready && revertible && (
+              <>
+                {' · '}
+                <Link
+                  to={`${entity.path}/${entityId}/edit?revertRevisionId=${newer.id}`}
+                >
+                  Revert
+                </Link>
+              </>
+            )}
           </p>
         </div>
         {ready && editable && (
@@ -247,6 +296,7 @@ export function EntityRevisionView<R extends EntityRevision>({
                           after={row.after}
                           newer={false}
                           multiline={row.multiline ?? false}
+                          customComparison={row.customComparison}
                         />
                       ) : (
                         '\u2014'
@@ -259,6 +309,7 @@ export function EntityRevisionView<R extends EntityRevision>({
                           after={row.after}
                           newer
                           multiline={row.multiline ?? false}
+                          customComparison={row.customComparison}
                         />
                       ) : (
                         <Paragraphs value={row.after} />

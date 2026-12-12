@@ -33,4 +33,6 @@ public class UserGuitaristVerification : UserVerification
 {
   public int GuitaristId { get; set; }
   public Guitarist Guitarist { get; set; } = null!;
+  public bool LinkedAccount { get; set; }
+  public bool OrdinaryGrant { get; set; } = true;
 }

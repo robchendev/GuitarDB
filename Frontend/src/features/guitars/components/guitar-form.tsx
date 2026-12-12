@@ -7,6 +7,7 @@ import { revisionPath } from '@/config/paths';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { entityFieldHints } from '@/constants/entity-field-hints';
 import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
 import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
 import { draftOptions } from '@/lib/drafts';
@@ -27,6 +28,7 @@ export function GuitarForm({
   initial,
   reload,
   reloading,
+  revertVersion,
 }: FormProps) {
   const [loaded] = useState(initial);
   const dependencies =
@@ -41,6 +43,7 @@ export function GuitarForm({
     <EntityForm<Values>
       label="Guitar"
       mode={mode}
+      revertVersion={revertVersion}
       id={id}
       schema={formSchema}
       draft={draftOptions<Values>(
@@ -62,11 +65,13 @@ export function GuitarForm({
         name: loaded?.name ?? '',
         description: loaded?.description ?? '',
         comment:
-          mode === 'create'
-            ? 'Initial revision'
-            : loaded && 'comment' in loaded
-              ? loaded.comment
-              : '',
+          revertVersion !== undefined
+            ? `Revert to version ${revertVersion}`
+            : mode === 'create'
+              ? 'Initial revision'
+              : loaded && 'comment' in loaded
+                ? loaded.comment
+                : '',
         brandId: loaded?.brand?.id ?? null,
         brandRevisionId: pendingBrand?.revisionId ?? null,
         brandSearch: loaded?.brand?.name ?? pendingBrand?.name ?? '',
@@ -196,7 +201,10 @@ export function GuitarForm({
         });
       }}
     >
-      <RevisionFields labels={guitarFieldLabels}>
+      <RevisionFields
+        labels={guitarFieldLabels}
+        hints={entityFieldHints.guitar}
+      >
         <GuitarRelationshipField
           relationship="brand"
           status={pendingBrand?.status}
@@ -212,6 +220,7 @@ export function GuitarForm({
           render={({ field }) => (
             <CountrySelect
               label={guitarFieldLabels.country}
+              hint={entityFieldHints.guitar.country}
               value={field.value}
               selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}
