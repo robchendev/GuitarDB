@@ -9,10 +9,6 @@
   h2 {
     font-size: 1.25rem;
   }
-
-  h3 {
-    font-size: 1.1rem;
-  }
 }
 
 .section,
@@ -115,8 +111,7 @@
 }
 
 .toolbar,
-.endpoints,
-.profileHeading {
+.endpoints {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -247,69 +242,63 @@
   }
 }
 
-.profiles {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 24rem));
-  align-items: start;
-  gap: 16px 24px;
-}
-
-.profile {
-  display: grid;
-  min-width: 0;
-  gap: 8px;
-  padding-block: 12px;
-  border-top: 1px solid var(--color-panel);
-
-  > button {
-    justify-self: start;
-  }
-}
-
-.profileHeading {
-  h4 {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  p {
-    font-size: 0.875rem;
-    color: var(--fgColor-muted);
-  }
-}
-
-.ratings {
-  display: grid;
-  grid-template-columns: 8rem max-content minmax(0, 1fr) max-content 3ch;
-  gap: 4px 6px;
-
-  > div {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-    column-gap: inherit;
-  }
-
-  dd {
-    display: grid;
-    grid-column: 2 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-    column-gap: inherit;
-    min-width: 0;
-    font-size: 0.75rem;
-    color: var(--fgColor-muted);
-  }
-}
-
-.profileValue {
+table.votesTable {
+  position: relative;
+  width: max-content;
+  min-width: 40rem;
   font-size: 0.875rem;
-  text-align: right;
-  color: var(--color-text);
+
+  th,
+  td {
+    padding: 8px;
+    border-bottom: 1px solid var(--color-panel);
+    vertical-align: top;
+  }
+
+  thead th {
+    vertical-align: bottom;
+  }
+
+  .traitColumn {
+    position: relative;
+    width: 2.5rem;
+    height: 9rem;
+    padding-inline: 0;
+  }
+}
+
+.contributorColumn {
+  width: 10rem;
+  max-width: 10rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.rotatedLabel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
   white-space: nowrap;
+}
+
+.ratingCell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dateCell {
+  color: var(--fgColor-muted);
+  white-space: nowrap;
+}
+
+.reviewDisclosure {
+  max-width: min(70ch, calc(100vw - 64px));
+
+  summary {
+    cursor: pointer;
+  }
 }
 
 .confirmation {
@@ -325,17 +314,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-@media (width <= 900px) {
-  .profiles {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ratings {
-    grid-template-columns: 6rem max-content minmax(0, 1fr) max-content 3ch;
-    column-gap: 4px;
-  }
 }
 
 @media (width <= 600px) {

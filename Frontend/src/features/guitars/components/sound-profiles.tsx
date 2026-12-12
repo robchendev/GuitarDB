@@ -27,6 +27,7 @@ export function SoundProfiles({
   const { user } = useAuth();
   const location = useLocation();
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
+  const [recentVotesOpen, setRecentVotesOpen] = useState(false);
   const editing = user?.id === editingUserId;
   const voteButton = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
@@ -101,7 +102,20 @@ export function SoundProfiles({
           {summary.data && <SoundProfileSummary summary={summary.data} />}
         </>
       )}
-      <SoundProfileList guitarId={guitarId} />
+      <div className={styles.actions}>
+        <button
+          className={actions.secondary}
+          type="button"
+          aria-expanded={recentVotesOpen}
+          aria-controls={`${id}-recent-votes`}
+          onClick={() => setRecentVotesOpen((open) => !open)}
+        >
+          Recent votes
+        </button>
+      </div>
+      <div id={`${id}-recent-votes`} hidden={!recentVotesOpen}>
+        {recentVotesOpen && <SoundProfileList guitarId={guitarId} />}
+      </div>
     </section>
   );
 }
