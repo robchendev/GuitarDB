@@ -169,11 +169,11 @@ describe('guitar sound profiles', () => {
     );
     expect(screen.getByRole('meter', { name: 'Sustain' })).toHaveAttribute(
       'aria-valuenow',
-      '0',
+      '-5',
     );
     expect(screen.getByRole('meter', { name: 'Sustain' })).toHaveAttribute(
       'aria-valuetext',
-      'average 0.0, Short to Long, 1 rating',
+      'average -5.0, Short to Long, 1 rating',
     );
     expect(
       screen.queryByRole('meter', { name: 'Attack' }),
@@ -274,6 +274,12 @@ describe('guitar sound profiles', () => {
     const save = within(form).getByRole('button', {
       name: 'Save sound profile',
     });
+    for (const { label } of soundProfileTraits) {
+      const slider = within(form).getByRole('slider', { name: label });
+      expect(slider).toHaveAttribute('min', '-5');
+      expect(slider).toHaveAttribute('max', '5');
+      expect(slider).toHaveAttribute('aria-valuetext', 'Unanswered');
+    }
     expect(tone).toHaveAttribute('aria-valuetext', 'Unanswered');
     expect(save).toBeDisabled();
     fireEvent.submit(form);
@@ -283,9 +289,14 @@ describe('guitar sound profiles', () => {
     await user.click(within(form).getByRole('button', { name: 'Reset Tone' }));
     expect(tone).toHaveAttribute('aria-valuetext', 'Unanswered');
     expect(save).toBeDisabled();
-    fireEvent.change(within(form).getByRole('slider', { name: 'Sustain' }), {
-      target: { value: '0' },
+    await user.click(within(form).getByRole('slider', { name: 'Sustain' }));
+    fireEvent.change(within(form).getByRole('slider', { name: 'Fullness' }), {
+      target: { value: '5' },
     });
+    fireEvent.change(
+      within(form).getByRole('slider', { name: 'Acoustic volume' }),
+      { target: { value: '-5' } },
+    );
     await user.click(tone);
     expect(api.writes()).toHaveLength(0);
     await user.click(save);
@@ -296,7 +307,9 @@ describe('guitar sound profiles', () => {
     expect(requestBody(options)).toEqual({
       ...emptySoundProfile,
       tone: 5,
-      sustain: 0,
+      sustain: 5,
+      fullness: 10,
+      acousticVolume: 0,
     });
     await screen.findByRole('button', { name: 'Vote' });
     const savedForm = await editor();
@@ -318,6 +331,12 @@ describe('guitar sound profiles', () => {
       within(individual).getByText('Sustain').nextElementSibling,
     ).toHaveTextContent('0');
     expect(
+      within(individual).getByRole('meter', { name: 'Author Fullness' }),
+    ).toHaveAttribute('aria-valuenow', '5');
+    expect(
+      within(individual).getByRole('meter', { name: 'Author Acoustic volume' }),
+    ).toHaveAttribute('aria-valuenow', '-5');
+    expect(
       within(individual).getByText('Attack').nextElementSibling,
     ).toHaveTextContent('Unanswered');
   });
@@ -334,9 +353,7 @@ describe('guitar sound profiles', () => {
     await user.click(
       within(form).getByRole('button', { name: 'Reset Sustain' }),
     );
-    fireEvent.change(within(form).getByRole('slider', { name: 'Fullness' }), {
-      target: { value: '0' },
-    });
+    await user.click(within(form).getByRole('slider', { name: 'Fullness' }));
     await user.type(
       within(form).getByRole('textbox', { name: 'Review (optional)' }),
       'An unsaved review.',
@@ -373,7 +390,7 @@ describe('guitar sound profiles', () => {
     expect(requestBody(api.writes()[1]?.[1])).toEqual({
       ...emptySoundProfile,
       tone: 5,
-      fullness: 0,
+      fullness: 5,
       review: 'An unsaved review.',
     });
     expect(await screen.findByRole('meter', { name: 'Tone' })).toHaveAttribute(
