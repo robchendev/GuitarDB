@@ -167,7 +167,7 @@ export function GuitarFormPreview(props: PreviewProps) {
       mode === 'create'
         ? 'Initial revision'
         : mode === 'revision'
-          ? 'Correct the catalog description'
+          ? 'Correct the guitar description'
           : '',
     luthierId: maker?.id ?? null,
     brandId: mode === 'create' ? null : brands[0]!.id,
@@ -198,7 +198,7 @@ export function GuitarFormPreview(props: PreviewProps) {
                   ...loaded,
                   description:
                     loaded.description + '\nUpdated in this local sample.',
-                  comment: 'Correct the catalog description',
+                  comment: 'Correct the guitar description',
                 }
               : loaded
         }

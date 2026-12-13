@@ -1,7 +1,7 @@
 import {
   countryFilter,
   relationshipFilter,
-} from '@/components/catalog/filter-options';
+} from '@/components/entities/filter-options';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
 

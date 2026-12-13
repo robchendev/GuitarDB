@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
-import type { RelationshipOption } from '@/lib/catalog/get-lookup-options';
+import type { RelationshipOption } from '@/lib/entities/get-lookup-options';
 
 import { guitarFieldLabels } from '../constants/field-labels';
 import type { Values } from '../types/editor';

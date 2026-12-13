@@ -9,7 +9,7 @@ import type {
   DirectorySearchParams,
   FilterCategory,
   FilterField,
-} from './catalog-filters';
+} from './entity-filters';
 import type { PageParams, Pagination } from './pagination';
 import type {
   RevisionFieldLabels,

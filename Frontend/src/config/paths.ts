@@ -1,4 +1,4 @@
-import { serializeFilterTree } from '@/lib/catalog/filter-tree';
+import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import type {
   BrandRevisionReference,
   GuitarRevisionReference,
@@ -6,7 +6,7 @@ import type {
   GuitaristRevisionReference,
 } from '@/types/revisions';
 
-export const editorAuthRouteId = 'catalog-editor-auth';
+export const editorAuthRouteId = 'entity-editor-auth';
 
 export function guitarsByMakerPath(
   field: 'brandId' | 'luthierId',

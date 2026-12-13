@@ -164,7 +164,7 @@ describe('revision comparison views', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders own initial pending revision without broken catalog links', async () => {
+  it('renders own initial pending revision without broken entity links', async () => {
     setCurrentUser(sessionUser());
     vi.mocked(fetch).mockResolvedValue(json({ ...revision, guitarId: null }));
     renderRoute(

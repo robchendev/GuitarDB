@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { directorySearchQuery } from '@/lib/catalog/filter-tree';
+import { directorySearchQuery } from '@/lib/entities/filter-tree';
 import { requestPage, retainPageData } from '@/lib/pagination';
-import type { DirectorySearchParams } from '@/types/catalog-filters';
+import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import { guitarSchema } from '../types/guitar';
 

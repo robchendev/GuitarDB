@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { FilterTreeSearch } from '@/components/catalog/filter-tree-search';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
 import { usePagination } from '@/hooks/use-pagination';
 import { useAuth } from '@/lib/auth';
-import { readFilterTree, serializeFilterTree } from '@/lib/catalog/filter-tree';
-import type { FilterGroup } from '@/types/catalog-filters';
+import {
+  readFilterTree,
+  serializeFilterTree,
+} from '@/lib/entities/filter-tree';
+import type { FilterGroup } from '@/types/entity-filters';
 import type {
   EntityDefinition,
   EntityDiff,
@@ -18,6 +20,7 @@ import type {
 
 import { DeleteEntityDialog } from './delete-entity-dialog';
 import { EntityDirectoryView } from './entity-directory-view';
+import { FilterTreeSearch } from './filter-tree-search';
 import { QueryFeedback } from './query-feedback';
 
 export function EntityDirectoryPage<

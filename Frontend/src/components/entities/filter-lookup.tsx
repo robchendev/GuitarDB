@@ -8,7 +8,7 @@ import type {
   FilterField,
   FilterOption,
   FilterValue,
-} from '@/types/catalog-filters';
+} from '@/types/entity-filters';
 
 import styles from './filter-tree-search.module.css';
 
