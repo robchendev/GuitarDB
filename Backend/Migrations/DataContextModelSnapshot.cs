@@ -1101,67 +1101,85 @@ namespace Backend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<byte>("AttackSlowFast")
+                    b.Property<short?>("AcousticVolume")
                         .HasColumnType("smallint")
-                        .HasColumnName("attack_slow_fast");
+                        .HasColumnName("acoustic_volume");
 
-                    b.Property<byte>("BodyThinFull")
+                    b.Property<short?>("Attack")
                         .HasColumnType("smallint")
-                        .HasColumnName("body_thin_full");
+                        .HasColumnName("attack");
 
-                    b.Property<byte>("ClarityMuddyClear")
+                    b.Property<short?>("DynamicRange")
                         .HasColumnType("smallint")
-                        .HasColumnName("clarity_muddy_clear");
+                        .HasColumnName("dynamic_range");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<int?>("CreatedById")
-                        .HasColumnType("integer")
-                        .HasColumnName("created_by_id");
-
-                    b.Property<byte>("DynamicRangeSmallLarge")
+                    b.Property<short?>("Fullness")
                         .HasColumnType("smallint")
-                        .HasColumnName("dynamic_range_small_large");
+                        .HasColumnName("fullness");
 
                     b.Property<int>("GuitarId")
                         .HasColumnType("integer")
                         .HasColumnName("guitar_id");
 
-                    b.Property<byte>("SustainShortLong")
+                    b.Property<short?>("NoteSeparation")
                         .HasColumnType("smallint")
-                        .HasColumnName("sustain_short_long");
+                        .HasColumnName("note_separation");
 
-                    b.Property<byte>("ToneBrightWarm")
+                    b.Property<short?>("Overtones")
                         .HasColumnType("smallint")
-                        .HasColumnName("tone_bright_warm");
+                        .HasColumnName("overtones");
 
-                    b.Property<DateTime?>("UpdatedAt")
+                    b.Property<string>("Review")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("review");
+
+                    b.Property<short?>("Sustain")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sustain");
+
+                    b.Property<short?>("Tone")
+                        .HasColumnType("smallint")
+                        .HasColumnName("tone");
+
+                    b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<int?>("UpdatedById")
+                    b.Property<int>("UserId")
                         .HasColumnType("integer")
-                        .HasColumnName("updated_by_id");
-
-                    b.Property<byte>("VolumeQuietLoud")
-                        .HasColumnType("smallint")
-                        .HasColumnName("volume_quiet_loud");
+                        .HasColumnName("user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_sound_profile_votes");
 
-                    b.HasIndex("CreatedById")
-                        .HasDatabaseName("ix_sound_profile_votes_created_by_id");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_sound_profile_votes_user_id");
 
-                    b.HasIndex("GuitarId")
-                        .HasDatabaseName("ix_sound_profile_votes_guitar_id");
+                    b.HasIndex("GuitarId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sound_profile_votes_guitar_id_user_id");
 
-                    b.HasIndex("UpdatedById")
-                        .HasDatabaseName("ix_sound_profile_votes_updated_by_id");
+                    b.ToTable("sound_profile_votes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sound_profile_votes_acoustic_volume", "acoustic_volume BETWEEN 0 AND 10");
 
-                    b.ToTable("sound_profile_votes", (string)null);
+                            t.HasCheckConstraint("ck_sound_profile_votes_answered", "COALESCE(tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume) IS NOT NULL OR COALESCE(review ~ '[^[:space:]]', FALSE)");
+
+                            t.HasCheckConstraint("ck_sound_profile_votes_attack", "attack BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_sound_profile_votes_dynamic_range", "dynamic_range BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_sound_profile_votes_fullness", "fullness BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_sound_profile_votes_note_separation", "note_separation BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_sound_profile_votes_overtones", "overtones BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_sound_profile_votes_sustain", "sustain BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_sound_profile_votes_tone", "tone BETWEEN 0 AND 10");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>
@@ -2791,12 +2809,6 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Backend.Entities.SoundProfileVote", b =>
                 {
-                    b.HasOne("Backend.Entities.User", "CreatedBy")
-                        .WithMany()
-                        .HasForeignKey("CreatedById")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_sound_profile_votes_users_created_by_id");
-
                     b.HasOne("Backend.Entities.Guitar", "Guitar")
                         .WithMany("SoundProfileVotes")
                         .HasForeignKey("GuitarId")
@@ -2804,17 +2816,16 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_sound_profile_votes_guitars_guitar_id");
 
-                    b.HasOne("Backend.Entities.User", "UpdatedBy")
+                    b.HasOne("Backend.Entities.User", "User")
                         .WithMany()
-                        .HasForeignKey("UpdatedById")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_sound_profile_votes_users_updated_by_id");
-
-                    b.Navigation("CreatedBy");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sound_profile_votes_users_user_id");
 
                     b.Navigation("Guitar");
 
-                    b.Navigation("UpdatedBy");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>

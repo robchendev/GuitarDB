@@ -20,7 +20,7 @@ public class LuthierService(
   public Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityLookupParams parameters, int? userId = null)
     => repository.LookupAsync(parameters, userId);
 
   public async Task<ServiceResult<LuthierDto>> GetByIdAsync(int id)
@@ -32,7 +32,7 @@ public class LuthierService(
   }
 
   public Task<ServiceResult<object>> DeleteAsync(int id)
-    => CatalogDeletion.DeleteAsync(context, logger, "Luthier", id, repository.DeleteAsync);
+    => EntityDeletion.DeleteAsync(context, logger, "Luthier", id, repository.DeleteAsync);
 
   public async Task<ServiceResult<LuthierRevisionSnapshotDto>> CreateInitialRevisionAsync(LuthierCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, null, input, actor))

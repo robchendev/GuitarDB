@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { requestPage } from '@/lib/pagination';
 import type { PageParams } from '@/types/pagination';
-import { catalogRevisionSchema } from '@/types/revisions';
+import { revisionMetadataWithEntityIdentifierSchema } from '@/types/revisions';
 
 export function getDraftsQueryOptions(params: PageParams) {
   return queryOptions({
@@ -11,7 +11,7 @@ export function getDraftsQueryOptions(params: PageParams) {
     queryFn: ({ signal }) =>
       requestPage(
         `revisions/drafts?page=${params.page}&pageSize=${params.pageSize}`,
-        catalogRevisionSchema,
+        revisionMetadataWithEntityIdentifierSchema,
         params,
         signal,
       ),

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { catalogRevisionSchema } from '@/types/revisions';
+import { revisionMetadataWithEntityIdentifierSchema } from '@/types/revisions';
 
-export const userRevisionSchema = catalogRevisionSchema;
+export const userRevisionSchema = revisionMetadataWithEntityIdentifierSchema;
 
 export type UserRevision = z.infer<typeof userRevisionSchema>;
 

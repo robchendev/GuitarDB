@@ -20,7 +20,7 @@ public class GuitarService(
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityLookupParams parameters, int? userId = null)
     => repository.LookupAsync(parameters, userId);
 
   public Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync()
@@ -35,7 +35,7 @@ public class GuitarService(
   }
 
   public Task<ServiceResult<object>> DeleteAsync(int id)
-    => CatalogDeletion.DeleteAsync(context, logger, "Guitar", id, repository.DeleteAsync);
+    => EntityDeletion.DeleteAsync(context, logger, "Guitar", id, repository.DeleteAsync);
 
   public async Task<ServiceResult<GuitarRevisionSnapshotDto>> CreateInitialRevisionAsync(GuitarCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, null, input, actor))

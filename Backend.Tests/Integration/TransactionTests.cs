@@ -56,7 +56,7 @@ public sealed class TransactionTests : ApiTest
   }
 
   [Fact]
-  public async Task Failure_after_catalog_insert_rolls_back_approval_and_snapshot_link()
+  public async Task Failure_after_entity_insert_rolls_back_approval_and_snapshot_link()
   {
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");

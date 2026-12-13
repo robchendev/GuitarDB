@@ -98,7 +98,7 @@ export const UsersNavigation: Story = {
 };
 export const AdminNavigation: Story = {
   args: {
-    username: 'catalog-admin',
+    username: 'entity-admin',
     isAdmin: true,
     initialPath: '/admin/users',
   },
@@ -118,7 +118,7 @@ export const MobileSidebar: Story = {
 };
 export const MobileAdminNavigation: Story = {
   args: {
-    username: 'catalog-admin',
+    username: 'entity-admin',
     isAdmin: true,
     initialPath: '/admin/guitars',
   },
@@ -137,7 +137,7 @@ export const MobileShortUserMenu: Story = {
 };
 export const MobileAdminUserMenu: Story = {
   args: {
-    username: 'catalog-admin',
+    username: 'entity-admin',
     isAdmin: true,
     initialPath: '/admin/users',
   },

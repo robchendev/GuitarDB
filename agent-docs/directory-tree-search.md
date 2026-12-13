@@ -22,7 +22,7 @@ The URL stores the tree as JSON in `filters`, so you can share a search or retur
 ## Add a field to a directory
 
 1. In [`EntitySearchParams.cs`](../Backend/Common/Params/EntitySearchParams.cs), add the field to the directory's `FilterFields` map. Use `FilterTreeQuery.ById` with the database column for a numeric ID, `ByCountry` for a country ID, or `ByGuitaristLink` for a linked guitar, brand, or luthier. Rule definitions supply database identifiers; filter values are sent as SQL parameters.
-2. Add the same key and value type to `filterFields` in the frontend entity definition. Reuse `cachedFilter` if the options are already loaded by an existing query, or `relationshipFilter` for a public catalog lookup. Both are in [`filter-options.tsx`](../Frontend/src/components/catalog/filter-options.tsx). Use `quick` only when the field should appear without opening **+**.
+2. Add the same key and value type to `filterFields` in the frontend entity definition. Reuse `cachedFilter` if the options are already loaded by an existing query, or `relationshipFilter` for a public entity lookup. Both are in [`filter-options.tsx`](../Frontend/src/components/entities/filter-options.tsx). Use `quick` only when the field should appear without opening **+**.
 3. Try the field on its own and in a nested And/Or search. Check that a nonmatching record stays out and that the total count reflects the filter.
 
 ## Add tree search to a new directory
@@ -33,6 +33,6 @@ The URL stores the tree as JSON in `filters`, so you can share a search or retur
 
 ## Maintain the search contract
 
-Keep field keys and stored values stable so saved links keep working. Numeric IDs must be positive 32-bit integers. Country filters use the catalog's two-letter ID, preserving its case. When you add a value type or change the tree limits, update both [`filter-tree.ts`](../Frontend/src/lib/catalog/filter-tree.ts) and the backend validation. The current limits are 32 nodes below the root, three levels of subgroups, and 4,096 characters of decoded JSON.
+Keep field keys and stored values stable so saved links keep working. Numeric IDs must be positive 32-bit integers. Country filters use the catalog's two-letter ID, preserving its case. When you add a value type or change the tree limits, update both [`filter-tree.ts`](../Frontend/src/lib/entities/filter-tree.ts) and the backend validation. The current limits are 32 nodes below the root, three levels of subgroups, and 4,096 characters of decoded JSON.
 
 When changing URL handling, check a shared link, Back, an unsupported field, and a name search combined with the tree. If a query is slow, measure both the page and count queries on representative data before adding an index. See [#51](https://github.com/robchendev/GuitarDB/issues/51).

@@ -22,7 +22,7 @@ public class EntityDirectoryParams : PaginationParams
   public string? Name { get; set; }
 }
 
-public class CatalogLookupParams : EntityDirectoryParams
+public class EntityLookupParams : EntityDirectoryParams
 {
   [Range(1, int.MaxValue)]
   public int? RevisionId { get; set; }

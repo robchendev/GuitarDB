@@ -60,15 +60,18 @@ export type RevisionDependency = z.infer<typeof revisionDependencySchema>;
 
 export type RevisionMetadata = z.infer<typeof revisionMetadataSchema>;
 
-export const catalogRevisionSchema = revisionMetadataSchema.extend({
-  rowVersion: z.number().int().nonnegative(),
-  entityType: z.string(),
-  entityName: z.string(),
-  entityId: z.number().int().nullable(),
-  updatedBy: z.string().nullable(),
-});
+export const revisionMetadataWithEntityIdentifierSchema =
+  revisionMetadataSchema.extend({
+    rowVersion: z.number().int().nonnegative(),
+    entityType: z.string(),
+    entityName: z.string(),
+    entityId: z.number().int().nullable(),
+    updatedBy: z.string().nullable(),
+  });
 
-export type CatalogRevision = z.infer<typeof catalogRevisionSchema>;
+export type RevisionMetadataWithEntityIdentifier = z.infer<
+  typeof revisionMetadataWithEntityIdentifierSchema
+>;
 
 export type GuitarRevisionReference = { guitarId: number | null; id: number };
 export type BrandRevisionReference = { brandId: number | null; id: number };
