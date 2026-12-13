@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import { countryFilter } from '@/components/catalog/filter-options';
+import { countryFilter } from '@/components/entities/filter-options';
 import { guitarsByMakerPath } from '@/config/paths';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';

@@ -1,4 +1,4 @@
-import { useDeleteEntity } from '@/lib/catalog/use-delete-entity';
+import { useDeleteEntity } from '@/lib/entities/use-delete-entity';
 
 import { invalidateLuthierQueries } from './query-keys';
 

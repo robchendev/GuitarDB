@@ -58,7 +58,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
     base.OnModelCreating(builder);
 
     /***** Setup Relations on Entities with Audit Data *****/
-    ConfigureAuditableEntity(builder.Entity<SoundProfileVote>());
     ConfigureAuditableEntity(builder.Entity<RevisionMetadata>());
 
     /***** Setup Relations on Entities *****/

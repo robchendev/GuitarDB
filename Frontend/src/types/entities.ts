@@ -9,7 +9,7 @@ import type {
   DirectorySearchParams,
   FilterCategory,
   FilterField,
-} from './catalog-filters';
+} from './entity-filters';
 import type { PageParams, Pagination } from './pagination';
 import type {
   RevisionFieldLabels,
@@ -70,6 +70,7 @@ export type EntityFrame = {
   plural: string;
   path: string;
   fieldLabels: RevisionFieldLabels;
+  navigation?: (id: number) => ReactNode;
 };
 export type EntityManagement = {
   useDelete: () => UseMutationResult<void, Error, number>;

@@ -4,7 +4,7 @@ import type {
   DirectorySearchParams,
   FilterField,
   FilterGroup,
-} from '@/types/catalog-filters';
+} from '@/types/entity-filters';
 
 const conditionSchema = z.strictObject({
   field: z.string().min(1),

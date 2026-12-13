@@ -1,0 +1,46 @@
+using Backend.Common;
+using Backend.Common.Params;
+using Backend.DTOs;
+using Backend.Extensions;
+using Backend.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/guitars/{guitarId:int}/sound-profiles")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class SoundProfilesController(ISoundProfileService profiles) : ControllerBase
+{
+  [AllowAnonymous]
+  [HttpGet("summary")]
+  public async Task<IActionResult> Summary(int guitarId, CancellationToken cancellationToken)
+    => (await profiles.GetSummaryAsync(guitarId, cancellationToken)).ToActionResult();
+
+  [AllowAnonymous]
+  [HttpGet]
+  public async Task<IActionResult> GetAll(int guitarId, [FromQuery] SoundProfileParams parameters, CancellationToken cancellationToken)
+    => (await profiles.GetAllAsync(guitarId, parameters, cancellationToken)).ToPagedActionResult(Response);
+
+  [Authorize]
+  [HttpGet("mine")]
+  public async Task<IActionResult> Mine(int guitarId, CancellationToken cancellationToken)
+    => (await profiles.GetMineAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), cancellationToken)).ToActionResult();
+
+  [Authorize]
+  [HttpPut("mine")]
+  public async Task<IActionResult> Save(int guitarId, SoundProfileInput input, CancellationToken cancellationToken)
+    => (await profiles.SaveAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), input, cancellationToken)).ToActionResult();
+
+  [Authorize]
+  [HttpDelete("mine")]
+  public async Task<IActionResult> DeleteMine(int guitarId, CancellationToken cancellationToken)
+    => (await profiles.DeleteAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), null, false, cancellationToken)).ToActionResult();
+
+  [Authorize(Policy = "RequireModeratorRole")]
+  [HttpDelete("{userId:int}")]
+  public async Task<IActionResult> Delete(int guitarId, int userId, CancellationToken cancellationToken)
+    => (await profiles.DeleteAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), userId,
+      ApplicationRoles.CanModerate(User), cancellationToken)).ToActionResult();
+}

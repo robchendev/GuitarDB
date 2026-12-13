@@ -26,7 +26,7 @@ public sealed class AccountRecoveryTests : ApiTest
   {
     services.AddSingleton(new SignUpOptions(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
-      ["Authentication:PublicOrigin"] = "https://catalog.example.test",
+      ["Authentication:PublicOrigin"] = "https://guitardb.example.test",
       ["Authentication:Resend:ApiKey"] = "test-only",
       ["Authentication:Resend:From"] = "accounts@example.test"
     }).Build()));
@@ -301,7 +301,7 @@ public sealed class AccountRecoveryTests : ApiTest
   private static (int Id, string Token) ReadReset(Message message)
   {
     var link = new Uri(message.Text.Split('\n').Single(line => line.StartsWith("https://", StringComparison.Ordinal)));
-    Assert.Equal("https://catalog.example.test/reset-password", link.GetLeftPart(UriPartial.Path));
+    Assert.Equal("https://guitardb.example.test/reset-password", link.GetLeftPart(UriPartial.Path));
     Assert.Empty(link.Query);
     var fragment = QueryHelpers.ParseQuery(link.Fragment[1..]);
     return (int.Parse(fragment["userId"]!, System.Globalization.CultureInfo.InvariantCulture), fragment["token"]!);

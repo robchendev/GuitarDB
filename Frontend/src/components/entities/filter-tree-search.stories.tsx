@@ -6,7 +6,7 @@ import type {
   FilterGroup,
   FilterOption,
   FilterOptionsProps,
-} from '@/types/catalog-filters';
+} from '@/types/entity-filters';
 import { matchesLookup } from '@/utils/lookup';
 
 import { FilterTreeSearch } from './filter-tree-search';
@@ -75,7 +75,7 @@ function StoryTree(props: ComponentProps<typeof FilterTreeSearch>) {
 }
 
 const meta = {
-  title: 'Catalog/Filter Tree Search',
+  title: 'Entities/Filter Tree Search',
   component: FilterTreeSearch,
   parameters: { controls: { disable: true } },
   args: {

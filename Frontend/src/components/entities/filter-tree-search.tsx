@@ -7,12 +7,12 @@ import {
   maxFilterDepth,
   maxFilterItems,
   type FilterTreeState,
-} from '@/lib/catalog/filter-tree';
+} from '@/lib/entities/filter-tree';
 import type {
   FilterField,
   FilterCategory,
   FilterGroup as Group,
-} from '@/types/catalog-filters';
+} from '@/types/entity-filters';
 
 import { FilterLookup } from './filter-lookup';
 import { FilterFieldPicker } from './filter-field-picker';
@@ -189,7 +189,7 @@ function FilterGroup({
             );
           }
           const definition = fields.find(({ key }) => key === item.field);
-          if (!definition) throw new Error('Unsupported catalog filter.');
+          if (!definition) throw new Error('Unsupported entity filter.');
           return lookup(definition, index, index);
         })}
         <div className={`${styles.branch} ${styles.branchActions}`}>

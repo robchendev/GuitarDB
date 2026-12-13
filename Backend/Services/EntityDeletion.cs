@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace Backend.Services;
 
-internal static class CatalogDeletion
+internal static class EntityDeletion
 {
   public static async Task<ServiceResult<object>> DeleteAsync(
     DataContext context, ILogger logger, string entityType, int id, Func<int, Task<bool>> delete)

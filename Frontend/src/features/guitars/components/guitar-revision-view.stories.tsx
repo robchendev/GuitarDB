@@ -54,8 +54,8 @@ const older: GuitarRevision = {
   scaleLength: 647.7,
   isLeftHanded: false,
   weightGrams: 1900,
-  comment: 'Original catalog description',
-  updatedBy: 'catalog-reviewer',
+  comment: 'Original guitar description',
+  updatedBy: 'revision-reviewer',
   updatedById: 2,
   updatedAt: '2026-11-01T12:30:00Z',
 };

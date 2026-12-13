@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { requestPage } from '@/lib/pagination';
 import type { PageParams } from '@/types/pagination';
-import { catalogRevisionSchema } from '@/types/revisions';
+import { revisionMetadataWithEntityIdentifierSchema } from '@/types/revisions';
 
 export function getPendingRevisionsQueryOptions(
   params: PageParams & { entityType: string; name: string },
@@ -19,7 +19,7 @@ export function getPendingRevisionsQueryOptions(
     queryFn: ({ signal }) =>
       requestPage(
         `revisions/pending?${search}`,
-        catalogRevisionSchema,
+        revisionMetadataWithEntityIdentifierSchema,
         params,
         signal,
       ),

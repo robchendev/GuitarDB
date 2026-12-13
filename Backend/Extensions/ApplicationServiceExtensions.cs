@@ -49,6 +49,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IUserRepository, UserRepository>();
     services.AddScoped<IUserVerificationRepository, UserVerificationRepository>();
     services.AddScoped<IGuitarRepository, GuitarRepository>();
+    services.AddScoped<ISoundProfileRepository, SoundProfileRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
@@ -62,6 +63,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IAdminService, AdminService>();
     services.AddScoped<IVerificationService, VerificationService>();
     services.AddScoped<IGuitarService, GuitarService>();
+    services.AddScoped<ISoundProfileService, SoundProfileService>();
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();

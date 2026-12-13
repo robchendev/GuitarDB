@@ -7,7 +7,7 @@ import actions from '@/components/ui/actions.module.css';
 import { EntityDirectory } from '@/components/ui/directory/entity-directory';
 import { Modal } from '@/components/ui/dialog/modal';
 import { usePagination } from '@/hooks/use-pagination';
-import type { CatalogRevision } from '@/types/revisions';
+import type { RevisionMetadataWithEntityIdentifier } from '@/types/revisions';
 import { readableDate } from '@/utils/dates';
 
 import { getDraftsQueryOptions } from '../api/get-drafts';
@@ -18,7 +18,8 @@ export function MyDrafts() {
   const pagination = usePagination();
   const params = { page: pagination.page, pageSize: pagination.pageSize };
   const drafts = useQuery(getDraftsQueryOptions(params));
-  const [selected, setSelected] = useState<CatalogRevision | null>(null);
+  const [selected, setSelected] =
+    useState<RevisionMetadataWithEntityIdentifier | null>(null);
   const discard = useDiscardDraft();
   return (
     <>

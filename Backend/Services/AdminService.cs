@@ -119,7 +119,7 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
     catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Verification grant changed concurrently.");
-      return ServiceResult<int>.Failure(409, "Verification or catalog data changed. Reload before trying again.");
+      return ServiceResult<int>.Failure(409, "Verification or entity data changed. Reload before trying again.");
     }
   }
 

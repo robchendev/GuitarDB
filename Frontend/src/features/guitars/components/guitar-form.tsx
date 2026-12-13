@@ -8,8 +8,8 @@ import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { entityFieldHints } from '@/constants/entity-field-hints';
-import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
-import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
+import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
+import { getLuthiersQueryOptions } from '@/lib/entities/get-luthiers';
 import { draftOptions } from '@/lib/drafts';
 
 import { useSaveGuitar } from '../api/save-guitar';

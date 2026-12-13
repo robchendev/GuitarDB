@@ -441,11 +441,11 @@ public class RevisionService(
     }
     catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
-      logger.LogWarning(ex, "Revision command conflicted with catalog or revision data.");
+      logger.LogWarning(ex, "Revision command conflicted with entity or revision data.");
       return Conflict();
     }
   }
 
   private static ServiceResult<int> Conflict()
-    => ServiceResult<int>.Failure(409, "Catalog or revision data changed or conflicts with this operation. Reload it before trying again.");
+    => ServiceResult<int>.Failure(409, "Entity or revision data changed or conflicts with this operation. Reload it before trying again.");
 }

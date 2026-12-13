@@ -11,7 +11,7 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
 {
   [AllowAnonymous]
   [HttpGet("lookup")]
-  public async Task<IActionResult> Lookup([FromQuery] CatalogLookupParams parameters)
+  public async Task<IActionResult> Lookup([FromQuery] EntityLookupParams parameters)
     => Ok(await luthiersService.LookupAsync(parameters, Actor.UserId));
 
   [AllowAnonymous]
