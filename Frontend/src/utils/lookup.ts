@@ -24,10 +24,20 @@ export function lookupLabel(option: LookupReference | null | undefined) {
 
 export function matchesLookup(option: LookupReference, query: string) {
   const search = query.trim().toLowerCase();
-  return /^#?r\d+$/.test(search)
-    ? String(option.revisionId) === search.replace(/^#?r/, '')
-    : search.startsWith('#')
-      ? option.id != null &&
-        String(option.id).toLowerCase() === search.slice(1).trim()
-      : option.name.toLowerCase().includes(search);
+  if (/^#?r\d+$/.test(search)) {
+    return String(option.revisionId) === search.replace(/^#?r/, '');
+  }
+
+  if (search.startsWith('#')) {
+    return (
+      option.id != null &&
+      String(option.id).toLowerCase() === search.slice(1).trim()
+    );
+  }
+
+  return (
+    option.name.toLowerCase().includes(search) ||
+    (option.brand != null &&
+      String(option.brand).toLowerCase().includes(search))
+  );
 }
