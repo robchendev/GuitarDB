@@ -167,6 +167,54 @@ async function recentVotes() {
 }
 
 describe('guitar sound profiles', () => {
+  it('navigates between guitar details, votes and reviews through the entity navigation', async () => {
+    const user = userEvent.setup();
+    mockApi([profile({ tone: 5, review: 'A public review.' })]);
+    const { router } = renderGuitar();
+    const navigation = await screen.findByRole('navigation', {
+      name: 'Guitar',
+    });
+    await user.click(
+      within(navigation).getByRole('link', { name: 'SP Votes' }),
+    );
+    const votes = await screen.findByRole('table', { name: 'Recent votes' });
+    expect(router.state.location.pathname).toBe('/guitars/7/sound-profiles');
+    expect(
+      within(votes).getByRole('cell', { name: '0, Warm to Bright' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Guitar' })).getByRole(
+        'link',
+        { name: 'SP Votes' },
+      ),
+    ).toHaveAttribute('aria-current', 'page');
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Guitar' })).getByRole(
+        'link',
+        { name: 'Reviews' },
+      ),
+    );
+    expect(await screen.findByText('A public review.')).toBeVisible();
+    expect(router.state.location.pathname).toBe('/guitars/7/reviews');
+    expect(
+      within(screen.getByRole('navigation', { name: 'Guitar' })).getByRole(
+        'link',
+        { name: 'Reviews' },
+      ),
+    ).toHaveAttribute('aria-current', 'page');
+    await user.click(screen.getByRole('link', { name: 'Details' }));
+    expect(router.state.location.pathname).toBe('/guitars/7');
+    const aggregate = await screen.findByRole('region', {
+      name: 'Sound profiles',
+    });
+    expect(
+      within(aggregate).getByRole('link', { name: 'Recent votes' }),
+    ).toHaveAttribute('href', '/guitars/7/sound-profiles');
+    expect(
+      within(aggregate).getByRole('link', { name: 'Reviews' }),
+    ).toHaveAttribute('href', '/guitars/7/reviews');
+  });
+
   it('shows public aggregates from the first vote and switches to median without another request', async () => {
     const user = userEvent.setup();
     const api = mockApi([
@@ -458,7 +506,12 @@ describe('guitar sound profiles', () => {
       profile({ review: 'A clear sound and a comfortable neck.' }),
     ]);
     expect(screen.queryByRole('meter')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Reviews' }));
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Guitar' })).getByRole(
+        'link',
+        { name: 'Reviews' },
+      ),
+    );
     const list = await screen.findByRole('region', { name: 'Reviews' });
     const publishedReview = await within(list).findByText(
       'A clear sound and a comfortable neck.',
@@ -755,10 +808,12 @@ describe('guitar sound profiles', () => {
     expect(
       await screen.findByRole('link', { name: 'Recent votes' }),
     ).toHaveAttribute('href', '/guitars/7/sound-profiles');
-    expect(screen.getByRole('link', { name: 'Reviews' })).toHaveAttribute(
-      'href',
-      '/guitars/7/reviews',
-    );
+    expect(
+      within(screen.getByRole('navigation', { name: 'Guitar' })).getByRole(
+        'link',
+        { name: 'Reviews' },
+      ),
+    ).toHaveAttribute('href', '/guitars/7/reviews');
   });
 
   it('keeps review-page server pagination through sparse pages and authorized deletion', async () => {

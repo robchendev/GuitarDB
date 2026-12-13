@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
 import {
   cachedFilter,
@@ -156,6 +156,16 @@ export const guitarDefinition: EntityDefinition<
   plural: 'Guitars',
   path: '/guitars',
   fieldLabels: guitarFieldLabels,
+  navigation: (id) => (
+    <>
+      <NavLink to={`/guitars/${id}/sound-profiles`} end>
+        SP Votes
+      </NavLink>
+      <NavLink to={`/guitars/${id}/reviews`} end>
+        Reviews
+      </NavLink>
+    </>
+  ),
   get: getGuitarQueryOptions,
   revision: getGuitarRevisionQueryOptions,
   diff: getGuitarDiffQueryOptions,

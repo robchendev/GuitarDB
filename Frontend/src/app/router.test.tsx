@@ -104,9 +104,17 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     { path: '/guitars', element: <GuitarDirectoryRoute /> },
   ]);
   const user = userEvent.setup();
-  await user.click(
-    await screen.findByRole('link', { name: 'Guitars by this maker' }),
-  );
+  const makerLink = await screen.findByRole('link', {
+    name: 'Guitars by this maker',
+  });
+  const brandNavigation = screen.getByRole('navigation', { name: 'Brand' });
+  expect(
+    within(brandNavigation).queryByRole('link', { name: 'SP Votes' }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(brandNavigation).queryByRole('link', { name: 'Reviews' }),
+  ).not.toBeInTheDocument();
+  await user.click(makerLink);
   expect(
     await screen.findByRole('link', { name: 'Brand model' }),
   ).toBeVisible();
