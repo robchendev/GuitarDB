@@ -70,6 +70,7 @@ export type EntityFrame = {
   plural: string;
   path: string;
   fieldLabels: RevisionFieldLabels;
+  navigation?: (id: number) => ReactNode;
 };
 export type EntityManagement = {
   useDelete: () => UseMutationResult<void, Error, number>;
