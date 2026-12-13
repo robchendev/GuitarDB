@@ -67,10 +67,6 @@ export function SoundProfiles({
           </Link>
         )}
       </div>
-      <p>
-        Each person contributes one public profile. Counts include only answered
-        traits.
-      </p>
       {editing && user ? (
         <>
           {mine.isPending && <p role="status">Loading your sound profile...</p>}
