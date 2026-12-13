@@ -1,11 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Backend.Controllers;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.RateLimiting;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace Backend.Tests.Integration;
@@ -14,6 +19,33 @@ public sealed class SoundProfileTests : ApiTest
 {
   private static readonly string[] traits =
     ["tone", "sustain", "attack", "noteSeparation", "overtones", "fullness", "dynamicRange", "acousticVolume"];
+
+  [Fact]
+  public async Task Summary_uses_global_request_limit_without_consuming_guitar_detail_reads()
+  {
+    var guitar = await Guitar();
+    for (var request = 0; request < 15; request++)
+    {
+      await Status(await Anonymous.GetAsync($"/api/guitars/{guitar}", TestContext.Current.CancellationToken), HttpStatusCode.OK);
+      await Status(await Anonymous.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    }
+    await Status(await Anonymous.GetAsync($"/api/guitars/{guitar}", TestContext.Current.CancellationToken), HttpStatusCode.TooManyRequests);
+    await Status(await Anonymous.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.OK);
+
+    var endpoints = Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints;
+    var detail = Assert.Single(endpoints, endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>()
+      is { ControllerName: "Guitars", ActionName: nameof(GuitarsController.GetById) });
+    var summary = Assert.Single(endpoints, endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>()
+      is { ControllerName: "SoundProfiles", ActionName: nameof(SoundProfilesController.Summary) });
+    Assert.Equal(ApiRateLimitScope.Detail, detail.Metadata.GetMetadata<ApiRateLimitMetadata>()?.Scope);
+    Assert.Null(summary.Metadata.GetMetadata<ApiRateLimitMetadata>());
+
+    using var globalHost = new ApiFactory(Database.ConnectionString);
+    using var client = globalHost.CreateClient();
+    for (var request = 0; request < 60; request++)
+      await Status(await client.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    await Status(await client.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.TooManyRequests);
+  }
 
   [Fact]
   public async Task Summary_uses_independent_counts_means_and_medians_and_replacement_preserves_null_and_zero()
