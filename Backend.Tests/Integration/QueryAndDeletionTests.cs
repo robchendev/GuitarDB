@@ -170,7 +170,7 @@ public sealed class QueryAndDeletionTests : ApiTest
   [InlineData("guitars")]
   [InlineData("brands")]
   [InlineData("luthiers")]
-  public async Task Catalog_queries_search_case_insensitively_page_stably_and_return_counts(string type)
+  public async Task Entity_queries_search_case_insensitively_page_stably_and_return_counts(string type)
   {
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
@@ -299,7 +299,7 @@ public sealed class QueryAndDeletionTests : ApiTest
   }
 
   [Fact]
-  public async Task Referenced_luthier_cannot_be_deleted_and_conflict_preserves_catalog_and_history()
+  public async Task Referenced_luthier_cannot_be_deleted_and_conflict_preserves_entity_and_history()
   {
     using var author = await Member();
     using var admin = await Member("Administrator", "Admin");

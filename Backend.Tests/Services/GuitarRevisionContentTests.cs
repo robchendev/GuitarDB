@@ -45,7 +45,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [InlineData("clear-luthier")]
   [InlineData("brand")]
   [InlineData("clear-brand")]
-  public void Actual_content_and_relationship_changes_are_detected_for_catalog_and_snapshot(string field)
+  public void Actual_content_and_relationship_changes_are_detected_for_entity_and_snapshot(string field)
   {
     var entity = new Guitar { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
     var snapshot = new GuitarRevision(11) { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
@@ -67,9 +67,9 @@ public sealed class GuitarRevisionContentTests : IDisposable
   }
 
   [Fact]
-  public void Snapshot_mapping_captures_the_proposed_brand_without_mutating_the_catalog()
+  public void Snapshot_mapping_captures_the_proposed_brand_without_mutating_the_entity()
   {
-    var entity = new Guitar { Id = 8, Name = "Unchanged catalog", Description = "Original", BrandId = 3, CountryId = "US", LuthierId = 4 };
+    var entity = new Guitar { Id = 8, Name = "Unchanged entity", Description = "Original", BrandId = 3, CountryId = "US", LuthierId = 4 };
     var input = Input(" \r\n ");
     input.Name = "Edited model";
     input.BrandId = 5;
@@ -82,7 +82,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
     Assert.Null(snapshot.Description);
     Assert.Null(snapshot.CountryId);
     Assert.Equal(4, snapshot.LuthierId);
-    Assert.Equal("Unchanged catalog", entity.Name);
+    Assert.Equal("Unchanged entity", entity.Name);
     Assert.Equal("Original", entity.Description);
     Assert.Equal("US", entity.CountryId);
     Assert.Equal(3, entity.BrandId);

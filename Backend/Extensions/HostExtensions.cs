@@ -44,7 +44,7 @@ public static class HostExtensions
     if (seedDevelopmentData)
     {
       if (await HasEntriesOrUsersAsync(context))
-        throw new InvalidOperationException("Development seeding requires an empty catalog and user database. Existing data was not changed.");
+        throw new InvalidOperationException("Development seeding requires an empty entity and user database. Existing data was not changed.");
 
       var password = services.GetRequiredService<IConfiguration>()["DevelopmentSeedPassword"]
         ?? throw new InvalidOperationException("Set DevelopmentSeedPassword privately before seeding development users.");

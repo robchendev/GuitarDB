@@ -34,7 +34,7 @@ public sealed class TestDatabase : IAsyncDisposable
     await using var connection = new NpgsqlConnection(maintenance);
     await connection.OpenAsync(cancellationToken: TestContext.Current.CancellationToken);
     if (connection.PostgreSqlVersion.Major < 15)
-      throw new InvalidOperationException("Integration tests require PostgreSQL 15+ for NULLS NOT DISTINCT catalog identities.");
+      throw new InvalidOperationException("Integration tests require PostgreSQL 15+ for NULLS NOT DISTINCT entity identities.");
     await using var command = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection);
     creationAttempted = true;
     await command.ExecuteNonQueryAsync(cancellationToken: TestContext.Current.CancellationToken);
