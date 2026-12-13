@@ -69,15 +69,18 @@ public sealed class SoundProfileTests : ApiTest
     await Save(first, guitar, new { tone = 0 });
     await Save(second, guitar, new { overtones = 0 });
     await Save(first, otherGuitar, new { tone = 10 });
+    await Save(first, guitar, new { tone = 0 });
     var ids = new List<int>();
+    var dates = new List<DateTime>();
     for (var page = 1; page <= 2; page++)
     {
       using var response = await Anonymous.GetAsync($"{Url(guitar)}?page={page}&pageSize=1", TestContext.Current.CancellationToken);
       var profile = Assert.Single(await Read<JsonElement[]>(response));
       ids.Add(profile.GetProperty("userId").GetInt32());
-      Assert.Equal(page == 1 ? "PublicSecond" : "PublicFirst", profile.GetProperty("username").GetString());
-      Assert.Equal(page == 1 ? JsonValueKind.Null : JsonValueKind.Number, profile.GetProperty("tone").ValueKind);
-      Assert.True(profile.GetProperty("updatedAt").GetDateTime() > DateTime.UtcNow.AddMinutes(-5));
+      dates.Add(profile.GetProperty("updatedAt").GetDateTime());
+      Assert.Equal(page == 1 ? "PublicFirst" : "PublicSecond", profile.GetProperty("username").GetString());
+      Assert.Equal(page == 1 ? JsonValueKind.Number : JsonValueKind.Null, profile.GetProperty("tone").ValueKind);
+      Assert.True(dates[^1] > DateTime.UtcNow.AddMinutes(-5));
       Assert.Equal(traits.Append("review").Append("userId").Append("username").Append("updatedAt").Order(),
         profile.EnumerateObject().Select(property => property.Name).Order());
       var header = JsonSerializer.Deserialize<JsonElement>(response.Headers.GetValues("Pagination").Single());
@@ -85,11 +88,22 @@ public sealed class SoundProfileTests : ApiTest
       Assert.Equal(2, header.GetProperty("totalItems").GetInt32());
       Assert.Equal(2, header.GetProperty("totalPages").GetInt32());
     }
-    Assert.True(ids[0] > ids[1]);
+    Assert.True(ids[0] < ids[1]);
+    Assert.True(dates[0] > dates[1]);
     Assert.Empty(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync($"{Url(guitar)}?page=3&pageSize=1", TestContext.Current.CancellationToken)));
     Assert.Equal(new(1, 10, 10), (await Summary(otherGuitar))["tone"]);
     await Status(await Anonymous.GetAsync($"{Url(guitar)}?pageSize=51", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await Status(await Anonymous.GetAsync($"{Url(guitar)}?page=0", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+
+    await InDatabase(async db => await db.SoundProfileVotes.Where(v => v.GuitarId == guitar)
+      .ExecuteUpdateAsync(update => update.SetProperty(v => v.UpdatedAt, dates[0]), TestContext.Current.CancellationToken));
+    for (var page = 1; page <= 2; page++)
+    {
+      var profile = Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(
+        $"{Url(guitar)}?page={page}&pageSize=1", TestContext.Current.CancellationToken)));
+      Assert.Equal(ids[2 - page], profile.UserId);
+      Assert.Equal(dates[0], profile.UpdatedAt);
+    }
   }
 
   [Fact]
