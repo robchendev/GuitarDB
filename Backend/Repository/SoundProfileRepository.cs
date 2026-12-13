@@ -43,7 +43,8 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 
   public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, PaginationParams parameters)
     => PagedList<SoundProfileVoteDto>.CreateAsync(
-      Project(guitarId).OrderByDescending(v => v.UserId), parameters.Page, parameters.PageSize);
+      Project(guitarId).OrderByDescending(v => v.UpdatedAt).ThenByDescending(v => v.UserId),
+      parameters.Page, parameters.PageSize);
 
   public Task<SoundProfileVoteDto?> GetMineAsync(int guitarId, int userId, CancellationToken cancellationToken)
     => Project(guitarId).SingleOrDefaultAsync(v => v.UserId == userId, cancellationToken);
