@@ -4,11 +4,11 @@ import { z } from 'zod';
 import { request } from '@/lib/api-client';
 import { queryClient } from '@/lib/react-query';
 import { assertCurrentSession, getSession } from '@/stores/session';
-import type { CatalogRevision } from '@/types/revisions';
+import type { RevisionMetadataWithEntityIdentifier } from '@/types/revisions';
 
 export function useDiscardDraft() {
   return useMutation({
-    mutationFn: async (draft: CatalogRevision) => {
+    mutationFn: async (draft: RevisionMetadataWithEntityIdentifier) => {
       const token = getSession().user?.token;
       await request(`revisions/${draft.id}/draft`, z.undefined(), {
         method: 'DELETE',

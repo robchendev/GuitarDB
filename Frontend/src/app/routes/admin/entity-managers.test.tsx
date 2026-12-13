@@ -22,10 +22,10 @@ function renderApp(path: string) {
 }
 
 describe.each([
-  { label: 'Brand', catalog: 'brands' },
-  { label: 'Luthier', catalog: 'luthiers' },
-  { label: 'Guitarist', catalog: 'guitarists' },
-])('$label manager', ({ label, catalog }) => {
+  { label: 'Brand', entityType: 'brands' },
+  { label: 'Luthier', entityType: 'luthiers' },
+  { label: 'Guitarist', entityType: 'guitarists' },
+])('$label manager', ({ label, entityType }) => {
   it('opens from admin navigation, searches and pages, then handles a deletion conflict and refreshes the list on success', async () => {
     const admin = sessionUser(['Admin']);
     setCurrentUser(admin);
@@ -41,7 +41,7 @@ describe.each([
       const url = new URL(requestUrl(input));
       const path = url.pathname.replace(/\/$/, '');
       if (path === '/api/guitars') return Promise.resolve(page([]));
-      if (path === `/api/${catalog}/7` && options?.method === 'DELETE') {
+      if (path === `/api/${entityType}/7` && options?.method === 'DELETE') {
         expect(new Headers(options.headers).get('Authorization')).toBe(
           `Bearer ${admin.token}`,
         );
@@ -52,7 +52,7 @@ describe.each([
             : json(null),
         );
       }
-      if (path === `/api/${catalog}`) {
+      if (path === `/api/${entityType}`) {
         listRequests.push(url);
         return Promise.resolve(
           page(
@@ -73,14 +73,14 @@ describe.each([
     const managerLink = screen.getByRole('link', {
       name: `${label} Manager`,
     });
-    expect(managerLink).toHaveAttribute('href', `/admin/${catalog}`);
+    expect(managerLink).toHaveAttribute('href', `/admin/${entityType}`);
     await user.click(managerLink);
     expect(
       await screen.findByRole('heading', { name: `${label} Manager` }),
     ).toBeVisible();
     expect(
       await screen.findByRole('link', { name: record.name }),
-    ).toHaveAttribute('href', `/${catalog}/7`);
+    ).toHaveAttribute('href', `/${entityType}/7`);
     expect(
       screen.getAllByRole('columnheader').map((cell) => cell.textContent),
     ).toEqual(['ID', 'Name', 'Actions']);
@@ -128,7 +128,7 @@ describe.each([
     expect(confirm).toBeEnabled();
     await user.click(confirm);
     expect(
-      await screen.findByText(`No ${catalog} found for your search!`),
+      await screen.findByText(`No ${entityType} found for your search!`),
     ).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(deletions).toBe(2);
@@ -140,7 +140,7 @@ describe.each([
   it('denies non-admin users direct access and hides manager navigation', async () => {
     setCurrentUser(sessionUser(['Moderator']));
     const user = userEvent.setup();
-    renderApp(`/admin/${catalog}`);
+    renderApp(`/admin/${entityType}`);
     expect(
       await screen.findByRole('heading', { name: 'Access denied' }),
     ).toBeVisible();
@@ -152,10 +152,10 @@ describe.each([
   });
 
   it('redirects signed-out visitors to sign in with the manager return path', async () => {
-    renderApp(`/admin/${catalog}`);
+    renderApp(`/admin/${entityType}`);
     await waitFor(() => expect(window.location.pathname).toBe('/signin'));
     expect(new URLSearchParams(window.location.search).get('redirectUrl')).toBe(
-      `/admin/${catalog}`,
+      `/admin/${entityType}`,
     );
     expect(fetch).not.toHaveBeenCalled();
   });

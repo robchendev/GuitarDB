@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { requestPage } from '@/lib/pagination';
 import type { PageParams } from '@/types/pagination';
-import { catalogRevisionSchema } from '@/types/revisions';
+import { revisionMetadataWithEntityIdentifierSchema } from '@/types/revisions';
 
 export function getApprovedRevisionsQueryOptions(params: PageParams) {
   const search = new URLSearchParams({
@@ -15,7 +15,7 @@ export function getApprovedRevisionsQueryOptions(params: PageParams) {
     queryFn: ({ signal }) =>
       requestPage(
         `revisions/approved?${search}`,
-        catalogRevisionSchema,
+        revisionMetadataWithEntityIdentifierSchema,
         params,
         signal,
       ),

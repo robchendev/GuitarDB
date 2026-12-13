@@ -305,7 +305,7 @@ it('requires a moderator to reload a stale decision before using the newly revie
   ]);
 });
 
-it('home resolves to the real catalog and an unknown route renders the real not-found page', async () => {
+it('home resolves to the real guitar directory and an unknown route renders the real not-found page', async () => {
   vi.mocked(fetch).mockResolvedValue(page([]));
   render(
     <AppProvider>
@@ -420,7 +420,7 @@ it('switching directory entities cancels the pending page and does not show anot
   ).not.toBeInTheDocument();
 });
 
-it('submitting an edit refreshes active revision history without publishing the proposed catalog name', async () => {
+it('submitting an edit refreshes active revision history without publishing the proposed guitar name', async () => {
   setCurrentUser(sessionUser());
   queryClient.setQueryData(['guitar-specifications'], specificationOptions);
   const proposal = {

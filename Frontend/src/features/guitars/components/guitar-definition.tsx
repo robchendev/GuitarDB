@@ -4,9 +4,9 @@ import {
   cachedFilter,
   countryFilter,
   relationshipFilter,
-} from '@/components/catalog/filter-options';
+} from '@/components/entities/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
-import type { FilterCategory } from '@/types/catalog-filters';
+import type { FilterCategory } from '@/types/entity-filters';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 import { lookupLabel } from '@/utils/lookup';
 

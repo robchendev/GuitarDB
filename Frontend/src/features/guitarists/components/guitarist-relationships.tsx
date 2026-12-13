@@ -16,10 +16,10 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { EntityLookup } from '@/components/entities/entity-lookup';
 import fieldStyles from '@/components/ui/form/field.module.css';
 import { entityFieldHints } from '@/constants/entity-field-hints';
-import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
-import { getGuitarsQueryOptions } from '@/lib/catalog/get-guitars';
-import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
-import type { RelationshipOption } from '@/lib/catalog/get-lookup-options';
+import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
+import { getGuitarsQueryOptions } from '@/lib/entities/get-guitars';
+import { getLuthiersQueryOptions } from '@/lib/entities/get-luthiers';
+import type { RelationshipOption } from '@/lib/entities/get-lookup-options';
 import type { RevisionDependency } from '@/types/revisions';
 import { lookupKey, lookupLabel } from '@/utils/lookup';
 

@@ -6,7 +6,7 @@ import {
   luthierRevisionPath,
   revisionPath,
 } from '@/config/paths';
-import type { CatalogRevision } from '@/types/revisions';
+import type { RevisionMetadataWithEntityIdentifier } from '@/types/revisions';
 
 export function RevisionLink({
   revision,
@@ -14,7 +14,7 @@ export function RevisionLink({
   returnTo,
   edit = false,
 }: {
-  revision: CatalogRevision;
+  revision: RevisionMetadataWithEntityIdentifier;
   compare?: boolean;
   returnTo?: string;
   edit?: boolean;

@@ -17,7 +17,7 @@ import type {
   FilterCondition,
   FilterField,
   FilterOption,
-} from '@/types/catalog-filters';
+} from '@/types/entity-filters';
 
 import styles from './filter-tree-search.module.css';
 

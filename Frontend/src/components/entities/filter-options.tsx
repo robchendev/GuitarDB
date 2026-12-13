@@ -5,12 +5,12 @@ import {
 } from '@tanstack/react-query';
 
 import { getCountriesQueryOptions } from '@/lib/catalog/get-countries';
-import { getLookupOptionsQueryOptions } from '@/lib/catalog/get-lookup-options';
+import { getLookupOptionsQueryOptions } from '@/lib/entities/get-lookup-options';
 import type {
   FilterField,
   FilterOption,
   FilterOptionsProps,
-} from '@/types/catalog-filters';
+} from '@/types/entity-filters';
 import { matchesLookup } from '@/utils/lookup';
 
 export function relationshipFilter(
@@ -61,22 +61,22 @@ export function cachedFilter<TData, TKey extends QueryKey>(
   quick = false,
 ): FilterField {
   function CachedOptions({ open, query, value, children }: FilterOptionsProps) {
-    const catalog = useQuery({
+    const source = useQuery({
       ...queryOptions(),
       enabled: open || value !== null,
     });
-    const options = catalog.data === undefined ? undefined : read(catalog.data);
-    const refresh = () => void catalog.refetch();
+    const options = source.data === undefined ? undefined : read(source.data);
+    const refresh = () => void source.refetch();
     return children({
       results:
         query === null
           ? undefined
           : options?.filter((option) => matchesLookup(option, query)),
       name: options?.find((option) => option.id === value)?.name,
-      pending: catalog.isFetching,
-      error: catalog.error,
-      selectedError: value === null ? null : catalog.error,
-      selectedResolved: catalog.isSuccess,
+      pending: source.isFetching,
+      error: source.error,
+      selectedError: value === null ? null : source.error,
+      selectedResolved: source.isSuccess,
       refresh,
       retry: refresh,
     });
