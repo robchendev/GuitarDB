@@ -38,7 +38,7 @@ public sealed class LuthierRevisionContentTests : IDisposable
   [InlineData("description")]
   [InlineData("country")]
   [InlineData("clear-country")]
-  public void Actual_content_changes_are_detected_for_catalog_and_snapshot(string field)
+  public void Actual_content_changes_are_detected_for_entity_and_snapshot(string field)
   {
     var entity = new Luthier { Name = "Maker", Description = "Original", CountryId = "US" };
     var snapshot = new LuthierRevision(11) { Name = "Maker", Description = "Original", CountryId = "US" };
@@ -55,9 +55,9 @@ public sealed class LuthierRevisionContentTests : IDisposable
   }
 
   [Fact]
-  public void Snapshot_creation_edit_and_apply_map_content_without_mutating_identity_or_catalog_early()
+  public void Snapshot_creation_edit_and_apply_map_content_without_mutating_identity_or_entity_early()
   {
-    var entity = new Luthier { Id = 8, Name = "Unchanged catalog", Description = "Original", CountryId = "US" };
+    var entity = new Luthier { Id = 8, Name = "Unchanged entity", Description = "Original", CountryId = "US" };
     var input = Input(" \r\n ");
     input.CountryId = null;
     var snapshot = Content.CreateSnapshot(21, entity, input);
@@ -66,7 +66,7 @@ public sealed class LuthierRevisionContentTests : IDisposable
     Assert.Equal("Maker", snapshot.Name);
     Assert.Null(snapshot.Description);
     Assert.Null(snapshot.CountryId);
-    Assert.Equal("Unchanged catalog", entity.Name);
+    Assert.Equal("Unchanged entity", entity.Name);
     Assert.Equal("Original", entity.Description);
     Assert.Equal("US", entity.CountryId);
     Assert.Null(Content.CreateSnapshot(22, null, input).LuthierId);

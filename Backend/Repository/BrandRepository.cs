@@ -30,7 +30,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
       .SingleOrDefaultAsync();
   }
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
       context.Brands.Select(b => new RelationshipOptionDto { Id = b.Id, RevisionId = null, Name = b.Name }),
       context.BrandRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId

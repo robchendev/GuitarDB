@@ -104,7 +104,7 @@ internal static class FilterTreeQuery
     {
       FilterGroup subgroup => Build(subgroup, fields, command),
       FilterCondition condition => Bind(condition, fields, command),
-      _ => throw new InvalidOperationException("Unsupported catalog filter node.")
+      _ => throw new InvalidOperationException("Unsupported entity filter node.")
     }).OfType<string>().ToArray();
     return parts.Length == 0 ? null : $"({string.Join(group.Operator == FilterOperator.Or ? " OR " : " AND ", parts)})";
   }
@@ -112,7 +112,7 @@ internal static class FilterTreeQuery
   private static string Bind(FilterCondition condition, IReadOnlyDictionary<string, FilterRule> fields, DbCommand command)
   {
     if (!fields.TryGetValue(condition.Field, out var rule) || rule.ReadValue(condition.Value) is not { } value)
-      throw new InvalidOperationException("Catalog filter must be validated before building its query.");
+      throw new InvalidOperationException("Entity filter must be validated before building its query.");
     return rule.Predicate.Replace("{value}", AddParameter(command, value), StringComparison.Ordinal);
   }
 

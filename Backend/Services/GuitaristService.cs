@@ -43,7 +43,7 @@ public class GuitaristService(
   }
 
   public Task<ServiceResult<object>> DeleteAsync(int id)
-    => CatalogDeletion.DeleteAsync(context, logger, "Guitarist", id, repository.DeleteAsync);
+    => EntityDeletion.DeleteAsync(context, logger, "Guitarist", id, repository.DeleteAsync);
 
   public async Task<ServiceResult<GuitaristRevisionSnapshotDto>> CreateInitialRevisionAsync(GuitaristCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, null, input, actor))

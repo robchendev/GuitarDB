@@ -30,7 +30,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       .SingleOrDefaultAsync();
   }
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityLookupParams parameters, int? userId = null)
     => RelationshipLookup.ReadAsync(
       context.Luthiers.Select(l => new RelationshipOptionDto { Id = l.Id, RevisionId = null, Name = l.Name }),
       context.LuthierRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId

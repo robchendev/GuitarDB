@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace Backend.Tests.Integration;
 
-public sealed class CatalogIdentityTests : ApiTest
+public sealed class EntityIdentityTests : ApiTest
 {
   [Theory]
   [InlineData("guitars")]
@@ -122,8 +122,8 @@ public sealed class CatalogIdentityTests : ApiTest
     var pending = await Submit(author, "guitars", Content(brandId: secondBrand), guitarId);
     var pendingId = pending.GetProperty("id").GetInt32();
     Assert.Equal(secondBrand, pending.GetProperty("brand").GetProperty("id").GetInt32());
-    var catalog = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Equal(firstBrand, catalog.GetProperty("brand").GetProperty("id").GetInt32());
+    var guitar = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(firstBrand, guitar.GetProperty("brand").GetProperty("id").GetInt32());
     var diff = await Read<JsonElement>(await author.GetAsync(
       $"/api/guitars/{guitarId}/revisions/diff?revisionId1={pendingId}&revisionId2={initial.GetProperty("id")}", cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal(firstBrand, diff.GetProperty("changes").GetProperty("brand").GetProperty("old").GetProperty("id").GetInt32());
