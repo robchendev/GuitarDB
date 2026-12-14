@@ -10,7 +10,7 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
   public void Configure(EntityTypeBuilder<Guitar> builder)
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
-    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder);
+    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitars_pickups", "GuitarId");
 
     builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
     builder.HasIndex("NormalizedName", nameof(Guitar.BrandId))
