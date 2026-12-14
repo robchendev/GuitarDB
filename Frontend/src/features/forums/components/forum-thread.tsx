@@ -23,19 +23,32 @@ export function ForumThread({ id }: { id: number }) {
     <EntityDetails
       title={missing ? 'Thread not found' : thread?.title}
       navigation={
-        <nav className={styles.boardLinks} aria-label="Thread boards">
-          <Link to="/forums">Forums</Link>
-          {boards.data
-            ?.filter((board) => thread?.boards.includes(board.id))
-            .map((board) => (
-              <Link key={board.id} to={`/forums?board=${board.id}`}>
-                {board.name}
-              </Link>
-            ))}
-        </nav>
+        thread ? (
+          boards.data && (
+            <div className={styles.postedIn}>
+              <h2>Posted in</h2>
+              <ul>
+                {boards.data
+                  .filter((board) => thread.boards.includes(board.id))
+                  .map((board) => (
+                    <li key={board.id}>
+                      <Link to={`/forums?board=${board.id}`}>{board.name}</Link>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )
+        ) : (
+          <Link to="/forums">Back to forums</Link>
+        )
       }
       feedback={
-        !missing && <QueryFeedback query={topic} loading="Loading thread…" />
+        <>
+          {!missing && (
+            <QueryFeedback query={topic} loading="Loading thread…" />
+          )}
+          {thread && <QueryFeedback query={boards} loading="Loading boards…" />}
+        </>
       }
     >
       {thread && (
