@@ -82,6 +82,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       ScaleLength = g.ScaleLength,
       IsLeftHanded = g.IsLeftHanded,
       WeightGrams = g.WeightGrams,
+      Pickups = includeBase ? g.Pickups.OrderBy(p => p.PickupId)
+        .Select(p => new PickupExcerptDto
+        {
+          Id = p.PickupId,
+          Maker = p.Pickup.Maker,
+          Name = p.Pickup.Name,
+          Type = p.Pickup.Type!.Value.ToString()
+        }).ToList() : new List<PickupExcerptDto>(),
       FingerboardMaterial = g.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.FingerboardMaterialId).Select(m => m.Name).First() },
       FingerboardMaterialConstruction = g.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.FingerboardMaterialConstructionId).Select(m => m.Name).First() },
       FingerboardMaterialGrade = g.FingerboardMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.FingerboardMaterialGradeId).Select(m => m.Name).First() },
@@ -164,6 +172,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         ScaleLength = r.ScaleLength,
         IsLeftHanded = r.IsLeftHanded,
         WeightGrams = r.WeightGrams,
+        Pickups = r.Pickups.OrderBy(p => p.PickupId)
+          .Select(p => new PickupExcerptDto
+          {
+            Id = p.PickupId,
+            Maker = p.Pickup.Maker,
+            Name = p.Pickup.Name,
+            Type = p.Pickup.Type!.Value.ToString()
+          }).ToList(),
         // Resolve labels by key in the same statement without making the planner reorder 22 more joins.
         FingerboardMaterial = r.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.FingerboardMaterialId).Select(m => m.Name).First() },
         FingerboardMaterialConstruction = r.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.FingerboardMaterialConstructionId).Select(m => m.Name).First() },

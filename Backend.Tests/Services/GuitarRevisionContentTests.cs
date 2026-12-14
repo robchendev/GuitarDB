@@ -17,7 +17,8 @@ public sealed class GuitarRevisionContentTests : IDisposable
   private readonly Mock<IBrandRepository> brands = new(MockBehavior.Strict);
   private readonly Mock<ILuthierRepository> luthiers = new(MockBehavior.Strict);
   private readonly Mock<ICountryRepository> countries = new(MockBehavior.Strict);
-  private GuitarRevisionContent Content => new(context, guitars.Object, brands.Object, luthiers.Object, countries.Object);
+  private GuitarRevisionContent Content => new(context, guitars.Object, brands.Object, luthiers.Object, countries.Object,
+    Mock.Of<IPickupRepository>());
 
   public void Dispose() => context.Dispose();
 

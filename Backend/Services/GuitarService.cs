@@ -102,6 +102,11 @@ public class GuitarService(
       diff.Changes["isLeftHanded"] = new Change { Old = oldRevision.IsLeftHanded, New = newRevision.IsLeftHanded };
     if (oldRevision.WeightGrams != newRevision.WeightGrams)
       diff.Changes["weightGrams"] = new Change { Old = oldRevision.WeightGrams, New = newRevision.WeightGrams };
+    var removedPickups = oldRevision.Pickups.ExceptBy(newRevision.Pickups.Select(p => p.Id), p => p.Id).ToArray();
+    var addedPickups = newRevision.Pickups.ExceptBy(oldRevision.Pickups.Select(p => p.Id), p => p.Id).ToArray();
+    if (removedPickups.Length != 0 || addedPickups.Length != 0)
+      diff.Changes["pickups"] = new Change { Old = removedPickups, New = addedPickups };
+
     MaterialChange("fingerboardMaterial", oldRevision.FingerboardMaterial, newRevision.FingerboardMaterial);
     MaterialChange("fingerboardMaterialConstruction", oldRevision.FingerboardMaterialConstruction, newRevision.FingerboardMaterialConstruction);
     MaterialChange("fingerboardMaterialGrade", oldRevision.FingerboardMaterialGrade, newRevision.FingerboardMaterialGrade);

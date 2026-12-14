@@ -10,7 +10,7 @@ public class GuitarRevisionConfiguration : IEntityTypeConfiguration<GuitarRevisi
   public void Configure(EntityTypeBuilder<GuitarRevision> builder)
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
-    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder);
+    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitar_revisions_pickups", "GuitarRevisionId");
 
     builder.HasOne(gr => gr.Country)
       .WithMany()
