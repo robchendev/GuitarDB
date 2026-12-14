@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services;
 
-public class DiscussionService(DiscussionRepository repository, DataContext context)
+public class DiscussionService(DiscussionRepository repository, DiscussionNotificationService notifications, DataContext context)
 {
   private static readonly ForumBoardDto[] boards =
   [
@@ -58,10 +58,11 @@ public class DiscussionService(DiscussionRepository repository, DataContext cont
         Boards = boards.Where(board => input.Boards.Contains(board.Id)).Select(board => board.Id).ToArray(),
         Posts = [new ForumPost { Number = 1, AuthorId = actorId, Body = input.Body.Trim() }]
       }, ct);
+      await notifications.NotifyAsync(thread.Posts[0], actorId, null, ct);
       return ServiceResult<DiscussionPostLinkDto>.Success(201, new DiscussionPostLinkDto(thread.Id));
     }, ct);
 
-  public Task<ServiceResult<DiscussionPostLinkDto>> ReplyAsync(DiscussionTarget target, DiscussionPostInput input,
+  public Task<ServiceResult<DiscussionPostLinkDto>> ReplyAsync(DiscussionTarget target, DiscussionReplyInput input,
     DiscussionActor actor, CancellationToken ct)
     => WriteAsync(actor, async actorId =>
     {
@@ -69,7 +70,14 @@ public class DiscussionService(DiscussionRepository repository, DataContext cont
         return ServiceResult<DiscussionPostLinkDto>.Failure(404, "Discussion not found.");
       if (location.IsHidden)
         return ServiceResult<DiscussionPostLinkDto>.Failure(403, "This discussion is hidden.");
-      var post = await repository.AddPostAsync(location, actorId, input.Body.Trim(), ct);
+      ReplyTarget? parent = null;
+      if (input.ReplyToId is int replyToId)
+      {
+        parent = await repository.FindReplyTargetAsync(location, replyToId, ct);
+        if (parent == null) return ServiceResult<DiscussionPostLinkDto>.Failure(404, "The post you replied to is unavailable.");
+      }
+      var post = await repository.AddPostAsync(location, actorId, input.Body.Trim(), input.ReplyToId, ct);
+      await notifications.NotifyAsync(post, actorId, parent?.AuthorId, ct);
       return ServiceResult<DiscussionPostLinkDto>.Success(201, new DiscussionPostLinkDto(post.Id));
     }, ct);
 

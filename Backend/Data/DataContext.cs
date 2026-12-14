@@ -49,6 +49,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<ForumThread> ForumThreads { get; set; }
   public DbSet<ForumPost> ForumPosts { get; set; }
   public DbSet<ReviewComment> ReviewComments { get; set; }
+  public DbSet<DiscussionNotification> DiscussionNotifications { get; set; }
 
   // revision system
   public DbSet<RevisionMetadata> RevisionMetadatas { get; set; }
@@ -73,6 +74,8 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
     builder.Entity<User>().Property(u => u.CanEdit).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.CanVote).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.CanReview).HasDefaultValue(true).HasSentinel(true);
+    builder.Entity<User>().Property(u => u.NotifyMentions).HasDefaultValue(true).HasSentinel(true);
+    builder.Entity<User>().Property(u => u.NotifyReplies).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<RevisionMetadata>().HasOne(r => r.ReviewedBy).WithMany().HasForeignKey(r => r.ReviewedById).OnDelete(DeleteBehavior.SetNull);
   }
 

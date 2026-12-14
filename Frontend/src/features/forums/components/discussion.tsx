@@ -7,6 +7,7 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { Modal } from '@/components/ui/dialog/modal';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
+import { discussionPostPath } from '@/config/paths';
 import { useAuth } from '@/lib/auth';
 import { readableDate } from '@/utils/dates';
 import { boundedInteger, routeId } from '@/utils/pagination';
@@ -14,7 +15,6 @@ import { canModerate } from '@/utils/roles';
 
 import { useChangeDiscussion } from '../api/change-discussion';
 import { discussionQuery } from '../api/get-discussion';
-import { postLink } from '../paths';
 import type { DiscussionPost } from '../types/discussion';
 
 import styles from './forums.module.css';
@@ -42,6 +42,7 @@ export function Discussion({
   const change = useChangeDiscussion(endpoint, scope, user?.id);
   const [editing, setEditing] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<DiscussionPost | null>(null);
+  const [replyTo, setReplyTo] = useState<DiscussionPost | null>(null);
   const isReview = reviewScope !== undefined;
   const deleteThread = !isReview && deleting?.number === 1;
   const focused = anchor && result?.posts.find((post) => post.id === anchor);
@@ -83,7 +84,7 @@ export function Discussion({
               tabIndex={-1}
             >
               <header className={styles.postHeading}>
-                <Link to={postLink(location.pathname, post.id)}>
+                <Link to={discussionPostPath(location.pathname, post.id)}>
                   #{post.number}
                 </Link>
                 {post.authorName ? (
@@ -94,17 +95,26 @@ export function Discussion({
                   'Deleted user'
                 ) : null}
                 <time dateTime={post.createdAt}>
-                  {readableDate(post.createdAt)}
+                  {readableDate(post.createdAt, 'compact')}
                 </time>
                 {post.editedAt && (
                   <span>
                     Edited{' '}
                     <time dateTime={post.editedAt}>
-                      {readableDate(post.editedAt)}
+                      {readableDate(post.editedAt, 'compact')}
                     </time>
                   </span>
                 )}
               </header>
+              {post.replyToId !== null && (
+                <p>
+                  <Link
+                    to={discussionPostPath(location.pathname, post.replyToId)}
+                  >
+                    In reply to an earlier post
+                  </Link>
+                </p>
+              )}
               {post.isHidden && (
                 <p>
                   {result.canModerate
@@ -135,23 +145,37 @@ export function Discussion({
                 post.body !== null && <p className={styles.body}>{post.body}</p>
               )}
               {editing !== post.id &&
-                (result.canModerate ||
-                  (user &&
-                    post.authorId === user.id &&
-                    !post.isHidden &&
-                    result.canReply)) && (
+                (result.canModerate || (result.canReply && !post.isHidden)) && (
                   <div className={styles.actions}>
-                    <button
-                      className={actions.secondary}
-                      type="button"
-                      disabled={change.isPending}
-                      onClick={() => {
-                        change.reset();
-                        setEditing(post.id);
-                      }}
-                    >
-                      Edit
-                    </button>
+                    {result.canReply && !post.isHidden && (
+                      <button
+                        className={actions.secondary}
+                        type="button"
+                        disabled={change.isPending}
+                        onClick={() => {
+                          change.reset();
+                          setReplyTo(post);
+                        }}
+                      >
+                        Reply
+                      </button>
+                    )}
+                    {(result.canModerate ||
+                      (post.authorId === user?.id &&
+                        result.canReply &&
+                        !post.isHidden)) && (
+                      <button
+                        className={actions.secondary}
+                        type="button"
+                        disabled={change.isPending}
+                        onClick={() => {
+                          change.reset();
+                          setEditing(post.id);
+                        }}
+                      >
+                        Edit
+                      </button>
+                    )}
                     {result.canModerate && (
                       <>
                         <button
@@ -199,19 +223,35 @@ export function Discussion({
               onPage={goToPage}
             />
           )}
-          {result.canReply && result.page >= result.totalPages && (
+          {result.canReply && (replyTo || result.page >= result.totalPages) && (
             <PostEditor
-              label={isReview ? 'Write a comment' : 'Write a reply'}
+              label={
+                replyTo
+                  ? `Reply to post #${replyTo.number}`
+                  : isReview
+                    ? 'Write a comment'
+                    : 'Write a reply'
+              }
               submitLabel={isReview ? 'Post comment' : 'Post reply'}
               busy={change.isPending}
+              focus={replyTo !== null}
+              focusKey={replyTo?.id}
+              hint="Use @username to notify someone."
+              {...(replyTo && { onCancel: () => setReplyTo(null) })}
               onSubmit={(input, reset) =>
                 change.mutate(
-                  { kind: 'reply', input },
+                  {
+                    kind: 'reply',
+                    input: { ...input, replyToId: replyTo?.id ?? null },
+                  },
                   {
                     onSuccess: (id) => {
                       if (id !== null) {
                         reset();
-                        void navigate(postLink(location.pathname, id));
+                        setReplyTo(null);
+                        void navigate(
+                          discussionPostPath(location.pathname, id),
+                        );
                       }
                     },
                   },

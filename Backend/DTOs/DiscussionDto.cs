@@ -8,7 +8,7 @@ public record ForumThreadDto(int Id, string Title, string[] Boards, bool IsHidde
 public record ForumTopicDto(int Id, string Title, string[] Boards, bool IsHidden, int ReplyCount,
   string? Starter, int LastPostId, string? LastPoster, DateTime LastPostAt);
 public record DiscussionPostDto(int Id, int Number, int? AuthorId, string? AuthorName, string? Body,
-  DateTime CreatedAt, DateTime? EditedAt, bool IsHidden);
+  DateTime CreatedAt, DateTime? EditedAt, bool IsHidden, int? ReplyToId);
 public record DiscussionPageDto(List<DiscussionPostDto> Posts, int Page, int TotalPages, int TotalCount, bool CanReply, bool CanModerate);
 public record DiscussionPostLinkDto(int Id);
 
@@ -16,6 +16,12 @@ public class DiscussionPostInput
 {
   [Required, StringLength(DiscussionPost.BodyLimit)]
   public required string Body { get; init; }
+}
+
+public class DiscussionReplyInput : DiscussionPostInput
+{
+  [Range(1, int.MaxValue)]
+  public int? ReplyToId { get; init; }
 }
 
 public class ForumThreadInput : DiscussionPostInput

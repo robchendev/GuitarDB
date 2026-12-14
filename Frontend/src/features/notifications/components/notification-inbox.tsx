@@ -1,0 +1,200 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { Link, useSearchParams } from 'react-router';
+import type { z } from 'zod';
+
+import { QueryFeedback } from '@/components/entities/query-feedback';
+import { ErrorPanel } from '@/components/errors/error-panel';
+import actions from '@/components/ui/actions.module.css';
+import { EntityDetails } from '@/components/ui/details/entity-details';
+import tabs from '@/components/ui/tabs.module.css';
+import { discussionPostPath } from '@/config/paths';
+import { readableDate } from '@/utils/dates';
+
+import {
+  inboxQuery,
+  notificationSettingsQuery,
+  notificationSettingsSchema,
+} from '../api/get-notifications';
+import {
+  useReadNotification,
+  useSaveNotificationSettings,
+} from '../api/update-notifications';
+
+export function NotificationInbox({ userId }: { userId: number }) {
+  const [search] = useSearchParams();
+  const view = search.get('view');
+  const settings = view === 'settings';
+  return (
+    <EntityDetails
+      title="Notifications"
+      navigation={
+        <nav className={tabs.tabs} aria-label="Notification views">
+          <Link
+            to="/notifications"
+            aria-current={!settings && view !== 'all' ? 'page' : undefined}
+          >
+            Unread
+          </Link>
+          <Link
+            to="/notifications?view=all"
+            aria-current={view === 'all' ? 'page' : undefined}
+          >
+            All
+          </Link>
+          <Link
+            to="/notifications?view=settings"
+            aria-current={settings ? 'page' : undefined}
+          >
+            Settings
+          </Link>
+        </nav>
+      }
+    >
+      {settings ? (
+        <Settings userId={userId} />
+      ) : (
+        <Items userId={userId} unreadOnly={view !== 'all'} />
+      )}
+    </EntityDetails>
+  );
+}
+
+function Items({
+  userId,
+  unreadOnly,
+}: {
+  userId: number;
+  unreadOnly: boolean;
+}) {
+  const query = useInfiniteQuery(inboxQuery(userId, unreadOnly));
+  const read = useReadNotification(userId);
+  const items = query.data?.pages.flatMap((page) => page.items);
+  return (
+    <>
+      <QueryFeedback
+        query={query}
+        {...(query.isPending && { loading: 'Loading notifications…' })}
+      />
+      {items?.length === 0 && (
+        <p>
+          {unreadOnly ? 'No unread notifications.' : 'No notifications yet.'}
+        </p>
+      )}
+      {items && items.length > 0 && (
+        <ul>
+          {items.map((item) => {
+            const path =
+              item.threadId !== null
+                ? `/forums/threads/${item.threadId}`
+                : `/guitars/${item.guitarId}/reviews/${item.reviewAuthorId}`;
+            const action =
+              item.mentioned && item.replied
+                ? 'replied and mentioned you'
+                : item.replied
+                  ? 'replied to you'
+                  : 'mentioned you';
+            return (
+              <li key={item.id}>
+                <Link
+                  to={discussionPostPath(path, item.postId)}
+                  onClick={() => {
+                    if (!item.readAt) read.mutate(item.id);
+                  }}
+                >
+                  {item.authorName ?? 'Deleted user'} {action} in{' '}
+                  {item.threadTitle ?? 'a guitar review'}
+                </Link>
+                {' · '}
+                <time dateTime={item.createdAt}>
+                  {readableDate(item.createdAt, 'compact')}
+                </time>
+                {!item.readAt && (
+                  <>
+                    {' '}
+                    <button
+                      className={actions.secondary}
+                      type="button"
+                      disabled={read.isPending}
+                      onClick={() => read.mutate(item.id)}
+                    >
+                      Mark as read
+                    </button>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {query.hasNextPage && (
+        <button
+          className={actions.secondary}
+          type="button"
+          disabled={query.isFetching}
+          onClick={() => void query.fetchNextPage()}
+        >
+          Load more
+        </button>
+      )}
+      {read.error && <ErrorPanel error={read.error} />}
+    </>
+  );
+}
+
+function Settings({ userId }: { userId: number }) {
+  const query = useQuery(notificationSettingsQuery(userId));
+  const save = useSaveNotificationSettings(userId);
+  const { handleSubmit, register, formState } = useForm<
+    z.infer<typeof notificationSettingsSchema>
+  >({
+    resolver: zodResolver(notificationSettingsSchema),
+    ...(query.data && { values: query.data }),
+  });
+
+  return (
+    <>
+      <QueryFeedback query={query} loading="Loading notification settings…" />
+      {query.data && (
+        <form
+          onSubmit={(event) => {
+            void handleSubmit((input) => save.mutate(input))(event);
+          }}
+        >
+          <div>
+            <label>
+              <input
+                {...register('mentions')}
+                type="checkbox"
+                disabled={save.isPending}
+              />{' '}
+              Notify me when someone mentions me
+            </label>
+          </div>
+          <div>
+            <label>
+              <input
+                {...register('replies')}
+                type="checkbox"
+                disabled={save.isPending}
+              />{' '}
+              Notify me when someone replies to my post
+            </label>
+          </div>
+          <button
+            className={actions.secondary}
+            type="submit"
+            disabled={!formState.isDirty || save.isPending}
+          >
+            Save settings
+          </button>
+          {save.isSuccess && !formState.isDirty && (
+            <p role="status">Settings saved.</p>
+          )}
+        </form>
+      )}
+      {save.error && <ErrorPanel error={save.error} />}
+    </>
+  );
+}

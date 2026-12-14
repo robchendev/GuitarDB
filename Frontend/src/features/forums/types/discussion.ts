@@ -27,6 +27,7 @@ const postSchema = z.object({
   createdAt: z.string(),
   editedAt: z.string().nullable(),
   isHidden: z.boolean(),
+  replyToId: z.number().int().positive().nullable(),
 });
 export type DiscussionPost = z.infer<typeof postSchema>;
 

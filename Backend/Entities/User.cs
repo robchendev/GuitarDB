@@ -17,4 +17,6 @@ public class User : IdentityUser<int>
   public bool CanReview { get; set; } = true;
   public bool ExcludeVotes { get; set; }
   public bool ShowGuitaristLink { get; set; }
+  public bool NotifyMentions { get; set; } = true;
+  public bool NotifyReplies { get; set; } = true;
 }

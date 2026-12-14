@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
 import actions from '@/components/ui/actions.module.css';
@@ -17,6 +18,9 @@ export function PostEditor({
   submitLabel,
   initialBody = '',
   busy,
+  focus = false,
+  focusKey,
+  hint,
   onSubmit,
   onCancel,
 }: {
@@ -24,13 +28,20 @@ export function PostEditor({
   submitLabel: string;
   initialBody?: string;
   busy: boolean;
+  focus?: boolean;
+  focusKey?: number | undefined;
+  hint?: string | undefined;
   onSubmit: (input: PostInput, reset: () => void) => void;
   onCancel?: () => void;
 }) {
-  const { handleSubmit, register, reset, formState } = useForm<PostInput>({
-    resolver: zodResolver(postInputSchema),
-    defaultValues: { body: initialBody },
-  });
+  const { handleSubmit, register, reset, formState, setFocus } =
+    useForm<PostInput>({
+      resolver: zodResolver(postInputSchema),
+      defaultValues: { body: initialBody },
+    });
+  useEffect(() => {
+    if (focus) setFocus('body');
+  }, [focus, focusKey, setFocus]);
 
   return (
     <form
@@ -43,6 +54,7 @@ export function PostEditor({
       <TextArea
         {...register('body')}
         label={label}
+        hint={hint}
         maxLength={bodyLimit}
         rows={5}
         required
