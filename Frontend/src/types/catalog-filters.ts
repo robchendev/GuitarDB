@@ -9,7 +9,11 @@ export type FilterGroup = {
   items: (FilterCondition | FilterGroup)[];
 };
 
-export type FilterOption = { id: FilterValue; name: string };
+export type FilterOption = {
+  id: FilterValue;
+  name: string;
+  brand?: string | null | undefined;
+};
 export type FilterOptionState = {
   results: FilterOption[] | undefined;
   name: string | undefined;
