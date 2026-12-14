@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { revisionMetadataSchema } from '@/types/revisions';
 
 import { catalogExcerptSchema } from '@/types/catalog';
+import { pickupExcerptSchema } from '@/types/pickup';
 
 import { guitarSchema } from './guitar';
 
@@ -46,6 +47,7 @@ export const guitarDiffSchema = z.object({
     scaleLength: change(z.number()).optional(),
     isLeftHanded: change(z.boolean()).optional(),
     weightGrams: change(z.number().int()).optional(),
+    pickups: change(z.array(pickupExcerptSchema)).optional(),
     fingerboardMaterial: change(catalogExcerptSchema).optional(),
     fingerboardMaterialConstruction: change(catalogExcerptSchema).optional(),
     fingerboardMaterialGrade: change(catalogExcerptSchema).optional(),
