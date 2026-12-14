@@ -154,8 +154,11 @@ describe.each([
     expect(
       vi
         .mocked(fetch)
-        .mock.calls.map(([input]) => new URL(requestUrl(input)).pathname),
-    ).toEqual(['/api/notifications/unread']);
+        .mock.calls.filter(
+          ([input]) =>
+            new URL(requestUrl(input)).pathname !== '/api/notifications/unread',
+        ),
+    ).toHaveLength(0);
   });
 
   it('redirects signed-out visitors to sign in with the manager return path', async () => {

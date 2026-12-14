@@ -63,7 +63,6 @@ public class DiscussionNotificationRepository(DataContext context)
     if (before.HasValue) query = query.Where(item => item.Id < before);
     var items = await query.OrderByDescending(item => item.Id).Take(pageSize + 1)
       .Select(item => new DiscussionNotificationDto(item.Id, item.Mentioned, item.Replied, item.CreatedAt, item.ReadAt,
-        item.ForumPostId != null ? item.ForumPost!.Author!.UserName : item.ReviewComment!.Author!.UserName,
         item.ForumPostId ?? item.ReviewCommentId!.Value,
         item.ForumPostId == null ? null : item.ForumPost!.ThreadId,
         item.ForumPostId == null ? null : item.ForumPost!.Thread.Title,

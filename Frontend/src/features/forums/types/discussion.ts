@@ -3,14 +3,17 @@ import { z } from 'zod';
 export const boardSchema = z.object({ id: z.string(), name: z.string() });
 export type Board = z.infer<typeof boardSchema>;
 
-export const topicSchema = z.object({
+const topicIdentitySchema = z.object({
   id: z.number().int().positive(),
   title: z.string(),
-  boards: z.string().array(),
-  isHidden: z.boolean(),
 });
 
-export const listedTopicSchema = topicSchema.extend({
+export const topicSchema = topicIdentitySchema.extend({
+  boards: z.string().array(),
+});
+
+export const listedTopicSchema = topicIdentitySchema.extend({
+  isHidden: z.boolean(),
   replyCount: z.number().int().nonnegative(),
   starter: z.string().nullable(),
   lastPostId: z.number().int().positive(),
