@@ -6,6 +6,7 @@ import {
   MdOutlineLightMode,
   MdOutlineAdminPanelSettings,
   MdOutlineLogout,
+  MdOutlineNotifications,
   MdOutlinePerson2,
   MdOutlineSettings,
   MdOutlineSquare,
@@ -108,46 +109,52 @@ export function AppNavigation({
         </div>
         <div className={styles.end}>
           {username ? (
-            <details className={styles.userMenu} ref={userMenu}>
-              <summary
-                data-unread={hasUnreadNotifications || undefined}
+            <>
+              <NavLink
+                to="/notifications"
+                className={() => styles.iconButton}
                 aria-label={
                   hasUnreadNotifications
-                    ? `@${username}, unread notifications`
-                    : undefined
+                    ? 'Notifications (unread)'
+                    : 'Notifications'
                 }
+                title="Notifications"
               >
-                @{username}
-              </summary>
-              <ul>
-                <li>
-                  <Link to="/notifications">
-                    Notifications{hasUnreadNotifications && ' (unread)'}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/drafts">My drafts</Link>
-                </li>
-                <li>
-                  <Link to={`/users/${encodeURIComponent(username)}`}>
-                    <MdOutlinePerson2 aria-hidden="true" />
-                    Profile
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/settings">
-                    <MdOutlineSettings aria-hidden="true" />
-                    Settings
-                  </Link>
-                </li>
-                <li>
-                  <button type="button" onClick={onSignOut}>
-                    <MdOutlineLogout aria-hidden="true" />
-                    Sign Out
-                  </button>
-                </li>
-              </ul>
-            </details>
+                <span
+                  className={styles.notificationIcon}
+                  data-unread={hasUnreadNotifications || undefined}
+                  aria-hidden="true"
+                >
+                  <MdOutlineNotifications />
+                </span>
+              </NavLink>
+              <details className={styles.userMenu} ref={userMenu}>
+                <summary>@{username}</summary>
+                <ul>
+                  <li>
+                    <Link to="/drafts">My drafts</Link>
+                  </li>
+                  <li>
+                    <Link to={`/users/${encodeURIComponent(username)}`}>
+                      <MdOutlinePerson2 aria-hidden="true" />
+                      Profile
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/settings">
+                      <MdOutlineSettings aria-hidden="true" />
+                      Settings
+                    </Link>
+                  </li>
+                  <li>
+                    <button type="button" onClick={onSignOut}>
+                      <MdOutlineLogout aria-hidden="true" />
+                      Sign Out
+                    </button>
+                  </li>
+                </ul>
+              </details>
+            </>
           ) : (
             <Link
               className={styles.signInButton}

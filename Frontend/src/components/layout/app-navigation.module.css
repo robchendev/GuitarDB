@@ -106,19 +106,24 @@
   }
 }
 
-.userMenu {
+.notificationIcon {
+  display: grid;
   position: relative;
 
-  summary[data-unread]::after {
-    display: inline-block;
-    width: 0.4em;
-    height: 0.4em;
-    margin-inline-start: 0.35em;
+  &[data-unread]::after {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: currentColor;
-    vertical-align: middle;
+    background: var(--color-link);
     content: "";
   }
+}
+
+.userMenu {
+  position: relative;
 
   summary {
     list-style: none;

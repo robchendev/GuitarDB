@@ -33,6 +33,14 @@ public class DiscussionNotificationsController(DiscussionNotificationService not
     return NoContent();
   }
 
+  [HttpPut("read")]
+  public async Task<IActionResult> ReadAll(CancellationToken ct)
+  {
+    if (UserClaimsUtils.GetUserIdOrNull(User) is not int userId) return Unauthorized();
+    await notifications.MarkReadAsync(userId, null, ct);
+    return NoContent();
+  }
+
   [HttpGet("settings")]
   public async Task<IActionResult> Settings(CancellationToken ct)
   {

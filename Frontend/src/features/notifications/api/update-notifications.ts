@@ -23,7 +23,11 @@ async function update(userId: number, endpoint: string, value?: object) {
 export function useReadNotification(userId: number) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => update(userId, `notifications/${id}/read`),
+    mutationFn: (id: number | 'all') =>
+      update(
+        userId,
+        id === 'all' ? 'notifications/read' : `notifications/${id}/read`,
+      ),
     onSuccess: async () => {
       await Promise.all([
         cache.invalidateQueries({ queryKey: notificationKeys.items(userId) }),
