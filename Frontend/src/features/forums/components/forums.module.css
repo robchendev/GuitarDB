@@ -41,6 +41,24 @@
   td {
     white-space: nowrap;
   }
+
+  thead th:first-child {
+    width: 100%;
+  }
+}
+
+.topicLine {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  max-width: 24rem;
+  contain: inline-size;
+  white-space: nowrap;
+}
+
+.topicTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .body {

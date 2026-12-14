@@ -153,8 +153,16 @@ function Topics({
                 return (
                   <tr key={topic.id}>
                     <th scope="row">
-                      <Link to={path}>{topic.title}</Link>
-                      {topic.isHidden && ' (hidden)'}
+                      <div className={styles.topicLine}>
+                        <Link
+                          className={styles.topicTitle}
+                          to={path}
+                          title={topic.title}
+                        >
+                          {topic.title}
+                        </Link>
+                        {topic.isHidden && <span>(hidden)</span>}
+                      </div>
                       {otherBoards.length > 0 && (
                         <div
                           className={`${styles.boardLinks} ${styles.topicBoards}`}
@@ -173,7 +181,7 @@ function Topics({
                       {topic.lastPoster && <>{topic.lastPoster} · </>}
                       <Link to={postLink(path, topic.lastPostId)}>
                         <time dateTime={topic.lastPostAt}>
-                          {readableDate(topic.lastPostAt)}
+                          {readableDate(topic.lastPostAt, 'compact')}
                         </time>
                       </Link>
                     </td>
