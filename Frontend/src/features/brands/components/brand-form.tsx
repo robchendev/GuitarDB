@@ -73,13 +73,7 @@ export function BrandForm({
         mutation.mutate(input, {
           onSuccess: (snapshot) => {
             markSubmitted();
-            toast.success(
-              snapshot.status === 'Committed'
-                ? 'Revision committed.'
-                : mode === 'revision'
-                  ? `Brand revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                  : `Brand revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Brand ${mode === 'create' ? 'Creation' : 'Update'}.`,
-            );
+            toast.success('Revision committed.');
             void navigate(brandRevisionPath(snapshot));
           },
         });

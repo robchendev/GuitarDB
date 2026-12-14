@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ComponentType, type ReactNode } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
@@ -9,7 +8,6 @@ import type {
   EntityDiff,
   EntityRecord,
   EntityRevision as Revision,
-  RevisionReviewProps,
 } from '@/types/entities';
 import { routeId } from '@/utils/pagination';
 
@@ -20,15 +18,7 @@ export function EntityRevision<
   T extends EntityRecord,
   R extends Revision,
   D extends EntityDiff,
->({
-  entity,
-  review: Review,
-  children,
-}: {
-  entity: EntityContentDefinition<T, R, D>;
-  review?: ComponentType<RevisionReviewProps>;
-  children?: ReactNode;
-}) {
+>({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
   const params = useParams();
   const location = useLocation();
   const navigationState: unknown = location.state;
@@ -37,7 +27,6 @@ export function EntityRevision<
   const secondId =
     params.revisionId2 === undefined ? undefined : routeId(params.revisionId2);
   const { user } = useAuth();
-  const [generation, setGeneration] = useState(0);
   const first = useQuery(entity.revision(firstId));
   const current = useQuery({
     ...entity.get(entityId ?? 0),
@@ -110,9 +99,7 @@ export function EntityRevision<
     compared && diff.data?.changes.id.new === second.data?.id
       ? second.data
       : snapshot;
-  const editable =
-    newer?.createdById === user?.id &&
-    ['Draft', 'Pending'].includes(newer?.status ?? '');
+  const editable = newer?.createdById === user?.id && newer?.status === 'Draft';
   const revertible =
     Boolean(user) &&
     newer?.status === 'Committed' &&
@@ -128,20 +115,13 @@ export function EntityRevision<
       diff.data.changes.id.old === older?.id &&
       diff.data.changes.id.new === proposal.id &&
       diff.data.rowVersion === proposal.rowVersion);
-  const currentComparison =
-    proposal.parentRevisionId === null
-      ? !compared
-      : older?.id === proposal.parentRevisionId;
   const reloading =
     first.isFetching || (compared && (second.isFetching || diff.isFetching));
   const reload = () => {
     void Promise.all([
       first.refetch(),
       ...(compared ? [second.refetch(), diff.refetch()] : []),
-    ]).then((results) => {
-      if (results.every((result) => result.isSuccess))
-        setGeneration((current) => current + 1);
-    });
+    ]);
   };
   return (
     <>
@@ -177,19 +157,6 @@ export function EntityRevision<
           </>
         }
       />
-      {children}
-      {Review && (
-        <Review
-          key={`${(newer ?? snapshot).id}-${generation}`}
-          revision={newer ?? snapshot}
-          entityId={snapshotEntityId}
-          path={entity.path}
-          label={entity.label}
-          ready={ready && currentComparison}
-          reloading={reloading}
-          reload={reload}
-        />
-      )}
     </>
   );
 }

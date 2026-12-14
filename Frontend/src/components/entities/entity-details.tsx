@@ -14,6 +14,7 @@ import { routeId } from '@/utils/pagination';
 
 import { EntityFrame } from './entity-frame';
 import { QueryFeedback } from './query-feedback';
+import { EntityEditingMode } from './entity-editing-mode';
 
 export function EntityDetails<
   T extends EntityRecord,
@@ -123,6 +124,7 @@ export function EntityDetails<
         )}
       </Details>
       {record && children?.(record)}
+      {record && <EntityEditingMode type={entity.label} id={record.id} />}
     </>
   );
 }

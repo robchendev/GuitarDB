@@ -11,12 +11,10 @@ import type { RevisionMetadataWithEntityIdentifier } from '@/types/revisions';
 export function RevisionLink({
   revision,
   compare = true,
-  returnTo,
   edit = false,
 }: {
   revision: RevisionMetadataWithEntityIdentifier;
   compare?: boolean;
-  returnTo?: string;
   edit?: boolean;
 }) {
   if (
@@ -53,7 +51,6 @@ export function RevisionLink({
   return (
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
-      {...(returnTo ? { state: { moderationReturnTo: returnTo } } : {})}
     >
       r{revision.id}
     </Link>

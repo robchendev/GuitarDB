@@ -31,7 +31,7 @@ const revisions: UserRevision[] = [
     id: 31,
     comment:
       'Correct the description using the maker specification and retain the original revision context.',
-    status: 'Pending',
+    status: 'Draft',
     createdBy: 'northwood',
     createdAt: '2026-11-11T21:30:00Z',
     updatedAt: null,
@@ -115,8 +115,6 @@ function UserPagesPreview({ surface, state }: Props) {
                 (
                   {
                     Draft: '1',
-                    Pending: '2',
-                    Rejected: '3',
                     Committed: '4',
                   } as const
                 )[revision.status],
@@ -188,7 +186,7 @@ function UserPagesPreview({ surface, state }: Props) {
             title={
               surface === 'contributions'
                 ? 'Contribution History: northwood'
-                : 'Pending Revisions for northwood'
+                : 'My Revisions for northwood'
             }
             filters={
               surface === 'revisions' ? (

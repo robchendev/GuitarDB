@@ -8,11 +8,9 @@ import { EntityRevisionView } from '@/components/entities/entity-revision-view';
 import { guitarDefinition } from './guitar-definition';
 
 const initial: GuitarRevision = {
-  dependencies: [],
   ...guitarMaterials,
   id: 11,
   guitarId: null,
-  canApproveOwnRevision: false,
   name: 'Stage Acoustic',
   brand: { id: 1, name: 'Northwood Instruments' },
   description:
@@ -28,7 +26,7 @@ const initial: GuitarRevision = {
   isLeftHanded: null,
   weightGrams: null,
   version: null,
-  status: 'Pending',
+  status: 'Draft',
   parentRevisionId: null,
   rowVersion: 42,
   comment: 'Initial revision',

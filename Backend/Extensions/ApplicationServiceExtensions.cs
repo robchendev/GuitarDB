@@ -47,7 +47,6 @@ public static class ApplicationServiceExtensions
 
     // Dependency Injection Registration
     services.AddScoped<IUserRepository, UserRepository>();
-    services.AddScoped<IUserVerificationRepository, UserVerificationRepository>();
     services.AddScoped<IGuitarRepository, GuitarRepository>();
     services.AddScoped<ISoundProfileRepository, SoundProfileRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
@@ -61,7 +60,6 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IUserService, UserService>();
     services.AddScoped<IAccountService, AccountService>();
     services.AddScoped<IAdminService, AdminService>();
-    services.AddScoped<IVerificationService, VerificationService>();
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ISoundProfileService, SoundProfileService>();
     services.AddScoped<ILuthierService, LuthierService>();
@@ -70,6 +68,8 @@ public static class ApplicationServiceExtensions
     services.AddScoped<ICountryService, CountryService>();
     services.AddScoped<IMaterialCatalogService, MaterialCatalogService>();
     services.AddScoped<IRevisionService, RevisionService>();
+    services.AddScoped<ModerationService>();
+    services.AddScoped<GuitaristLinkService>();
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
@@ -127,7 +127,7 @@ public static class ApplicationServiceExtensions
   }
 
   private static void AddRevisionContent<TEntity, TRevision, TInput, TContent>(this IServiceCollection services)
-    where TEntity : class, IHasId
+    where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
     where TContent : class, IRevisionContent<TEntity, TRevision, TInput>

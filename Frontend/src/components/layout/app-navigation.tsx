@@ -213,6 +213,9 @@ export function AppNavigation({
         >
           <ul>
             <li>
+              <NavLink to="/recent-changes">Recent changes</NavLink>
+            </li>
+            <li>
               <NavLink to="/users" end>
                 <MdOutlineSupervisorAccount aria-hidden="true" />
                 Users
@@ -250,13 +253,7 @@ export function AppNavigation({
                 <li>
                   <NavLink to="/moderation" end>
                     <MdOutlineAdminPanelSettings aria-hidden="true" />
-                    Pending revisions
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/moderation/approved" end>
-                    <MdOutlineAdminPanelSettings aria-hidden="true" />
-                    My approvals
+                    Moderation controls
                   </NavLink>
                 </li>
               </ul>
@@ -281,7 +278,7 @@ export function AppNavigation({
                 <li>
                   <NavLink to="/admin/verifications" end>
                     <MdOutlineAdminPanelSettings aria-hidden="true" />
-                    Verification Manager
+                    Guitarist links
                   </NavLink>
                 </li>
                 <li>

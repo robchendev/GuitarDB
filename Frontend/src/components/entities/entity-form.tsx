@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import type { DefaultValues, FieldValues } from 'react-hook-form';
@@ -13,6 +14,10 @@ import { useAuth } from '@/lib/auth';
 import type { EditorMode } from '@/types/entities';
 import { useDraftSession, type DraftOptions } from '@/lib/drafts';
 import { ApiError } from '@/utils/errors';
+import {
+  entityLockQueryOptions,
+  useContributionPermissions,
+} from '@/lib/contribution-permissions';
 
 import styles from './entity-form.module.css';
 import { DraftNavigationGuard } from './draft-navigation-guard';
@@ -71,6 +76,22 @@ export function EntityForm<
   const navigate = useNavigate();
   const { signInAgainFor } = useAuth();
   const locked = signInAgainFor !== null;
+  const permissions = useContributionPermissions();
+  const entityLock = useQuery(
+    entityLockQueryOptions(
+      label,
+      draft?.entityId ?? (mode === 'edit' ? id : null),
+    ),
+  );
+  const permission = permissions.data;
+  const publicationRestriction =
+    permission && !permission.canEdit
+      ? 'Your account cannot publish entity changes. You can still save a private draft.'
+      : permission && !permission.isModerator && permission.editingPaused
+        ? 'Contributor editing is temporarily paused. You can still save a private draft.'
+        : permission && !permission.isModerator && entityLock.data?.isLocked
+          ? 'This entry is locked. You can still save a private draft; only moderators can publish changes.'
+          : null;
   const conflict = error instanceof ApiError && error.status === 409;
   const showDraftStatus =
     drafts.enabled &&
@@ -95,7 +116,14 @@ export function EntityForm<
         aria-labelledby={headingId}
         onSubmit={(event) =>
           void form.handleSubmit(async (values) => {
-            if (locked || pending || drafts.saving || drafts.conflict) return;
+            if (
+              locked ||
+              publicationRestriction ||
+              pending ||
+              drafts.saving ||
+              drafts.conflict
+            )
+              return;
             if (!drafts.saved) {
               const baseRevisionId = draft?.baseRevisionId;
               onSubmit(
@@ -125,6 +153,21 @@ export function EntityForm<
         </header>
         {children}
         <footer className={styles.footer}>
+          {publicationRestriction && (
+            <p role="status">{publicationRestriction}</p>
+          )}
+          {permissions.isError && (
+            <ErrorPanel
+              error={permissions.error}
+              retry={() => void permissions.refetch()}
+            />
+          )}
+          {entityLock.isError && (
+            <ErrorPanel
+              error={entityLock.error}
+              retry={() => void entityLock.refetch()}
+            />
+          )}
           {showDraftStatus && (
             <section aria-label="Private draft">
               <p role="status">
@@ -237,6 +280,7 @@ export function EntityForm<
               type="submit"
               disabled={
                 locked ||
+                Boolean(publicationRestriction) ||
                 pending ||
                 drafts.saving ||
                 drafts.conflict ||

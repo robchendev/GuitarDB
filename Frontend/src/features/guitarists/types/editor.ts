@@ -49,25 +49,9 @@ export const formSchema = createRevisionContentSchema(guitaristFieldLabels)
     luthiers: relationshipDates
       .extend({ luthierId: z.number().int().positive() })
       .array(),
-    pendingGuitars: relationshipDates
-      .extend({
-        revisionId: z.number().int().positive(),
-        isPrimary: z.boolean(),
-      })
-      .array(),
-    pendingBrands: relationshipDates
-      .extend({ revisionId: z.number().int().positive() })
-      .array(),
-    pendingLuthiers: relationshipDates
-      .extend({ revisionId: z.number().int().positive() })
-      .array(),
   })
   .superRefine((values, ctx) => {
-    if (
-      [...values.guitars, ...values.pendingGuitars].filter(
-        (guitar) => guitar.isPrimary,
-      ).length > 1
-    )
+    if (values.guitars.filter((guitar) => guitar.isPrimary).length > 1)
       ctx.addIssue({
         code: 'custom',
         path: ['guitars'],
@@ -88,21 +72,6 @@ export const formSchema = createRevisionContentSchema(guitaristFieldLabels)
         key: 'luthiers',
         links: values.luthiers,
         ids: values.luthiers.map((luthier) => luthier.luthierId),
-      },
-      {
-        key: 'pendingGuitars',
-        links: values.pendingGuitars,
-        ids: values.pendingGuitars.map((guitar) => guitar.revisionId),
-      },
-      {
-        key: 'pendingBrands',
-        links: values.pendingBrands,
-        ids: values.pendingBrands.map((brand) => brand.revisionId),
-      },
-      {
-        key: 'pendingLuthiers',
-        links: values.pendingLuthiers,
-        ids: values.pendingLuthiers.map((luthier) => luthier.revisionId),
       },
     ];
     for (const { key, ids, links } of collections) {

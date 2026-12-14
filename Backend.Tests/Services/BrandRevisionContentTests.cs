@@ -101,7 +101,7 @@ public sealed class BrandRevisionContentTests : IDisposable
     brands.Setup(r => r.ExistsAsync(It.Is<BrandExistsParams>(p =>
       p.Name == "Brand" && p.CountryId == countryId && p.ExcludeId == 8))).ReturnsAsync(false);
     Assert.Null(await Content.ValidateAsync(input, new Brand { Id = 8 }));
-    Assert.Null(await Content.ValidateApprovalAsync(new BrandRevision(11) { BrandId = 8, Name = "Brand", CountryId = countryId }));
+    Assert.Null(await Content.ValidateCommitAsync(new BrandRevision(11) { BrandId = 8, Name = "Brand", CountryId = countryId }));
     brands.Verify(r => r.ExistsAsync(It.IsAny<BrandExistsParams>()), Times.Exactly(2));
     countries.VerifyAll();
     if (countryId == null) countries.VerifyNoOtherCalls();

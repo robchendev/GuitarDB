@@ -101,7 +101,7 @@ public sealed class LuthierRevisionContentTests : IDisposable
     luthiers.Setup(r => r.ExistsAsync(It.Is<LuthierExistsParams>(p =>
       p.Name == "Maker" && p.CountryId == countryId && p.ExcludeId == 8))).ReturnsAsync(false);
     Assert.Null(await Content.ValidateAsync(input, new Luthier { Id = 8 }));
-    Assert.Null(await Content.ValidateApprovalAsync(new LuthierRevision(11) { LuthierId = 8, Name = "Maker", CountryId = countryId }));
+    Assert.Null(await Content.ValidateCommitAsync(new LuthierRevision(11) { LuthierId = 8, Name = "Maker", CountryId = countryId }));
     luthiers.Verify(r => r.ExistsAsync(It.IsAny<LuthierExistsParams>()), Times.Exactly(2));
     countries.VerifyAll();
     if (countryId == null) countries.VerifyNoOtherCalls();
