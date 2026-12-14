@@ -146,7 +146,7 @@ function Items({
                     </td>
                     <td>
                       <time dateTime={item.createdAt}>
-                        {readableDate(item.createdAt, 'compact')}
+                        {readableDate(item.createdAt)}
                       </time>
                     </td>
                     <td>

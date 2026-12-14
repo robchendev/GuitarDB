@@ -2,7 +2,7 @@ const shortMonth = new Intl.DateTimeFormat('en-US', { month: 'short' });
 
 export function readableDate(
   value: string | null,
-  format: 'standard' | 'compact' | 'short-month' = 'standard',
+  format: 'numeric' | 'short-month' = 'numeric',
 ) {
   if (!value) return '';
   const date = new Date(value);
@@ -12,8 +12,7 @@ export function readableDate(
     format === 'short-month'
       ? `${shortMonth.format(date)} ${date.getDate()} ${date.getFullYear()}`
       : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  const separator = format === 'standard' ? ' at ' : ' ';
-  return `${day}${separator}${date.getHours() % 12 || 12}:${pad(date.getMinutes())} ${date.getHours() >= 12 ? 'PM' : 'AM'}`;
+  return `${day} ${date.getHours() % 12 || 12}:${pad(date.getMinutes())} ${date.getHours() >= 12 ? 'PM' : 'AM'}`;
 }
 
 export function readableDateRange(
