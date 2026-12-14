@@ -8,6 +8,7 @@ import { QueryFeedback } from '@/components/entities/query-feedback';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { EntityDetails } from '@/components/ui/details/entity-details';
+import table from '@/components/ui/table/table.module.css';
 import tabs from '@/components/ui/tabs.module.css';
 import { discussionPostPath } from '@/config/paths';
 import { readableDate } from '@/utils/dates';
@@ -22,6 +23,8 @@ import {
   useReadNotification,
   useSaveNotificationSettings,
 } from '../api/update-notifications';
+
+import styles from './notification-inbox.module.css';
 
 export function NotificationInbox({ userId }: { userId: number }) {
   const [search] = useSearchParams();
@@ -98,50 +101,69 @@ function Items({
         </p>
       )}
       {items && items.length > 0 && (
-        <ul>
-          {items.map((item) => {
-            const path =
-              item.threadId !== null
-                ? `/forums/threads/${item.threadId}`
-                : `/guitars/${item.guitarId}/reviews/${item.reviewAuthorId}`;
-            const action =
-              item.mentioned && item.replied
-                ? 'replied and mentioned you'
-                : item.replied
-                  ? 'replied to you'
-                  : 'mentioned you';
-            return (
-              <li key={item.id}>
-                <Link
-                  to={discussionPostPath(path, item.postId)}
-                  onClick={() => {
-                    if (!item.readAt) read.mutate(item.id);
-                  }}
-                >
-                  {item.authorName ?? 'Deleted user'} {action} in{' '}
-                  {item.threadTitle ?? 'a guitar review'}
-                </Link>
-                {' · '}
-                <time dateTime={item.createdAt}>
-                  {readableDate(item.createdAt, 'compact')}
-                </time>
-                {!item.readAt && (
-                  <>
-                    {' '}
-                    <button
-                      className={actions.secondary}
-                      type="button"
-                      disabled={read.isPending}
-                      onClick={() => read.mutate(item.id)}
-                    >
-                      Mark as read
-                    </button>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div
+          className={`${table.scroll} ${styles.entries}`}
+          role="region"
+          aria-label="Notification list"
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
+          tabIndex={0}
+        >
+          <table className={`${table.base} ${table.directory}`}>
+            <thead>
+              <tr>
+                <th scope="col">Notification</th>
+                <th scope="col">Date</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => {
+                const path =
+                  item.threadId !== null
+                    ? `/forums/threads/${item.threadId}`
+                    : `/guitars/${item.guitarId}/reviews/${item.reviewAuthorId}`;
+                const action =
+                  item.mentioned && item.replied
+                    ? 'replied and mentioned you'
+                    : item.replied
+                      ? 'replied to you'
+                      : 'mentioned you';
+                return (
+                  <tr key={item.id}>
+                    <td>
+                      <Link
+                        to={discussionPostPath(path, item.postId)}
+                        onClick={() => {
+                          if (!item.readAt) read.mutate(item.id);
+                        }}
+                      >
+                        {item.authorName ?? 'Deleted user'} {action} in{' '}
+                        {item.threadTitle ?? 'a guitar review'}
+                      </Link>
+                    </td>
+                    <td>
+                      <time dateTime={item.createdAt}>
+                        {readableDate(item.createdAt, 'compact')}
+                      </time>
+                    </td>
+                    <td>
+                      {!item.readAt && (
+                        <button
+                          className={actions.secondary}
+                          type="button"
+                          disabled={read.isPending}
+                          onClick={() => read.mutate(item.id)}
+                        >
+                          Mark as read
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       {query.hasNextPage && (
         <button

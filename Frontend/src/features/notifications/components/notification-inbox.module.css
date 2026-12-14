@@ -1,0 +1,14 @@
+.entries {
+  table {
+    min-width: 36rem;
+    table-layout: auto;
+  }
+
+  td {
+    vertical-align: middle;
+  }
+
+  :is(th, td):not(:first-child) {
+    white-space: nowrap;
+  }
+}
