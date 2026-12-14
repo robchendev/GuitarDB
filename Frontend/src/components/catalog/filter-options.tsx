@@ -34,8 +34,8 @@ export function relationshipFilter(
       enabled: value !== null,
     });
     return children({
-      results: results.data?.flatMap(({ id, name }) =>
-        id === null ? [] : [{ id, name }],
+      results: results.data?.flatMap(({ id, name, brand }) =>
+        id === null ? [] : [{ id, name, brand }],
       ),
       name: selected.data?.find((option) => option.id === value)?.name,
       pending: results.isFetching,
