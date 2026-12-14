@@ -30,13 +30,9 @@ public class BrandRepository(DataContext context) : IBrandRepository
       .SingleOrDefaultAsync();
   }
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(EntityLookupParams parameters, int? userId = null)
-    => RelationshipLookup.ReadAsync(
-      context.Brands.Select(b => new RelationshipOptionDto { Id = b.Id, RevisionId = null, Name = b.Name }),
-      context.BrandRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
-        && r.BrandId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
-        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
-      parameters.Name, parameters.Id, parameters.RevisionId);
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
+    => RelationshipLookup.ReadAsync(context.Brands.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name }),
+      parameters.Name, parameters.Id);
 
   public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)
     => FilterTreeQuery.PageAsync(context, parameters,
@@ -72,10 +68,10 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
   public Task<bool> ExistsByIdAsync(int id) => context.Brands.AnyAsync(b => b.Id == id);
 
-  public Task<BrandRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
+  public Task<BrandRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
     => context.BrandRevisions
       .Where(r => r.Id == revisionId)
-      .VisibleTo(userIsModerator, userId)
+      .VisibleTo(userId)
       .Select(r => new BrandRevisionSnapshotDto
       {
         Id = r.Id,

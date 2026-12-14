@@ -1,6 +1,6 @@
 namespace Backend.Enums;
 
-public enum VerificationRequestStatus
+public enum GuitaristLinkRequestStatus
 {
   Pending = 1,
   Approved = 2,

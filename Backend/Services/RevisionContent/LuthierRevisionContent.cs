@@ -28,16 +28,13 @@ public class LuthierRevisionContent(
 
   public int? GetEntityId(LuthierRevision revision) => revision.LuthierId;
 
-  public Task<bool> IsVerifiedAsync(int userId, Luthier? original, LuthierRevision proposal)
-    => context.UserLuthierVerifications.AnyAsync(v => v.UserId == userId && v.LuthierId == proposal.LuthierId);
-
   public Task<string?> ValidateAsync(LuthierCreateRevisionDto input, Luthier? entity)
     => ValidateContentAsync(input.Name, input.CountryId, entity?.Id);
 
   public Task<string?> ValidateDraftAsync(LuthierCreateRevisionDto input, Luthier? entity)
     => ValidateContentAsync(input.Name, input.CountryId, entity?.Id, true);
 
-  public Task<string?> ValidateApprovalAsync(LuthierRevision revision)
+  public Task<string?> ValidateCommitAsync(LuthierRevision revision)
     => ValidateContentAsync(revision.Name, revision.CountryId, revision.LuthierId);
 
   private async Task<string?> ValidateContentAsync(string name, string? countryId, int? entityId, bool draft = false)

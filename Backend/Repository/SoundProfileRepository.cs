@@ -32,7 +32,8 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
           percentile_cont(0.5) WITHIN GROUP (ORDER BY fullness),
           percentile_cont(0.5) WITHIN GROUP (ORDER BY dynamic_range),
           percentile_cont(0.5) WITHIN GROUP (ORDER BY acoustic_volume)] AS medians
-      FROM sound_profile_votes WHERE guitar_id = {guitarId}
+      FROM sound_profile_votes v JOIN "AspNetUsers" u ON u.id = v.user_id
+      WHERE guitar_id = {guitarId} AND NOT u.exclude_votes
       """).SingleAsync(cancellationToken);
     return traits.Select((trait, index) => new
     {
@@ -41,21 +42,23 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
     }).ToDictionary(item => item.Trait, item => item.Summary);
   }
 
-  public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, PaginationParams parameters)
+  public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, PaginationParams parameters, bool moderator = false)
     => PagedList<SoundProfileVoteDto>.CreateAsync(
-      Project(guitarId).OrderByDescending(v => v.UpdatedAt).ThenByDescending(v => v.UserId),
+      Project(guitarId, moderator).OrderByDescending(v => v.UpdatedAt).ThenByDescending(v => v.UserId),
       parameters.Page, parameters.PageSize);
 
   public Task<SoundProfileVoteDto?> GetMineAsync(int guitarId, int userId, CancellationToken cancellationToken)
-    => Project(guitarId).SingleOrDefaultAsync(v => v.UserId == userId, cancellationToken);
+    => Project(guitarId, true).SingleOrDefaultAsync(v => v.UserId == userId, cancellationToken);
 
-  private IQueryable<SoundProfileVoteDto> Project(int guitarId)
+  private IQueryable<SoundProfileVoteDto> Project(int guitarId, bool includeHidden)
     => context.SoundProfileVotes.Where(v => v.GuitarId == guitarId).Select(v => new SoundProfileVoteDto
     {
       UserId = v.UserId,
       Username = v.User.UserName,
       UpdatedAt = v.UpdatedAt,
-      Review = v.Review,
+      Review = includeHidden || !v.IsHidden ? v.Review : null,
+      IsHidden = includeHidden ? v.IsHidden : null,
+      RowVersion = includeHidden ? v.RowVersion : null,
       Tone = v.Tone,
       Sustain = v.Sustain,
       Attack = v.Attack,

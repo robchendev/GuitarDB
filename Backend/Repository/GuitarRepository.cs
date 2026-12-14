@@ -47,13 +47,9 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => FilterTreeQuery.PageAsync(context, parameters,
       string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => Project(query));
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(EntityLookupParams parameters, int? userId = null)
-    => RelationshipLookup.ReadAsync(
-      context.Guitars.Select(g => new RelationshipOptionDto { Id = g.Id, RevisionId = null, Name = g.Name }),
-      context.GuitarRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
-        && r.GuitarId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
-        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
-      parameters.Name, parameters.Id, parameters.RevisionId);
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
+    => RelationshipLookup.ReadAsync(context.Guitars.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name }),
+      parameters.Name, parameters.Id);
 
   private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
     => query.Select(g => new GuitarDto
@@ -131,32 +127,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     return await query.AnyAsync();
   }
 
-  public Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
+  public Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
     => context.GuitarRevisions
       .Where(r => r.Id == revisionId)
-      .VisibleTo(userIsModerator, userId)
+      .VisibleTo(userId)
       .Select(r => new GuitarRevisionSnapshotDto
       {
         Id = r.Id,
         GuitarId = r.GuitarId,
-        PendingBrand = r.BrandRevision == null ? null : new RevisionDependencyDto
-        {
-          Field = "brand",
-          EntityType = "Brand",
-          RevisionId = r.BrandRevision.Id,
-          EntityId = r.BrandRevision.BrandId,
-          Name = r.BrandRevision.Name,
-          Status = r.BrandRevision.RevisionMetadata.Status.ToString()
-        },
-        PendingLuthier = r.LuthierRevision == null ? null : new RevisionDependencyDto
-        {
-          Field = "luthier",
-          EntityType = "Luthier",
-          RevisionId = r.LuthierRevision.Id,
-          EntityId = r.LuthierRevision.LuthierId,
-          Name = r.LuthierRevision.Name,
-          Status = r.LuthierRevision.RevisionMetadata.Status.ToString()
-        },
         Version = r.RevisionMetadata.Version,
         ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
         RowVersion = r.RevisionMetadata.RowVersion,

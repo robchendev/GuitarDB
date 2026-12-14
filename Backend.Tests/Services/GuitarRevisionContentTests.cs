@@ -157,7 +157,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
       p.Name == input.Name && p.BrandId == brandId && p.LuthierId == 4 && p.ExcludeId == 8))).ReturnsAsync(false);
     luthiers.Setup(r => r.ExistsByIdAsync(4)).ReturnsAsync(true);
     Assert.Null(await Content.ValidateAsync(input, new Guitar { Id = 8, BrandId = 99 }));
-    Assert.Null(await Content.ValidateApprovalAsync(new GuitarRevision(11)
+    Assert.Null(await Content.ValidateCommitAsync(new GuitarRevision(11)
     {
       GuitarId = 8,
       Name = input.Name,

@@ -30,13 +30,9 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
       .SingleOrDefaultAsync();
   }
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(EntityLookupParams parameters, int? userId = null)
-    => RelationshipLookup.ReadAsync(
-      context.Luthiers.Select(l => new RelationshipOptionDto { Id = l.Id, RevisionId = null, Name = l.Name }),
-      context.LuthierRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
-        && r.LuthierId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
-        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name }),
-      parameters.Name, parameters.Id, parameters.RevisionId);
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
+    => RelationshipLookup.ReadAsync(context.Luthiers.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name }),
+      parameters.Name, parameters.Id);
 
   public Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters)
     => FilterTreeQuery.PageAsync(context, parameters,
@@ -72,10 +68,10 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
 
   public Task<bool> ExistsByIdAsync(int id) => context.Luthiers.AnyAsync(l => l.Id == id);
 
-  public Task<LuthierRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
+  public Task<LuthierRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
     => context.LuthierRevisions
       .Where(r => r.Id == revisionId)
-      .VisibleTo(userIsModerator, userId)
+      .VisibleTo(userId)
       .Select(r => new LuthierRevisionSnapshotDto
       {
         Id = r.Id,
