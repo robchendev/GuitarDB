@@ -44,7 +44,7 @@ export function Discussion({
   const [deleting, setDeleting] = useState<DiscussionPost | null>(null);
   const [replyTo, setReplyTo] = useState<DiscussionPost | null>(null);
   const isReview = reviewScope !== undefined;
-  const dateFormat = isReview ? 'short-month' : 'compact';
+  const dateFormat = isReview ? 'short-month' : 'numeric';
   const deleteThread = !isReview && deleting?.number === 1;
   const focused = anchor && result?.posts.find((post) => post.id === anchor);
   const focusedId = focused ? focused.id : null;

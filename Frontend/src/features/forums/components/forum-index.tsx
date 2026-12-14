@@ -164,7 +164,7 @@ function Topics({
                       {topic.lastPoster && <>{topic.lastPoster} · </>}
                       <Link to={discussionPostPath(path, topic.lastPostId)}>
                         <time dateTime={topic.lastPostAt}>
-                          {readableDate(topic.lastPostAt, 'compact')}
+                          {readableDate(topic.lastPostAt)}
                         </time>
                       </Link>
                     </td>
