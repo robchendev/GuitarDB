@@ -11,6 +11,7 @@ import { getGuitarQueryOptions } from '../api/get-guitar';
 
 import { guitarDefinition } from './guitar-definition';
 import { SoundProfileList } from './sound-profile-list';
+import { Reviews } from './reviews';
 
 export function SoundProfilePage({ view }: { view: 'votes' | 'reviews' }) {
   const { id: rawId } = useParams();
@@ -39,9 +40,12 @@ export function SoundProfilePage({ view }: { view: 'votes' | 'reviews' }) {
       >
         <h2>{view === 'votes' ? 'Recent votes' : 'Reviews'}</h2>
       </EntityDetails>
-      {result.data && (
-        <SoundProfileList key={`${id}:${view}`} guitarId={id} view={view} />
-      )}
+      {result.data &&
+        (view === 'reviews' ? (
+          <Reviews key={`${id}:reviews`} guitarId={id} />
+        ) : (
+          <SoundProfileList key={`${id}:votes`} guitarId={id} />
+        ))}
     </>
   );
 }

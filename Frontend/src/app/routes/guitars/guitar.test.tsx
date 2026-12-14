@@ -30,6 +30,7 @@ import { renderRoute } from '@/testing/render';
 
 import GuitarDetailsRoute from './guitar';
 import GuitarReviewsRoute from './reviews';
+import GuitarReviewRoute from './review';
 import GuitarVotesRoute from './votes';
 
 const noRatings = { count: 0, average: null, median: null };
@@ -47,6 +48,7 @@ const emptySummary: SoundProfileSummary = {
 function profile(values: Partial<SoundProfileVote> = {}): SoundProfileVote {
   return {
     ...emptySoundProfile,
+    review: null,
     userId: 1,
     username: 'Author',
     updatedAt: '2026-12-01T10:00:00Z',
@@ -81,14 +83,46 @@ function mockApi(profiles: SoundProfileVote[] = []) {
       }
       if (url.pathname === `${base}/mine` && method === 'GET')
         return json({ profile: state.mine });
-      if (url.pathname === `${base}/mine` && method === 'PUT') {
+      if (url.pathname === `${base}/mine/vote` && method === 'PUT') {
         if (state.failure === 'offline')
           throw new TypeError('Network unavailable.');
         if (state.failure === 'server') return json('Save failed', 500);
         return state.pendingSave ?? json(true);
       }
+      if (url.pathname === `${base}/mine/vote` && method === 'DELETE') {
+        state.mine = state.mine?.review
+          ? { ...state.mine, ...emptySoundProfile }
+          : null;
+        return new Response(null, { status: 204 });
+      }
       if (url.pathname.startsWith(`${base}/`) && method === 'DELETE')
         return new Response(null, { status: 204 });
+      const reviews = '/api/guitars/7/reviews';
+      if (url.pathname === reviews)
+        return page(
+          state.profiles
+            .filter((p) => p.review)
+            .map((p) => ({
+              userId: p.userId,
+              username: p.username,
+              updatedAt: p.updatedAt,
+              excerpt: p.review!.slice(0, 300),
+              hasMore: p.review!.length > 300,
+            })),
+          1,
+          10,
+          state.profiles.filter((p) => p.review).length,
+        );
+      const reviewAuthor = Number(url.pathname.slice(reviews.length + 1));
+      const reviewed = state.profiles.find((p) => p.userId === reviewAuthor);
+      if (url.pathname.startsWith(reviews + '/') && reviewed)
+        return json({
+          userId: reviewed.userId,
+          username: reviewed.username,
+          updatedAt: reviewed.updatedAt,
+          review: reviewed.review,
+          soundProfile: reviewed,
+        });
       throw new Error(`Unexpected request: ${method} ${url.pathname}`);
     });
   return {
@@ -105,6 +139,7 @@ function renderGuitar(path = '/guitars/7') {
   return renderRoute(<GuitarDetailsRoute />, path, '/guitars/:id', [
     { path: '/guitars/:id/sound-profiles', element: <GuitarVotesRoute /> },
     { path: '/guitars/:id/reviews', element: <GuitarReviewsRoute /> },
+    { path: '/guitars/:id/reviews/:userId', element: <GuitarReviewRoute /> },
   ]);
 }
 
@@ -114,33 +149,6 @@ async function editor() {
 }
 
 describe('guitar sound profiles', () => {
-  it('uses confirmed owner deletion to remove a review-only profile during the review pause', async () => {
-    setCurrentUser(sessionUser());
-    queryClient.setQueryData(['contribution-permissions', 1], {
-      canEdit: true,
-      canVote: true,
-      canReview: true,
-      editingPaused: false,
-      reviewsPaused: true,
-      isModerator: false,
-    });
-    const api = mockApi();
-    api.state.mine = profile({ review: 'Only a review' });
-    const user = userEvent.setup();
-    renderGuitar();
-    const form = await editor();
-    await user.click(
-      within(form).getByRole('button', { name: 'Remove my review' }),
-    );
-    expect(api.writes()).toHaveLength(0);
-    api.state.mine = null;
-    await user.click(
-      within(form).getByRole('button', { name: 'Confirm delete' }),
-    );
-    await screen.findByRole('button', { name: 'Vote' });
-    expect(api.writes()).toHaveLength(1);
-    expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
-  });
   it('keeps owner self-deletion available when voting and review changes are revoked', async () => {
     setCurrentUser(sessionUser());
     queryClient.setQueryData(['contribution-permissions', 1], {
@@ -157,51 +165,19 @@ describe('guitar sound profiles', () => {
     renderGuitar();
     const form = await editor();
     expect(within(form).getByRole('slider', { name: 'Tone' })).toBeDisabled();
-    expect(
-      within(form).getByRole('textbox', { name: 'Review (optional)' }),
-    ).toBeDisabled();
     await user.click(
-      within(form).getByRole('button', { name: 'Delete my sound profile' }),
+      within(form).getByRole('button', { name: 'Remove my vote' }),
     );
-    api.state.mine = null;
     await user.click(
       within(form).getByRole('button', { name: 'Confirm delete' }),
     );
     await screen.findByRole('button', { name: 'Vote' });
     expect(api.writes()).toHaveLength(1);
     expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
+    expect(api.state.mine?.review).toBe('Retained review');
+    expect(api.state.mine?.tone).toBeNull();
   });
 
-  it('removes review text during the emergency pause while retaining ratings', async () => {
-    setCurrentUser(sessionUser());
-    queryClient.setQueryData(['contribution-permissions', 1], {
-      canEdit: true,
-      canVote: true,
-      canReview: true,
-      editingPaused: false,
-      reviewsPaused: true,
-      isModerator: false,
-    });
-    const api = mockApi();
-    api.state.mine = profile({ tone: 3, review: 'Remove this review' });
-    const user = userEvent.setup();
-    renderGuitar();
-    const form = await editor();
-    expect(
-      within(form).getByRole('textbox', { name: 'Review (optional)' }),
-    ).toHaveAttribute('readonly');
-    await user.click(
-      within(form).getByRole('button', { name: 'Remove my review' }),
-    );
-    await user.click(
-      within(form).getByRole('button', { name: 'Save sound profile' }),
-    );
-    await waitFor(() => expect(api.writes()).toHaveLength(1));
-    expect(requestBody(api.writes()[0]?.[1])).toMatchObject({
-      tone: 3,
-      review: null,
-    });
-  });
   it('displays per-trait aggregates from the first rating and switches to median without fetching', async () => {
     const user = userEvent.setup();
     const api = mockApi();
@@ -257,10 +233,26 @@ describe('guitar sound profiles', () => {
       ),
     );
     expect(
+      await screen.findByText(review.slice(0, 300) + '...', {
+        normalizer: (value) => value,
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('link', { name: 'Read review by Player' }),
+    );
+    expect(
       await screen.findByText(review, { normalizer: (value) => value }),
     ).toBeVisible();
-    expect(screen.getByText('Only a review.')).toBeVisible();
-    expect(router.state.location.pathname).toBe('/guitars/7/reviews');
+    expect(screen.getByRole('meter', { name: 'Tone' })).toHaveAttribute(
+      'aria-valuenow',
+      '0',
+    );
+    expect(screen.getByRole('meter', { name: 'Sustain' })).toHaveAttribute(
+      'aria-valuenow',
+      '-5',
+    );
+    expect(router.state.location.pathname).toBe('/guitars/7/reviews/2');
     await user.click(
       within(screen.getByRole('navigation', { name: 'Guitar' })).getByRole(
         'link',
@@ -274,7 +266,7 @@ describe('guitar sound profiles', () => {
     expect(router.state.location.pathname).toBe('/guitars/7');
   });
 
-  it('loads personal ratings and saves signed values, deliberate zero and cleared traits in one whole-profile request', async () => {
+  it('loads personal ratings and saves signed values, deliberate zero and cleared traits in one vote request', async () => {
     setCurrentUser(sessionUser());
     const user = userEvent.setup();
     const api = mockApi();
@@ -308,45 +300,13 @@ describe('guitar sound profiles', () => {
     await screen.findByRole('button', { name: 'Vote' });
     expect(api.writes()).toHaveLength(1);
     const [input, options] = api.writes()[0]!;
-    expect(requestUrl(input)).toMatch(/\/sound-profiles\/mine$/);
+    expect(requestUrl(input)).toMatch(/\/sound-profiles\/mine\/vote$/);
     expect(options?.method).toBe('PUT');
     expect(requestBody(options)).toEqual({
       ...emptySoundProfile,
       tone: 5,
       fullness: 10,
       acousticVolume: 0,
-    });
-  });
-
-  it('validates review length and saves a review-only profile without midpoint votes', async () => {
-    setCurrentUser(sessionUser());
-    const user = userEvent.setup();
-    const api = mockApi();
-    renderGuitar();
-    const form = await editor();
-    const review = within(form).getByRole('textbox', {
-      name: 'Review (optional)',
-    });
-    fireEvent.change(review, { target: { value: ' \t\n' } });
-    expect(
-      within(form).getByRole('button', { name: 'Save sound profile' }),
-    ).toBeDisabled();
-    fireEvent.change(review, { target: { value: 'x'.repeat(10001) } });
-    fireEvent.submit(form);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '10,000 characters',
-    );
-    expect(api.writes()).toHaveLength(0);
-    const maximum = 'a' + ' '.repeat(9998) + 'b';
-    fireEvent.change(review, { target: { value: maximum } });
-    await user.click(
-      within(form).getByRole('button', { name: 'Save sound profile' }),
-    );
-    await screen.findByRole('button', { name: 'Vote' });
-    expect(api.writes()).toHaveLength(1);
-    expect(requestBody(api.writes()[0]?.[1])).toEqual({
-      ...emptySoundProfile,
-      review: maximum,
     });
   });
 
@@ -361,11 +321,7 @@ describe('guitar sound profiles', () => {
       renderGuitar();
       const form = await editor();
       const tone = within(form).getByRole('slider', { name: 'Tone' });
-      const review = within(form).getByRole('textbox', {
-        name: 'Review (optional)',
-      });
       fireEvent.change(tone, { target: { value: '0' } });
-      fireEvent.change(review, { target: { value: 'Unsaved review.' } });
       await user.click(
         within(form).getByRole('button', { name: 'Reset Sustain' }),
       );
@@ -377,7 +333,6 @@ describe('guitar sound profiles', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
           failure === 'offline' ? 'Unable to reach GuitarDB' : /server/,
         );
-        expect(review).toHaveValue('Unsaved review.');
         api.state.mine = profile({ tone: 10 });
         await act(() =>
           queryClient.invalidateQueries({
@@ -407,7 +362,6 @@ describe('guitar sound profiles', () => {
         expect(requestBody(api.writes()[1]?.[1])).toEqual({
           ...emptySoundProfile,
           tone: 5,
-          review: 'Unsaved review.',
         });
       } finally {
         act(() => onlineManager.setOnline(true));
@@ -433,7 +387,7 @@ describe('guitar sound profiles', () => {
     await screen.findByRole('button', { name: 'Vote' });
     form = await editor();
     await user.click(
-      within(form).getByRole('button', { name: 'Delete my sound profile' }),
+      within(form).getByRole('button', { name: 'Remove my vote' }),
     );
     expect(api.writes()).toHaveLength(1);
     api.state.mine = null;
@@ -442,7 +396,9 @@ describe('guitar sound profiles', () => {
     );
     await screen.findByRole('button', { name: 'Vote' });
     expect(api.writes()).toHaveLength(2);
-    expect(requestUrl(api.writes()[1]?.[0])).toMatch(/\/sound-profiles\/mine$/);
+    expect(requestUrl(api.writes()[1]?.[0])).toMatch(
+      /\/sound-profiles\/mine\/vote$/,
+    );
     expect(api.writes()[1]?.[1]?.method).toBe('DELETE');
     const cleared = await editor();
     expect(
@@ -450,59 +406,48 @@ describe('guitar sound profiles', () => {
     ).toHaveAttribute('aria-valuetext', 'Unanswered');
   });
 
-  it.each([
-    {
-      path: 'sound-profiles',
-      empty: 'No votes on this page.',
-      excluded: { review: 'Only a review.' },
-    },
-    {
-      path: 'reviews',
-      empty: 'No reviews on this page.',
-      excluded: { tone: 5 },
-    },
-  ])(
-    'loads $path directly, navigates sparse server pages and recovers after deleting the last page',
-    async ({ path, empty, excluded }) => {
-      setCurrentUser(sessionUser(['Moderator']));
-      const user = userEvent.setup();
-      const api = mockApi([
-        ...Array.from({ length: 10 }, (_, index) =>
-          profile({
-            userId: index + 10,
-            username: `Player-${index}`,
-            ...excluded,
-          }),
-        ),
+  it('navigates sparse vote pages and recovers after deleting the last page', async () => {
+    const path = 'sound-profiles';
+    const empty = 'No votes on this page.';
+    const excluded = { review: 'Only a review.' };
+    setCurrentUser(sessionUser(['Moderator']));
+    const user = userEvent.setup();
+    const api = mockApi([
+      ...Array.from({ length: 10 }, (_, index) =>
         profile({
-          userId: 2,
-          username: 'Last-player',
-          tone: 5,
-          review: 'A review.',
+          userId: index + 10,
+          username: `Player-${index}`,
+          ...excluded,
         }),
-      ]);
-      const { router } = renderGuitar(`/guitars/7/${path}?p=2`);
-      await screen.findByRole('link', { name: 'Last-player' });
-      await user.click(screen.getByRole('button', { name: 'Prev' }));
-      expect(await screen.findByText(empty)).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Next' }));
-      await screen.findByRole('link', { name: 'Last-player' });
-      expect(router.state.location.search).toBe('?p=2');
-      await user.click(
-        screen.getByRole('button', {
-          name: 'Delete sound profile by Last-player',
-        }),
-      );
-      expect(api.writes()).toHaveLength(0);
-      api.state.profiles = api.state.profiles.slice(0, 10);
-      await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
-      await waitFor(() => expect(router.state.location.search).toBe('?p=1'));
-      expect(await screen.findByText(empty)).toBeVisible();
-      expect(api.writes()).toHaveLength(1);
-      expect(requestUrl(api.writes()[0]?.[0])).toMatch(/\/sound-profiles\/2$/);
-      expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
-    },
-  );
+      ),
+      profile({
+        userId: 2,
+        username: 'Last-player',
+        tone: 5,
+        review: 'A review.',
+      }),
+    ]);
+    const { router } = renderGuitar(`/guitars/7/${path}?p=2`);
+    await screen.findByRole('link', { name: 'Last-player' });
+    await user.click(screen.getByRole('button', { name: 'Prev' }));
+    expect(await screen.findByText(empty)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('link', { name: 'Last-player' });
+    expect(router.state.location.search).toBe('?p=2');
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Delete sound profile by Last-player',
+      }),
+    );
+    expect(api.writes()).toHaveLength(0);
+    api.state.profiles = api.state.profiles.slice(0, 10);
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?p=1'));
+    expect(await screen.findByText(empty)).toBeVisible();
+    expect(api.writes()).toHaveLength(1);
+    expect(requestUrl(api.writes()[0]?.[0])).toMatch(/\/sound-profiles\/2$/);
+    expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
+  });
 
   it.each([
     { roles: [], permitted: false },

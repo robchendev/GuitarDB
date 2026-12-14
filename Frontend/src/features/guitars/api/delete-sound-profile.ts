@@ -9,11 +9,15 @@ import {
   soundProfileKeys,
 } from './sound-profile-query-keys';
 
-export function useDeleteSoundProfile(guitarId: number, actorId: number) {
+export function useDeleteSoundProfile(
+  guitarId: number,
+  actorId: number,
+  onDeleted?: () => void,
+) {
   return useMutation({
     mutationKey: soundProfileKeys.write(guitarId, actorId),
     networkMode: 'always',
-    mutationFn: async (target: number | 'mine') => {
+    mutationFn: async (target: number) => {
       const session = getSession();
       if (session.user?.id !== actorId)
         throw new Error('Sign in with the same account before continuing.');
@@ -24,6 +28,9 @@ export function useDeleteSoundProfile(guitarId: number, actorId: number) {
       );
       assertCurrentSession(session.user.token);
     },
-    onSuccess: () => invalidateSoundProfiles(guitarId),
+    onSuccess: () => {
+      onDeleted?.();
+      return invalidateSoundProfiles(guitarId);
+    },
   });
 }

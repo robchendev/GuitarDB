@@ -85,6 +85,12 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: 'guitars/:id/reviews/:userId',
+            lazy: async () => ({
+              Component: (await import('./routes/guitars/review')).default,
+            }),
+          },
+          {
             path: 'brands',
             lazy: async () => ({
               Component: (await import('./routes/brands/brands')).default,
