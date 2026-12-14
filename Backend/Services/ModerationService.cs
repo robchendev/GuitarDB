@@ -106,13 +106,13 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
   public Task<ServiceResult<int>> SetReviewVisibilityAsync(int guitarId, int userId, ReviewVisibilityDto input, RevisionActor actor)
     => RunAsync(actor, async actorId =>
     {
-      var profile = await context.SoundProfileVotes.SingleOrDefaultAsync(p => p.GuitarId == guitarId && p.UserId == userId);
-      if (profile?.Review == null) return ServiceResult<int>.Failure(404, "Review not found.");
-      if (profile.RowVersion != input.RowVersion) return ServiceResult<int>.Failure(409, "The sound profile changed. Reload before moderating.");
-      Record(context, actorId, "Review visibility", "SoundProfile", profile.Id,
-        new { guitarId, userId, profile.IsHidden }, new { guitarId, userId, input.IsHidden });
-      profile.IsHidden = input.IsHidden;
-      return ServiceResult<int>.Success(200, profile.Id);
+      var review = await context.GuitarReviews.SingleOrDefaultAsync(p => p.GuitarId == guitarId && p.UserId == userId);
+      if (review == null) return ServiceResult<int>.Failure(404, "Review not found.");
+      if (review.RowVersion != input.RowVersion) return ServiceResult<int>.Failure(409, "The review changed. Reload before moderating.");
+      Record(context, actorId, "Review visibility", "GuitarReview", review.Id,
+        new { guitarId, userId, review.IsHidden }, new { guitarId, userId, input.IsHidden });
+      review.IsHidden = input.IsHidden;
+      return ServiceResult<int>.Success(200, review.Id);
     });
 
   public Task<PagedList<ModerationAuditDto>> GetAuditAsync(RevisionParams parameters)
