@@ -202,22 +202,8 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       return ServiceResult<int>.Success(200, id);
     });
 
-  public async Task<ServiceResult<PagedList<RecentChangeDto>>> GetRecentChangesAsync(RecentChangeParams parameters, RevisionActor actor)
-    => parameters.Reviewed != null && !actor.IsModerator
-      ? ServiceResult<PagedList<RecentChangeDto>>.Failure(403, "Only moderators can filter review state.")
-      : ServiceResult<PagedList<RecentChangeDto>>.Success(200, await metadataRepository.GetRecentChangesAsync(parameters, actor.IsModerator));
-
-  public Task<ServiceResult<int>> MarkReviewedAsync(int id, uint rowVersion, RevisionActor actor)
-    => ExecuteAsync(actor, async userId =>
-    {
-      if (!actor.IsModerator) return ServiceResult<int>.Failure(403, "Only moderators can review revisions.");
-      var revision = await context.RevisionMetadatas.SingleOrDefaultAsync(r => r.Id == id && r.Status == RevisionStatus.Committed);
-      if (revision == null) return ServiceResult<int>.Failure(404, "Published revision not found.");
-      if (revision.RowVersion != rowVersion) return ServiceResult<int>.Failure(409, "The revision changed. Reload before reviewing.");
-      revision.ReviewedAt = DateTime.UtcNow;
-      revision.ReviewedById = userId;
-      return ServiceResult<int>.Success(200, id);
-    });
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters)
+    => metadataRepository.GetRecentChangesAsync(parameters);
 
   private Task<RevisionMetadata?> LatestAsync(IRevisionIdentitySource source, int entityId)
     => EntityRevisions(source, entityId).Where(r => r.Status == RevisionStatus.Committed)

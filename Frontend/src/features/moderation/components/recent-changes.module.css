@@ -1,0 +1,33 @@
+div:has(> .table) {
+  align-self: start;
+  overflow-y: hidden;
+  padding-block-end: 1rem;
+}
+
+.table {
+  table-layout: auto;
+  inline-size: max-content;
+
+  :is(th, td) {
+    max-inline-size: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :is(th, td):nth-child(-n + 2) {
+    max-inline-size: 7rem;
+  }
+
+  :is(th, td):nth-child(3) {
+    max-inline-size: 12rem;
+  }
+
+  :is(th, td):nth-child(5) {
+    max-inline-size: 14rem;
+  }
+
+  :is(th, td):nth-child(6) {
+    max-inline-size: 20rem;
+  }
+}

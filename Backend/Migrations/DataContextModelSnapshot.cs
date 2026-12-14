@@ -214,6 +214,206 @@ namespace Backend.Migrations
                     b.ToTable("material_grades", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.DiscussionFollow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ForumThreadId")
+                        .HasColumnType("integer")
+                        .HasColumnName("forum_thread_id");
+
+                    b.Property<int?>("GuitarReviewId")
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_review_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_discussion_follows");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_discussion_follows_user_id");
+
+                    b.HasIndex("ForumThreadId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_discussion_follows_forum_thread_id_user_id")
+                        .HasFilter("forum_thread_id IS NOT NULL");
+
+                    b.HasIndex("GuitarReviewId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_discussion_follows_guitar_review_id_user_id")
+                        .HasFilter("guitar_review_id IS NOT NULL");
+
+                    b.ToTable("discussion_follows", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_discussion_follows_target", "(forum_thread_id IS NULL) <> (guitar_review_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Entities.DiscussionNotification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Followed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("followed");
+
+                    b.Property<int?>("ForumPostId")
+                        .HasColumnType("integer")
+                        .HasColumnName("forum_post_id");
+
+                    b.Property<bool>("Mentioned")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mentioned");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<int>("RecipientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("recipient_id");
+
+                    b.Property<bool>("Replied")
+                        .HasColumnType("boolean")
+                        .HasColumnName("replied");
+
+                    b.Property<int?>("ReviewCommentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("review_comment_id");
+
+                    b.Property<bool>("ReviewCommented")
+                        .HasColumnType("boolean")
+                        .HasColumnName("review_commented");
+
+                    b.HasKey("Id")
+                        .HasName("pk_discussion_notifications");
+
+                    b.HasIndex("ForumPostId")
+                        .HasDatabaseName("ix_discussion_notifications_forum_post_id");
+
+                    b.HasIndex("RecipientId")
+                        .HasDatabaseName("ix_discussion_notifications_recipient_id")
+                        .HasFilter("read_at IS NULL");
+
+                    b.HasIndex("ReviewCommentId")
+                        .HasDatabaseName("ix_discussion_notifications_review_comment_id");
+
+                    b.HasIndex("RecipientId", "Id")
+                        .HasDatabaseName("ix_discussion_notifications_recipient_id_id");
+
+                    b.ToTable("discussion_notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_discussion_notifications_source", "(forum_post_id IS NULL) <> (review_comment_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Entities.ForumPost", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AuthorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<int?>("ReplyToId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reply_to_id");
+
+                    b.Property<int>("ThreadId")
+                        .HasColumnType("integer")
+                        .HasColumnName("thread_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_forum_posts");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_forum_posts_author_id");
+
+                    b.HasIndex("ReplyToId")
+                        .HasDatabaseName("ix_forum_posts_reply_to_id");
+
+                    b.HasIndex("ThreadId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_forum_posts_thread_id_number");
+
+                    b.ToTable("forum_posts", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.ForumThread", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.PrimitiveCollection<string[]>("Boards")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("boards");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_forum_threads");
+
+                    b.HasIndex("Boards")
+                        .HasDatabaseName("ix_forum_threads_boards");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Boards"), "gin");
+
+                    b.ToTable("forum_threads", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.Guitar", b =>
                 {
                     b.Property<int>("Id")
@@ -503,6 +703,59 @@ namespace Backend.Migrations
                             t.HasCheckConstraint("ck_top_material", "top_material_id IS NOT NULL OR (top_material_construction_id IS NULL AND top_material_grade_id IS NULL)");
 
                             t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Entities.GuitarReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("GuitarId")
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_id");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<string>("Review")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("review");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_guitar_reviews");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_guitar_reviews_user_id");
+
+                    b.HasIndex("GuitarId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_guitar_reviews_guitar_id_user_id");
+
+                    b.ToTable("guitar_reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_guitar_reviews_nonempty", "review ~ '[^[:space:]]'");
                         });
                 });
 
@@ -809,6 +1062,65 @@ namespace Backend.Migrations
                             ReviewsPaused = false,
                             RowVersion = 0u
                         });
+                });
+
+            modelBuilder.Entity("Backend.Entities.ReviewComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AuthorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<int?>("ReplyToId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reply_to_id");
+
+                    b.Property<int>("ReviewId")
+                        .HasColumnType("integer")
+                        .HasColumnName("review_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_review_comments");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_review_comments_author_id");
+
+                    b.HasIndex("ReplyToId")
+                        .HasDatabaseName("ix_review_comments_reply_to_id");
+
+                    b.HasIndex("ReviewId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_review_comments_review_id_number");
+
+                    b.ToTable("review_comments", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.BrandRevision", b =>
@@ -1219,14 +1531,6 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("parent_revision_id");
 
-                    b.Property<DateTime?>("ReviewedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("reviewed_at");
-
-                    b.Property<int?>("ReviewedById")
-                        .HasColumnType("integer")
-                        .HasColumnName("reviewed_by_id");
-
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -1257,9 +1561,6 @@ namespace Backend.Migrations
 
                     b.HasIndex("ParentRevisionId")
                         .HasDatabaseName("ix_revision_metadatas_parent_revision_id");
-
-                    b.HasIndex("ReviewedById")
-                        .HasDatabaseName("ix_revision_metadatas_reviewed_by_id");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_revision_metadatas_status");
@@ -1336,10 +1637,6 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("guitar_id");
 
-                    b.Property<bool>("IsHidden")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_hidden");
-
                     b.Property<short?>("NoteSeparation")
                         .HasColumnType("smallint")
                         .HasColumnName("note_separation");
@@ -1347,17 +1644,6 @@ namespace Backend.Migrations
                     b.Property<short?>("Overtones")
                         .HasColumnType("smallint")
                         .HasColumnName("overtones");
-
-                    b.Property<string>("Review")
-                        .HasMaxLength(10000)
-                        .HasColumnType("character varying(10000)")
-                        .HasColumnName("review");
-
-                    b.Property<uint>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
 
                     b.Property<short?>("Sustain")
                         .HasColumnType("smallint")
@@ -1389,7 +1675,7 @@ namespace Backend.Migrations
                         {
                             t.HasCheckConstraint("ck_sound_profile_votes_acoustic_volume", "acoustic_volume BETWEEN 0 AND 10");
 
-                            t.HasCheckConstraint("ck_sound_profile_votes_answered", "COALESCE(tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume) IS NOT NULL OR COALESCE(review ~ '[^[:space:]]', FALSE)");
+                            t.HasCheckConstraint("ck_sound_profile_votes_answered", "COALESCE(tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume) IS NOT NULL");
 
                             t.HasCheckConstraint("ck_sound_profile_votes_attack", "attack BETWEEN 0 AND 10");
 
@@ -1477,6 +1763,24 @@ namespace Backend.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("normalized_user_name");
+
+                    b.Property<bool>("NotifyMentions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("notify_mentions");
+
+                    b.Property<bool>("NotifyReplies")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("notify_replies");
+
+                    b.Property<bool>("NotifyReviewComments")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("notify_review_comments");
 
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text")
@@ -1699,6 +2003,80 @@ namespace Backend.Migrations
                     b.Navigation("Country");
                 });
 
+            modelBuilder.Entity("Backend.Entities.DiscussionFollow", b =>
+                {
+                    b.HasOne("Backend.Entities.ForumThread", null)
+                        .WithMany()
+                        .HasForeignKey("ForumThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_discussion_follows_forum_threads_forum_thread_id");
+
+                    b.HasOne("Backend.Entities.GuitarReview", null)
+                        .WithMany()
+                        .HasForeignKey("GuitarReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_discussion_follows_guitar_reviews_guitar_review_id");
+
+                    b.HasOne("Backend.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_discussion_follows_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Backend.Entities.DiscussionNotification", b =>
+                {
+                    b.HasOne("Backend.Entities.ForumPost", "ForumPost")
+                        .WithMany()
+                        .HasForeignKey("ForumPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_discussion_notifications_forum_posts_forum_post_id");
+
+                    b.HasOne("Backend.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_discussion_notifications_asp_net_users_recipient_id");
+
+                    b.HasOne("Backend.Entities.ReviewComment", "ReviewComment")
+                        .WithMany()
+                        .HasForeignKey("ReviewCommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_discussion_notifications_review_comments_review_comment_id");
+
+                    b.Navigation("ForumPost");
+
+                    b.Navigation("ReviewComment");
+                });
+
+            modelBuilder.Entity("Backend.Entities.ForumPost", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_forum_posts_users_author_id");
+
+                    b.HasOne("Backend.Entities.ForumPost", null)
+                        .WithMany()
+                        .HasForeignKey("ReplyToId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_forum_posts_forum_posts_reply_to_id");
+
+                    b.HasOne("Backend.Entities.ForumThread", "Thread")
+                        .WithMany("Posts")
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forum_posts_forum_threads_thread_id");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Thread");
+                });
+
             modelBuilder.Entity("Backend.Entities.Guitar", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.MaterialConstruction", "BackMaterialConstruction")
@@ -1897,6 +2275,25 @@ namespace Backend.Migrations
                     b.Navigation("TopMaterialConstruction");
 
                     b.Navigation("TopMaterialGrade");
+                });
+
+            modelBuilder.Entity("Backend.Entities.GuitarReview", b =>
+                {
+                    b.HasOne("Backend.Entities.Guitar", null)
+                        .WithMany()
+                        .HasForeignKey("GuitarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guitar_reviews_guitars_guitar_id");
+
+                    b.HasOne("Backend.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guitar_reviews_users_user_id");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Backend.Entities.Guitarist", b =>
@@ -2195,6 +2592,32 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_moderation_audits_users_actor_id");
 
                     b.Navigation("Actor");
+                });
+
+            modelBuilder.Entity("Backend.Entities.ReviewComment", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_review_comments_users_author_id");
+
+                    b.HasOne("Backend.Entities.ReviewComment", null)
+                        .WithMany()
+                        .HasForeignKey("ReplyToId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_review_comments_review_comments_reply_to_id");
+
+                    b.HasOne("Backend.Entities.GuitarReview", "Review")
+                        .WithMany()
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_review_comments_guitar_reviews_review_id");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.BrandRevision", b =>
@@ -2722,12 +3145,6 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_revision_metadatas_revision_metadatas_parent_revision_id");
 
-                    b.HasOne("Backend.Entities.User", "ReviewedBy")
-                        .WithMany()
-                        .HasForeignKey("ReviewedById")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_revision_metadatas_users_reviewed_by_id");
-
                     b.HasOne("Backend.Entities.User", "UpdatedBy")
                         .WithMany()
                         .HasForeignKey("UpdatedById")
@@ -2737,8 +3154,6 @@ namespace Backend.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("ParentRevision");
-
-                    b.Navigation("ReviewedBy");
 
                     b.Navigation("UpdatedBy");
                 });
@@ -2865,6 +3280,11 @@ namespace Backend.Migrations
             modelBuilder.Entity("Backend.Entities.Catalog.GuitarType", b =>
                 {
                     b.Navigation("Guitars");
+                });
+
+            modelBuilder.Entity("Backend.Entities.ForumThread", b =>
+                {
+                    b.Navigation("Posts");
                 });
 
             modelBuilder.Entity("Backend.Entities.Guitar", b =>

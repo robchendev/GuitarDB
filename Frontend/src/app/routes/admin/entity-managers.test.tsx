@@ -40,6 +40,8 @@ describe.each([
     vi.mocked(fetch).mockImplementation((input, options) => {
       const url = new URL(requestUrl(input));
       const path = url.pathname.replace(/\/$/, '');
+      if (path === '/api/notifications/unread')
+        return Promise.resolve(json(false));
       if (path === '/api/guitars') return Promise.resolve(page([]));
       if (path === `/api/${entityType}/7` && options?.method === 'DELETE') {
         expect(new Headers(options.headers).get('Authorization')).toBe(
@@ -139,6 +141,7 @@ describe.each([
 
   it('denies non-admin users direct access and hides manager navigation', async () => {
     setCurrentUser(sessionUser(['Moderator']));
+    vi.mocked(fetch).mockResolvedValue(json(false));
     const user = userEvent.setup();
     renderApp(`/admin/${entityType}`);
     expect(
@@ -148,7 +151,14 @@ describe.each([
     expect(
       screen.queryByRole('link', { name: `${label} Manager` }),
     ).not.toBeInTheDocument();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(
+          ([input]) =>
+            new URL(requestUrl(input)).pathname !== '/api/notifications/unread',
+        ),
+    ).toHaveLength(0);
   });
 
   it('redirects signed-out visitors to sign in with the manager return path', async () => {

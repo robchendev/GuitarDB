@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type Ref } from 'react';
 import {
   MdClose,
   MdMenu,
@@ -6,6 +6,7 @@ import {
   MdOutlineLightMode,
   MdOutlineAdminPanelSettings,
   MdOutlineLogout,
+  MdOutlineNotifications,
   MdOutlinePerson2,
   MdOutlineSettings,
   MdOutlineSquare,
@@ -22,12 +23,16 @@ import styles from './app-navigation.module.css';
 
 export function AppNavigation({
   username,
+  headerRef,
+  hasUnreadNotifications = false,
   isAdmin,
   isModerator = false,
   signInAgainFor = null,
   onSignOut,
 }: {
   username: string | null;
+  headerRef?: Ref<HTMLElement>;
+  hasUnreadNotifications?: boolean;
   isAdmin: boolean;
   isModerator?: boolean;
   signInAgainFor?: number | null;
@@ -78,6 +83,7 @@ export function AppNavigation({
         Skip to content
       </a>
       <header
+        ref={headerRef}
         className={`${styles.toolbar} ${styles.header}`}
         style={{ zIndex: Z_INDEX_RECORD.navigation }}
       >
@@ -103,32 +109,52 @@ export function AppNavigation({
         </div>
         <div className={styles.end}>
           {username ? (
-            <details className={styles.userMenu} ref={userMenu}>
-              <summary>@{username}</summary>
-              <ul>
-                <li>
-                  <Link to="/drafts">My drafts</Link>
-                </li>
-                <li>
-                  <Link to={`/users/${encodeURIComponent(username)}`}>
-                    <MdOutlinePerson2 aria-hidden="true" />
-                    Profile
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/settings">
-                    <MdOutlineSettings aria-hidden="true" />
-                    Settings
-                  </Link>
-                </li>
-                <li>
-                  <button type="button" onClick={onSignOut}>
-                    <MdOutlineLogout aria-hidden="true" />
-                    Sign Out
-                  </button>
-                </li>
-              </ul>
-            </details>
+            <>
+              <NavLink
+                to="/notifications"
+                className={() => styles.iconButton}
+                aria-label={
+                  hasUnreadNotifications
+                    ? 'Notifications (unread)'
+                    : 'Notifications'
+                }
+                title="Notifications"
+              >
+                <span
+                  className={styles.notificationIcon}
+                  data-unread={hasUnreadNotifications || undefined}
+                  aria-hidden="true"
+                >
+                  <MdOutlineNotifications />
+                </span>
+              </NavLink>
+              <details className={styles.userMenu} ref={userMenu}>
+                <summary>@{username}</summary>
+                <ul>
+                  <li>
+                    <Link to="/drafts">My drafts</Link>
+                  </li>
+                  <li>
+                    <Link to={`/users/${encodeURIComponent(username)}`}>
+                      <MdOutlinePerson2 aria-hidden="true" />
+                      Profile
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/settings">
+                      <MdOutlineSettings aria-hidden="true" />
+                      Settings
+                    </Link>
+                  </li>
+                  <li>
+                    <button type="button" onClick={onSignOut}>
+                      <MdOutlineLogout aria-hidden="true" />
+                      Sign Out
+                    </button>
+                  </li>
+                </ul>
+              </details>
+            </>
           ) : (
             <Link
               className={styles.signInButton}
@@ -214,6 +240,9 @@ export function AppNavigation({
           <ul>
             <li>
               <NavLink to="/recent-changes">Recent changes</NavLink>
+            </li>
+            <li>
+              <NavLink to="/forums">Forums</NavLink>
             </li>
             <li>
               <NavLink to="/users" end>

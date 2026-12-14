@@ -12,13 +12,13 @@ namespace Backend.Repository;
 public class RevisionMetadataRepository(DataContext context, IEnumerable<IRevisionIdentitySource> identitySources)
   : IRevisionMetadataRepository
 {
-  private IQueryable<RecentChangeDto> Project(IQueryable<RevisionMetadata> metadata, bool moderator = false)
+  private IQueryable<RevisionMetadataWithEntityIdentifierDto> Project(IQueryable<RevisionMetadata> metadata)
   {
     var identities = identitySources.Select(source => source.Identities).Aggregate((left, right) => left.Concat(right));
     return from revision in metadata
            join identity in identities on revision.Id equals identity.RevisionId into matches
            from identity in matches.DefaultIfEmpty()
-           select new RecentChangeDto
+           select new RevisionMetadataWithEntityIdentifierDto
            {
              Id = revision.Id,
              Status = revision.Status.ToString(),
@@ -32,15 +32,13 @@ public class RevisionMetadataRepository(DataContext context, IEnumerable<IRevisi
              CreatedAt = revision.CreatedAt,
              UpdatedAt = revision.UpdatedAt,
              CreatedBy = revision.CreatedBy == null ? null : revision.CreatedBy.UserName,
-             UpdatedBy = revision.UpdatedBy == null ? null : revision.UpdatedBy.UserName,
-             ReviewedAt = moderator ? revision.ReviewedAt : null,
-             ReviewedById = moderator ? revision.ReviewedById : null
+             UpdatedBy = revision.UpdatedBy == null ? null : revision.UpdatedBy.UserName
            };
   }
 
   private Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> PageAsync(IQueryable<RevisionMetadata> query, PaginationParams parameters)
     => PagedList<RevisionMetadataWithEntityIdentifierDto>.CreateAsync(
-      Project(query).OrderByDescending(r => r.Id).Select(r => (RevisionMetadataWithEntityIdentifierDto)r),
+      Project(query).OrderByDescending(r => r.Id),
       parameters.Page, parameters.PageSize);
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetUserRevisionMetadatasAsync(
@@ -58,13 +56,9 @@ public class RevisionMetadataRepository(DataContext context, IEnumerable<IRevisi
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetDraftsAsync(RevisionParams parameters, int userId)
     => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Draft), parameters);
 
-  public Task<PagedList<RecentChangeDto>> GetRecentChangesAsync(RecentChangeParams parameters, bool moderator)
-  {
-    var query = context.RevisionMetadatas.Where(r => r.Status == RevisionStatus.Committed);
-    if (moderator && parameters.Reviewed is bool reviewed)
-      query = query.Where(r => (r.ReviewedAt != null) == reviewed);
-    return PagedList<RecentChangeDto>.CreateAsync(Project(query, moderator)
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters)
+    => PagedList<RevisionMetadataWithEntityIdentifierDto>.CreateAsync(
+      Project(context.RevisionMetadatas.Where(r => r.Status == RevisionStatus.Committed))
       .OrderByDescending(r => r.UpdatedAt ?? r.CreatedAt).ThenByDescending(r => r.Id),
       parameters.Page, parameters.PageSize);
-  }
 }

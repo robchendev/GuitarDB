@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { EntityFrame } from '@/components/entities/entity-frame';
@@ -24,7 +25,11 @@ import { ReviewEditor } from './review-editor';
 import { ReviewSoundProfile } from './review-sound-profile';
 import styles from './sound-profiles.module.css';
 
-export function ReviewPage() {
+export function ReviewPage({
+  renderComments,
+}: {
+  renderComments: (reviewId: number, guitarId: number) => ReactNode;
+}) {
   const { id: rawId, userId: rawUserId } = useParams();
   const id = routeId(rawId);
   const authorId = routeId(rawUserId);
@@ -84,7 +89,7 @@ export function ReviewPage() {
               author
             )}
             <time dateTime={data.updatedAt}>
-              {readableDate(data.updatedAt)}
+              {readableDate(data.updatedAt, 'short-month')}
             </time>
           </div>
           <p className={styles.review}>{data.review}</p>
@@ -149,6 +154,11 @@ export function ReviewPage() {
         </>
       )}
       {visibility.isError && <ErrorPanel error={visibility.error} />}
+      {id !== null &&
+        data &&
+        !review.isError &&
+        !editingOwn &&
+        renderComments(data.id, id)}
     </>
   );
 }
