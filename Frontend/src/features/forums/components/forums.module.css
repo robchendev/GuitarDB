@@ -56,6 +56,13 @@
   font-size: 0.875rem;
 }
 
+.topicScroll {
+  align-self: start;
+  overflow-y: hidden;
+  /* macOS overlay scrollbars can cover the bottom row while scrolling. */
+  padding-block-end: 1rem;
+}
+
 .boardIndex .topics {
   min-width: 36rem;
   table-layout: auto;

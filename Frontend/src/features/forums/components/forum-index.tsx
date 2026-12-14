@@ -124,7 +124,7 @@ function Topics({
       {topics?.length === 0 && <p>No topics on this page.</p>}
       {topics && topics.length > 0 && (
         <div
-          className={table.scroll}
+          className={`${table.scroll} ${styles.topicScroll}`}
           role="region"
           aria-label="Topics"
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
