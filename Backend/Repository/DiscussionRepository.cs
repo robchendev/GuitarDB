@@ -84,8 +84,27 @@ public class DiscussionRepository(DataContext context)
         post.CreatedAt, !post.IsHidden || actor.CanModerate ? post.EditedAt : null, post.IsHidden,
         !post.IsHidden || actor.CanModerate ? post.ReplyToId : null))
       .ToListAsync(ct);
+    await AddMentionLinksAsync(items, ct);
     return new DiscussionPageDto(items, page, totalPages, count,
       actor.Id.HasValue && !location.IsHidden, actor.Id.HasValue && actor.CanModerate);
+  }
+
+  private async Task AddMentionLinksAsync(List<DiscussionPostDto> posts, CancellationToken ct)
+  {
+    var postsWithMentions = posts.Select(post => (Post: post, Mentions: DiscussionMentions.Find(post.Body).ToArray()))
+      .Where(item => item.Mentions.Length != 0).ToArray();
+    if (postsWithMentions.Length == 0) return;
+
+    var names = postsWithMentions.SelectMany(item => item.Mentions).Select(mention => mention.NormalizedName)
+      .Distinct(StringComparer.Ordinal).ToArray();
+    var users = await context.Users
+      .Where(user => names.Contains(user.NormalizedUserName!) && user.UserName != null)
+      .Select(user => new { Name = user.NormalizedUserName!, Username = user.UserName! })
+      .ToDictionaryAsync(user => user.Name, user => user.Username, StringComparer.Ordinal, ct);
+
+    foreach (var (post, mentions) in postsWithMentions)
+      post.Mentions = mentions.Where(mention => users.ContainsKey(mention.NormalizedName))
+        .Select(mention => new DiscussionMentionDto(mention.Start, mention.Length, users[mention.NormalizedName])).ToArray();
   }
 
   public async Task<ForumThread> AddThreadAsync(ForumThread thread, CancellationToken ct)

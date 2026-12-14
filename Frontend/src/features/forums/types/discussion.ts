@@ -28,6 +28,13 @@ const postSchema = z.object({
   editedAt: z.string().nullable(),
   isHidden: z.boolean(),
   replyToId: z.number().int().positive().nullable(),
+  mentions: z
+    .object({
+      start: z.number().int().nonnegative(),
+      length: z.number().int().positive(),
+      username: z.string(),
+    })
+    .array(),
 });
 export type DiscussionPost = z.infer<typeof postSchema>;
 
