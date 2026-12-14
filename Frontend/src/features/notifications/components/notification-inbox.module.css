@@ -8,7 +8,7 @@
     vertical-align: middle;
   }
 
-  :is(th, td):not(:first-child) {
+  :is(th, td):not(:nth-child(2)) {
     white-space: nowrap;
   }
 }

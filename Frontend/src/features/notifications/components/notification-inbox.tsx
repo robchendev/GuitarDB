@@ -111,6 +111,7 @@ function Items({
           <table className={`${table.base} ${table.directory}`}>
             <thead>
               <tr>
+                <th scope="col">Type</th>
                 <th scope="col">Notification</th>
                 <th scope="col">Date</th>
                 <th scope="col">Actions</th>
@@ -122,14 +123,12 @@ function Items({
                   item.threadId !== null
                     ? `/forums/threads/${item.threadId}`
                     : `/guitars/${item.guitarId}/reviews/${item.reviewAuthorId}`;
-                const action =
-                  item.mentioned && item.replied
-                    ? 'replied and mentioned you'
-                    : item.replied
-                      ? 'replied to you'
-                      : 'mentioned you';
                 return (
                   <tr key={item.id}>
+                    <td>
+                      {item.mentioned && <div>Mention</div>}
+                      {item.replied && <div>Post mention</div>}
+                    </td>
                     <td>
                       <Link
                         to={discussionPostPath(path, item.postId)}
@@ -137,8 +136,8 @@ function Items({
                           if (!item.readAt) read.mutate(item.id);
                         }}
                       >
-                        {item.authorName ?? 'Deleted user'} {action} in{' '}
-                        {item.threadTitle ?? 'a guitar review'}
+                        {item.threadTitle ?? 'Guitar review'} by{' '}
+                        {item.authorName ?? 'Deleted user'}
                       </Link>
                     </td>
                     <td>
