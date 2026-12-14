@@ -80,7 +80,7 @@ public class DiscussionNotificationRepository(DataContext context)
 
   public Task<int> MarkReadAsync(int recipientId, int? notificationId, CancellationToken ct)
   {
-    var unread = context.DiscussionNotifications.Where(item => item.RecipientId == recipientId && item.ReadAt == null);
+    var unread = Visible(recipientId).Where(item => item.ReadAt == null);
     if (notificationId is int id) unread = unread.Where(item => item.Id == id);
     return unread.ExecuteUpdateAsync(setters => setters.SetProperty(item => item.ReadAt, DateTime.UtcNow), ct);
   }

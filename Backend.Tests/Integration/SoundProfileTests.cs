@@ -342,9 +342,19 @@ public sealed class SoundProfileTests : ApiTest
     var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     var reviewPath = $"/api/guitars/{guitar}/reviews/{mine.UserId}";
     var original = await Read<GuitarReviewDto>(await author.GetAsync(reviewPath, TestContext.Current.CancellationToken));
+    var comments = $"/api/reviews/{original.Id}/comments";
+    var comment = await Read<DiscussionPostLinkDto>(await moderator.PostAsJsonAsync(comments,
+      new { body = "A review comment" }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
+    var authorInbox = await Read<DiscussionInboxDto>(await author.GetAsync("/api/notifications?unreadOnly=true", TestContext.Current.CancellationToken));
+    Assert.Equal(comment.Id, Assert.Single(authorInbox.Items, item => item.ReviewCommented).PostId);
+    await SaveReview(author, guitar, "Edited review");
+    Assert.Equal(original.Id, (await Read<GuitarReviewDto>(await author.GetAsync(reviewPath, TestContext.Current.CancellationToken))).Id);
+    Assert.Equal(comment.Id, Assert.Single((await Read<DiscussionPageDto>(await Anonymous.GetAsync(comments, TestContext.Current.CancellationToken))).Posts).Id);
+    mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/reviews/{guitar}/{mine.UserId}",
       new { isHidden = true, mine.RowVersion }, TestContext.Current.CancellationToken), HttpStatusCode.OK);
     await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await Status(await moderator.GetAsync(comments, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
     mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     Assert.Equal((short)8, mine.Tone);
     Assert.Null(mine.Review);

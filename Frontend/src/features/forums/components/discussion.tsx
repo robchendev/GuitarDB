@@ -40,7 +40,7 @@ export function Discussion({
   );
   const result = query.data;
   const change = useChangeDiscussion(endpoint, scope, user?.id);
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<DiscussionPost | null>(null);
   const [deleting, setDeleting] = useState<DiscussionPost | null>(null);
   const [replyTo, setReplyTo] = useState<DiscussionPost | null>(null);
   const isReview = reviewScope !== undefined;
@@ -128,7 +128,7 @@ export function Discussion({
                 )}
               </header>
               {post.replyToId !== null && post.replyToNumber !== null && (
-                <p>
+                <p className={styles.replyReference}>
                   <Link
                     to={discussionPostPath(location.pathname, post.replyToId)}
                   >
@@ -143,11 +143,11 @@ export function Discussion({
                     : '[deleted]'}
                 </p>
               )}
-              {editing === post.id && post.body !== null ? (
+              {editing?.id === post.id && post.body !== null ? (
                 <PostEditor
                   label="Edit message"
                   submitLabel="Save changes"
-                  initialBody={post.body}
+                  initialBody={editing.body ?? ''}
                   busy={change.isPending}
                   onCancel={() => {
                     change.reset();
@@ -155,7 +155,11 @@ export function Discussion({
                   }}
                   onSubmit={(input) =>
                     change.mutate(
-                      { kind: 'edit', postId: post.id, input },
+                      {
+                        kind: 'edit',
+                        postId: post.id,
+                        input: { ...input, editedAt: editing.editedAt },
+                      },
                       {
                         onSuccess: () => setEditing(null),
                       },
@@ -169,7 +173,7 @@ export function Discussion({
                   </p>
                 )
               )}
-              {editing !== post.id &&
+              {editing?.id !== post.id &&
                 (result.canModerate || (result.canReply && !post.isHidden)) && (
                   <div className={styles.actions}>
                     {result.canReply && !post.isHidden && (
@@ -195,7 +199,7 @@ export function Discussion({
                         disabled={change.isPending}
                         onClick={() => {
                           change.reset();
-                          setEditing(post.id);
+                          setEditing(post);
                         }}
                       >
                         Edit

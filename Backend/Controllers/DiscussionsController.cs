@@ -63,7 +63,7 @@ public class DiscussionsController(DiscussionService discussions) : ControllerBa
   [Authorize]
   [HttpPut(ThreadPosts + "/{postId:int}")]
   [HttpPut(ReviewComments + "/{postId:int}")]
-  public async Task<IActionResult> Edit([FromRoute] int? threadId, [FromRoute] int? reviewId, int postId, DiscussionPostInput input, CancellationToken ct)
+  public async Task<IActionResult> Edit([FromRoute] int? threadId, [FromRoute] int? reviewId, int postId, DiscussionEditInput input, CancellationToken ct)
     => (await discussions.EditAsync(Target(threadId, reviewId), postId, input, Actor, ct)).ToActionResult();
 
   [Authorize(Policy = "RequireModeratorRole")]

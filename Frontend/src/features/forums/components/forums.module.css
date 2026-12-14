@@ -35,6 +35,8 @@
 }
 
 .post {
+  display: grid;
+  gap: 0.5rem;
   border-block-start: 1px solid var(--color-panel);
   padding-block: 0.75rem;
   scroll-margin-block-start: calc(
@@ -44,10 +46,19 @@
 
 .postHeading {
   font-size: 0.875rem;
+
+  time {
+    color: var(--fgColor-muted);
+  }
 }
 
-.topics {
+.replyReference {
+  font-size: 0.875rem;
+}
+
+.boardIndex .topics {
   min-width: 36rem;
+  table-layout: auto;
 
   thead th,
   td {

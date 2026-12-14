@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Backend.Entities;
 
 namespace Backend.DTOs;
@@ -28,6 +29,12 @@ public class DiscussionReplyInput : DiscussionPostInput
 {
   [Range(1, int.MaxValue)]
   public int? ReplyToId { get; init; }
+}
+
+public class DiscussionEditInput : DiscussionPostInput
+{
+  [JsonRequired]
+  public DateTime? EditedAt { get; init; }
 }
 
 public class ForumThreadInput : DiscussionPostInput

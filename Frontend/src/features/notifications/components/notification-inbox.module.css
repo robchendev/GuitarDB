@@ -5,10 +5,35 @@
   }
 
   td {
+    padding-block: 0.5rem;
     vertical-align: middle;
+  }
+
+  time {
+    color: var(--fgColor-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   :is(th, td):not(:nth-child(2)) {
     white-space: nowrap;
   }
+}
+
+.notificationLink:hover,
+.notificationLink:focus-visible {
+  text-decoration: underline;
+}
+
+[data-unread] .notificationLink {
+  font-weight: 600;
+}
+
+.inboxActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.empty {
+  padding-block: 1rem;
+  color: var(--fgColor-muted);
 }

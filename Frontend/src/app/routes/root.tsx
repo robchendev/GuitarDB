@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Outlet, useLocation, useMatches, useSubmit } from 'react-router';
+import {
+  matchPath,
+  Outlet,
+  useLocation,
+  useMatches,
+  useSubmit,
+} from 'react-router';
 
 import { AppNavigation } from '@/components/layout/app-navigation';
 import { editorAuthRouteId } from '@/config/paths';
@@ -17,6 +23,14 @@ export default function Shell() {
   const editorRecovery = usesEditor ? signInAgainFor : null;
   const outletKey = user?.id ?? editorRecovery ?? 'anonymous';
   const location = useLocation();
+  const post = new URLSearchParams(location.search).get('post');
+  const hasDiscussionAnchor =
+    post !== null &&
+    /^[1-9]\d*$/.test(post) &&
+    location.hash === `#post-${post}` &&
+    ['/forums/threads/:id', '/guitars/:id/reviews/:userId'].some(
+      (path) => matchPath(path, location.pathname) !== null,
+    );
   const submit = useSubmit();
   const header = useRef<HTMLElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -40,9 +54,10 @@ export default function Shell() {
   }, []);
 
   useEffect(() => {
+    if (hasDiscussionAnchor) return;
     main.current?.focus();
     window.scrollTo(0, 0);
-  }, [location.pathname, outletKey]);
+  }, [hasDiscussionAnchor, location.pathname, outletKey]);
   return (
     <>
       <AppNavigation
