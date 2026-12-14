@@ -6,8 +6,8 @@ namespace Backend.DTOs;
 
 public class PickupCreateRevisionDto : BaseRevisionDto
 {
-  [Required(AllowEmptyStrings = true), MaxLength(100)]
-  public required string Maker { get; set; }
+  [Range(1, int.MaxValue)]
+  public int? BrandId { get; set; }
 
   [Required(AllowEmptyStrings = true), MaxLength(100)]
   public required string Name { get; set; }

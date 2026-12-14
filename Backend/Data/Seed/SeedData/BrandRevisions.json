@@ -5,5 +5,15 @@
     "Name": "Taylor Guitars",
     "Description": "Taylor Guitars description here",
     "CountryId": "us"
+  },
+  {
+    "Id": 5,
+    "BrandId": 4,
+    "Name": "D'Addario"
+  },
+  {
+    "Id": 6,
+    "BrandId": 5,
+    "Name": "Elixir"
   }
 ]

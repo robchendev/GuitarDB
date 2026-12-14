@@ -22,6 +22,9 @@ public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject, IGui
   [Required]
   public int[] PickupIds { get; set; } = [];
 
+  [Range(1, int.MaxValue)]
+  public int? StringSetId { get; set; }
+
   [MinLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   [MaxLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   public string? CountryId { get; set; }
