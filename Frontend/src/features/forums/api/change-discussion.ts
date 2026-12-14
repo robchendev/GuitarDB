@@ -11,6 +11,7 @@ const idSchema = z.object({ id: z.number().int().positive() });
 type Change =
   | { kind: 'topic'; input: TopicInput }
   | { kind: 'reply'; input: PostInput & { replyToId: number | null } }
+  | { kind: 'follow'; following: boolean }
   | { kind: 'edit'; postId: number; input: PostInput }
   | { kind: 'visibility'; postId: number; isHidden: boolean }
   | { kind: 'delete'; postId: number };
@@ -36,6 +37,14 @@ export function useChangeDiscussion(
         return data.id;
       }
 
+      if (change.kind === 'follow') {
+        await request(`${endpoint}/follow`, z.undefined(), {
+          method: change.following ? 'PUT' : 'DELETE',
+        });
+        assertCurrentSession(user.token);
+        return null;
+      }
+
       const path = `${endpoint}/${change.postId}`;
       await request(
         change.kind === 'visibility' ? `${path}/visibility` : path,
@@ -57,7 +66,7 @@ export function useChangeDiscussion(
     onSuccess: async (_, change) => {
       await Promise.all([
         cache.invalidateQueries({ queryKey: [...scope, endpoint] }),
-        ...(endpoint.startsWith('forums/')
+        ...(endpoint.startsWith('forums/') && change.kind !== 'follow'
           ? [
               cache.invalidateQueries({ queryKey: ['forum-topics'] }),
               cache.invalidateQueries({ queryKey: ['forum-thread'] }),

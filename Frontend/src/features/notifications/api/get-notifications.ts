@@ -9,7 +9,8 @@ const itemSchema = z.object({
   replied: z.boolean(),
   createdAt: z.string(),
   readAt: z.string().nullable(),
-  authorName: z.string().nullable(),
+  followed: z.boolean(),
+  reviewCommented: z.boolean(),
   postId: z.number().int().positive(),
   threadId: z.number().int().positive().nullable(),
   threadTitle: z.string().nullable(),
@@ -25,6 +26,7 @@ const inboxSchema = z.object({
 export const notificationSettingsSchema = z.object({
   mentions: z.boolean(),
   replies: z.boolean(),
+  reviewComments: z.boolean(),
 });
 
 export const notificationKeys = {

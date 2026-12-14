@@ -38,13 +38,25 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
   {
     // Keep parent visibility, the permalink lookup, and the post page on the same snapshot.
     await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-    if (await repository.FindAsync(target, actor, ct) is not { } location)
+    if (await repository.FindAsync(target, actor, ct, includeFollow: true) is not { } location)
       return ServiceResult<DiscussionPageDto>.Failure(404, "Discussion not found.");
     var posts = await repository.GetPostsAsync(location, page, postId, 25, actor, ct);
     return posts == null
       ? ServiceResult<DiscussionPageDto>.Failure(404, "Post not found.")
       : ServiceResult<DiscussionPageDto>.Success(200, posts);
   }
+
+  public Task<ServiceResult<bool>> SetFollowingAsync(DiscussionTarget target, DiscussionActor actor, bool following, CancellationToken ct)
+    => WriteAsync(actor, async userId =>
+    {
+      if (await repository.FindAsync(target, actor, ct) is not { } location)
+        return ServiceResult<bool>.Failure(404, "Discussion not found.");
+      if (following && location.IsHidden)
+        return ServiceResult<bool>.Failure(403, "This discussion is hidden.");
+
+      await repository.SetFollowingAsync(location, userId, following, ct);
+      return ServiceResult<bool>.Success(204, true);
+    }, ct);
 
   public Task<ServiceResult<DiscussionPostLinkDto>> StartThreadAsync(ForumThreadInput input, DiscussionActor actor, CancellationToken ct)
     => WriteAsync(actor, async actorId =>

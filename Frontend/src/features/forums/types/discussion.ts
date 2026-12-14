@@ -46,6 +46,7 @@ export const discussionPageSchema = z.object({
   totalCount: z.number().int().nonnegative(),
   canReply: z.boolean(),
   canModerate: z.boolean(),
+  isFollowing: z.boolean(),
 });
 
 export const bodyLimit = 32_768;

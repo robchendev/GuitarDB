@@ -49,6 +49,18 @@ public class DiscussionsController(DiscussionService discussions) : ControllerBa
     => (await discussions.ReplyAsync(Target(threadId, reviewId), input, Actor, ct)).ToActionResult();
 
   [Authorize]
+  [HttpPut(ThreadPosts + "/follow")]
+  [HttpPut(ReviewComments + "/follow")]
+  public async Task<IActionResult> Follow([FromRoute] int? threadId, [FromRoute] int? reviewId, CancellationToken ct)
+    => (await discussions.SetFollowingAsync(Target(threadId, reviewId), Actor, true, ct)).ToActionResult();
+
+  [Authorize]
+  [HttpDelete(ThreadPosts + "/follow")]
+  [HttpDelete(ReviewComments + "/follow")]
+  public async Task<IActionResult> Unfollow([FromRoute] int? threadId, [FromRoute] int? reviewId, CancellationToken ct)
+    => (await discussions.SetFollowingAsync(Target(threadId, reviewId), Actor, false, ct)).ToActionResult();
+
+  [Authorize]
   [HttpPut(ThreadPosts + "/{postId:int}")]
   [HttpPut(ReviewComments + "/{postId:int}")]
   public async Task<IActionResult> Edit([FromRoute] int? threadId, [FromRoute] int? reviewId, int postId, DiscussionPostInput input, CancellationToken ct)
