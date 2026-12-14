@@ -29,14 +29,24 @@ public class SoundProfilesController(ISoundProfileService profiles) : Controller
     => (await profiles.GetMineAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), cancellationToken)).ToActionResult();
 
   [Authorize]
-  [HttpPut("mine")]
-  public async Task<IActionResult> Save(int guitarId, SoundProfileInput input, CancellationToken cancellationToken)
-    => (await profiles.SaveAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), input, cancellationToken)).ToActionResult();
+  [HttpPut("mine/vote")]
+  public async Task<IActionResult> SaveVote(int guitarId, SoundProfileInput input, CancellationToken cancellationToken)
+    => (await profiles.SaveVoteAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), input, cancellationToken)).ToActionResult();
 
   [Authorize]
-  [HttpDelete("mine")]
-  public async Task<IActionResult> DeleteMine(int guitarId, CancellationToken cancellationToken)
-    => (await profiles.DeleteAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), null, false, cancellationToken)).ToActionResult();
+  [HttpDelete("mine/vote")]
+  public async Task<IActionResult> RemoveVote(int guitarId, CancellationToken cancellationToken)
+    => (await profiles.RemoveVoteAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), cancellationToken)).ToActionResult();
+
+  [Authorize]
+  [HttpPut("mine/review")]
+  public async Task<IActionResult> SaveReview(int guitarId, GuitarReviewInput input, CancellationToken cancellationToken)
+    => (await profiles.SaveReviewAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), input, cancellationToken)).ToActionResult();
+
+  [Authorize]
+  [HttpDelete("mine/review")]
+  public async Task<IActionResult> RemoveReview(int guitarId, CancellationToken cancellationToken)
+    => (await profiles.RemoveReviewAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), cancellationToken)).ToActionResult();
 
   [Authorize(Policy = "RequireModeratorRole")]
   [HttpDelete("{userId:int}")]
