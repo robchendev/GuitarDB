@@ -1,29 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useId, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { MdRestartAlt } from 'react-icons/md';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import { SoundProfileTraitInputs } from '@/components/sound-profile/sound-profile-trait-inputs';
+import traitStyles from '@/components/sound-profile/sound-profile-traits.module.css';
 import actions from '@/components/ui/actions.module.css';
 import { useContributionPermissions } from '@/lib/contribution-permissions';
+import { soundProfileTraits } from '@/lib/sound-profile/traits';
+import {
+  emptySoundProfile,
+  soundProfileValuesSchema,
+  type SoundProfileValues,
+} from '@/lib/sound-profile/values';
 
 import { useRemoveSoundProfileVote } from '../api/remove-sound-profile-vote';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
 import {
-  getSoundProfileDisplayValue,
-  soundProfileTraits,
-} from '../constants/sound-profile-traits';
-import {
-  emptySoundProfile,
-  soundProfileValuesSchema,
   type SoundProfileDrafts,
-  type SoundProfileTrait,
-  type SoundProfileValues,
   type SoundProfileVote,
 } from '../types/sound-profile';
 
-import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profiles.module.css';
 
 export function SoundProfileEditor({
@@ -39,10 +37,9 @@ export function SoundProfileEditor({
   drafts: SoundProfileDrafts;
   onDone: () => void;
 }) {
-  const id = useId();
   const draftKey = `${guitarId}:${userId}`;
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { control, getValues, setValue, setFocus, handleSubmit, reset } =
+  const { control, getValues, setFocus, handleSubmit, reset } =
     useForm<SoundProfileValues>({
       resolver: zodResolver(soundProfileValuesSchema),
       defaultValues: soundProfileValuesSchema.parse(
@@ -60,11 +57,6 @@ export function SoundProfileEditor({
   const permissions = useContributionPermissions();
   const votingBlocked = permissions.data?.canVote === false;
   useEffect(() => setFocus('tone'), [setFocus]);
-
-  function change(trait: SoundProfileTrait, value: number | null) {
-    setValue(trait, value, { shouldDirty: true });
-    drafts.set(draftKey, { ...getValues() });
-  }
 
   function finish(input: SoundProfileValues, message: string) {
     drafts.delete(draftKey);
@@ -100,93 +92,13 @@ export function SoundProfileEditor({
           retry={() => void permissions.refetch()}
         />
       )}
-      <p id={`${id}-hint`}>
-        Click a scale or use arrow keys to rate. Press Space to select the
-        current value; Reset leaves a trait unanswered.
-      </p>
+      <SoundProfileTraitInputs
+        control={control}
+        disabled={busy || votingBlocked}
+        onChange={() => drafts.set(draftKey, { ...getValues() })}
+      />
       <fieldset disabled={busy} className={styles.fields}>
-        <legend className={styles.visuallyHidden}>Your trait ratings</legend>
-        {soundProfileTraits.map((trait) => (
-          <Controller
-            key={trait.key}
-            name={trait.key}
-            control={control}
-            render={({ field }) => (
-              <SoundProfileTraitRow
-                trait={trait}
-                detail={
-                  <output
-                    className={styles.answer}
-                    htmlFor={`${id}-${trait.key}`}
-                  >
-                    {field.value === null
-                      ? 'Unanswered'
-                      : getSoundProfileDisplayValue(field.value)}
-                  </output>
-                }
-                action={
-                  <button
-                    className={styles.reset}
-                    type="button"
-                    aria-label={`Reset ${trait.label}`}
-                    disabled={field.value === null || votingBlocked}
-                    onClick={() => change(trait.key, null)}
-                  >
-                    <MdRestartAlt aria-hidden="true" />
-                  </button>
-                }
-              >
-                {({ labelId, hintId }) => (
-                  <>
-                    <input
-                      id={`${id}-${trait.key}`}
-                      name={field.name}
-                      ref={field.ref}
-                      onBlur={field.onBlur}
-                      className={styles.slider}
-                      data-unanswered={field.value === null || undefined}
-                      type="range"
-                      disabled={votingBlocked}
-                      min={-5}
-                      max={5}
-                      step={1}
-                      value={getSoundProfileDisplayValue(field.value ?? 5)}
-                      aria-labelledby={labelId}
-                      aria-valuetext={
-                        field.value === null
-                          ? 'Unanswered'
-                          : `${getSoundProfileDisplayValue(field.value)}, ${trait.low} to ${trait.high}`
-                      }
-                      aria-describedby={`${id}-${trait.key}-scale ${hintId} ${id}-hint`}
-                      onChange={(event) =>
-                        change(trait.key, Number(event.currentTarget.value) + 5)
-                      }
-                      onClick={(event) =>
-                        change(trait.key, Number(event.currentTarget.value) + 5)
-                      }
-                      onKeyDown={(event) => {
-                        if (event.key === ' ') {
-                          event.preventDefault();
-                          change(
-                            trait.key,
-                            Number(event.currentTarget.value) + 5,
-                          );
-                        }
-                      }}
-                    />
-                    <div
-                      className={styles.endpoints}
-                      id={`${id}-${trait.key}-scale`}
-                    >
-                      <span>{trait.low} (-5)</span>
-                      <span>{trait.high} (+5)</span>
-                    </div>
-                  </>
-                )}
-              </SoundProfileTraitRow>
-            )}
-          />
-        ))}
+        <legend className={traitStyles.visuallyHidden}>Vote actions</legend>
         {!hasAnswer && !hasSavedVote && <p>Rate at least one trait.</p>}
         <div className={styles.actions}>
           <button

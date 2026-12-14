@@ -10,12 +10,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { soundProfileKeys } from '@/features/guitars/api/sound-profile-query-keys';
-import {
-  emptySoundProfile,
-  type SoundProfileSummary,
-  type SoundProfileVote,
+import type {
+  SoundProfileSummary,
+  SoundProfileVote,
 } from '@/features/guitars/types/sound-profile';
 import { queryClient } from '@/lib/react-query';
+import { emptySoundProfile } from '@/lib/sound-profile/values';
 import { setCurrentUser } from '@/stores/session';
 import {
   deferred,

@@ -3,6 +3,7 @@ import { useEffect, useId } from 'react';
 import { Link } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import traitStyles from '@/components/sound-profile/sound-profile-traits.module.css';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
 import table from '@/components/ui/table/table.module.css';
 import { usePagination } from '@/hooks/use-pagination';
@@ -14,7 +15,7 @@ import { getSoundProfilesQueryOptions } from '../api/get-sound-profiles';
 import {
   getSoundProfileDisplayValue,
   soundProfileTraits,
-} from '../constants/sound-profile-traits';
+} from '@/lib/sound-profile/traits';
 
 import styles from './sound-profiles.module.css';
 import { DeleteSoundProfile } from './delete-sound-profile';
@@ -58,7 +59,7 @@ export function SoundProfileList({ guitarId }: { guitarId: number }) {
               tabIndex={0}
             >
               <table className={`${table.base} ${styles.votesTable}`}>
-                <caption className={styles.visuallyHidden}>
+                <caption className={traitStyles.visuallyHidden}>
                   Recent votes
                 </caption>
                 <thead>
@@ -82,7 +83,9 @@ export function SoundProfileList({ guitarId }: { guitarId: number }) {
                     </th>
                     {moderator && (
                       <th id={`${id}-actions`} scope="col">
-                        <span className={styles.visuallyHidden}>Actions</span>
+                        <span className={traitStyles.visuallyHidden}>
+                          Actions
+                        </span>
                       </th>
                     )}
                   </tr>
@@ -122,14 +125,14 @@ export function SoundProfileList({ guitarId }: { guitarId: number }) {
                               {value === null ? (
                                 <>
                                   <span aria-hidden="true">-</span>
-                                  <span className={styles.visuallyHidden}>
+                                  <span className={traitStyles.visuallyHidden}>
                                     Unanswered
                                   </span>
                                 </>
                               ) : (
                                 <>
                                   <span aria-hidden="true">{value}</span>
-                                  <span className={styles.visuallyHidden}>
+                                  <span className={traitStyles.visuallyHidden}>
                                     {value}, {low} to {high}
                                   </span>
                                 </>
