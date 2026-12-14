@@ -10,20 +10,42 @@ public class DiscussionNotificationRepository(DataContext context)
   public async Task DeliverAsync(DiscussionPost post, int senderId, string[] usernames, int? replyAuthorId, CancellationToken ct)
   {
     if (replyAuthorId == senderId) replyAuthorId = null;
-    if (usernames.Length == 0 && replyAuthorId == null) return;
     int? forumPostId = post is ForumPost ? post.Id : null;
-    int? reviewCommentId = post is ReviewComment ? post.Id : null;
+    int? forumThreadId = post is ForumPost { Number: > 1 } reply ? reply.ThreadId : null;
+    int? guitarReviewId = post is ReviewComment comment ? comment.ReviewId : null;
+    int? reviewCommentId = guitarReviewId.HasValue ? post.Id : null;
+    if (usernames.Length == 0 && replyAuthorId == null && forumThreadId == null && guitarReviewId == null) return;
+
     await context.Database.ExecuteSqlAsync($"""
+      WITH recipients (user_id, mentioned, replied, followed, review_commented) AS (
+        SELECT id, TRUE, FALSE, FALSE, FALSE
+        FROM "AspNetUsers"
+        WHERE notify_mentions AND normalized_user_name = ANY({usernames})
+
+        UNION ALL
+        SELECT id, FALSE, TRUE, FALSE, FALSE
+        FROM "AspNetUsers"
+        WHERE notify_replies AND id = CAST({replyAuthorId} AS integer)
+
+        UNION ALL
+        SELECT user_id, FALSE, FALSE, TRUE, FALSE
+        FROM discussion_follows
+        WHERE forum_thread_id = CAST({forumThreadId} AS integer)
+          OR guitar_review_id = CAST({guitarReviewId} AS integer)
+
+        UNION ALL
+        SELECT r.user_id, FALSE, FALSE, FALSE, TRUE
+        FROM guitar_reviews r
+        JOIN "AspNetUsers" u ON u.id = r.user_id
+        WHERE r.id = CAST({guitarReviewId} AS integer) AND u.notify_review_comments
+      )
       INSERT INTO discussion_notifications
-        (recipient_id, forum_post_id, review_comment_id, mentioned, replied, created_at)
-      SELECT id, CAST({forumPostId} AS integer), CAST({reviewCommentId} AS integer),
-        notify_mentions AND COALESCE(normalized_user_name = ANY({usernames}), FALSE),
-        notify_replies AND COALESCE(id = CAST({replyAuthorId} AS integer), FALSE),
-        {post.CreatedAt}
-      FROM "AspNetUsers"
-      WHERE id <> {senderId}
-        AND ((notify_mentions AND normalized_user_name = ANY({usernames}))
-          OR (notify_replies AND id = CAST({replyAuthorId} AS integer)))
+        (recipient_id, forum_post_id, review_comment_id, mentioned, replied, followed, review_commented, created_at)
+      SELECT user_id, CAST({forumPostId} AS integer), CAST({reviewCommentId} AS integer),
+        bool_or(mentioned), bool_or(replied), bool_or(followed), bool_or(review_commented), {post.CreatedAt}
+      FROM recipients
+      WHERE user_id <> {senderId}
+      GROUP BY user_id
       """, ct);
   }
 
@@ -46,7 +68,8 @@ public class DiscussionNotificationRepository(DataContext context)
         item.ForumPostId == null ? null : item.ForumPost!.ThreadId,
         item.ForumPostId == null ? null : item.ForumPost!.Thread.Title,
         item.ReviewCommentId == null ? null : item.ReviewComment!.Review.GuitarId,
-        item.ReviewCommentId == null ? null : item.ReviewComment!.Review.UserId))
+        item.ReviewCommentId == null ? null : item.ReviewComment!.Review.UserId,
+        item.Followed, item.ReviewCommented))
       .ToListAsync(ct);
     if (items.Count <= pageSize) return new(items, null);
     items.RemoveAt(pageSize);
@@ -65,10 +88,12 @@ public class DiscussionNotificationRepository(DataContext context)
 
   public Task<DiscussionNotificationSettings?> GetSettingsAsync(int recipientId, CancellationToken ct)
     => context.Users.Where(user => user.Id == recipientId)
-      .Select(user => new DiscussionNotificationSettings(user.NotifyMentions, user.NotifyReplies)).SingleOrDefaultAsync(ct);
+      .Select(user => new DiscussionNotificationSettings(user.NotifyMentions, user.NotifyReplies, user.NotifyReviewComments))
+      .SingleOrDefaultAsync(ct);
 
   public Task<int> SetSettingsAsync(int recipientId, DiscussionNotificationSettings settings, CancellationToken ct)
     => context.Users.Where(user => user.Id == recipientId)
       .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.NotifyMentions, settings.Mentions)
-        .SetProperty(user => user.NotifyReplies, settings.Replies), ct);
+        .SetProperty(user => user.NotifyReplies, settings.Replies)
+        .SetProperty(user => user.NotifyReviewComments, user => settings.ReviewComments ?? user.NotifyReviewComments), ct);
 }

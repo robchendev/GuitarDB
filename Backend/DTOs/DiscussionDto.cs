@@ -14,7 +14,8 @@ public record DiscussionPostDto(int Id, int Number, int? AuthorId, string? Autho
 }
 
 public record DiscussionMentionDto(int Start, int Length, string Username);
-public record DiscussionPageDto(List<DiscussionPostDto> Posts, int Page, int TotalPages, int TotalCount, bool CanReply, bool CanModerate);
+public record DiscussionPageDto(List<DiscussionPostDto> Posts, int Page, int TotalPages, int TotalCount,
+  bool CanReply, bool CanModerate, bool IsFollowing);
 public record DiscussionPostLinkDto(int Id);
 
 public class DiscussionPostInput

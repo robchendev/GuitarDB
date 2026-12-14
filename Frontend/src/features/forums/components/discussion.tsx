@@ -74,6 +74,24 @@ export function Discussion({
       <QueryFeedback query={query} loading="Loading posts…" />
       {result && !query.isError && (
         <>
+          {(result.canReply || result.isFollowing) && (
+            <div>
+              <button
+                className={actions.secondary}
+                type="button"
+                disabled={change.isPending}
+                onClick={() =>
+                  change.mutate({
+                    kind: 'follow',
+                    following: !result.isFollowing,
+                  })
+                }
+              >
+                {result.isFollowing ? 'Unfollow' : 'Follow'}{' '}
+                {isReview ? 'discussion' : 'thread'}
+              </button>
+            </div>
+          )}
           {result.posts.length === 0 && result.totalPages === 0 && (
             <p>No comments yet.</p>
           )}

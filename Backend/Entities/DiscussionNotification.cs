@@ -10,6 +10,8 @@ public class DiscussionNotification
   public ReviewComment? ReviewComment { get; set; }
   public bool Mentioned { get; set; }
   public bool Replied { get; set; }
+  public bool Followed { get; set; }
+  public bool ReviewCommented { get; set; }
   public DateTime CreatedAt { get; set; }
   public DateTime? ReadAt { get; set; }
 }

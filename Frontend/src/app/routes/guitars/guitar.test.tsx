@@ -137,6 +137,7 @@ function mockApi(profiles: SoundProfileVote[] = []) {
           totalCount: 0,
           canReply: false,
           canModerate: false,
+          isFollowing: false,
         });
       throw new Error(`Unexpected request: ${method} ${url.pathname}`);
     });

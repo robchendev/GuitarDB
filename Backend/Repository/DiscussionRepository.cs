@@ -42,19 +42,38 @@ public class DiscussionRepository(DataContext context)
         thread.Posts.Any(post => post.Number == 1 && post.IsHidden)))
       .SingleOrDefaultAsync(ct);
 
-  public async Task<DiscussionLocation?> FindAsync(DiscussionTarget target, DiscussionActor actor, CancellationToken ct)
+  public async Task<DiscussionLocation?> FindAsync(DiscussionTarget target, DiscussionActor actor, CancellationToken ct, bool includeFollow = false)
   {
+    var followed = includeFollow && actor.Id.HasValue;
     if (!target.IsReview)
       return await Threads(actor.CanModerate).Where(thread => thread.Id == target.Id)
         .Select(thread => new DiscussionLocation(thread.Id, false,
-          thread.Posts.Any(post => post.Number == 1 && post.IsHidden)))
+          thread.Posts.Any(post => post.Number == 1 && post.IsHidden),
+          followed && context.DiscussionFollows.Any(follow => follow.ForumThreadId == thread.Id && follow.UserId == actor.Id)))
         .SingleOrDefaultAsync(ct);
 
     return await context.GuitarReviews
       .Where(review => review.Id == target.Id
         && (!review.IsHidden || actor.CanModerate || actor.Id == review.UserId))
-      .Select(review => new DiscussionLocation(review.Id, true, review.IsHidden))
+      .Select(review => new DiscussionLocation(review.Id, true, review.IsHidden,
+        followed && context.DiscussionFollows.Any(follow => follow.GuitarReviewId == review.Id && follow.UserId == actor.Id)))
       .SingleOrDefaultAsync(ct);
+  }
+
+  public Task<int> SetFollowingAsync(DiscussionLocation location, int userId, bool following, CancellationToken ct)
+  {
+    if (!following)
+      return context.DiscussionFollows.Where(item => item.UserId == userId &&
+        (location.IsReview ? item.GuitarReviewId == location.Id : item.ForumThreadId == location.Id))
+        .ExecuteDeleteAsync(ct);
+
+    return location.IsReview
+      ? context.Database.ExecuteSqlAsync($"""
+        INSERT INTO discussion_follows (guitar_review_id, user_id) VALUES ({location.Id}, {userId}) ON CONFLICT DO NOTHING
+        """, ct)
+      : context.Database.ExecuteSqlAsync($"""
+        INSERT INTO discussion_follows (forum_thread_id, user_id) VALUES ({location.Id}, {userId}) ON CONFLICT DO NOTHING
+        """, ct);
   }
 
   private IQueryable<DiscussionPost> Posts(DiscussionLocation location) => location.IsReview
@@ -89,7 +108,7 @@ public class DiscussionRepository(DataContext context)
       .ToListAsync(ct);
     await AddMentionLinksAsync(items, ct);
     return new DiscussionPageDto(items, page, totalPages, count,
-      actor.Id.HasValue && !location.IsHidden, actor.Id.HasValue && actor.CanModerate);
+      actor.Id.HasValue && !location.IsHidden, actor.Id.HasValue && actor.CanModerate, location.IsFollowing);
   }
 
   private async Task AddMentionLinksAsync(List<DiscussionPostDto> posts, CancellationToken ct)
@@ -153,5 +172,5 @@ public class DiscussionRepository(DataContext context)
   }
 }
 
-public record DiscussionLocation(int Id, bool IsReview, bool IsHidden);
+public record DiscussionLocation(int Id, bool IsReview, bool IsHidden, bool IsFollowing);
 public record ReplyTarget(int? AuthorId);

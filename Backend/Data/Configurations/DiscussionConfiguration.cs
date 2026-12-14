@@ -6,7 +6,7 @@ namespace Backend.Data.Configurations;
 
 public class DiscussionConfiguration :
   IEntityTypeConfiguration<ForumThread>, IEntityTypeConfiguration<ForumPost>, IEntityTypeConfiguration<ReviewComment>,
-  IEntityTypeConfiguration<DiscussionNotification>
+  IEntityTypeConfiguration<DiscussionNotification>, IEntityTypeConfiguration<DiscussionFollow>
 {
   public void Configure(EntityTypeBuilder<ForumThread> builder)
   {
@@ -39,6 +39,17 @@ public class DiscussionConfiguration :
     builder.HasIndex(item => item.RecipientId).HasFilter("read_at IS NULL");
     builder.ToTable(table => table.HasCheckConstraint("ck_discussion_notifications_source",
       "(forum_post_id IS NULL) <> (review_comment_id IS NULL)"));
+  }
+
+  public void Configure(EntityTypeBuilder<DiscussionFollow> builder)
+  {
+    builder.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+    builder.HasOne<ForumThread>().WithMany().HasForeignKey(item => item.ForumThreadId).OnDelete(DeleteBehavior.Cascade);
+    builder.HasOne<GuitarReview>().WithMany().HasForeignKey(item => item.GuitarReviewId).OnDelete(DeleteBehavior.Cascade);
+    builder.HasIndex(item => new { item.ForumThreadId, item.UserId }).IsUnique().HasFilter("forum_thread_id IS NOT NULL");
+    builder.HasIndex(item => new { item.GuitarReviewId, item.UserId }).IsUnique().HasFilter("guitar_review_id IS NOT NULL");
+    builder.ToTable(table => table.HasCheckConstraint("ck_discussion_follows_target",
+      "(forum_thread_id IS NULL) <> (guitar_review_id IS NULL)"));
   }
 
   private static void ConfigurePost<TPost>(EntityTypeBuilder<TPost> builder) where TPost : DiscussionPost

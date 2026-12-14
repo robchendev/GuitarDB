@@ -128,6 +128,8 @@ function Items({
                     <td>
                       {item.mentioned && <div>Mention</div>}
                       {item.replied && <div>Post mention</div>}
+                      {item.reviewCommented && <div>Review comment</div>}
+                      {item.followed && <div>Followed discussion</div>}
                     </td>
                     <td>
                       <Link
@@ -136,8 +138,7 @@ function Items({
                           if (!item.readAt) read.mutate(item.id);
                         }}
                       >
-                        {item.threadTitle ?? 'Guitar review'} by{' '}
-                        {item.authorName ?? 'Deleted user'}
+                        {item.threadTitle ?? 'Guitar review'}
                       </Link>
                     </td>
                     <td>
@@ -216,6 +217,16 @@ function Settings({ userId }: { userId: number }) {
                 disabled={save.isPending}
               />{' '}
               Notify me when someone replies to my post
+            </label>
+          </div>
+          <div>
+            <label>
+              <input
+                {...register('reviewComments')}
+                type="checkbox"
+                disabled={save.isPending}
+              />{' '}
+              Notify me when someone comments on my review
             </label>
           </div>
           <button

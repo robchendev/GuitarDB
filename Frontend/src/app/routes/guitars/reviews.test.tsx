@@ -98,6 +98,7 @@ function mockApi(rows: SoundProfileVote[] = []) {
             totalCount: 0,
             canReply: Boolean(actor),
             canModerate: staff,
+            isFollowing: false,
           });
         if (url.pathname.startsWith(reviews + '/')) {
           const author = state.rows.find(
