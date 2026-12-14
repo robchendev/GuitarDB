@@ -171,6 +171,7 @@ export function GuitarFormPreview(props: PreviewProps) {
     brandId: mode === 'create' ? null : brands[0]!.id,
     brandSearch: mode === 'create' ? '' : brands[0]!.name,
     luthierSearch: maker?.name ?? '',
+    pickups: [],
     countryId: mode === 'create' ? null : 'US',
     guitarTypeId: null,
     guitarBodyShapeId: null,

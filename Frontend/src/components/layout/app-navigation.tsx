@@ -269,6 +269,12 @@ export function AppNavigation({
               </NavLink>
             </li>
             <li>
+              <NavLink to="/pickups" end>
+                <MdOutlineWarehouse aria-hidden="true" />
+                Pickups
+              </NavLink>
+            </li>
+            <li>
               <NavLink to="/guitarists" end>
                 <MdOutlinePerson2 aria-hidden="true" />
                 Guitarists

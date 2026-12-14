@@ -133,6 +133,30 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: 'pickups',
+            lazy: async () => ({
+              Component: (await import('./routes/pickups/pickups')).default,
+            }),
+          },
+          {
+            path: 'pickups/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/pickups/pickup')).default,
+            }),
+          },
+          {
+            path: 'pickups/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/pickups/history')).default,
+            }),
+          },
+          {
+            path: 'pickups/:id/revisions/:revisionId1/:revisionId2?',
+            lazy: async () => ({
+              Component: (await import('./routes/pickups/revision')).default,
+            }),
+          },
+          {
             element: <RequireAuth />,
             children: [
               {
@@ -166,6 +190,25 @@ const router = createBrowserRouter([
             id: editorAuthRouteId,
             element: <RequireAuth keepEditorOpen />,
             children: [
+              {
+                path: 'pickups/create',
+                lazy: async () => ({
+                  Component: (await import('./routes/pickups/create')).default,
+                }),
+              },
+              {
+                path: 'pickups/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/pickups/edit')).default,
+                }),
+              },
+              {
+                path: 'pickups/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/pickups/edit-revision'))
+                    .default,
+                }),
+              },
               {
                 path: 'guitarists/create',
                 lazy: async () => ({
