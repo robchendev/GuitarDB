@@ -51,7 +51,7 @@ const country = {
 };
 function pickupList(pickups: PickupExcerpt[] = []) {
   return pickups.length === 0 ? null : (
-    <ul className={styles.pickups} role="list">
+    <ul className={styles.pickups}>
       {pickups.map((pickup) => (
         <li key={pickup.id}>
           <Link to={`/pickups/${pickup.id}`}>{pickupLabel(pickup)}</Link>
