@@ -135,7 +135,7 @@ function Topics({
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
           tabIndex={0}
         >
-          <table className={table.base}>
+          <table className={`${table.base} ${styles.topics}`}>
             <thead>
               <tr>
                 <th scope="col">Topic</th>

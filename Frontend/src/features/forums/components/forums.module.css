@@ -10,6 +10,10 @@
   max-width: 48rem;
 }
 
+.boardIndex {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .actions,
 .postHeading,
 .boardLinks {
@@ -28,6 +32,15 @@
 .postHeading,
 .topicBoards {
   font-size: 0.875rem;
+}
+
+.topics {
+  min-width: 36rem;
+
+  thead th,
+  td {
+    white-space: nowrap;
+  }
 }
 
 .body {
