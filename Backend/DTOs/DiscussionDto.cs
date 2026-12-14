@@ -1,0 +1,30 @@
+using System.ComponentModel.DataAnnotations;
+using Backend.Entities;
+
+namespace Backend.DTOs;
+
+public record ForumBoardDto(string Id, string Name);
+public record ForumThreadDto(int Id, string Title, string[] Boards, bool IsHidden);
+public record ForumTopicDto(int Id, string Title, string[] Boards, bool IsHidden, int ReplyCount,
+  string? Starter, int LastPostId, string? LastPoster, DateTime LastPostAt);
+public record DiscussionPostDto(int Id, int Number, int? AuthorId, string? AuthorName, string? Body,
+  DateTime CreatedAt, DateTime? EditedAt, bool IsHidden);
+public record DiscussionPageDto(List<DiscussionPostDto> Posts, int Page, int TotalPages, int TotalCount, bool CanReply, bool CanModerate);
+public record DiscussionPostLinkDto(int Id);
+
+public class DiscussionPostInput
+{
+  [Required, StringLength(DiscussionPost.BodyLimit)]
+  public required string Body { get; init; }
+}
+
+public class ForumThreadInput : DiscussionPostInput
+{
+  [Required, StringLength(ForumThread.TitleLimit)]
+  public required string Title { get; init; }
+
+  [Required, MinLength(1)]
+  public required string[] Boards { get; init; }
+}
+
+public record DiscussionVisibilityInput(bool IsHidden);
