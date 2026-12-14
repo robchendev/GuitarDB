@@ -12,7 +12,7 @@ namespace Backend.Tests.Integration;
 
 public sealed class TransactionTests : ApiTest
 {
-  private readonly ApprovalBarrier barrier = new();
+  private readonly PublicationBarrier barrier = new();
   protected override void ConfigureServices(IServiceCollection services)
     => services.AddDbContext<DataContext>(options => options.AddInterceptors(barrier));
 
@@ -56,26 +56,21 @@ public sealed class TransactionTests : ApiTest
   }
 
   [Fact]
-  public async Task Failure_after_entity_insert_rolls_back_approval_and_snapshot_link()
+  public async Task Commit_failure_rolls_back_public_entity_snapshot_and_metadata()
   {
     using var author = await Member();
-    using var moderator = await Member("Reviewer", "Moderator");
-    var snapshot = await Submit(author, "guitars");
     await InDatabase(db => db.Database.ExecuteSqlRawAsync($"""
       CREATE FUNCTION fail_commit() RETURNS trigger LANGUAGE plpgsql AS
       $$ BEGIN IF NEW.status = {(int)RevisionStatus.Committed} THEN RAISE EXCEPTION 'injected approval failure'; END IF; RETURN NEW; END $$;
       CREATE TRIGGER fail_commit BEFORE UPDATE ON revision_metadatas FOR EACH ROW EXECUTE FUNCTION fail_commit();
       """, cancellationToken: TestContext.Current.CancellationToken));
-    await Status(await moderator.PostAsJsonAsync($"/api/guitars/revisions/{snapshot.GetProperty("id")}/approve",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.InternalServerError);
+    await Status(await author.PostAsJsonAsync("/api/guitars/create", Content(),
+      cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.InternalServerError);
     await InDatabase(async db =>
     {
       Assert.Empty(await db.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
-      Assert.Null((await db.GuitarRevisions.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).GuitarId);
-      var metadata = await db.RevisionMetadatas.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
-      Assert.Equal(RevisionStatus.Pending, metadata.Status);
-      Assert.Null(metadata.Version);
-      Assert.Null(metadata.UpdatedById);
+      Assert.Empty(await db.GuitarRevisions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await db.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     });
   }
 
@@ -123,19 +118,18 @@ public sealed class TransactionTests : ApiTest
   [Theory]
   [InlineData(false)]
   [InlineData(true)]
-  public async Task Concurrent_duplicate_or_overlapping_approvals_cannot_both_commit(bool sameRevision)
+  public async Task Concurrent_publications_against_the_same_base_cannot_both_commit(bool sameRevision)
   {
     using var author = await Member();
-    using var moderator = await Member("Reviewer", "Moderator");
     var initial = await Submit(author, "guitars");
-    var id = (await Approve(moderator, "guitars", initial)).GetProperty("id").GetInt32();
-    var first = await Submit(author, "guitars", Content(description: "First concurrent update"), id);
-    var second = sameRevision ? first : await Submit(author, "guitars", Content(description: "Second concurrent update"), id);
+    var id = initial.GetProperty("guitarId").GetInt32();
     barrier.Enable();
-    Task<HttpResponseMessage> Send(JsonElement snapshot) => moderator.PostAsJsonAsync(
-      $"/api/guitars/{id}/revisions/{snapshot.GetProperty("id")}/approve",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken);
-    var responses = await Task.WhenAll(Send(first), Send(second)).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    Task<HttpResponseMessage> Send(string description) => author.PostAsJsonAsync(
+      $"/api/guitars/{id}/create-revision",
+      new { name = "Test model", description, comment = "Concurrent update", baseRevisionId = initial.GetProperty("id").GetInt32() },
+      cancellationToken: TestContext.Current.CancellationToken);
+    var responses = await Task.WhenAll(Send("First concurrent update"), Send(sameRevision ? "First concurrent update" : "Second concurrent update"))
+      .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
     Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
     await InDatabase(async db =>
@@ -146,15 +140,11 @@ public sealed class TransactionTests : ApiTest
         .OrderBy(m => m.Version).Select(m => m.Version).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
       var current = await db.Guitars.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
       Assert.Contains(current.Description, new[] { "First concurrent update", "Second concurrent update" });
-      if (!sameRevision)
-      {
-        var pending = await db.RevisionMetadatas.SingleAsync(m => m.Status == RevisionStatus.Pending, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.Equal((await db.RevisionMetadatas.SingleAsync(m => m.Version == 2, cancellationToken: TestContext.Current.CancellationToken)).Id, pending.ParentRevisionId);
-      }
+      Assert.Equal(2, await db.RevisionMetadatas.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     });
   }
 
-  private sealed class ApprovalBarrier : DbCommandInterceptor
+  private sealed class PublicationBarrier : DbCommandInterceptor
   {
     private readonly TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int arrivals;
@@ -165,7 +155,9 @@ public sealed class TransactionTests : ApiTest
       DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
       CancellationToken cancellationToken = default)
     {
-      if (enabled && command.CommandText.Contains("UPDATE revision_metadatas", StringComparison.Ordinal))
+      if (enabled && command.CommandText.Contains("ORDER BY", StringComparison.Ordinal)
+        && command.CommandText.Contains("version", StringComparison.Ordinal)
+        && command.CommandText.Contains("LIMIT 1", StringComparison.Ordinal))
       {
         if (Interlocked.Increment(ref arrivals) == 2)
         {

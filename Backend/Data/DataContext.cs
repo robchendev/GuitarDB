@@ -28,11 +28,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<Luthier> Luthiers { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
   public DbSet<Guitarist> Guitarists { get; set; }
-  public DbSet<UserGuitarVerification> UserGuitarVerifications { get; set; }
-  public DbSet<UserBrandVerification> UserBrandVerifications { get; set; }
-  public DbSet<UserLuthierVerification> UserLuthierVerifications { get; set; }
-  public DbSet<UserGuitaristVerification> UserGuitaristVerifications { get; set; }
-  public DbSet<VerificationRequest> VerificationRequests { get; set; }
 
   // catalog entities (do not have navigation nor revision)
   public DbSet<GuitarBodyShape> GuitarBodyShapes { get; set; }
@@ -42,6 +37,11 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<MaterialConstruction> MaterialConstructions { get; set; }
   public DbSet<MaterialGrade> MaterialGrades { get; set; }
   public DbSet<Country> Countries { get; set; }
+
+  public DbSet<ModerationSettings> ModerationSettings { get; set; }
+  public DbSet<ModerationAudit> ModerationAudits { get; set; }
+  public DbSet<GuitaristAccountLink> GuitaristAccountLinks { get; set; }
+  public DbSet<GuitaristLinkRequest> GuitaristLinkRequests { get; set; }
 
   // one off entities (do not have revision)
   public DbSet<SoundProfileVote> SoundProfileVotes { get; set; }
@@ -62,6 +62,15 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
 
     /***** Setup Relations on Entities *****/
     builder.ApplyConfigurationsFromAssembly(typeof(DataContext).Assembly);
+    builder.Entity<Guitar>().Property(e => e.RowVersion).IsRowVersion();
+    builder.Entity<Brand>().Property(e => e.RowVersion).IsRowVersion();
+    builder.Entity<Luthier>().Property(e => e.RowVersion).IsRowVersion();
+    builder.Entity<Guitarist>().Property(e => e.RowVersion).IsRowVersion();
+    builder.Entity<User>().Property(u => u.CanEdit).HasDefaultValue(true).HasSentinel(true);
+    builder.Entity<User>().Property(u => u.CanVote).HasDefaultValue(true).HasSentinel(true);
+    builder.Entity<User>().Property(u => u.CanReview).HasDefaultValue(true).HasSentinel(true);
+    builder.Entity<SoundProfileVote>().Property(p => p.RowVersion).IsRowVersion();
+    builder.Entity<RevisionMetadata>().HasOne(r => r.ReviewedBy).WithMany().HasForeignKey(r => r.ReviewedById).OnDelete(DeleteBehavior.SetNull);
   }
 
   private static void ConfigureAuditableEntity<TEntity>(EntityTypeBuilder<TEntity> builder) where TEntity : class, IAuditable

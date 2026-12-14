@@ -180,7 +180,7 @@ public sealed class MaterialCatalogTests : ApiTest
     var material = await Read<CatalogExcerptDto>(await admin.PostAsJsonAsync("/api/materialcatalog/materials",
       new { name = "Original material" }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
     var snapshot = await Submit(author, "guitars", new { name = "Material guitar", comment = "Initial proposal", topMaterialId = material.Id });
-    var guitarId = (await Approve(admin, "guitars", snapshot)).GetProperty("id").GetInt32();
+    var guitarId = (await ReadEntity(admin, "guitars", snapshot)).GetProperty("id").GetInt32();
     await Read<CatalogExcerptDto>(await admin.PutAsJsonAsync($"/api/materialcatalog/materials/{material.Id}",
       new { name = "Correct material" }, TestContext.Current.CancellationToken));
     var current = await Read<System.Text.Json.JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", TestContext.Current.CancellationToken));

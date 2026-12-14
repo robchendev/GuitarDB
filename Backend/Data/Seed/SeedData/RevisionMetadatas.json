@@ -6,24 +6,6 @@
     "Comment": "Initial version"
   },
   {
-    "Status": 2,
-    "ParentRevisionId": 1,
-    "Version": null,
-    "Comment": "Taylor 114ce changed description, though still nonsense"
-  },
-  {
-    "Status": 2,
-    "ParentRevisionId": 1,
-    "Version": null,
-    "Comment": "Taylor 114ce changed description, though still nonsense 2"
-  },
-  {
-    "Status": 2,
-    "ParentRevisionId": null,
-    "Version": null,
-    "Comment": "Martin GPCPA5 new entry Pending"
-  },
-  {
     "Status": 4,
     "ParentRevisionId": null,
     "Version": 1,

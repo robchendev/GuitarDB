@@ -7,7 +7,6 @@ namespace Backend.Interfaces.Repository;
 
 public interface IUserRepository
 {
-  Task<UserRevisionStatisticsDto?> GetRevisionStatisticsAsync(int id);
 
   /// <summary>
   /// Retrieves a user by their unique ID.

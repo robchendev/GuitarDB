@@ -272,9 +272,8 @@ public sealed class SoundProfileTests : ApiTest
     const string previous = "20261211214710_GuitaristRelationshipDates";
     const string voting = "20261212004335_SoundProfileVoting";
     await migrator.MigrateAsync(previous, TestContext.Current.CancellationToken);
-    var guitar = new Guitar { Name = "Existing model" };
-    db.Guitars.Add(guitar);
-    await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    var guitar = new Guitar { Id = 123, Name = "Existing model" };
+    await db.Database.ExecuteSqlAsync($"INSERT INTO guitars (id, name) VALUES ({guitar.Id}, {guitar.Name})", TestContext.Current.CancellationToken);
     await db.Database.ExecuteSqlAsync($"""
       INSERT INTO sound_profile_votes (guitar_id, attack_slow_fast, body_thin_full, clarity_muddy_clear,
         dynamic_range_small_large, sustain_short_long, tone_bright_warm, volume_quiet_loud, created_at)
@@ -285,8 +284,7 @@ public sealed class SoundProfileTests : ApiTest
       .SingleAsync(TestContext.Current.CancellationToken));
     await db.Database.ExecuteSqlAsync($"DELETE FROM sound_profile_votes", TestContext.Current.CancellationToken);
     await migrator.MigrateAsync(voting, TestContext.Current.CancellationToken);
-    db.Users.Add(new User { Id = 123, UserName = "Existing contributor" });
-    await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    await InsertHistoricalUser(db, 123, "Existing contributor");
     await db.Database.ExecuteSqlAsync($"""
       INSERT INTO sound_profile_votes (guitar_id, user_id, updated_at, tone)
       VALUES ({guitar.Id}, 123, {DateTime.UtcNow}, 0)
@@ -383,28 +381,27 @@ public sealed class SoundProfileTests : ApiTest
     const string previous = "20261212004335_SoundProfileVoting";
     const string reviews = "20261212013852_SoundProfileReviews";
     await migrator.MigrateAsync(previous, TestContext.Current.CancellationToken);
-    db.Guitars.Add(new Guitar { Id = 123, Name = "Existing reviewed model" });
-    db.Users.Add(new User { Id = 123, UserName = "Existing reviewer" });
-    await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    await db.Database.ExecuteSqlAsync($"INSERT INTO guitars (id, name) VALUES (123, 'Existing reviewed model')", TestContext.Current.CancellationToken);
+    await InsertHistoricalUser(db, 123, "Existing reviewer");
     await db.Database.ExecuteSqlAsync($"""
       INSERT INTO sound_profile_votes (guitar_id, user_id, updated_at, tone)
       VALUES (123, 123, {DateTime.UtcNow}, 0)
       """, TestContext.Current.CancellationToken);
     await migrator.MigrateAsync(reviews, TestContext.Current.CancellationToken);
-    var profile = await db.SoundProfileVotes.SingleAsync(TestContext.Current.CancellationToken);
+    var profile = await HistoricalProfiles(db).SingleAsync(TestContext.Current.CancellationToken);
     Assert.Equal((short)0, profile.Tone);
     Assert.Null(profile.Review);
     profile.Review = "Preserve this written review.";
-    await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    await db.Database.ExecuteSqlAsync($"UPDATE sound_profile_votes SET review = {profile.Review}", TestContext.Current.CancellationToken);
     await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous, TestContext.Current.CancellationToken));
     Assert.Equal(profile.Review, await db.SoundProfileVotes.Select(v => v.Review).SingleAsync(TestContext.Current.CancellationToken));
     profile.Review = null;
-    await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    await db.Database.ExecuteSqlAsync($"UPDATE sound_profile_votes SET review = NULL", TestContext.Current.CancellationToken);
     await migrator.MigrateAsync(previous, TestContext.Current.CancellationToken);
     Assert.Equal((short)0, await db.SoundProfileVotes.Select(v => v.Tone).SingleAsync(TestContext.Current.CancellationToken));
     await migrator.MigrateAsync(reviews, TestContext.Current.CancellationToken);
     db.ChangeTracker.Clear();
-    profile = await db.SoundProfileVotes.SingleAsync(TestContext.Current.CancellationToken);
+    profile = await HistoricalProfiles(db).SingleAsync(TestContext.Current.CancellationToken);
     Assert.Equal((short)0, profile.Tone);
     Assert.Null(profile.Review);
   }
@@ -418,34 +415,20 @@ public sealed class SoundProfileTests : ApiTest
     var migrator = db.GetService<IMigrator>();
     const string previous = "20261212013852_SoundProfileReviews";
     await migrator.MigrateAsync(previous, TestContext.Current.CancellationToken);
-    db.Guitars.Add(new Guitar { Id = 123, Name = "Existing rated model" });
-    db.Users.AddRange(
-      new User { Id = 123, UserName = "Existing rater" },
-      new User { Id = 124, UserName = "Review only" });
-    db.SoundProfileVotes.AddRange(
-      new SoundProfileVote
-      {
-        GuitarId = 123,
-        UserId = 123,
-        Tone = -5,
-        Sustain = 5,
-        Attack = 0,
-        NoteSeparation = null,
-        Overtones = -4,
-        Fullness = 4,
-        DynamicRange = -1,
-        AcousticVolume = 1,
-        Review = "Preserve the review.",
-        UpdatedAt = DateTime.UtcNow
-      },
-      new SoundProfileVote { GuitarId = 123, UserId = 124, Review = "Only a review.", UpdatedAt = DateTime.UtcNow });
-    await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-    db.ChangeTracker.Clear();
-    var original = await db.SoundProfileVotes.AsNoTracking().OrderBy(v => v.UserId).ToListAsync(TestContext.Current.CancellationToken);
+    await db.Database.ExecuteSqlAsync($"INSERT INTO guitars (id, name) VALUES (123, 'Existing rated model')", TestContext.Current.CancellationToken);
+    await InsertHistoricalUser(db, 123, "Existing rater");
+    await InsertHistoricalUser(db, 124, "Review only");
+    await db.Database.ExecuteSqlAsync($"""
+      INSERT INTO sound_profile_votes
+        (guitar_id, user_id, updated_at, tone, sustain, attack, overtones, fullness, dynamic_range, acoustic_volume, review)
+      VALUES (123, 123, {DateTime.UtcNow}, -5, 5, 0, -4, 4, -1, 1, 'Preserve the review.'),
+        (123, 124, {DateTime.UtcNow}, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Only a review.')
+      """, TestContext.Current.CancellationToken);
+    var original = await HistoricalProfiles(db).OrderBy(v => v.UserId).ToListAsync(TestContext.Current.CancellationToken);
     foreach (var upgrade in new[] { true, false, true })
     {
       await migrator.MigrateAsync(upgrade ? null : previous, TestContext.Current.CancellationToken);
-      var converted = await db.SoundProfileVotes.AsNoTracking().OrderBy(v => v.UserId).ToListAsync(TestContext.Current.CancellationToken);
+      var converted = await HistoricalProfiles(db).OrderBy(v => v.UserId).ToListAsync(TestContext.Current.CancellationToken);
       Assert.Equal(original.Count, converted.Count);
       for (var index = 0; index < original.Count; index++)
       {
@@ -463,6 +446,182 @@ public sealed class SoundProfileTests : ApiTest
     static short?[] Ratings(SoundProfileVote value) =>
       [value.Tone, value.Sustain, value.Attack, value.NoteSeparation, value.Overtones, value.Fullness, value.DynamicRange, value.AcousticVolume];
   }
+
+  [Fact]
+  public async Task Vote_exclusion_retains_votes_allows_voting_and_reversibly_updates_every_aggregate()
+  {
+    var guitar = await Guitar();
+    using var first = await Member("First");
+    using var second = await Member("Second");
+    await Save(first, guitar, new { tone = 2, review = "Retained review." });
+    await Save(second, guitar, new { tone = 10 });
+    var before = (await Summary(guitar))["tone"];
+    Assert.Equal(2, before.Count);
+    Assert.Equal(6, before.Average);
+    Assert.Equal(6, before.Median);
+    await InDatabase(async db =>
+    {
+      (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).ExcludeVotes = true;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Save(first, guitar, new { tone = 4, review = "Retained review." });
+    var excluded = (await Summary(guitar))["tone"];
+    Assert.Equal(1, excluded.Count);
+    Assert.Equal(10, excluded.Average);
+    Assert.Equal(10, excluded.Median);
+    var own = (await Read<MySoundProfileDto>(await first.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal((short)4, own.Tone);
+    Assert.Equal("Retained review.", own.Review);
+    await InDatabase(async db =>
+    {
+      (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).ExcludeVotes = false;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    var restored = (await Summary(guitar))["tone"];
+    Assert.Equal(2, restored.Count);
+    Assert.Equal(7, restored.Average);
+    Assert.Equal(7, restored.Median);
+  }
+
+  [Fact]
+  public async Task Independent_permissions_preserve_unchanged_components_and_do_not_block_owner_deletion()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    await Save(author, guitar, new { tone = 3, review = "Original review" });
+    await InDatabase(async db =>
+    {
+      (await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken)).CanVote = false;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Save(author, guitar, new { tone = 3, review = "Changed review" });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 5, review = "Changed review" },
+      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await InDatabase(async db =>
+    {
+      var user = await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken);
+      user.CanVote = true;
+      user.CanReview = false;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Save(author, guitar, new { tone = 5, review = "Changed review" });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 5, review = "Forbidden replacement" },
+      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await InDatabase(async db =>
+    {
+      (await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken)).CanVote = false;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    Assert.Null((await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile);
+  }
+
+  [Fact]
+  public async Task Hidden_review_text_stays_hidden_across_owner_edits_until_a_moderator_restores_it()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    using var moderator = await Member("Reviewer", "Moderator");
+    await Save(author, guitar, new { tone = 4, review = "Initial review" });
+    var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    var endpoint = $"/api/moderation/reviews/{guitar}/{mine.UserId}";
+    await Status(await author.PutAsJsonAsync(endpoint, new { isHidden = true, mine.RowVersion },
+      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await moderator.PutAsJsonAsync(endpoint, new { isHidden = true, mine.RowVersion },
+      TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    await Save(author, guitar, new { tone = 6, review = "Edited while hidden" });
+    var publicProfile = Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
+    Assert.Null(publicProfile.Review);
+    Assert.Equal((short)6, publicProfile.Tone);
+    Assert.Equal(1, (await Summary(guitar))["tone"].Count);
+    var staffProfile = Assert.Single(await Read<SoundProfileVoteDto[]>(await moderator.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
+    Assert.Equal("Edited while hidden", staffProfile.Review);
+    Assert.True(staffProfile.IsHidden);
+    await Status(await moderator.PutAsJsonAsync(endpoint, new { isHidden = false, staffProfile.RowVersion },
+      TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    Assert.Equal("Edited while hidden", Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(Url(guitar),
+      TestContext.Current.CancellationToken))).Review);
+  }
+
+  [Fact]
+  public async Task Review_pause_allows_rating_updates_and_text_removal_while_moderators_can_correct()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    using var moderator = await Member("Reviewer", "Moderator");
+    await Save(author, guitar, new { tone = 4, review = "Original review" });
+    await InDatabase(async db =>
+    {
+      (await db.ModerationSettings.SingleAsync(TestContext.Current.CancellationToken)).ReviewsPaused = true;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Save(author, guitar, new { tone = 5, review = "Original review" });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 5, review = "New text" },
+      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Save(author, guitar, new { tone = 5 });
+    await Save(moderator, guitar, new { review = "Moderator review" });
+    var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Null(mine.Review);
+    Assert.Equal((short)5, mine.Tone);
+  }
+
+  [Fact]
+  public async Task Moderation_migration_starts_private_and_enabled_without_reusing_old_visibility_flags()
+  {
+    await using var database = new TestDatabase();
+    await database.CreateAsync(false);
+    await using var db = database.CreateContext();
+    var migrator = db.GetService<IMigrator>();
+    const string previous = "20261212014933_SoundProfileUniformScale";
+    await migrator.MigrateAsync(previous, TestContext.Current.CancellationToken);
+    await InsertHistoricalUser(db, 123, "Existing identity");
+    await db.Database.ExecuteSqlAsync($"""
+      UPDATE "AspNetUsers" SET show_guitarist_verifications = TRUE, show_luthier_verifications = TRUE
+      WHERE id = 123
+      """, TestContext.Current.CancellationToken);
+    foreach (var upgrade in new[] { true, false, true })
+    {
+      await migrator.MigrateAsync(upgrade ? null : previous, TestContext.Current.CancellationToken);
+      if (!upgrade) continue;
+      db.ChangeTracker.Clear();
+      var user = await db.Users.SingleAsync(u => u.Id == 123, TestContext.Current.CancellationToken);
+      Assert.False(user.ShowGuitaristLink);
+      Assert.False(user.ExcludeVotes);
+      Assert.True(user.CanEdit && user.CanVote && user.CanReview);
+      var settings = await db.ModerationSettings.SingleAsync(TestContext.Current.CancellationToken);
+      Assert.False(settings.EditingPaused || settings.ReviewsPaused);
+      Assert.Equal(2, await db.Database.SqlQuery<int>($"""
+        SELECT count(*)::int AS "Value" FROM pg_constraint
+        WHERE conname IN ('uq_guitarists_guitars_primary', 'uq_guitarist_revisions_guitars_primary')
+          AND condeferrable AND condeferred
+        """).SingleAsync(TestContext.Current.CancellationToken));
+    }
+  }
+
+  private static Task<int> InsertHistoricalUser(Backend.Data.DataContext db, int id, string name)
+    => db.Database.ExecuteSqlAsync($"""
+      INSERT INTO "AspNetUsers" (id, user_name, created_at, updated_at, email_confirmed, phone_number_confirmed,
+        two_factor_enabled, lockout_enabled, access_failed_count)
+      VALUES ({id}, {name}, {DateTime.UtcNow}, {DateTime.UtcNow}, FALSE, FALSE, FALSE, FALSE, 0)
+      """, TestContext.Current.CancellationToken);
+
+  private static IQueryable<SoundProfileVote> HistoricalProfiles(Backend.Data.DataContext db)
+    => db.SoundProfileVotes.AsNoTracking().Select(v => new SoundProfileVote
+    {
+      Id = v.Id,
+      UserId = v.UserId,
+      GuitarId = v.GuitarId,
+      UpdatedAt = v.UpdatedAt,
+      Review = v.Review,
+      Tone = v.Tone,
+      Sustain = v.Sustain,
+      Attack = v.Attack,
+      NoteSeparation = v.NoteSeparation,
+      Overtones = v.Overtones,
+      Fullness = v.Fullness,
+      DynamicRange = v.DynamicRange,
+      AcousticVolume = v.AcousticVolume
+    });
 
   private async Task<int> Guitar(string name = "Sound profile model")
   {

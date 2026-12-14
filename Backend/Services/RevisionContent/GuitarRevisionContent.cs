@@ -31,32 +31,8 @@ public class GuitarRevisionContent(
 
   public int? GetEntityId(GuitarRevision revision) => revision.GuitarId;
 
-  public async Task<bool> ReferencesReadyAsync(GuitarRevision revision)
-    => (revision.BrandRevisionId == null || await context.BrandRevisions.AnyAsync(r => r.Id == revision.BrandRevisionId
-      && r.RevisionMetadata.Status == Enums.RevisionStatus.Committed && r.BrandId != null))
-      && (revision.LuthierRevisionId == null || await context.LuthierRevisions.AnyAsync(r => r.Id == revision.LuthierRevisionId
-      && r.RevisionMetadata.Status == Enums.RevisionStatus.Committed && r.LuthierId != null));
-
-  public async Task<bool> IsVerifiedAsync(int userId, Guitar? original, GuitarRevision proposal)
-  {
-    if (proposal.GuitarId != null && await context.UserGuitarVerifications.AnyAsync(v =>
-      v.UserId == userId && v.GuitarId == proposal.GuitarId)) return true;
-    var brandId = proposal.BrandId ?? (proposal.BrandRevisionId == null ? null
-      : await context.BrandRevisions.Where(r => r.Id == proposal.BrandRevisionId).Select(r => r.BrandId).SingleAsync());
-    var luthierId = proposal.LuthierId ?? (proposal.LuthierRevisionId == null ? null
-      : await context.LuthierRevisions.Where(r => r.Id == proposal.LuthierRevisionId).Select(r => r.LuthierId).SingleAsync());
-    return (original == null || await HasMakerScopeAsync(userId, original.BrandId, original.LuthierId))
-      && await HasMakerScopeAsync(userId, brandId, luthierId);
-  }
-
-  private Task<bool> HasMakerScopeAsync(int userId, int? brandId, int? luthierId)
-    => context.UserBrandVerifications.Where(v => v.UserId == userId && v.BrandId == brandId && v.Extended).Select(v => v.UserId)
-      .Concat(context.UserLuthierVerifications.Where(v => v.UserId == userId && v.LuthierId == luthierId && v.Extended).Select(v => v.UserId))
-      .AnyAsync();
-
   public async Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
-    => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id,
-        pending: input.BrandRevisionId != null || input.LuthierRevisionId != null)
+    => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id)
       ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
       ?? await ValidateMaterialsAsync(input);
@@ -67,57 +43,11 @@ public class GuitarRevisionContent(
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
       ?? await ValidateMaterialsAsync(input, true);
 
-  public async Task<string?> ValidateApprovalAsync(GuitarRevision revision)
+  public async Task<string?> ValidateCommitAsync(GuitarRevision revision)
     => await ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId)
       ?? await ValidateSpecificationsAsync(revision.GuitarTypeId, revision.GuitarBodyShapeId, revision.GuitarBracingTypeId,
         revision.NumberOfStrings, revision.NumberOfFrets, revision.ScaleLength, revision.WeightGrams)
       ?? await ValidateMaterialsAsync(revision);
-
-  private IQueryable<PendingTarget> BrandTargets => context.BrandRevisions.Select(r => new PendingTarget
-  {
-    RevisionId = r.Id,
-    EntityId = r.BrandId,
-    ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
-    AuthorId = r.RevisionMetadata.CreatedById,
-    Status = r.RevisionMetadata.Status
-  });
-  private IQueryable<PendingTarget> LuthierTargets => context.LuthierRevisions.Select(r => new PendingTarget
-  {
-    RevisionId = r.Id,
-    EntityId = r.LuthierId,
-    ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
-    AuthorId = r.RevisionMetadata.CreatedById,
-    Status = r.RevisionMetadata.Status
-  });
-
-  public async Task<string?> ValidateReferencesAsync(GuitarCreateRevisionDto input, int authorId, GuitarRevision? existing)
-    => await PendingReferences.ValidateAsync(BrandTargets,
-        input.BrandRevisionId is int brand ? [brand] : [],
-        existing?.BrandRevisionId is int oldBrand ? [oldBrand] : [], authorId)
-      ?? await PendingReferences.ValidateAsync(LuthierTargets,
-        input.LuthierRevisionId is int luthier ? [luthier] : [],
-        existing?.LuthierRevisionId is int oldLuthier ? [oldLuthier] : [], authorId);
-
-  public async Task<string?> ResolveReferencesAsync(GuitarRevision revision)
-  {
-    if (revision.BrandRevisionId is int brandId)
-    {
-      var target = await BrandTargets.SingleAsync(r => r.RevisionId == brandId);
-      var error = PendingReferences.ApprovalError([target], "Brand");
-      if (error != null) return error;
-      revision.BrandId = target.EntityId;
-      revision.BrandRevisionId = null;
-    }
-    if (revision.LuthierRevisionId is int luthierId)
-    {
-      var target = await LuthierTargets.SingleAsync(r => r.RevisionId == luthierId);
-      var error = PendingReferences.ApprovalError([target], "Luthier");
-      if (error != null) return error;
-      revision.LuthierId = target.EntityId;
-      revision.LuthierRevisionId = null;
-    }
-    return null;
-  }
 
   private async Task<string?> ValidateMaterialsAsync(IGuitarMaterials content, bool draft = false)
   {
@@ -159,7 +89,7 @@ public class GuitarRevisionContent(
     return null;
   }
 
-  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId, bool draft = false, bool pending = false)
+  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId, bool draft = false)
   {
     if (!draft && string.IsNullOrWhiteSpace(name))
       return "Name must be provided";
@@ -167,7 +97,7 @@ public class GuitarRevisionContent(
       return $"Country ID {countryId} does not exist.";
     if (brandId != null && !await brands.ExistsByIdAsync(brandId.Value))
       return $"Brand ID {brandId} does not exist.";
-    if (!draft && !pending && await guitars.ExistsAsync(new GuitarExistsParams
+    if (!draft && await guitars.ExistsAsync(new GuitarExistsParams
     {
       Name = name,
       BrandId = brandId,
@@ -181,10 +111,10 @@ public class GuitarRevisionContent(
   }
 
   public bool HasChanges(Guitar entity, GuitarCreateRevisionDto input)
-    => HasContentChanges(entity, input) || input.BrandRevisionId != null || input.LuthierRevisionId != null;
+    => HasContentChanges(entity, input);
 
   public bool HasChanges(GuitarRevision revision, GuitarCreateRevisionDto input)
-    => HasContentChanges(revision, input) || revision.BrandRevisionId != input.BrandRevisionId || revision.LuthierRevisionId != input.LuthierRevisionId;
+    => HasContentChanges(revision, input);
 
   private static bool HasContentChanges(BaseGuitarEntity content, GuitarCreateRevisionDto input)
     => content.Name != input.Name
@@ -218,8 +148,6 @@ public class GuitarRevisionContent(
     revision.BrandId = input.BrandId;
     revision.CountryId = input.CountryId;
     revision.LuthierId = input.LuthierId;
-    revision.BrandRevisionId = input.BrandRevisionId;
-    revision.LuthierRevisionId = input.LuthierRevisionId;
     revision.GuitarTypeId = input.GuitarTypeId;
     revision.GuitarBodyShapeId = input.GuitarBodyShapeId;
     revision.GuitarBracingTypeId = input.GuitarBracingTypeId;

@@ -21,7 +21,7 @@ public class SoundProfilesController(ISoundProfileService profiles) : Controller
   [AllowAnonymous]
   [HttpGet]
   public async Task<IActionResult> GetAll(int guitarId, [FromQuery] SoundProfileParams parameters, CancellationToken cancellationToken)
-    => (await profiles.GetAllAsync(guitarId, parameters, cancellationToken)).ToPagedActionResult(Response);
+    => (await profiles.GetAllAsync(guitarId, parameters, cancellationToken, ApplicationRoles.CanModerate(User))).ToPagedActionResult(Response);
 
   [Authorize]
   [HttpGet("mine")]

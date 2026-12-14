@@ -12,6 +12,8 @@ public class SoundProfileVote : BaseEntity
   public User User { get; set; } = null!;
   public DateTime UpdatedAt { get; set; }
   public string? Review { get; set; }
+  public bool IsHidden { get; set; }
+  public uint RowVersion { get; set; }
   public short? Tone { get; set; }
   public short? Sustain { get; set; }
   public short? Attack { get; set; }

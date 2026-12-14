@@ -30,10 +30,12 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
         Country = g.Country == null ? null : new CountryExcerptDto { Id = g.Country.Id, Name = g.Country.Name }
       }));
 
-  private static IQueryable<GuitaristDto> Project(IQueryable<Entities.Guitarist> query, bool includeBase = false)
+  private IQueryable<GuitaristDto> Project(IQueryable<Entities.Guitarist> query, bool includeBase = false)
     => query.AsNoTracking().AsSplitQuery().Select(g => new GuitaristDto
     {
       Id = g.Id,
+      LinkedUsername = context.GuitaristAccountLinks.Where(l => l.GuitaristId == g.Id && l.User.ShowGuitaristLink)
+        .Select(l => l.User.UserName).SingleOrDefault(),
       BaseRevisionId = includeBase ? g.Revisions.Where(r => r.RevisionMetadata.Status == RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault() : null,
       Name = g.Name,
@@ -74,50 +76,16 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
     return true;
   }
 
-  public async Task<GuitaristRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
+  public async Task<GuitaristRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
   {
-    // Keep the content and its approval token consistent across the collection reads.
+    // Keep the content and its revision token consistent across collection reads.
     await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
     var snapshot = await context.GuitaristRevisions.AsNoTracking().AsSplitQuery()
-      .Where(r => r.Id == revisionId).VisibleTo(userIsModerator, userId)
+      .Where(r => r.Id == revisionId).VisibleTo(userId)
       .Select(r => new GuitaristRevisionSnapshotDto
       {
         Id = r.Id,
         GuitaristId = r.GuitaristId,
-        PendingGuitars = r.PendingGuitars.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
-        {
-          Field = "guitars",
-          EntityType = "Guitar",
-          RevisionId = l.RevisionId,
-          EntityId = l.Revision.GuitarId,
-          Name = l.Revision.Name,
-          Status = l.Revision.RevisionMetadata.Status.ToString(),
-          IsPrimary = l.IsPrimary,
-          StartDate = l.StartDate,
-          EndDate = l.EndDate
-        }).ToList(),
-        PendingBrands = r.PendingBrands.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
-        {
-          Field = "brands",
-          EntityType = "Brand",
-          RevisionId = l.RevisionId,
-          EntityId = l.Revision.BrandId,
-          Name = l.Revision.Name,
-          Status = l.Revision.RevisionMetadata.Status.ToString(),
-          StartDate = l.StartDate,
-          EndDate = l.EndDate
-        }).ToList(),
-        PendingLuthiers = r.PendingLuthiers.OrderBy(l => l.RevisionId).Select(l => new RevisionDependencyDto
-        {
-          Field = "luthiers",
-          EntityType = "Luthier",
-          RevisionId = l.RevisionId,
-          EntityId = l.Revision.LuthierId,
-          Name = l.Revision.Name,
-          Status = l.Revision.RevisionMetadata.Status.ToString(),
-          StartDate = l.StartDate,
-          EndDate = l.EndDate
-        }).ToList(),
         Name = r.Name,
         Description = r.Description,
         Gender = r.Gender,
@@ -162,29 +130,5 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
     return snapshot;
   }
 
-  public Task<PagedList<GuitaristDuplicateCandidateDto>> GetDuplicateCandidatesAsync(
-    string name, int revisionId, EntityDirectoryParams parameters)
-  {
-    var normalized = name.Trim().ToLowerInvariant();
-    var existing = context.Guitarists.Where(g => EF.Property<string>(g, "NormalizedName") == normalized)
-      .Select(g => new GuitaristDuplicateCandidateDto
-      {
-        GuitaristId = g.Id,
-        RevisionId = null,
-        Name = g.Name,
-        Description = g.Description
-      });
-    var pending = context.GuitaristRevisions.Where(r => r.Id != revisionId && r.GuitaristId == null
-      && r.RevisionMetadata.Status == RevisionStatus.Pending && EF.Property<string>(r, "NormalizedName") == normalized)
-      .Select(r => new GuitaristDuplicateCandidateDto
-      {
-        GuitaristId = null,
-        RevisionId = r.Id,
-        Name = r.Name,
-        Description = r.Description
-      });
-    return PagedList<GuitaristDuplicateCandidateDto>.CreateAsync(
-      existing.Concat(pending).OrderBy(c => c.GuitaristId == null).ThenBy(c => c.GuitaristId).ThenBy(c => c.RevisionId),
-      parameters.Page, parameters.PageSize);
-  }
+
 }
