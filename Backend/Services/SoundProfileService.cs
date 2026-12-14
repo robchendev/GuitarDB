@@ -63,7 +63,7 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
         return ServiceResult<bool>.Failure(403, "Voting is not permitted.");
       await profiles.SaveVoteAsync(guitarId, actorId, input, cancellationToken);
       return ServiceResult<bool>.Success(200, true);
-    }, cancellationToken);
+    }, cancellationToken, serializationRetries: 2);
 
   public Task<ServiceResult<bool>> SaveReviewAsync(int guitarId, int? userId, GuitarReviewInput input, CancellationToken cancellationToken)
     => WriteAsync(guitarId, userId, async actorId =>
@@ -106,22 +106,29 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
     }, cancellationToken);
 
   private async Task<ServiceResult<bool>> WriteAsync(int guitarId, int? actorId,
-    Func<int, Task<ServiceResult<bool>>> write, CancellationToken cancellationToken)
+    Func<int, Task<ServiceResult<bool>>> write, CancellationToken cancellationToken, int serializationRetries = 0)
   {
     if (actorId == null) return ServiceResult<bool>.Failure(401, "Sign in to continue.");
-    try
+    for (var attempt = 0; ; attempt++)
     {
-      await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-      if (!await profiles.GuitarExistsAsync(guitarId, cancellationToken))
-        return ServiceResult<bool>.Failure(404, "Guitar not found.");
-      var result = await write(actorId.Value);
-      if (result.IsSuccess) await transaction.CommitAsync(cancellationToken);
-      return result;
-    }
-    catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
-    {
-      logger.LogWarning(ex, "Contribution for guitar {GuitarId} conflicted with related data.", guitarId);
-      return ServiceResult<bool>.Failure(409, "Your changes could not be saved because related data changed. Try again.");
+      try
+      {
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        if (!await profiles.GuitarExistsAsync(guitarId, cancellationToken))
+          return ServiceResult<bool>.Failure(404, "Guitar not found.");
+        var result = await write(actorId.Value);
+        if (result.IsSuccess) await transaction.CommitAsync(cancellationToken);
+        return result;
+      }
+      catch (Exception ex) when (attempt < serializationRetries && PostgresWriteConflict.IsSerializationFailure(ex))
+      {
+        logger.LogDebug("Retrying the vote for guitar {GuitarId} after a serialization conflict.", guitarId);
+      }
+      catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
+      {
+        logger.LogWarning(ex, "Contribution for guitar {GuitarId} conflicted with related data.", guitarId);
+        return ServiceResult<bool>.Failure(409, "Your changes could not be saved because related data changed. Try again.");
+      }
     }
   }
 }
