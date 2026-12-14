@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useMatches, useSubmit } from 'react-router';
 
 import { AppNavigation } from '@/components/layout/app-navigation';
@@ -18,7 +18,27 @@ export default function Shell() {
   const outletKey = user?.id ?? editorRecovery ?? 'anonymous';
   const location = useLocation();
   const submit = useSubmit();
+  const header = useRef<HTMLElement>(null);
   const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const toolbar = header.current;
+    const content = main.current;
+    if (!toolbar || !content) return;
+
+    const updateHeaderHeight = () => {
+      content.style.setProperty(
+        '--sticky-header-height',
+        `${toolbar.getBoundingClientRect().height}px`,
+      );
+    };
+    updateHeaderHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(toolbar, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     main.current?.focus();
     window.scrollTo(0, 0);
@@ -26,6 +46,7 @@ export default function Shell() {
   return (
     <>
       <AppNavigation
+        headerRef={header}
         username={user?.username ?? null}
         hasUnreadNotifications={unread.data === true}
         isAdmin={roles.includes('Admin')}

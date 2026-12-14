@@ -37,7 +37,9 @@
 .post {
   border-block-start: 1px solid var(--color-panel);
   padding-block: 0.75rem;
-  scroll-margin-block: 1rem;
+  scroll-margin-block-start: calc(
+    var(--sticky-header-height, var(--navigation-height, 60px)) + 1rem
+  );
 }
 
 .postHeading {
