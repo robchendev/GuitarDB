@@ -214,6 +214,65 @@ namespace Backend.Migrations
                     b.ToTable("material_grades", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.DiscussionNotification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("ForumPostId")
+                        .HasColumnType("integer")
+                        .HasColumnName("forum_post_id");
+
+                    b.Property<bool>("Mentioned")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mentioned");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<int>("RecipientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("recipient_id");
+
+                    b.Property<bool>("Replied")
+                        .HasColumnType("boolean")
+                        .HasColumnName("replied");
+
+                    b.Property<int?>("ReviewCommentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("review_comment_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_discussion_notifications");
+
+                    b.HasIndex("ForumPostId")
+                        .HasDatabaseName("ix_discussion_notifications_forum_post_id");
+
+                    b.HasIndex("RecipientId")
+                        .HasDatabaseName("ix_discussion_notifications_recipient_id")
+                        .HasFilter("read_at IS NULL");
+
+                    b.HasIndex("ReviewCommentId")
+                        .HasDatabaseName("ix_discussion_notifications_review_comment_id");
+
+                    b.HasIndex("RecipientId", "Id")
+                        .HasDatabaseName("ix_discussion_notifications_recipient_id_id");
+
+                    b.ToTable("discussion_notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_discussion_notifications_source", "(forum_post_id IS NULL) <> (review_comment_id IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Entities.ForumPost", b =>
                 {
                     b.Property<int>("Id")
@@ -249,6 +308,10 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("number");
 
+                    b.Property<int?>("ReplyToId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reply_to_id");
+
                     b.Property<int>("ThreadId")
                         .HasColumnType("integer")
                         .HasColumnName("thread_id");
@@ -258,6 +321,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("AuthorId")
                         .HasDatabaseName("ix_forum_posts_author_id");
+
+                    b.HasIndex("ReplyToId")
+                        .HasDatabaseName("ix_forum_posts_reply_to_id");
 
                     b.HasIndex("ThreadId", "Number")
                         .IsUnique()
@@ -982,6 +1048,10 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("number");
 
+                    b.Property<int?>("ReplyToId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reply_to_id");
+
                     b.Property<int>("ReviewId")
                         .HasColumnType("integer")
                         .HasColumnName("review_id");
@@ -991,6 +1061,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("AuthorId")
                         .HasDatabaseName("ix_review_comments_author_id");
+
+                    b.HasIndex("ReplyToId")
+                        .HasDatabaseName("ix_review_comments_reply_to_id");
 
                     b.HasIndex("ReviewId", "Number")
                         .IsUnique()
@@ -1651,6 +1724,18 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("normalized_user_name");
 
+                    b.Property<bool>("NotifyMentions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("notify_mentions");
+
+                    b.Property<bool>("NotifyReplies")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("notify_replies");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
@@ -1872,6 +1957,32 @@ namespace Backend.Migrations
                     b.Navigation("Country");
                 });
 
+            modelBuilder.Entity("Backend.Entities.DiscussionNotification", b =>
+                {
+                    b.HasOne("Backend.Entities.ForumPost", "ForumPost")
+                        .WithMany()
+                        .HasForeignKey("ForumPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_discussion_notifications_forum_posts_forum_post_id");
+
+                    b.HasOne("Backend.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_discussion_notifications_asp_net_users_recipient_id");
+
+                    b.HasOne("Backend.Entities.ReviewComment", "ReviewComment")
+                        .WithMany()
+                        .HasForeignKey("ReviewCommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_discussion_notifications_review_comments_review_comment_id");
+
+                    b.Navigation("ForumPost");
+
+                    b.Navigation("ReviewComment");
+                });
+
             modelBuilder.Entity("Backend.Entities.ForumPost", b =>
                 {
                     b.HasOne("Backend.Entities.User", "Author")
@@ -1880,7 +1991,13 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_forum_posts_users_author_id");
 
-                    b.HasOne("Backend.Entities.ForumThread", null)
+                    b.HasOne("Backend.Entities.ForumPost", null)
+                        .WithMany()
+                        .HasForeignKey("ReplyToId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_forum_posts_forum_posts_reply_to_id");
+
+                    b.HasOne("Backend.Entities.ForumThread", "Thread")
                         .WithMany("Posts")
                         .HasForeignKey("ThreadId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1888,6 +2005,8 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_forum_posts_forum_threads_thread_id");
 
                     b.Navigation("Author");
+
+                    b.Navigation("Thread");
                 });
 
             modelBuilder.Entity("Backend.Entities.Guitar", b =>
@@ -2415,7 +2534,13 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_review_comments_users_author_id");
 
-                    b.HasOne("Backend.Entities.GuitarReview", null)
+                    b.HasOne("Backend.Entities.ReviewComment", null)
+                        .WithMany()
+                        .HasForeignKey("ReplyToId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_review_comments_review_comments_reply_to_id");
+
+                    b.HasOne("Backend.Entities.GuitarReview", "Review")
                         .WithMany()
                         .HasForeignKey("ReviewId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2423,6 +2548,8 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_review_comments_guitar_reviews_review_id");
 
                     b.Navigation("Author");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.BrandRevision", b =>

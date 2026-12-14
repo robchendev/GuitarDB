@@ -9,6 +9,7 @@ public abstract class DiscussionPost : BaseEntity
   public int Number { get; set; }
   public int? AuthorId { get; set; }
   public User? Author { get; set; }
+  public int? ReplyToId { get; set; }
   public string Body { get; set; } = string.Empty;
   public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
   public DateTime? EditedAt { get; set; }
@@ -18,9 +19,11 @@ public abstract class DiscussionPost : BaseEntity
 public class ForumPost : DiscussionPost
 {
   public int ThreadId { get; set; }
+  public ForumThread Thread { get; set; } = null!;
 }
 
 public class ReviewComment : DiscussionPost
 {
   public int ReviewId { get; set; }
+  public GuitarReview Review { get; set; } = null!;
 }

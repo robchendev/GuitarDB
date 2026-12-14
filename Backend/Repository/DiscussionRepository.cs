@@ -81,7 +81,8 @@ public class DiscussionRepository(DataContext context)
         !post.IsHidden || actor.CanModerate ? post.AuthorId : null,
         !post.IsHidden || actor.CanModerate ? post.Author!.UserName : null,
         !post.IsHidden || actor.CanModerate ? post.Body : null,
-        post.CreatedAt, !post.IsHidden || actor.CanModerate ? post.EditedAt : null, post.IsHidden))
+        post.CreatedAt, !post.IsHidden || actor.CanModerate ? post.EditedAt : null, post.IsHidden,
+        !post.IsHidden || actor.CanModerate ? post.ReplyToId : null))
       .ToListAsync(ct);
     return new DiscussionPageDto(items, page, totalPages, count,
       actor.Id.HasValue && !location.IsHidden, actor.Id.HasValue && actor.CanModerate);
@@ -94,19 +95,19 @@ public class DiscussionRepository(DataContext context)
     return thread;
   }
 
-  public async Task<DiscussionPost> AddPostAsync(DiscussionLocation location, int authorId, string body, CancellationToken ct)
+  public async Task<DiscussionPost> AddPostAsync(DiscussionLocation location, int authorId, string body, int? replyToId, CancellationToken ct)
   {
     var number = (await Posts(location).MaxAsync(post => (int?)post.Number, ct) ?? 0) + 1;
     DiscussionPost post;
     if (location.IsReview)
     {
-      var comment = new ReviewComment { ReviewId = location.Id, AuthorId = authorId, Body = body, Number = number };
+      var comment = new ReviewComment { ReviewId = location.Id, AuthorId = authorId, Body = body, Number = number, ReplyToId = replyToId };
       context.ReviewComments.Add(comment);
       post = comment;
     }
     else
     {
-      var reply = new ForumPost { ThreadId = location.Id, AuthorId = authorId, Body = body, Number = number };
+      var reply = new ForumPost { ThreadId = location.Id, AuthorId = authorId, Body = body, Number = number, ReplyToId = replyToId };
       context.ForumPosts.Add(reply);
       post = reply;
     }
@@ -116,6 +117,10 @@ public class DiscussionRepository(DataContext context)
 
   public Task<DiscussionPost?> FindPostAsync(DiscussionLocation location, int postId, CancellationToken ct)
     => Posts(location).SingleOrDefaultAsync(post => post.Id == postId, ct);
+
+  public Task<ReplyTarget?> FindReplyTargetAsync(DiscussionLocation location, int postId, CancellationToken ct)
+    => Posts(location).Where(post => post.Id == postId && !post.IsHidden)
+      .Select(post => new ReplyTarget(post.AuthorId)).SingleOrDefaultAsync(ct);
 
   public void DeletePost(DiscussionPost post)
   {
@@ -127,3 +132,4 @@ public class DiscussionRepository(DataContext context)
 }
 
 public record DiscussionLocation(int Id, bool IsReview, bool IsHidden);
+public record ReplyTarget(int? AuthorId);

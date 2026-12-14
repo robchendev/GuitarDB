@@ -22,12 +22,14 @@ import styles from './app-navigation.module.css';
 
 export function AppNavigation({
   username,
+  hasUnreadNotifications = false,
   isAdmin,
   isModerator = false,
   signInAgainFor = null,
   onSignOut,
 }: {
   username: string | null;
+  hasUnreadNotifications?: boolean;
   isAdmin: boolean;
   isModerator?: boolean;
   signInAgainFor?: number | null;
@@ -104,8 +106,22 @@ export function AppNavigation({
         <div className={styles.end}>
           {username ? (
             <details className={styles.userMenu} ref={userMenu}>
-              <summary>@{username}</summary>
+              <summary
+                data-unread={hasUnreadNotifications || undefined}
+                aria-label={
+                  hasUnreadNotifications
+                    ? `@${username}, unread notifications`
+                    : undefined
+                }
+              >
+                @{username}
+              </summary>
               <ul>
+                <li>
+                  <Link to="/notifications">
+                    Notifications{hasUnreadNotifications && ' (unread)'}
+                  </Link>
+                </li>
                 <li>
                   <Link to="/drafts">My drafts</Link>
                 </li>

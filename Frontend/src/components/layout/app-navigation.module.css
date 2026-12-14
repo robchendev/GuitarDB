@@ -109,6 +109,17 @@
 .userMenu {
   position: relative;
 
+  summary[data-unread]::after {
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline-start: 0.35em;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+    content: "";
+  }
+
   summary {
     list-style: none;
     font-size: var(--user-disclosure-size, 20px);

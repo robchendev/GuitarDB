@@ -6,6 +6,7 @@ import actions from '@/components/ui/actions.module.css';
 import { EntityDetails } from '@/components/ui/details/entity-details';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
 import table from '@/components/ui/table/table.module.css';
+import { discussionPostPath } from '@/config/paths';
 import { useAuth } from '@/lib/auth';
 import { readableDate } from '@/utils/dates';
 import { boundedInteger } from '@/utils/pagination';
@@ -13,7 +14,6 @@ import { canModerate } from '@/utils/roles';
 
 import { boardsQuery } from '../api/get-boards';
 import { topicsQuery } from '../api/get-topics';
-import { postLink } from '../paths';
 
 import styles from './forums.module.css';
 
@@ -160,7 +160,7 @@ function Topics({
                     <td>{topic.starter ?? 'Deleted user'}</td>
                     <td>
                       {topic.lastPoster && <>{topic.lastPoster} · </>}
-                      <Link to={postLink(path, topic.lastPostId)}>
+                      <Link to={discussionPostPath(path, topic.lastPostId)}>
                         <time dateTime={topic.lastPostAt}>
                           {readableDate(topic.lastPostAt, 'compact')}
                         </time>

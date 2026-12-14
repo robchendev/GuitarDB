@@ -45,7 +45,7 @@ public class DiscussionsController(DiscussionService discussions) : ControllerBa
   [Authorize]
   [HttpPost(ThreadPosts)]
   [HttpPost(ReviewComments)]
-  public async Task<IActionResult> Reply([FromRoute] int? threadId, [FromRoute] int? reviewId, DiscussionPostInput input, CancellationToken ct)
+  public async Task<IActionResult> Reply([FromRoute] int? threadId, [FromRoute] int? reviewId, DiscussionReplyInput input, CancellationToken ct)
     => (await discussions.ReplyAsync(Target(threadId, reviewId), input, Actor, ct)).ToActionResult();
 
   [Authorize]

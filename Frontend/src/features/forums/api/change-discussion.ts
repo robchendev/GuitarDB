@@ -10,7 +10,7 @@ const idSchema = z.object({ id: z.number().int().positive() });
 
 type Change =
   | { kind: 'topic'; input: TopicInput }
-  | { kind: 'reply'; input: PostInput }
+  | { kind: 'reply'; input: PostInput & { replyToId: number | null } }
   | { kind: 'edit'; postId: number; input: PostInput }
   | { kind: 'visibility'; postId: number; isHidden: boolean }
   | { kind: 'delete'; postId: number };

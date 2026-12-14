@@ -8,6 +8,10 @@ import type {
 
 export const editorAuthRouteId = 'entity-editor-auth';
 
+export function discussionPostPath(path: string, id: number) {
+  return `${path}?post=${id}#post-${id}`;
+}
+
 export function guitarsByMakerPath(
   field: 'brandId' | 'luthierId',
   value: number,
@@ -54,6 +58,7 @@ export function safeRedirect(value: string | null) {
     /^\/drafts\/?$/,
     /^\/recent-changes\/?$/,
     /^\/forums(?:\/(?:new|threads\/[1-9]\d*))?\/?$/,
+    /^\/notifications\/?$/,
     /^\/moderation\/?$/,
     /^\/settings(?:\/guitarist-link)?\/?$/,
     /^\/admin(?:\/(?:users|guitars|materials|server-error))?\/?$/,
