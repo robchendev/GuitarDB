@@ -10,6 +10,7 @@ describe('post-authentication destinations', () => {
     '/guitars/7/sound-profiles',
     '/guitars/7/sound-profiles?p=2',
     '/guitars/7/reviews?p=2',
+    '/guitars/7/reviews?write=1',
     '/guitars/7/reviews/2',
     '/guitars/new/revisions/11/edit',
     '/brands/1',

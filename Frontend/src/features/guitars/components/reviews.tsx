@@ -1,6 +1,6 @@
 import { useIsMutating, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
@@ -16,7 +16,11 @@ import styles from './sound-profiles.module.css';
 export function Reviews({ guitarId }: { guitarId: number }) {
   const { user } = useAuth();
   const location = useLocation();
-  const [editingUserId, setEditingUserId] = useState<number | null>(null);
+  const [search, setSearch] = useSearchParams();
+  const writeRequested = search.get('write') === '1';
+  const [editingUserId, setEditingUserId] = useState<number | null>(() =>
+    writeRequested ? (user?.id ?? null) : null,
+  );
   const editing = user?.id === editingUserId;
   const button = useRef<HTMLButtonElement>(null);
   const [drafts] = useState(() => new Map<string, string>());
@@ -33,6 +37,20 @@ export function Reviews({ guitarId }: { guitarId: number }) {
     if (wasEditing.current && !editing) button.current?.focus();
     wasEditing.current = editing;
   }, [editing]);
+  function closeEditor() {
+    setEditingUserId(null);
+    if (writeRequested) {
+      const next = new URLSearchParams(search);
+      next.delete('write');
+      setSearch(next, { replace: true });
+    }
+  }
+  const composerSearch = new URLSearchParams(search);
+  composerSearch.set('write', '1');
+  const signInPath = `/signin?${new URLSearchParams({
+    redirectUrl: `${location.pathname}?${composerSearch}`,
+  })}`;
+  if (writeRequested && !user) return <Navigate to={signInPath} replace />;
   return (
     <>
       <div className={styles.toolbar}>
@@ -42,7 +60,9 @@ export function Reviews({ guitarId }: { guitarId: number }) {
             className={actions.secondary}
             type="button"
             disabled={writing}
-            onClick={() => setEditingUserId(editing ? null : user.id)}
+            onClick={() =>
+              editing ? closeEditor() : setEditingUserId(user.id)
+            }
           >
             {editing
               ? 'Cancel'
@@ -51,10 +71,7 @@ export function Reviews({ guitarId }: { guitarId: number }) {
                 : 'Write a review'}
           </button>
         ) : (
-          <Link
-            className={actions.secondary}
-            to={`/signin?${new URLSearchParams({ redirectUrl: location.pathname + location.search })}`}
-          >
+          <Link className={actions.secondary} to={signInPath}>
             Write a review
           </Link>
         )}
@@ -72,7 +89,7 @@ export function Reviews({ guitarId }: { guitarId: number }) {
               userId={user.id}
               profile={mine.data}
               drafts={drafts}
-              onDone={() => setEditingUserId(null)}
+              onDone={closeEditor}
             />
           )}
         </>
