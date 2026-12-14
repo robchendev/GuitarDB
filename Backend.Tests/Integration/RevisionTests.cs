@@ -65,6 +65,8 @@ public sealed class RevisionTests : ApiTest
       await Status(await reader.GetAsync($"/api/{type}/revisions/{draftId}", Ct), HttpStatusCode.NotFound);
     var recent = await Read<JsonElement[]>(await Anonymous.GetAsync("/api/revisions/recent", Ct));
     Assert.DoesNotContain(recent, r => r.GetProperty("id").GetInt32() == draftId);
+    await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}/edit",
+      Content("Missing draft token"), Ct), HttpStatusCode.BadRequest);
     var saved = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}/edit",
       Content("Private name", rowVersion: draft.GetProperty("rowVersion").GetUInt32()), Ct));
     await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}/edit",

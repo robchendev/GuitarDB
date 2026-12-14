@@ -76,6 +76,8 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
           && r.RevisionMetadata.Status == RevisionStatus.Draft);
       if (revision == null) return ServiceResult<int>.Failure(404, "Private draft not found.");
       var metadata = revision.RevisionMetadata;
+      if (input.RowVersion == null)
+        return ServiceResult<int>.Failure(400, "RowVersion is required to edit a draft.");
       if (input.RowVersion != metadata.RowVersion)
         return ServiceResult<int>.Failure(409, "The draft changed. Reload before editing.");
       var entityId = content.GetEntityId(revision);
