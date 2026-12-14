@@ -1,5 +1,5 @@
-using System.Data;
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using Backend.Common;
 using Backend.Common.Interfaces;
 using Backend.Common.Params;
@@ -15,380 +15,219 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services;
 
-public class RevisionService(
-  DataContext context,
-  IRevisionMetadataRepository metadataRepository,
-  ILogger<RevisionService> logger
-) : IRevisionService
+public class RevisionService(DataContext context, IRevisionMetadataRepository metadataRepository, ILogger<RevisionService> logger)
+  : IRevisionService
 {
   public Task<ServiceResult<int>> SubmitAsync<TEntity, TRevision, TInput>(
     IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TInput input, RevisionActor actor)
-    where TEntity : class, IHasId
+    where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
-    => ExecuteAsync(actor, false, async userId =>
+    => ExecuteAsync(actor, async userId =>
     {
-      TEntity? entity = null;
-      if (entityId != null)
-      {
-        entity = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
-        if (entity == null)
-          return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
-      }
-
-      var parent = entityId == null ? null : await CommittedRevisions(content, entityId.Value)
-        .OrderByDescending(r => r.Version).FirstOrDefaultAsync();
-      if (entityId != null && parent == null)
-        return ServiceResult<int>.Failure(400, $"Revision version for {content.EntityType} ID '{entityId}' does not exist");
-      if (parent != null && !input.SaveAsDraft && input.BaseRevisionId is int expectedBase && parent.Id != expectedBase)
-        return ServiceResult<int>.Failure(409, "The public entry changed after you opened it. Review the current version before submitting.");
-
-      var error = ValidateInput(input, input.SaveAsDraft)
-        ?? (input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity))
-        ?? await content.ValidateReferencesAsync(input, userId, null);
-      if (error != null)
-        return ServiceResult<int>.Failure(400, error);
-
-      if (!input.SaveAsDraft && entity != null && !content.HasChanges(entity, input))
-        return ServiceResult<int>.Failure(400, $"No changes detected for {content.EntityType} ID '{entityId}'. Revision not created.");
-
+      var entity = entityId == null ? null : await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
+      if (entityId != null && entity == null) return ServiceResult<int>.Failure(404, $"{content.EntityType} not found.");
+      var parent = entityId == null ? null : await LatestAsync(content, entityId.Value);
+      if (entityId != null && parent == null) return ServiceResult<int>.Failure(409, "The public entry has no committed revision.");
+      if (!input.SaveAsDraft && parent != null && input.BaseRevisionId is int expected && expected != parent.Id)
+        return ServiceResult<int>.Failure(409, "The public entry changed. Review the current version before submitting.");
       if (input.SaveAsDraft && entityId != null)
       {
-        if (input.BaseRevisionId == null)
-          return ServiceResult<int>.Failure(400, "The starting committed revision is required to save an edit draft.");
-        parent = await CommittedRevisions(content, entityId.Value).SingleOrDefaultAsync(r => r.Id == input.BaseRevisionId);
-        if (parent == null)
-          return ServiceResult<int>.Failure(400, "The draft base must be a committed revision of the same entity.");
+        parent = await EntityRevisions(content, entityId.Value).SingleOrDefaultAsync(r =>
+          r.Id == input.BaseRevisionId && r.Status == RevisionStatus.Committed);
+        if (parent == null) return ServiceResult<int>.Failure(400, "The starting committed revision is required to save an edit draft.");
       }
+      var error = ValidateInput(input, input.SaveAsDraft)
+        ?? (input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity));
+      if (error != null) return ServiceResult<int>.Failure(400, error);
+      if (!input.SaveAsDraft && await PublicationErrorAsync(userId, entity) is { } permissionError)
+        return ServiceResult<int>.Failure(403, permissionError);
+      if (!input.SaveAsDraft && entity != null && !content.HasChanges(entity, input))
+        return ServiceResult<int>.Failure(400, "No changes detected. Revision not created.");
 
       var metadata = new RevisionMetadata
       {
-        Status = input.SaveAsDraft ? RevisionStatus.Draft : RevisionStatus.Pending,
+        Status = RevisionStatus.Draft,
         ParentRevisionId = parent?.Id,
-        Comment = input.Comment,
+        CreatedById = userId,
         CreatedAt = DateTime.UtcNow,
-        CreatedById = userId
+        Comment = input.Comment
       };
       context.RevisionMetadatas.Add(metadata);
-
-      // Persist the shared key before constructing the snapshot.
+      // Typed snapshots require the shared, positive database-generated key.
       await context.SaveChangesAsync();
       var revision = content.CreateSnapshot(metadata.Id, entity, input);
       revision.RevisionMetadata = metadata;
       context.Set<TRevision>().Add(revision);
       if (!input.SaveAsDraft)
-        return await AutoApproveAsync(content, entity, revision, userId);
+        return await CommitAsync(content, entity, parent, revision, userId);
       return ServiceResult<int>.Success(200, metadata.Id);
     });
 
   public Task<ServiceResult<int>> EditAsync<TEntity, TRevision, TInput>(
     IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, TInput input, RevisionActor actor)
-    where TEntity : class, IHasId
+    where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
-    => ExecuteAsync(actor, false, async userId =>
+    => ExecuteAsync(actor, async userId =>
     {
       var revision = await context.Set<TRevision>().AsSplitQuery().Include(r => r.RevisionMetadata)
-        .SingleOrDefaultAsync(r => r.Id == revisionId);
-      if (revision == null)
-        return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' does not exist");
-
+        .SingleOrDefaultAsync(r => r.Id == revisionId && r.RevisionMetadata.CreatedById == userId
+          && r.RevisionMetadata.Status == RevisionStatus.Draft);
+      if (revision == null) return ServiceResult<int>.Failure(404, "Private draft not found.");
       var metadata = revision.RevisionMetadata;
-      if (input.SubmitDraft && metadata.Status != RevisionStatus.Draft)
-        return ServiceResult<int>.Failure(400, "Only a private draft can be submitted.");
-      if (metadata.Status != RevisionStatus.Committed && metadata.CreatedById != userId)
-        return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' does not exist");
-      if (metadata.Status != RevisionStatus.Pending && metadata.Status != RevisionStatus.Draft)
-        return ServiceResult<int>.Failure(400, $"Revision ID '{revisionId}' is not pending or draft");
-      if (metadata.CreatedById != userId)
-        return ServiceResult<int>.Failure(403, $"User ID {userId} is not the author of Revision ID '{revisionId}'");
-
       if (input.RowVersion == null)
-        return ServiceResult<int>.Failure(400, "RowVersion is required to edit a revision.");
-      if (metadata.RowVersion != input.RowVersion.Value)
-        return ServiceResult<int>.Failure(409, $"Revision ID '{revisionId}' has changed. Reload before editing.");
-
+        return ServiceResult<int>.Failure(400, "RowVersion is required to edit a draft.");
+      if (input.RowVersion != metadata.RowVersion)
+        return ServiceResult<int>.Failure(409, "The draft changed. Reload before editing.");
       var entityId = content.GetEntityId(revision);
       if (input.SubmitDraft && entityId == null && metadata.ParentRevisionId != null)
-        return ServiceResult<int>.Failure(409, "The original public entry was deleted. This draft cannot be submitted as a new entry.");
-      TEntity? entity = null;
-      if (entityId != null)
+        return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
+      var entity = entityId == null ? null : await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
+      if (entityId != null && entity == null) return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
+      var error = ValidateInput(input, !input.SubmitDraft)
+        ?? (input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity));
+      RevisionMetadata? parent = null;
+      if (input.SubmitDraft)
       {
-        entity = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
-        if (entity == null)
-          return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
+        if (error != null) return ServiceResult<int>.Failure(400, error);
+        if (await PublicationErrorAsync(userId, entity) is { } permissionError)
+          return ServiceResult<int>.Failure(403, permissionError);
+        if (entityId != null)
+        {
+          parent = await LatestAsync(content, entityId.Value);
+          if (parent == null || (metadata.ParentRevisionId != parent.Id && input.BaseRevisionId != parent.Id))
+            return ServiceResult<int>.Failure(409, "The public entry changed. Review the latest revision before submitting.");
+          if (entity != null && !content.HasChanges(entity, input))
+            return ServiceResult<int>.Failure(400, "No changes detected. Revision not submitted.");
+          metadata.ParentRevisionId = parent.Id;
+        }
       }
-
-      var savingDraft = metadata.Status == RevisionStatus.Draft && !input.SubmitDraft;
-      var error = ValidateInput(input, savingDraft)
-        ?? (savingDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity))
-        ?? await content.ValidateReferencesAsync(input, userId, revision);
-      if (error != null)
-        return ServiceResult<int>.Failure(400, error);
-      if (!savingDraft && entity != null && !content.HasChanges(entity, input))
-        return ServiceResult<int>.Failure(400, $"No changes detected for {content.EntityType} ID '{entityId}'. Revision not updated.");
-      if (!savingDraft && !input.SubmitDraft && !content.HasChanges(revision, input) && metadata.Comment == input.Comment)
-        return ServiceResult<int>.Failure(400, $"No changes detected for Revision ID '{revisionId}'. Revision not updated.");
-      if (input.SubmitDraft && entityId != null)
-      {
-        var latest = await CommittedRevisions(content, entityId.Value).OrderByDescending(r => r.Version).FirstOrDefaultAsync();
-        if (latest == null)
-          return ServiceResult<int>.Failure(409, "The draft's public entry no longer exists.");
-        if (metadata.ParentRevisionId != latest.Id && input.BaseRevisionId != latest.Id)
-          return ServiceResult<int>.Failure(409, "The public entry changed after this draft was started. Review the latest committed revision before submitting.");
-        metadata.ParentRevisionId = latest.Id;
-      }
-      if (savingDraft && !content.HasChanges(revision, input) && metadata.Comment == input.Comment)
-        return ServiceResult<int>.Success(200, revisionId);
-
+      if (error != null) return ServiceResult<int>.Failure(400, error);
       content.UpdateSnapshot(revision, input);
-      if (input.SubmitDraft) metadata.Status = RevisionStatus.Pending;
       metadata.Comment = input.Comment;
       StampUpdate(metadata, userId);
-      // Advance xmin even when audit values are unchanged.
       context.Entry(metadata).Property(r => r.UpdatedAt).IsModified = true;
-      if (!savingDraft)
-        return await AutoApproveAsync(content, entity, revision, userId);
-      return ServiceResult<int>.Success(200, revisionId);
+      return input.SubmitDraft
+        ? await CommitAsync(content, entity, parent, revision, userId)
+        : ServiceResult<int>.Success(200, revisionId);
     });
 
-  public Task<ServiceResult<int>> ApproveAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, int revisionId, uint rowVersion, RevisionActor actor)
-    where TEntity : class, IHasId
-    where TRevision : class, IRevisionEntity
-    where TInput : BaseRevisionDto
-    => ExecuteAsync(actor, false, async userId =>
+  private async Task<string?> PublicationErrorAsync<TEntity>(int userId, TEntity? entity)
+    where TEntity : class, IRevisableEntity
+  {
+    var access = await context.Users.Where(u => u.Id == userId).Select(u => new
     {
-      var revision = await context.Set<TRevision>().AsSplitQuery().Include(r => r.RevisionMetadata)
-        .SingleOrDefaultAsync(r => r.Id == revisionId && (actor.IsModerator || r.RevisionMetadata.CreatedById == userId));
-      if (revision == null)
-        return actor.IsModerator
-          ? ServiceResult<int>.Failure(400, $"Revision for {content.EntityType} Revision ID '{revisionId}' does not exist, is the entity type wrong?")
-          : ServiceResult<int>.Failure(403, "You can only approve your own revisions within your trusted or verified scope.");
-
-      if (!actor.IsModerator && !await HasOwnApprovalScopeAsync(content, revision, userId))
-        return ServiceResult<int>.Failure(403, "You can only approve your own revisions within your trusted or verified scope.");
-
-      var metadata = revision.RevisionMetadata;
-      if (metadata.Status != RevisionStatus.Pending)
-        return ServiceResult<int>.Failure(403, $"Cannot approve Entity Revision ID '{revisionId}' because its status is not 'Pending'.");
-      if (metadata.RowVersion != rowVersion)
-        return ServiceResult<int>.Failure(409, $"Cannot approve Entity Revision ID '{revisionId}' because it has changed since the approved review was loaded.");
-      return await CommitRevisionAsync(content, entityId, revision, userId);
-    });
-
-  public async Task<bool> CanApproveOwnRevisionAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, RevisionActor actor)
-    where TEntity : class, IHasId
-    where TRevision : class, IRevisionEntity
-    where TInput : BaseRevisionDto
-  {
-    if (actor.UserId == null) return false;
-    var revision = await context.Set<TRevision>().AsNoTracking().AsSplitQuery()
-      .SingleOrDefaultAsync(r => r.Id == revisionId && r.RevisionMetadata.CreatedById == actor.UserId
-        && r.RevisionMetadata.Status == RevisionStatus.Pending);
-    return revision != null && await HasOwnApprovalScopeAsync(content, revision, actor.UserId.Value);
+      u.CanEdit,
+      Moderator = u.UserRoles.Any(r => r.Role.Name == ApplicationRoles.Admin || r.Role.Name == ApplicationRoles.Moderator)
+    }).SingleOrDefaultAsync();
+    if (access == null || !access.CanEdit) return "Editing is not permitted.";
+    if (access.Moderator) return null;
+    if (entity?.IsLocked == true) return "This entry is locked. Only moderators can publish changes.";
+    return await context.ModerationSettings.AnyAsync(s => s.EditingPaused)
+      ? "Contributor entity editing is temporarily paused." : null;
   }
 
-  private async Task<bool> HasOwnApprovalScopeAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, TRevision revision, int userId)
-    where TEntity : class, IHasId
+  private async Task<ServiceResult<int>> CommitAsync<TEntity, TRevision, TInput>(
+    IRevisionContent<TEntity, TRevision, TInput> content, TEntity? entity, RevisionMetadata? parent, TRevision revision, int userId)
+    where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
   {
-    var entityId = content.GetEntityId(revision);
-    var original = entityId == null ? null
-      : await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
-    return await HasAutoApprovalScopeAsync(content, original, revision, userId);
-  }
-
-  private async Task<bool> HasAutoApprovalScopeAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, TEntity? original, TRevision revision, int userId)
-    where TEntity : class, IHasId
-    where TRevision : class, IRevisionEntity
-    where TInput : BaseRevisionDto
-    => await context.UserRoles.AnyAsync(r => r.UserId == userId && r.Role.Name == ApplicationRoles.Trusted)
-      || await content.IsVerifiedAsync(userId, original, revision);
-
-  private async Task<ServiceResult<int>> AutoApproveAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, TEntity? original, TRevision revision, int userId)
-    where TEntity : class, IHasId
-    where TRevision : class, IRevisionEntity
-    where TInput : BaseRevisionDto
-  {
-    if (!await HasAutoApprovalScopeAsync(content, original, revision, userId)
-      || !await content.ReferencesReadyAsync(revision))
-      return ServiceResult<int>.Success(200, revision.Id);
-
-    var result = await CommitRevisionAsync(content, content.GetEntityId(revision), revision, userId);
-    return result.IsSuccess ? ServiceResult<int>.Success(200, revision.Id) : result;
-  }
-
-  private async Task<ServiceResult<int>> CommitRevisionAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TRevision revision, int userId)
-    where TEntity : class, IHasId
-    where TRevision : class, IRevisionEntity
-    where TInput : BaseRevisionDto
-  {
-    var revisionId = revision.Id;
-    var metadata = revision.RevisionMetadata;
-    if (content.GetEntityId(revision) != entityId)
-      return ServiceResult<int>.Failure(400, $"{content.EntityType} ID on Revision and provided {content.EntityType} ID are different.");
-    if ((entityId == null) != (metadata.ParentRevisionId == null))
-      return ServiceResult<int>.Failure(400, "A new entity revision must have no parent; an update revision must have a parent.");
-
-    var error = await content.ResolveReferencesAsync(revision) ?? await content.ValidateApprovalAsync(revision);
-    if (error != null)
-      return ServiceResult<int>.Failure(400, error);
-
-    TEntity entity;
-    int version;
-    if (entityId == null)
+    var error = await content.ValidateCommitAsync(revision);
+    if (error != null) return ServiceResult<int>.Failure(400, error);
+    if (entity == null)
     {
       entity = content.CreateEntity(revision);
       context.Set<TEntity>().Add(entity);
       content.Link(revision, entity);
-      version = 1;
     }
-    else
-    {
-      var existing = await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
-      if (existing == null)
-        return ServiceResult<int>.Failure(400, $"{content.EntityType} ID '{entityId}' does not exist");
-
-      var committed = CommittedRevisions(content, entityId.Value);
-      if (!await committed.AnyAsync(r => r.Id == metadata.ParentRevisionId))
-        return ServiceResult<int>.Failure(400, "The parent must be a committed revision of the same entity.");
-      var latest = await committed.OrderByDescending(r => r.Version).FirstOrDefaultAsync();
-      if (latest?.Version == null || latest.Version < 1)
-        return ServiceResult<int>.Failure(400, $"Revision version for {content.EntityType} ID '{entityId}' does not exist");
-
-      entity = existing;
-      content.Apply(revision, entity);
-      version = checked(latest.Version.Value + 1);
-      metadata.ParentRevisionId = latest.Id;
-
-      var siblings = await EntityRevisions(content, entityId)
-        .Where(r => r.Id != revisionId && r.Status == RevisionStatus.Pending)
-        .ToListAsync();
-      foreach (var sibling in siblings)
-      {
-        sibling.ParentRevisionId = revisionId;
-        StampUpdate(sibling, userId);
-      }
-    }
-
+    else content.Apply(revision, entity);
+    var metadata = revision.RevisionMetadata;
     metadata.Status = RevisionStatus.Committed;
-    metadata.Version = version;
+    metadata.Version = checked((parent?.Version ?? 0) + 1);
     StampUpdate(metadata, userId);
     await context.SaveChangesAsync();
-    return ServiceResult<int>.Success(200, entity.Id);
+    return ServiceResult<int>.Success(200, revision.Id);
   }
-
-  public Task<ServiceResult<int>> RejectAsync(int revisionId, uint rowVersion, RevisionActor actor)
-    => ExecuteAsync(actor, true, async userId =>
-    {
-      var metadata = await context.RevisionMetadatas.SingleOrDefaultAsync(r => r.Id == revisionId);
-      if (metadata == null)
-        return ServiceResult<int>.Failure(404, $"Entity Revision ID '{revisionId}' not found");
-      if (metadata.Status != RevisionStatus.Pending)
-        return ServiceResult<int>.Failure(403, $"Cannot reject Entity Revision ID '{revisionId}' because its status is not 'Pending'.");
-      if (metadata.RowVersion != rowVersion)
-        return ServiceResult<int>.Failure(409, $"Cannot reject Entity Revision ID '{revisionId}' because it has changed since the reviewed version was loaded.");
-
-      metadata.Status = RevisionStatus.Rejected;
-      StampUpdate(metadata, userId);
-      return ServiceResult<int>.Success(200, revisionId);
-    });
 
   public Task<PagedList<RevisionMetadataExcerptDto>> GetRevisionExcerptsAsync(
-    IRevisionIdentitySource source, RevisionParams parameters, int? entityId, RevisionActor actor)
-  {
-    var query = EntityRevisions(source, entityId).Where(r => r.Status != RevisionStatus.Draft);
-
-    if (entityId == null)
-      query = query.Where(r => r.Status == RevisionStatus.Pending);
-    else if (!actor.IsModerator || parameters.CommittedOnly == true)
-      query = query.Where(r => r.Status == RevisionStatus.Committed);
-
-    var excerpts = query.OrderByDescending(r => r.Id).Select(r => new RevisionMetadataExcerptDto
-    {
-      Id = r.Id,
-      Comment = r.Comment,
-      Status = r.Status.ToString(),
-      Version = r.Version,
-      ParentRevisionId = r.ParentRevisionId,
-      CreatedAt = r.CreatedAt,
-      UpdatedAt = r.UpdatedAt,
-      CreatedBy = r.CreatedBy == null ? null : r.CreatedBy.UserName
-    });
-    return PagedList<RevisionMetadataExcerptDto>.CreateAsync(excerpts, parameters.Page, parameters.PageSize);
-  }
-
-  public async Task<ServiceResult<RevisionMetadataDto>> GetRevisionMetadataAsync(int id, RevisionActor actor)
-  {
-    var revision = await metadataRepository.GetRevisionMetadataAsync(id, actor.UserId);
-    return revision == null
-      ? ServiceResult<RevisionMetadataDto>.Failure(404, $"Revision ID '{id}' not found.")
-      : ServiceResult<RevisionMetadataDto>.Success(200, revision);
-  }
+    IRevisionIdentitySource source, RevisionParams parameters, int entityId)
+    => PagedList<RevisionMetadataExcerptDto>.CreateAsync(EntityRevisions(source, entityId)
+      .Where(r => r.Status == RevisionStatus.Committed).OrderByDescending(r => r.Id)
+      .Select(r => new RevisionMetadataExcerptDto
+      {
+        Id = r.Id,
+        Comment = r.Comment,
+        Status = r.Status.ToString(),
+        Version = r.Version,
+        ParentRevisionId = r.ParentRevisionId,
+        CreatedAt = r.CreatedAt,
+        UpdatedAt = r.UpdatedAt,
+        CreatedBy = r.CreatedBy == null ? null : r.CreatedBy.UserName
+      }), parameters.Page, parameters.PageSize);
 
   public async Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetUserRevisionMetadatasAsync(
     int userId, UserRevisionParams parameters, RevisionActor actor)
   {
-    if (actor.UserId == null)
-      return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Authentication is required.");
-    if (!actor.IsModerator && userId != actor.UserId)
-      return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(403, $"User with ID {actor.UserId} is not allowed to access non-committed revisions of user {userId}");
-
+    if (actor.UserId == null) return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Sign in to continue.");
+    if (actor.UserId != userId && !actor.IsModerator)
+      return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(403, "You cannot access another user's private revisions.");
     List<RevisionStatus> statuses = [];
-    if (!string.IsNullOrWhiteSpace(parameters.Status))
+    foreach (var value in (parameters.Status ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
     {
-      foreach (var status in parameters.Status.Split(',', StringSplitOptions.RemoveEmptyEntries))
-      {
-        if (!Enum.TryParse<RevisionStatus>(status, out var parsed) || !Enum.IsDefined(parsed))
-          return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(400, $"{status} is not a valid Revision Status");
-        statuses.Add(parsed);
-      }
+      if (!Enum.TryParse<RevisionStatus>(value, out var status) || !Enum.IsDefined(status))
+        return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(400, "Invalid revision status.");
+      statuses.Add(status);
     }
-
-    var revisions = await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses, actor.UserId == userId);
-    return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, revisions);
-  }
-
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetPendingRevisionMetadatasAsync(PendingRevisionParams parameters)
-    => metadataRepository.GetPendingRevisionMetadatasAsync(parameters);
-
-  public async Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetApprovedRevisionMetadatasAsync(
-    RevisionParams parameters, RevisionActor actor)
-  {
-    if (actor.UserId == null)
-      return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Authentication is required.");
-    if (!actor.IsModerator)
-      return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(403, "Only moderators can view their approvals.");
-
     return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200,
-      await metadataRepository.GetApprovedRevisionMetadatasAsync(parameters, actor.UserId.Value));
+      await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses, actor.UserId == userId));
   }
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
     => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId);
 
   public async Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetDraftsAsync(RevisionParams parameters, RevisionActor actor)
-    => actor.UserId == null
-      ? ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Authentication is required.")
-      : ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, await metadataRepository.GetDraftsAsync(parameters, actor.UserId.Value));
+    => actor.UserId is int id
+      ? ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, await metadataRepository.GetDraftsAsync(parameters, id))
+      : ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Sign in to continue.");
 
   public Task<ServiceResult<int>> DiscardDraftAsync(int id, uint rowVersion, RevisionActor actor)
-    => ExecuteAsync(actor, false, async userId =>
+    => ExecuteAsync(actor, async userId =>
     {
-      var metadata = await context.RevisionMetadatas.SingleOrDefaultAsync(r => r.Id == id && r.CreatedById == userId && r.Status == RevisionStatus.Draft);
-      if (metadata == null) return ServiceResult<int>.Failure(404, "Draft not found.");
-      if (metadata.RowVersion != rowVersion)
-        return ServiceResult<int>.Failure(409, "The draft changed. Reload before discarding it.");
-      context.RevisionMetadatas.Remove(metadata);
+      var draft = await context.RevisionMetadatas.SingleOrDefaultAsync(r => r.Id == id && r.CreatedById == userId && r.Status == RevisionStatus.Draft);
+      if (draft == null) return ServiceResult<int>.Failure(404, "Draft not found.");
+      if (draft.RowVersion != rowVersion) return ServiceResult<int>.Failure(409, "The draft changed. Reload before discarding.");
+      context.Remove(draft);
       return ServiceResult<int>.Success(200, id);
     });
+
+  public async Task<ServiceResult<PagedList<RecentChangeDto>>> GetRecentChangesAsync(RecentChangeParams parameters, RevisionActor actor)
+    => parameters.Reviewed != null && !actor.IsModerator
+      ? ServiceResult<PagedList<RecentChangeDto>>.Failure(403, "Only moderators can filter review state.")
+      : ServiceResult<PagedList<RecentChangeDto>>.Success(200, await metadataRepository.GetRecentChangesAsync(parameters, actor.IsModerator));
+
+  public Task<ServiceResult<int>> MarkReviewedAsync(int id, uint rowVersion, RevisionActor actor)
+    => ExecuteAsync(actor, async userId =>
+    {
+      if (!actor.IsModerator) return ServiceResult<int>.Failure(403, "Only moderators can review revisions.");
+      var revision = await context.RevisionMetadatas.SingleOrDefaultAsync(r => r.Id == id && r.Status == RevisionStatus.Committed);
+      if (revision == null) return ServiceResult<int>.Failure(404, "Published revision not found.");
+      if (revision.RowVersion != rowVersion) return ServiceResult<int>.Failure(409, "The revision changed. Reload before reviewing.");
+      revision.ReviewedAt = DateTime.UtcNow;
+      revision.ReviewedById = userId;
+      return ServiceResult<int>.Success(200, id);
+    });
+
+  private Task<RevisionMetadata?> LatestAsync(IRevisionIdentitySource source, int entityId)
+    => EntityRevisions(source, entityId).Where(r => r.Status == RevisionStatus.Committed)
+      .OrderByDescending(r => r.Version).FirstOrDefaultAsync();
+
+  private IQueryable<RevisionMetadata> EntityRevisions(IRevisionIdentitySource source, int entityId)
+    => from identity in source.Identities
+       join metadata in context.RevisionMetadatas on identity.RevisionId equals metadata.Id
+       where identity.EntityId == entityId
+       select metadata;
 
   private static string? ValidateInput(BaseRevisionDto input, bool draft)
   {
@@ -398,54 +237,28 @@ public class RevisionService(
     return !draft && string.IsNullOrWhiteSpace(input.Comment) ? "Comment is required." : null;
   }
 
-  private IQueryable<RevisionMetadata> CommittedRevisions(IRevisionIdentitySource source, int entityId)
-    => EntityRevisions(source, entityId)
-      .Where(r => r.Status == RevisionStatus.Committed && r.Version != null);
-
-  private IQueryable<RevisionMetadata> EntityRevisions(IRevisionIdentitySource source, int? entityId)
-    => from identity in source.Identities
-       join metadata in context.RevisionMetadatas on identity.RevisionId equals metadata.Id
-       where identity.EntityId == entityId
-       select metadata;
-
   private static void StampUpdate(RevisionMetadata metadata, int actorId)
   {
     metadata.UpdatedAt = DateTime.UtcNow;
     metadata.UpdatedById = actorId;
   }
 
-  private async Task<ServiceResult<int>> ExecuteAsync(
-    RevisionActor actor, bool requireModerator, Func<int, Task<ServiceResult<int>>> command)
+  private async Task<ServiceResult<int>> ExecuteAsync(RevisionActor actor, Func<int, Task<ServiceResult<int>>> work)
   {
-    if (actor.UserId == null)
-      return ServiceResult<int>.Failure(401, "Authentication is required.");
-    if (requireModerator && !actor.IsModerator)
-      return ServiceResult<int>.Failure(403, "Only moderators can approve or reject revisions.");
-
+    if (actor.UserId == null) return ServiceResult<int>.Failure(401, "Sign in to continue.");
     try
     {
       await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-      var result = await command(actor.UserId.Value);
-      if (!result.IsSuccess)
-        return result;
-
-      if (context.ChangeTracker.HasChanges())
-        await context.SaveChangesAsync();
+      var result = await work(actor.UserId.Value);
+      if (!result.IsSuccess) return result;
+      if (context.ChangeTracker.HasChanges()) await context.SaveChangesAsync();
       await transaction.CommitAsync();
       return result;
     }
-    catch (DbUpdateConcurrencyException ex)
+    catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
     {
-      logger.LogWarning(ex, "Revision command conflicted with a concurrent update.");
-      return ServiceResult<int>.Failure(409, "The revision changed during this operation. Reload it before trying again.");
-    }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
-    {
-      logger.LogWarning(ex, "Revision command conflicted with entity or revision data.");
-      return Conflict();
+      logger.LogWarning(ex, "Revision command conflicted with related data.");
+      return ServiceResult<int>.Failure(409, "Entity or revision data changed. Reload before trying again.");
     }
   }
-
-  private static ServiceResult<int> Conflict()
-    => ServiceResult<int>.Failure(409, "Entity or revision data changed or conflicts with this operation. Reload it before trying again.");
 }

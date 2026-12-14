@@ -150,15 +150,10 @@ export function EntityEditor<
         />
       );
     }
-    if (
-      snapshot.createdById !== ownerId ||
-      !['Draft', 'Pending'].includes(snapshot.status)
-    ) {
+    if (snapshot.createdById !== ownerId || snapshot.status !== 'Draft') {
       return (
         <ErrorPanel
-          error={
-            new Error('Only the author can edit a pending or draft revision.')
-          }
+          error={new Error('Only the author can edit a private draft.')}
         />
       );
     }

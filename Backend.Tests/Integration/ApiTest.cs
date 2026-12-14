@@ -172,9 +172,12 @@ public abstract class ApiTest : IAsyncLifetime
     => await Read<JsonElement>(await author.PostAsJsonAsync(
       entityId == null ? $"/api/{type}/create" : $"/api/{type}/{entityId}/create-revision", content ?? Content(), cancellationToken: TestContext.Current.CancellationToken));
 
-  protected static async Task<JsonElement> Approve(HttpClient moderator, string type, JsonElement snapshot, int? entityId = null)
-    => await Read<JsonElement>(await moderator.PostAsJsonAsync(
-      entityId == null ? $"/api/{type}/revisions/{snapshot.GetProperty("id").GetInt32()}/approve"
-        : $"/api/{type}/{entityId}/revisions/{snapshot.GetProperty("id").GetInt32()}/approve",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, cancellationToken: TestContext.Current.CancellationToken));
+  protected static async Task<JsonElement> ReadEntity(HttpClient client, string type, JsonElement snapshot, int? entityId = null)
+  {
+    Assert.Equal("Committed", snapshot.GetProperty("status").GetString());
+    var key = type switch { "guitars" => "guitarId", "brands" => "brandId", "luthiers" => "luthierId", "guitarists" => "guitaristId", _ => throw new ArgumentOutOfRangeException(nameof(type)) };
+    var id = snapshot.GetProperty(key).GetInt32();
+    if (entityId != null) Assert.Equal(entityId, id);
+    return await Read<JsonElement>(await client.GetAsync($"/api/{type}/{id}", TestContext.Current.CancellationToken));
+  }
 }

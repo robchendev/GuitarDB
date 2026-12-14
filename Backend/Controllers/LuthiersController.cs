@@ -11,8 +11,8 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
 {
   [AllowAnonymous]
   [HttpGet("lookup")]
-  public async Task<IActionResult> Lookup([FromQuery] EntityLookupParams parameters)
-    => Ok(await luthiersService.LookupAsync(parameters, Actor.UserId));
+  public async Task<IActionResult> Lookup([FromQuery] EntityDirectoryParams parameters)
+    => Ok(await luthiersService.LookupAsync(parameters));
 
   [AllowAnonymous]
   [HttpGet]
@@ -63,14 +63,8 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   [AllowAnonymous]
   [HttpGet("{luthierId:int}/revisions")]
   [ProducesResponseType(200)]
-  public async Task<IActionResult> GetRevisionExcerptsForPendingUpdates([FromQuery] RevisionParams revisionExcerptParams, int luthierId)
-    => (await luthiersService.GetRevisionExcerptsAsync(revisionExcerptParams, luthierId, Actor)).ToHistoryActionResult(Response, "Luthier");
-
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpGet("revisions")]
-  [ProducesResponseType(200)]
-  public async Task<IActionResult> GetRevisionExcerptsForPendingNew([FromQuery] RevisionParams revisionExcerptParams)
-    => (await luthiersService.GetNewRevisionExcerptsAsync(revisionExcerptParams, Actor)).ToPagedActionResult(Response);
+  public async Task<IActionResult> GetRevisionHistorys([FromQuery] RevisionParams revisionExcerptParams, int luthierId)
+    => (await luthiersService.GetRevisionExcerptsAsync(revisionExcerptParams, luthierId)).ToHistoryActionResult(Response, "Luthier");
 
   [AllowAnonymous]
   [HttpGet("revisions/{revisionId:int}")]
@@ -99,25 +93,5 @@ public class LuthiersController(ILuthierService luthiersService) : BaseApiContro
   public async Task<IActionResult> GetRevisionDiff([FromQuery] int revisionId1, [FromQuery] int revisionId2, int luthierId)
     => (await luthiersService.GetRevisionDiffAsync(revisionId1, revisionId2, luthierId, Actor)).ToActionResult();
 
-  [Authorize]
-  [HttpPost("revisions/{revisionId:int}/approve")]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(400)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  [ProducesResponseType(409)]
-  [ProducesResponseType(500)]
-  public async Task<IActionResult> ApproveCreateRevision(int revisionId, ConcurrencyDto revisionIterationDto)
-    => (await luthiersService.ApproveCreateRevisionAsync(revisionId, revisionIterationDto.RowVersion, Actor)).ToActionResult();
 
-  [Authorize]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(400)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  [ProducesResponseType(409)]
-  [ProducesResponseType(500)]
-  [HttpPost("{luthierId:int}/revisions/{revisionId:int}/approve")]  // update luthier
-  public async Task<IActionResult> ApproveUpdateRevision(int luthierId, int revisionId, ConcurrencyDto revisionIterationDto)
-    => (await luthiersService.ApproveUpdateRevisionAsync(luthierId, revisionId, revisionIterationDto.RowVersion, Actor)).ToActionResult();
 }

@@ -33,7 +33,6 @@ import { AppProvider } from './provider';
 import { AppRouter } from './router';
 import BrandRoute from './routes/brands/brand';
 import GuitarDirectoryRoute from './routes/guitars/guitars';
-import GuitarRevisionRoute from './routes/guitars/revision';
 import Shell from './routes/root';
 
 it('opens guitars by maker and combines searchable maker filters without losing search or paging context', async () => {
@@ -189,112 +188,6 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   expect(
     await screen.findByRole('button', { name: 'Luthier: Independent Builder' }),
   ).toBeVisible();
-});
-
-it('requires a moderator to reload a stale decision before using the newly reviewed version', async () => {
-  const proposal = { ...revision, parentRevisionId: 10 };
-  let rowVersion = proposal.rowVersion;
-  let diffVersion = rowVersion - 1;
-  let rejected = false;
-  const decisions: unknown[] = [];
-  vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
-    const { pathname } = new URL(requestUrl(input));
-    if (pathname === '/api/revisions/11/reject') {
-      decisions.push(requestBody(options));
-      if (decisions.length === 1) {
-        rowVersion += 1;
-        return Promise.resolve(json('The proposal changed.', 409));
-      }
-      rejected = true;
-      return Promise.resolve(new Response(null, { status: 204 }));
-    }
-    if (pathname === '/api/guitars/revisions/11')
-      return Promise.resolve(
-        json({
-          ...proposal,
-          rowVersion,
-          status: rejected ? 'Rejected' : 'Pending',
-        }),
-      );
-    if (pathname === '/api/guitars/revisions/10')
-      return Promise.resolve(
-        json({ ...revision, id: 10, version: 1, status: 'Committed' }),
-      );
-    if (pathname === '/api/guitars/7/revisions/diff')
-      return Promise.resolve(
-        json({
-          entityId: 7,
-          rowVersion: diffVersion,
-          changes: {
-            id: { old: 10, new: 11 },
-            version: { old: 1, new: null },
-            createdAt: { old: revision.createdAt, new: proposal.createdAt },
-            createdBy: { old: revision.createdBy, new: proposal.createdBy },
-            comment: { old: revision.comment, new: proposal.comment },
-          },
-        }),
-      );
-    if (pathname.endsWith('/revision-statistics'))
-      return Promise.resolve(
-        json({
-          createdAt: '2026-11-01T12:00:00Z',
-          submitted: 1,
-          pending: rejected ? 0 : 1,
-          approved: 0,
-          rejected: rejected ? 1 : 0,
-        }),
-      );
-    throw new Error(`Unexpected request: ${pathname}`);
-  });
-  setCurrentUser(sessionUser(['Admin']));
-  renderRoute(
-    <GuitarRevisionRoute />,
-    '/guitars/7/revisions/11',
-    '/guitars/:id/revisions/:revisionId1',
-  );
-  const user = userEvent.setup();
-  expect(
-    await screen.findByText(
-      /revision changed while the comparison was loading/,
-    ),
-  ).toBeVisible();
-  expect(
-    screen.getByRole('button', { name: 'Approve revision' }),
-  ).toBeDisabled();
-  expect(
-    screen.getByRole('button', { name: 'Reject revision' }),
-  ).toBeDisabled();
-  diffVersion = rowVersion;
-  await user.click(screen.getByRole('button', { name: 'Reload review' }));
-  await waitFor(() =>
-    expect(
-      screen.getByRole('button', { name: 'Reject revision' }),
-    ).toBeEnabled(),
-  );
-  await user.click(screen.getByRole('button', { name: 'Reject revision' }));
-  await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
-  expect(
-    await screen.findByText(/Reload and review its current contents/),
-  ).toBeVisible();
-  expect(
-    screen.getByRole('button', { name: 'Confirm rejection' }),
-  ).toBeDisabled();
-  expect(decisions).toEqual([{ rowVersion: proposal.rowVersion }]);
-  diffVersion = rowVersion;
-  await user.click(screen.getByRole('button', { name: 'Reload review' }));
-  const reject = await screen.findByRole('button', { name: 'Reject revision' });
-  await waitFor(() => expect(reject).toBeEnabled());
-  await user.click(reject);
-  await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
-  expect(
-    await screen.findByText(
-      'This revision is rejected and cannot be moderated.',
-    ),
-  ).toBeVisible();
-  expect(decisions).toEqual([
-    { rowVersion: proposal.rowVersion },
-    { rowVersion },
-  ]);
 });
 
 it('home resolves to the real guitar directory and an unknown route renders the real not-found page', async () => {

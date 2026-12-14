@@ -141,7 +141,9 @@ internal sealed class ApiRateLimitConvention : IApplicationModelConvention
             scope = (controller.ControllerType == typeof(CountriesController)
               && action.ActionName == nameof(CountriesController.GetAll)) || template is "lookup" or "specifications"
               ? ApiRateLimitScope.Lookup
-              : template.Length == 0 || template.EndsWith("/revisions", StringComparison.Ordinal)
+              : template.Length == 0 || (controller.ControllerType == typeof(RevisionsController)
+                && action.ActionName == nameof(RevisionsController.Recent))
+                || template.EndsWith("/revisions", StringComparison.Ordinal)
                 || template.EndsWith("/revisions/diff", StringComparison.Ordinal)
                 ? ApiRateLimitScope.Directory
                 : route.Parameters.Count > 0 ? ApiRateLimitScope.Detail : null;

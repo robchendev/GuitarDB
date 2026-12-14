@@ -9,13 +9,16 @@ namespace Backend.Controllers;
 
 public class RevisionsController(IRevisionService revisions) : BaseApiController
 {
+  [AllowAnonymous]
+  [HttpGet("recent")]
+  [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+  public async Task<IActionResult> Recent([FromQuery] RecentChangeParams parameters)
+    => (await revisions.GetRecentChangesAsync(parameters, Actor)).ToPagedActionResult(Response);
+
   [Authorize(Policy = "RequireModeratorRole")]
-  [HttpGet("{revisionId:int}")]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(404)]
-  public async Task<IActionResult> GetRevisionMetadata(int revisionId)
-    => (await revisions.GetRevisionMetadataAsync(revisionId, Actor)).ToActionResult();
+  [HttpPost("{id:int}/reviewed")]
+  public async Task<IActionResult> Review(int id, ConcurrencyDto input)
+    => (await revisions.MarkReviewedAsync(id, input.RowVersion, Actor)).ToActionResult();
 
   [Authorize]
   [HttpGet("drafts")]
@@ -24,51 +27,19 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
 
   [Authorize]
   [HttpDelete("{id:int}/draft")]
-  public async Task<IActionResult> DiscardDraft(int id, ConcurrencyDto request)
+  public async Task<IActionResult> DiscardDraft(int id, ConcurrencyDto input)
   {
-    var result = await revisions.DiscardDraftAsync(id, request.RowVersion, Actor);
+    var result = await revisions.DiscardDraftAsync(id, input.RowVersion, Actor);
     return result.IsSuccess ? NoContent() : result.ToActionResult();
   }
 
   [Authorize]
   [HttpGet("/api/users/{userId:int}/revisions")]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(401)]
-  public async Task<IActionResult> GetUserRevisionMetadatas([FromQuery] UserRevisionParams userRevisionParams, int userId)
-    => (await revisions.GetUserRevisionMetadatasAsync(userId, userRevisionParams, Actor)).ToPagedActionResult(Response);
-
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpGet("pending")]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  public async Task<IActionResult> GetPendingRevisionMetadatas([FromQuery] PendingRevisionParams revisionParams)
-    => (await revisions.GetPendingRevisionMetadatasAsync(revisionParams)).ToPagedActionResult(Response);
-
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpGet("approved")]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  public async Task<IActionResult> GetApprovedRevisionMetadatas([FromQuery] RevisionParams revisionParams)
-    => (await revisions.GetApprovedRevisionMetadatasAsync(revisionParams, Actor)).ToPagedActionResult(Response);
+  public async Task<IActionResult> UserRevisions(int userId, [FromQuery] UserRevisionParams parameters)
+    => (await revisions.GetUserRevisionMetadatasAsync(userId, parameters, Actor)).ToPagedActionResult(Response);
 
   [AllowAnonymous]
   [HttpGet("committed/{userId:int}")]
-  [ProducesResponseType(200)]
-  public async Task<IActionResult> GetCommittedRevisionMetadatas([FromQuery] RevisionParams revisionParams, int userId)
-    => (await revisions.GetCommittedRevisionMetadatasAsync(revisionParams, userId)).ToPagedActionResult(Response);
-
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpPost("{id:int}/reject")]
-  [ProducesResponseType(204)]
-  [ProducesResponseType(404)]
-  [ProducesResponseType(403)]
-  [ProducesResponseType(409)]
-  [ProducesResponseType(500)]
-  public async Task<IActionResult> RejectRevisionMetadata(int id, ConcurrencyDto request)
-  {
-    var result = await revisions.RejectAsync(id, request.RowVersion, Actor);
-    return result.IsSuccess ? NoContent() : result.ToActionResult();
-  }
+  public async Task<IActionResult> Contributions(int userId, [FromQuery] RevisionParams parameters)
+    => (await revisions.GetCommittedRevisionMetadatasAsync(parameters, userId)).ToPagedActionResult(Response);
 }

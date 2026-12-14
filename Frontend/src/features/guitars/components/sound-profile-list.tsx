@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
-import toast from 'react-hot-toast';
+import { useEffect, useId } from 'react';
 import { Link } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
-import actions from '@/components/ui/actions.module.css';
 import { PaginationControls } from '@/components/ui/table/pagination-controls';
 import table from '@/components/ui/table/table.module.css';
 import { usePagination } from '@/hooks/use-pagination';
@@ -12,30 +10,27 @@ import { useAuth } from '@/lib/auth';
 import { readableDate } from '@/utils/dates';
 import { canModerate } from '@/utils/roles';
 
-import { useDeleteSoundProfile } from '../api/delete-sound-profile';
 import { getSoundProfilesQueryOptions } from '../api/get-sound-profiles';
 import {
   getSoundProfileDisplayValue,
   soundProfileTraits,
 } from '../constants/sound-profile-traits';
-import type { SoundProfileVote } from '../types/sound-profile';
 
 import styles from './sound-profiles.module.css';
+import { DeleteSoundProfile } from './delete-sound-profile';
 
-export function SoundProfileList({
-  guitarId,
-  view,
-}: {
-  guitarId: number;
-  view: 'votes' | 'reviews';
-}) {
+export function SoundProfileList({ guitarId }: { guitarId: number }) {
   const id = useId();
   const { user, roles } = useAuth();
   const moderator = canModerate(roles);
   const { page, setPage } = usePagination();
-  const [deleting, setDeleting] = useState<number | null>(null);
-  const result = useQuery(getSoundProfilesQueryOptions(guitarId, page));
-  const remove = useDeleteSoundProfile(guitarId, user?.id ?? 0);
+  const result = useQuery(
+    getSoundProfilesQueryOptions(
+      guitarId,
+      page,
+      moderator ? (user?.id ?? null) : null,
+    ),
+  );
   const pagination = result.data?.pagination;
   const lastPage = pagination ? Math.max(1, pagination.totalPages) : null;
 
@@ -43,106 +38,18 @@ export function SoundProfileList({
     if (lastPage !== null && page > lastPage) setPage(lastPage);
   }, [lastPage, page, setPage]);
   const items = result.data?.items.filter((profile) =>
-    view === 'reviews'
-      ? Boolean(profile.review)
-      : soundProfileTraits.some(({ key }) => profile[key] !== null),
+    soundProfileTraits.some(({ key }) => profile[key] !== null),
   );
-  const deleteAction = (profile: SoundProfileVote) => {
-    if (!moderator || profile.userId === user?.id) return null;
-    const name = profile.username ?? `User #${profile.userId}`;
-    return deleting === profile.userId ? (
-      <div className={styles.confirmation}>
-        <p>Delete the sound profile by {name}?</p>
-        <div className={styles.actions}>
-          <button
-            className={actions.secondary}
-            type="button"
-            disabled={remove.isPending}
-            onClick={() =>
-              remove.mutate(profile.userId, {
-                onSuccess: () => {
-                  setDeleting(null);
-                  toast.success('Sound profile deleted.');
-                },
-              })
-            }
-          >
-            Confirm delete
-          </button>
-          <button
-            className={actions.secondary}
-            type="button"
-            disabled={remove.isPending}
-            onClick={() => setDeleting(null)}
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    ) : (
-      <button
-        className={actions.secondary}
-        type="button"
-        disabled={remove.isPending}
-        onClick={() => setDeleting(profile.userId)}
-      >
-        Delete sound profile by {name}
-      </button>
-    );
-  };
-
   return (
-    <section
-      className={styles.section}
-      aria-label={view === 'reviews' ? 'Reviews' : 'Individual sound profiles'}
-    >
-      {result.isFetching && (
-        <p role="status">
-          {view === 'reviews'
-            ? 'Loading reviews...'
-            : 'Loading sound profiles...'}
-        </p>
-      )}
+    <section className={styles.section} aria-label="Individual sound profiles">
+      {result.isFetching && <p role="status">Loading sound profiles...</p>}
       {result.isError && (
         <ErrorPanel error={result.error} retry={() => void result.refetch()} />
       )}
       {result.data && (
         <>
-          {items?.length === 0 && (
-            <p>
-              {view === 'reviews'
-                ? 'No reviews on this page.'
-                : 'No votes on this page.'}
-            </p>
-          )}
-          {view === 'reviews' && items && items.length > 0 && (
-            <ul className={styles.reviews}>
-              {items.map((profile) => (
-                <li key={profile.userId}>
-                  <div className={styles.reviewHeading}>
-                    {profile.username ? (
-                      <Link
-                        to={`/users/${encodeURIComponent(profile.username)}`}
-                      >
-                        {profile.username}
-                      </Link>
-                    ) : (
-                      `User #${profile.userId}`
-                    )}
-                    <time
-                      dateTime={profile.updatedAt}
-                      className={styles.dateCell}
-                    >
-                      {readableDate(profile.updatedAt)}
-                    </time>
-                  </div>
-                  <p className={styles.review}>{profile.review}</p>
-                  {deleteAction(profile)}
-                </li>
-              ))}
-            </ul>
-          )}
-          {view === 'votes' && items && items.length > 0 && (
+          {items?.length === 0 && <p>No votes on this page.</p>}
+          {items && items.length > 0 && (
             <div
               className={table.scroll}
               role="region"
@@ -240,7 +147,10 @@ export function SoundProfileList({
                         </td>
                         {moderator && (
                           <td headers={`${contributorId} ${id}-actions`}>
-                            {deleteAction(profile)}
+                            <DeleteSoundProfile
+                              guitarId={guitarId}
+                              profile={profile}
+                            />
                           </td>
                         )}
                       </tr>
@@ -255,17 +165,12 @@ export function SoundProfileList({
               page={page}
               pageSize={10}
               pagination={pagination}
-              loading={result.isFetching || remove.isPending}
-              onPage={(next) => {
-                setDeleting(null);
-                remove.reset();
-                setPage(next);
-              }}
+              loading={result.isFetching}
+              onPage={setPage}
             />
           )}
         </>
       )}
-      {remove.isError && <ErrorPanel error={remove.error} />}
     </section>
   );
 }

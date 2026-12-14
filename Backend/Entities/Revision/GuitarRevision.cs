@@ -12,10 +12,6 @@ public class GuitarRevision : BaseGuitarEntity, IRevisionEntity
   public int? GuitarId { get; set; } // nullable because if initial revision, guitarId doesnt exist yet
   public Guitar? Guitar { get; set; } = null!;
 
-  public int? BrandRevisionId { get; set; }
-  public BrandRevision? BrandRevision { get; set; }
-  public int? LuthierRevisionId { get; set; }
-  public LuthierRevision? LuthierRevision { get; set; }
 
   public GuitarRevision(int id)
   {

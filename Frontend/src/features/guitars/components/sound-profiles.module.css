@@ -205,10 +205,6 @@
   margin-left: auto;
 }
 
-.reviewField {
-  margin-top: 16px;
-}
-
 .reviewCount {
   font-size: 0.875rem;
   color: var(--fgColor-muted);

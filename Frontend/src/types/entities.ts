@@ -11,11 +11,7 @@ import type {
   FilterField,
 } from './entity-filters';
 import type { PageParams, Pagination } from './pagination';
-import type {
-  RevisionFieldLabels,
-  RevisionMetadata,
-  RevisionDependency,
-} from './revisions';
+import type { RevisionFieldLabels, RevisionMetadata } from './revisions';
 
 export type EntityRecord = {
   id: number;
@@ -28,18 +24,7 @@ export type EntityRevision = RevisionMetadata & {
   description: string | null;
   rowVersion: number;
   createdById: number | null;
-  canApproveOwnRevision: boolean;
   updatedBy?: string | null;
-  dependencies?: RevisionDependency[];
-};
-export type RevisionReviewProps = {
-  revision: EntityRevision;
-  entityId: number | null;
-  path: string;
-  label: string;
-  ready: boolean;
-  reload: () => void;
-  reloading: boolean;
 };
 export type EntityDiff = {
   rowVersion: number;

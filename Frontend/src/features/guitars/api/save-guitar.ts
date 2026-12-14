@@ -32,8 +32,6 @@ export function useSaveGuitar(
         method: mode === 'revision' ? 'PATCH' : 'POST',
         body: JSON.stringify({
           ...input,
-          brandRevisionId: input.brandRevisionId ?? undefined,
-          luthierRevisionId: input.luthierRevisionId ?? undefined,
           ...(mode === 'revision' ? { rowVersion } : {}),
         }),
       });

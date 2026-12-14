@@ -58,13 +58,3 @@
     padding-inline-start: 20px;
   }
 }
-
-.visibility {
-  display: grid;
-  gap: 12px;
-
-  legend {
-    font-weight: 600;
-    margin-block-end: 8px;
-  }
-}

@@ -27,12 +27,7 @@ export type RevisionContentValues = z.infer<
   ReturnType<typeof createRevisionContentSchema>
 >;
 
-const revisionStatusSchema = z.enum([
-  'Draft',
-  'Pending',
-  'Rejected',
-  'Committed',
-]);
+const revisionStatusSchema = z.enum(['Draft', 'Committed']);
 
 export const revisionMetadataSchema = z.object({
   id: z.number().int().positive(),
@@ -44,19 +39,6 @@ export const revisionMetadataSchema = z.object({
   version: z.number().int().nullable(),
   parentRevisionId: z.number().int().nullable(),
 });
-
-export const revisionDependencySchema = z.object({
-  field: z.string(),
-  entityType: z.enum(['Guitar', 'Brand', 'Luthier']),
-  revisionId: z.number().int().positive(),
-  entityId: z.number().int().positive().nullable(),
-  name: z.string(),
-  status: revisionStatusSchema,
-  isPrimary: z.boolean(),
-  startDate: z.iso.date().nullable().default(null),
-  endDate: z.iso.date().nullable().default(null),
-});
-export type RevisionDependency = z.infer<typeof revisionDependencySchema>;
 
 export type RevisionMetadata = z.infer<typeof revisionMetadataSchema>;
 
