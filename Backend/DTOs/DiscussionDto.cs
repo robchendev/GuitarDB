@@ -4,8 +4,8 @@ using Backend.Entities;
 namespace Backend.DTOs;
 
 public record ForumBoardDto(string Id, string Name);
-public record ForumThreadDto(int Id, string Title, string[] Boards, bool IsHidden);
-public record ForumTopicDto(int Id, string Title, string[] Boards, bool IsHidden, int ReplyCount,
+public record ForumThreadDto(int Id, string Title, string[] Boards);
+public record ForumTopicDto(int Id, string Title, bool IsHidden, int ReplyCount,
   string? Starter, int LastPostId, string? LastPoster, DateTime LastPostAt);
 public record DiscussionPostDto(int Id, int Number, int? AuthorId, string? AuthorName, string? Body,
   DateTime CreatedAt, DateTime? EditedAt, bool IsHidden, int? ReplyToId, int? ReplyToNumber)

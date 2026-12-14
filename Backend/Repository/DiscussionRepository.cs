@@ -22,14 +22,13 @@ public class DiscussionRepository(DataContext context)
       {
         thread.Id,
         thread.Title,
-        thread.Boards,
         First = thread.Posts.Single(post => post.Number == 1),
         Last = thread.Posts.OrderByDescending(post => post.Number).First(),
         Count = thread.Posts.Count
       })
       .OrderByDescending(thread => thread.Last.CreatedAt).ThenByDescending(thread => thread.Id)
       .Skip((int)offset).Take(pageSize)
-      .Select(thread => new ForumTopicDto(thread.Id, thread.Title, thread.Boards, thread.First.IsHidden,
+      .Select(thread => new ForumTopicDto(thread.Id, thread.Title, thread.First.IsHidden,
         thread.Count - 1, thread.First.Author!.UserName, thread.Last.Id,
         !thread.Last.IsHidden || canModerate ? thread.Last.Author!.UserName : null, thread.Last.CreatedAt))
       .ToListAsync(ct);
@@ -38,8 +37,7 @@ public class DiscussionRepository(DataContext context)
 
   public Task<ForumThreadDto?> GetThreadAsync(int threadId, bool canModerate, CancellationToken ct)
     => Threads(canModerate).Where(thread => thread.Id == threadId)
-      .Select(thread => new ForumThreadDto(thread.Id, thread.Title, thread.Boards,
-        thread.Posts.Any(post => post.Number == 1 && post.IsHidden)))
+      .Select(thread => new ForumThreadDto(thread.Id, thread.Title, thread.Boards))
       .SingleOrDefaultAsync(ct);
 
   public async Task<DiscussionLocation?> FindAsync(DiscussionTarget target, DiscussionActor actor, CancellationToken ct, bool includeFollow = false)
