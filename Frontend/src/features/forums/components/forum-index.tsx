@@ -14,7 +14,6 @@ import { canModerate } from '@/utils/roles';
 import { boardsQuery } from '../api/get-boards';
 import { topicsQuery } from '../api/get-topics';
 import { postLink } from '../paths';
-import type { Board } from '../types/discussion';
 
 import styles from './forums.module.css';
 
@@ -81,7 +80,6 @@ export function ForumIndex() {
                 </h2>
                 <Topics
                   board={item.id}
-                  boards={boards.data}
                   page={1}
                   moderator={canModerate(roles)}
                 />
@@ -90,7 +88,6 @@ export function ForumIndex() {
           ) : (
             <Topics
               board={boardId === 'all' ? null : boardId}
-              boards={boards.data}
               page={page}
               moderator={canModerate(roles)}
               onPage={(next) => {
@@ -109,13 +106,11 @@ export function ForumIndex() {
 
 function Topics({
   board,
-  boards,
   page,
   moderator,
   onPage,
 }: {
   board: string | null;
-  boards: Board[];
   page: number;
   moderator: boolean;
   onPage?: (page: number) => void;
@@ -147,9 +142,6 @@ function Topics({
             <tbody>
               {topics.map((topic) => {
                 const path = `/forums/threads/${topic.id}`;
-                const otherBoards = boards.filter(
-                  (item) => item.id !== board && topic.boards.includes(item.id),
-                );
                 return (
                   <tr key={topic.id}>
                     <th scope="row">
@@ -163,17 +155,6 @@ function Topics({
                         </Link>
                         {topic.isHidden && <span>(hidden)</span>}
                       </div>
-                      {otherBoards.length > 0 && (
-                        <div
-                          className={`${styles.boardLinks} ${styles.topicBoards}`}
-                        >
-                          {otherBoards.map((item) => (
-                            <Link key={item.id} to={`/forums?board=${item.id}`}>
-                              {item.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
                     </th>
                     <td>{topic.replyCount}</td>
                     <td>{topic.starter ?? 'Deleted user'}</td>
