@@ -8,9 +8,13 @@ import type { Values } from '../types/editor';
 
 import { invalidateGuitarQueries } from './query-keys';
 
-type GuitarInput = Omit<Values, 'brandSearch' | 'luthierSearch' | 'pickups'> & {
+type GuitarInput = Omit<
+  Values,
+  'brandSearch' | 'luthierSearch' | 'pickups' | 'stringSet'
+> & {
   baseRevisionId?: number | undefined;
   pickupIds: number[];
+  stringSetId: number | null;
 };
 
 export function useSaveGuitar(

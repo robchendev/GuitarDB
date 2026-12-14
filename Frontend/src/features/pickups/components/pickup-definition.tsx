@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 import type { EntityDefinition, EntityField } from '@/types/entities';
 
 import { getPickupQueryOptions } from '../api/get-pickup';
@@ -15,9 +17,10 @@ import {
 
 const fields: EntityField<Pickup | PickupRevision>[] = [
   {
-    key: 'maker',
-    label: pickupFieldLabels.maker,
-    value: (pickup) => pickup.maker,
+    key: 'brand',
+    label: pickupFieldLabels.brand,
+    value: ({ brand }) =>
+      brand ? <Link to={`/brands/${brand.id}`}>{brand.name}</Link> : null,
   },
   {
     key: 'type',
