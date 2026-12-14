@@ -93,12 +93,14 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
       return ServiceResult<DiscussionPostLinkDto>.Success(201, new DiscussionPostLinkDto(post.Id));
     }, ct);
 
-  public Task<ServiceResult<bool>> EditAsync(DiscussionTarget target, int postId, DiscussionPostInput input,
+  public Task<ServiceResult<bool>> EditAsync(DiscussionTarget target, int postId, DiscussionEditInput input,
     DiscussionActor actor, CancellationToken ct)
     => ChangePostAsync(target, postId, actor, (location, post, actorId) =>
     {
       if (!actor.CanModerate && (post.AuthorId != actorId || post.IsHidden || location.IsHidden))
         return ServiceResult<bool>.Failure(403, "You cannot edit this post.");
+      if (post.EditedAt != input.EditedAt)
+        return ServiceResult<bool>.Failure(409, "This post changed. Copy your edits and reopen the editor before saving.");
       var body = input.Body.Trim();
       if (post.Body != body)
       {

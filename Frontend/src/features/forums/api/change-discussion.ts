@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
+import { ApiError } from '@/utils/errors';
 
 import type { PostInput, TopicInput } from '../types/discussion';
 
@@ -12,7 +13,11 @@ type Change =
   | { kind: 'topic'; input: TopicInput }
   | { kind: 'reply'; input: PostInput & { replyToId: number | null } }
   | { kind: 'follow'; following: boolean }
-  | { kind: 'edit'; postId: number; input: PostInput }
+  | {
+      kind: 'edit';
+      postId: number;
+      input: PostInput & { editedAt: string | null };
+    }
   | { kind: 'visibility'; postId: number; isHidden: boolean }
   | { kind: 'delete'; postId: number };
 
@@ -62,6 +67,14 @@ export function useChangeDiscussion(
       );
       assertCurrentSession(user.token);
       return null;
+    },
+    onError: async (error, change) => {
+      if (
+        change.kind === 'edit' &&
+        error instanceof ApiError &&
+        error.status === 409
+      )
+        await cache.invalidateQueries({ queryKey: [...scope, endpoint] });
     },
     onSuccess: async (_, change) => {
       await Promise.all([

@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 
+const refreshInterval = 60_000;
+
 const itemSchema = z.object({
   id: z.number().int().positive(),
   mentioned: z.boolean(),
@@ -49,6 +51,7 @@ export function inboxQuery(userId: number, unreadOnly: boolean) {
         .data;
     },
     getNextPageParam: (last) => last.nextCursor,
+    refetchInterval: refreshInterval,
   });
 }
 
@@ -59,7 +62,7 @@ export function unreadNotificationsQuery(userId: number | null) {
       (await request('notifications/unread', z.boolean(), { signal })).data,
     enabled: userId !== null,
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: refreshInterval,
   });
 }
 

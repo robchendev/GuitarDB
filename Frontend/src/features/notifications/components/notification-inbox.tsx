@@ -85,18 +85,20 @@ function Items({
         query={query}
         {...(query.isPending && { loading: 'Loading notifications…' })}
       />
-      <div>
-        <button
-          className={actions.secondary}
-          type="button"
-          disabled={read.isPending || unread.data === false}
-          onClick={() => read.mutate('all')}
-        >
-          Mark all as read
-        </button>
-      </div>
+      {(unread.data || items?.some((item) => !item.readAt)) && (
+        <div className={styles.inboxActions}>
+          <button
+            className={actions.secondary}
+            type="button"
+            disabled={read.isPending}
+            onClick={() => read.mutate('all')}
+          >
+            Mark all as read
+          </button>
+        </div>
+      )}
       {items?.length === 0 && (
-        <p>
+        <p className={styles.empty}>
           {unreadOnly ? 'No unread notifications.' : 'No notifications yet.'}
         </p>
       )}
@@ -124,7 +126,7 @@ function Items({
                     ? `/forums/threads/${item.threadId}`
                     : `/guitars/${item.guitarId}/reviews/${item.reviewAuthorId}`;
                 return (
-                  <tr key={item.id}>
+                  <tr key={item.id} data-unread={!item.readAt || undefined}>
                     <td>
                       {item.mentioned && <div>Mention</div>}
                       {item.replied && <div>Post mention</div>}
@@ -133,6 +135,7 @@ function Items({
                     </td>
                     <td>
                       <Link
+                        className={styles.notificationLink}
                         to={discussionPostPath(path, item.postId)}
                         onClick={() => {
                           if (!item.readAt) read.mutate(item.id);
@@ -166,14 +169,16 @@ function Items({
         </div>
       )}
       {query.hasNextPage && (
-        <button
-          className={actions.secondary}
-          type="button"
-          disabled={query.isFetching}
-          onClick={() => void query.fetchNextPage()}
-        >
-          Load more
-        </button>
+        <div className={styles.inboxActions}>
+          <button
+            className={actions.secondary}
+            type="button"
+            disabled={query.isFetching}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
+          </button>
+        </div>
       )}
       {read.error && <ErrorPanel error={read.error} />}
     </>
