@@ -122,11 +122,21 @@ function mockApi(profiles: SoundProfileVote[] = []) {
       const reviewed = state.profiles.find((p) => p.userId === reviewAuthor);
       if (url.pathname.startsWith(reviews + '/') && reviewed)
         return json({
+          id: reviewed.userId,
           userId: reviewed.userId,
           username: reviewed.username,
           updatedAt: reviewed.updatedAt,
           review: reviewed.review,
           soundProfile: reviewed,
+        });
+      if (/^\/api\/reviews\/\d+\/comments$/.test(url.pathname))
+        return json({
+          posts: [],
+          page: 1,
+          totalPages: 0,
+          totalCount: 0,
+          canReply: false,
+          canModerate: false,
         });
       throw new Error(`Unexpected request: ${method} ${url.pathname}`);
     });

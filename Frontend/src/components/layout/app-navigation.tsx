@@ -216,6 +216,9 @@ export function AppNavigation({
               <NavLink to="/recent-changes">Recent changes</NavLink>
             </li>
             <li>
+              <NavLink to="/forums">Forums</NavLink>
+            </li>
+            <li>
               <NavLink to="/users" end>
                 <MdOutlineSupervisorAccount aria-hidden="true" />
                 Users

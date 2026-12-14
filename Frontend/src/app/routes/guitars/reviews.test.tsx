@@ -90,6 +90,15 @@ function mockApi(rows: SoundProfileVote[] = []) {
             review: mine?.review ?? null,
             isHidden: mine?.isHidden ?? false,
           });
+        if (/^\/api\/reviews\/\d+\/comments$/.test(url.pathname))
+          return json({
+            posts: [],
+            page: 1,
+            totalPages: 0,
+            totalCount: 0,
+            canReply: Boolean(actor),
+            canModerate: staff,
+          });
         if (url.pathname.startsWith(reviews + '/')) {
           const author = state.rows.find(
             (p) => p.userId === Number(url.pathname.slice(reviews.length + 1)),
@@ -101,6 +110,7 @@ function mockApi(rows: SoundProfileVote[] = []) {
             return json('Review not found.', 404);
           const ratings = soundProfileValuesSchema.parse(author);
           return json({
+            id: author.userId,
             userId: author.userId,
             username: author.username,
             updatedAt: author.updatedAt,

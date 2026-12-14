@@ -1,0 +1,270 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+
+import { QueryFeedback } from '@/components/entities/query-feedback';
+import { ErrorPanel } from '@/components/errors/error-panel';
+import actions from '@/components/ui/actions.module.css';
+import { Modal } from '@/components/ui/dialog/modal';
+import { PaginationControls } from '@/components/ui/table/pagination-controls';
+import { useAuth } from '@/lib/auth';
+import { readableDate } from '@/utils/dates';
+import { boundedInteger, routeId } from '@/utils/pagination';
+import { canModerate } from '@/utils/roles';
+
+import { useChangeDiscussion } from '../api/change-discussion';
+import { discussionQuery } from '../api/get-discussion';
+import { postLink } from '../paths';
+import type { DiscussionPost } from '../types/discussion';
+
+import styles from './forums.module.css';
+import { PostEditor } from './post-editor';
+
+export function Discussion({
+  endpoint,
+  reviewScope,
+}: {
+  endpoint: string;
+  reviewScope?: readonly unknown[];
+}) {
+  const { user, roles } = useAuth();
+  const moderator = canModerate(roles);
+  const [search, setSearch] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const page = boundedInteger(search.get('p'), 1, 1, 2_147_483_647);
+  const anchor = routeId(search.get('post') ?? undefined);
+  const scope = reviewScope ?? ['forum-posts'];
+  const query = useQuery(
+    discussionQuery(scope, endpoint, page, anchor, user?.id ?? null, moderator),
+  );
+  const result = query.data;
+  const change = useChangeDiscussion(endpoint, scope, user?.id);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<DiscussionPost | null>(null);
+  const isReview = reviewScope !== undefined;
+  const deleteThread = !isReview && deleting?.number === 1;
+  const focused = anchor && result?.posts.find((post) => post.id === anchor);
+  const focusedId = focused ? focused.id : null;
+
+  useEffect(() => {
+    if (focusedId !== null) {
+      const element = document.getElementById(`post-${focusedId}`);
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [focusedId, location.key]);
+
+  function goToPage(nextPage: number, replace = false) {
+    const next = new URLSearchParams(search);
+    next.delete('post');
+    if (nextPage === 1) next.delete('p');
+    else next.set('p', String(nextPage));
+    setSearch(next, { replace });
+  }
+
+  return (
+    <section
+      className={styles.discussion}
+      aria-label={isReview ? 'Comments' : 'Posts'}
+    >
+      {isReview && <h2>Comments</h2>}
+      <QueryFeedback query={query} loading="Loading posts…" />
+      {result && !query.isError && (
+        <>
+          {result.posts.length === 0 && result.totalPages === 0 && (
+            <p>No comments yet.</p>
+          )}
+          {result.posts.map((post) => (
+            <article
+              id={`post-${post.id}`}
+              key={post.id}
+              className={styles.post}
+              tabIndex={-1}
+            >
+              <header className={styles.postHeading}>
+                <Link to={postLink(location.pathname, post.id)}>
+                  #{post.number}
+                </Link>
+                {post.authorName ? (
+                  <Link to={`/users/${encodeURIComponent(post.authorName)}`}>
+                    {post.authorName}
+                  </Link>
+                ) : !post.isHidden ? (
+                  'Deleted user'
+                ) : null}
+                <time dateTime={post.createdAt}>
+                  {readableDate(post.createdAt)}
+                </time>
+                {post.editedAt && (
+                  <span>
+                    Edited{' '}
+                    <time dateTime={post.editedAt}>
+                      {readableDate(post.editedAt)}
+                    </time>
+                  </span>
+                )}
+              </header>
+              {post.isHidden && (
+                <p>
+                  {result.canModerate
+                    ? 'Hidden from public view.'
+                    : 'Post deleted.'}
+                </p>
+              )}
+              {editing === post.id && post.body !== null ? (
+                <PostEditor
+                  label="Edit message"
+                  submitLabel="Save changes"
+                  initialBody={post.body}
+                  busy={change.isPending}
+                  onCancel={() => {
+                    change.reset();
+                    setEditing(null);
+                  }}
+                  onSubmit={(input) =>
+                    change.mutate(
+                      { kind: 'edit', postId: post.id, input },
+                      {
+                        onSuccess: () => setEditing(null),
+                      },
+                    )
+                  }
+                />
+              ) : (
+                post.body !== null && <p className={styles.body}>{post.body}</p>
+              )}
+              {editing !== post.id &&
+                (result.canModerate ||
+                  (user &&
+                    post.authorId === user.id &&
+                    !post.isHidden &&
+                    result.canReply)) && (
+                  <div className={styles.actions}>
+                    <button
+                      className={actions.secondary}
+                      type="button"
+                      disabled={change.isPending}
+                      onClick={() => {
+                        change.reset();
+                        setEditing(post.id);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    {result.canModerate && (
+                      <>
+                        <button
+                          className={actions.secondary}
+                          type="button"
+                          disabled={change.isPending}
+                          onClick={() =>
+                            change.mutate({
+                              kind: 'visibility',
+                              postId: post.id,
+                              isHidden: !post.isHidden,
+                            })
+                          }
+                        >
+                          {post.isHidden ? 'Restore' : 'Hide'}
+                        </button>
+                        <button
+                          className={actions.secondary}
+                          type="button"
+                          disabled={change.isPending}
+                          onClick={() => {
+                            change.reset();
+                            setDeleting(post);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+            </article>
+          ))}
+          {result.totalPages > 1 && (
+            <PaginationControls
+              page={result.page}
+              pageSize={25}
+              pagination={{
+                currentPage: result.page,
+                itemsPerPage: 25,
+                totalPages: result.totalPages,
+                totalItems: result.totalCount,
+              }}
+              loading={query.isFetching}
+              onPage={goToPage}
+            />
+          )}
+          {result.canReply && result.page >= result.totalPages && (
+            <PostEditor
+              label={isReview ? 'Write a comment' : 'Write a reply'}
+              submitLabel={isReview ? 'Post comment' : 'Post reply'}
+              busy={change.isPending}
+              onSubmit={(input, reset) =>
+                change.mutate(
+                  { kind: 'reply', input },
+                  {
+                    onSuccess: (id) => {
+                      if (id !== null) {
+                        reset();
+                        void navigate(postLink(location.pathname, id));
+                      }
+                    },
+                  },
+                )
+              }
+            />
+          )}
+          {!user && (
+            <p>
+              <Link
+                to={`/signin?${new URLSearchParams({ redirectUrl: `${location.pathname}${location.search}${location.hash}` })}`}
+              >
+                Sign in to {isReview ? 'comment' : 'reply'}
+              </Link>
+            </p>
+          )}
+        </>
+      )}
+      {change.error && !deleting && <ErrorPanel error={change.error} />}
+      {deleting && (
+        <Modal
+          title={deleteThread ? 'Delete thread?' : 'Delete post?'}
+          busy={change.isPending}
+          onClose={() => setDeleting(null)}
+        >
+          <p>
+            {deleteThread
+              ? 'This permanently deletes the thread and all its replies.'
+              : 'This permanently deletes the post.'}
+          </p>
+          <button
+            className={actions.secondary}
+            type="button"
+            disabled={change.isPending}
+            onClick={() =>
+              change.mutate(
+                { kind: 'delete', postId: deleting.id },
+                {
+                  onSuccess: () => {
+                    setDeleting(null);
+                    if (deleteThread)
+                      void navigate('/forums', { replace: true });
+                    else goToPage(result?.page ?? page, true);
+                  },
+                },
+              )
+            }
+          >
+            Delete permanently
+          </button>
+          {change.error && <ErrorPanel error={change.error} />}
+        </Modal>
+      )}
+    </section>
+  );
+}
