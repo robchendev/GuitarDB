@@ -62,6 +62,21 @@ public sealed class RoleTests : ApiTest
   }
 
   [Fact]
+  public async Task Identity_display_updates_preserve_account_control_concurrency_without_ending_the_session()
+  {
+    using var moderator = await Member("Reviewer", "Moderator");
+    using var owner = await Member();
+    var before = Assert.Single(await Read<UserControlsDto[]>(await moderator.GetAsync("/api/moderation/users?username=Author", Ct)));
+    await Status(await owner.PutAsJsonAsync("/api/guitarist-links/visibility", new { showUsername = true }, Ct), HttpStatusCode.OK);
+    await Status(await owner.GetAsync("/api/account/checkAuth", Ct), HttpStatusCode.OK);
+    await Status(await moderator.PutAsJsonAsync($"/api/moderation/users/{before.Id}",
+      new UserControlsInput(false, true, true, false, before.ConcurrencyStamp), Ct), HttpStatusCode.Conflict);
+    var current = Assert.Single(await Read<UserControlsDto[]>(await moderator.GetAsync("/api/moderation/users?username=Author", Ct)));
+    Assert.True(current.CanEdit);
+    Assert.NotEqual(before.ConcurrencyStamp, current.ConcurrencyStamp);
+  }
+
+  [Fact]
   public async Task Guitarist_links_are_one_to_one_identity_only_and_disclosed_only_with_owner_opt_in()
   {
     using var admin = await Member("Administrator", "Admin");

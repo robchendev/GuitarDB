@@ -20,8 +20,17 @@ public class GuitaristLinkService(DataContext context, ILogger<GuitaristLinkServ
     var user = await context.Users.SingleOrDefaultAsync(u => u.Id == userId);
     if (user == null) return ServiceResult<int>.Failure(401, "Sign in to continue.");
     user.ShowGuitaristLink = show;
-    await context.SaveChangesAsync();
-    return ServiceResult<int>.Success(200, userId);
+    user.ConcurrencyStamp = Guid.NewGuid().ToString();
+    try
+    {
+      await context.SaveChangesAsync();
+      return ServiceResult<int>.Success(200, userId);
+    }
+    catch (DbUpdateConcurrencyException ex)
+    {
+      logger.LogWarning(ex, "Guitarist link display preference changed concurrently.");
+      return ServiceResult<int>.Failure(409, "Your account changed. Reload Settings before saving.");
+    }
   }
 
   public async Task<ServiceResult<int>> RequestAsync(int userId, GuitaristLinkRequestInput input)
