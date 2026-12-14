@@ -98,6 +98,11 @@ function mockApi(profiles: SoundProfileVote[] = []) {
       if (url.pathname.startsWith(`${base}/`) && method === 'DELETE')
         return new Response(null, { status: 204 });
       const reviews = '/api/guitars/7/reviews';
+      if (url.pathname === `${reviews}/mine`)
+        return json({
+          review: state.mine?.review ?? null,
+          isHidden: state.mine?.isHidden ?? false,
+        });
       if (url.pathname === reviews)
         return page(
           state.profiles
@@ -140,6 +145,7 @@ function renderGuitar(path = '/guitars/7') {
     { path: '/guitars/:id/sound-profiles', element: <GuitarVotesRoute /> },
     { path: '/guitars/:id/reviews', element: <GuitarReviewsRoute /> },
     { path: '/guitars/:id/reviews/:userId', element: <GuitarReviewRoute /> },
+    { path: '/signin', element: <p>Sign in</p> },
   ]);
 }
 
@@ -149,6 +155,54 @@ async function editor() {
 }
 
 describe('guitar sound profiles', () => {
+  it.each([true, false])(
+    'opens the review editor directly from details with signed-in=%s and retains the sign-in destination',
+    async (signedIn) => {
+      if (signedIn) setCurrentUser(sessionUser());
+      const api = mockApi();
+      api.state.mine = profile({ tone: 10, review: 'Existing review' });
+      const user = userEvent.setup();
+      const { router } = renderGuitar();
+      await user.click(
+        await screen.findByRole('link', { name: 'Write a review' }),
+      );
+      if (!signedIn) {
+        await waitFor(() =>
+          expect(router.state.location.pathname).toBe('/signin'),
+        );
+        const destination = new URLSearchParams(
+          router.state.location.search,
+        ).get('redirectUrl');
+        expect(destination).toBe('/guitars/7/reviews?write=1');
+        if (destination === null)
+          throw new Error('Review editor sign-in destination is missing.');
+        act(() => {
+          setCurrentUser(sessionUser());
+          queryClient.setQueryData(['contribution-permissions', 1], {
+            canEdit: true,
+            canVote: false,
+            canReview: true,
+            editingPaused: false,
+            reviewsPaused: false,
+            isModerator: false,
+          });
+        });
+        await act(() => router.navigate(destination));
+      }
+      const form = await screen.findByRole('form', { name: 'Your review' });
+      expect(within(form).getByRole('textbox', { name: 'Review' })).toHaveValue(
+        'Existing review',
+      );
+      expect(router.state.location.pathname).toBe('/guitars/7/reviews');
+      expect(api.writes()).toHaveLength(0);
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('form')).not.toBeInTheDocument(),
+      );
+      expect(router.state.location.search).toBe('');
+    },
+  );
+
   it('keeps owner self-deletion available when voting and review changes are revoked', async () => {
     setCurrentUser(sessionUser());
     queryClient.setQueryData(['contribution-permissions', 1], {
