@@ -1,18 +1,15 @@
-using System.Text.RegularExpressions;
+using Backend.Common;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Repository;
 
 namespace Backend.Services;
 
-public partial class DiscussionNotificationService(DiscussionNotificationRepository repository)
+public class DiscussionNotificationService(DiscussionNotificationRepository repository)
 {
-  [GeneratedRegex(@"(?<![\w@.-])@([A-Za-z0-9-]{3,20})(?![\w@-])")]
-  private static partial Regex MentionPattern();
-
   public Task NotifyAsync(DiscussionPost post, int senderId, int? replyAuthorId, CancellationToken ct)
   {
-    var usernames = MentionPattern().Matches(post.Body).Select(match => match.Groups[1].Value.ToUpperInvariant())
+    var usernames = DiscussionMentions.Find(post.Body).Select(mention => mention.NormalizedName)
       .Distinct(StringComparer.Ordinal).ToArray();
     return repository.DeliverAsync(post, senderId, usernames, replyAuthorId, ct);
   }

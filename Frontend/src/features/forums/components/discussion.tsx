@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { QueryFeedback } from '@/components/entities/query-feedback';
@@ -143,7 +143,11 @@ export function Discussion({
                   }
                 />
               ) : (
-                post.body !== null && <p className={styles.body}>{post.body}</p>
+                post.body !== null && (
+                  <p className={styles.body}>
+                    {renderBody(post.body, post.mentions)}
+                  </p>
+                )
               )}
               {editing !== post.id &&
                 (result.canModerate || (result.canReply && !post.isHidden)) && (
@@ -308,4 +312,22 @@ export function Discussion({
       )}
     </section>
   );
+}
+
+function renderBody(body: string, mentions: DiscussionPost['mentions']) {
+  if (mentions.length === 0) return body;
+
+  const parts: ReactNode[] = [];
+  let end = 0;
+  for (const { start, length, username } of mentions) {
+    parts.push(body.slice(end, start));
+    end = start + length;
+    parts.push(
+      <Link key={start} to={`/users/${encodeURIComponent(username)}`}>
+        {body.slice(start, end)}
+      </Link>,
+    );
+  }
+  parts.push(body.slice(end));
+  return parts;
 }
