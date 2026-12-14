@@ -127,9 +127,6 @@ const editors = [
       ],
       brands: [{ brandId: 5, startDate: '2002-01-01', endDate: null }],
       luthiers: [],
-      pendingGuitars: [],
-      pendingBrands: [],
-      pendingLuthiers: [],
     },
   },
 ];
@@ -154,7 +151,7 @@ describe('reverting historical revisions', () => {
                 ? {
                     ...historical,
                     id: 31,
-                    status: 'Pending',
+                    status: 'Committed',
                     version: null,
                     parentRevisionId: 30,
                   }
@@ -218,7 +215,7 @@ describe('reverting historical revisions', () => {
                 ? {
                     ...historical,
                     id: 31,
-                    status: 'Pending',
+                    status: 'Committed',
                     parentRevisionId: 30,
                   }
                 : requestUrl(url).endsWith('/revisions/10')
@@ -275,7 +272,7 @@ describe('reverting historical revisions', () => {
               : json({
                   ...historical,
                   id: 31,
-                  status: 'Pending',
+                  status: 'Committed',
                   version: null,
                   parentRevisionId: baseRevisionId,
                 }),
@@ -336,8 +333,7 @@ describe('reverting historical revisions', () => {
 
   it.each([
     { status: 'Draft', version: null },
-    { status: 'Pending', version: null },
-    { status: 'Rejected', version: null },
+    { status: 'Draft', version: null },
     { status: 'Committed', version: null },
     { status: 'Committed', id: 30 },
     { status: 'Committed', brandId: 8 },
@@ -409,7 +405,7 @@ describe('reverting historical revisions', () => {
           [
             { ...historical, id: 30, version: 2 },
             historical,
-            { ...historical, id: 40, status: 'Pending', version: null },
+            { ...historical, id: 40, status: 'Committed', version: null },
           ],
           1,
           20,

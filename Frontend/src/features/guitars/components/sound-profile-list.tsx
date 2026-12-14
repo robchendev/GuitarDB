@@ -13,6 +13,7 @@ import { readableDate } from '@/utils/dates';
 import { canModerate } from '@/utils/roles';
 
 import { useDeleteSoundProfile } from '../api/delete-sound-profile';
+import { useSetReviewVisibility } from '../api/set-review-visibility';
 import { getSoundProfilesQueryOptions } from '../api/get-sound-profiles';
 import {
   getSoundProfileDisplayValue,
@@ -34,7 +35,14 @@ export function SoundProfileList({
   const moderator = canModerate(roles);
   const { page, setPage } = usePagination();
   const [deleting, setDeleting] = useState<number | null>(null);
-  const result = useQuery(getSoundProfilesQueryOptions(guitarId, page));
+  const result = useQuery(
+    getSoundProfilesQueryOptions(
+      guitarId,
+      page,
+      moderator ? (user?.id ?? null) : null,
+    ),
+  );
+  const visibility = useSetReviewVisibility(guitarId);
   const remove = useDeleteSoundProfile(guitarId, user?.id ?? 0);
   const pagination = result.data?.pagination;
   const lastPage = pagination ? Math.max(1, pagination.totalPages) : null;
@@ -137,6 +145,28 @@ export function SoundProfileList({
                     </time>
                   </div>
                   <p className={styles.review}>{profile.review}</p>
+                  {moderator && profile.isHidden && (
+                    <p>Hidden from public view.</p>
+                  )}
+                  {moderator && profile.rowVersion !== undefined && (
+                    <button
+                      className={actions.secondary}
+                      type="button"
+                      disabled={visibility.isPending}
+                      onClick={() => {
+                        if (profile.rowVersion !== undefined)
+                          visibility.mutate({
+                            userId: profile.userId,
+                            isHidden: !profile.isHidden,
+                            rowVersion: profile.rowVersion,
+                          });
+                      }}
+                    >
+                      {profile.isHidden
+                        ? 'Restore review text'
+                        : 'Hide review text'}
+                    </button>
+                  )}
                   {deleteAction(profile)}
                 </li>
               ))}
@@ -266,6 +296,12 @@ export function SoundProfileList({
         </>
       )}
       {remove.isError && <ErrorPanel error={remove.error} />}
+      {visibility.isError && (
+        <ErrorPanel
+          error={visibility.error}
+          retry={() => void result.refetch()}
+        />
+      )}
     </section>
   );
 }

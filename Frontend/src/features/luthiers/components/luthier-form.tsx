@@ -73,13 +73,7 @@ export function LuthierForm({
         mutation.mutate(input, {
           onSuccess: (snapshot) => {
             markSubmitted();
-            toast.success(
-              snapshot.status === 'Committed'
-                ? 'Revision committed.'
-                : mode === 'revision'
-                  ? `Luthier revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                  : `Luthier revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Luthier ${mode === 'create' ? 'Creation' : 'Update'}.`,
-            );
+            toast.success('Revision committed.');
             void navigate(luthierRevisionPath(snapshot));
           },
         });

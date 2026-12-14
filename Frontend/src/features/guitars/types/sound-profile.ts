@@ -47,6 +47,8 @@ export const soundProfileSchema = soundProfileValuesSchema.extend({
   userId: z.number().int().positive(),
   username: z.string().nullable(),
   updatedAt: z.string(),
+  isHidden: z.boolean().optional(),
+  rowVersion: z.number().int().nonnegative().optional(),
 });
 
 export type SoundProfileVote = z.infer<typeof soundProfileSchema>;

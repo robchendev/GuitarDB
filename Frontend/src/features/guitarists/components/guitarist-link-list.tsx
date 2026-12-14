@@ -11,8 +11,6 @@ import styles from './guitarist-link-list.module.css';
 
 type Entry = {
   id: number | null;
-  revisionId?: number | null;
-  status?: string | undefined;
   name: string;
   isPrimary?: boolean;
   startDate?: string | null;

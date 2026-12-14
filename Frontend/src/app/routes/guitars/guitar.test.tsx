@@ -114,6 +114,94 @@ async function editor() {
 }
 
 describe('guitar sound profiles', () => {
+  it('uses confirmed owner deletion to remove a review-only profile during the review pause', async () => {
+    setCurrentUser(sessionUser());
+    queryClient.setQueryData(['contribution-permissions', 1], {
+      canEdit: true,
+      canVote: true,
+      canReview: true,
+      editingPaused: false,
+      reviewsPaused: true,
+      isModerator: false,
+    });
+    const api = mockApi();
+    api.state.mine = profile({ review: 'Only a review' });
+    const user = userEvent.setup();
+    renderGuitar();
+    const form = await editor();
+    await user.click(
+      within(form).getByRole('button', { name: 'Remove my review' }),
+    );
+    expect(api.writes()).toHaveLength(0);
+    api.state.mine = null;
+    await user.click(
+      within(form).getByRole('button', { name: 'Confirm delete' }),
+    );
+    await screen.findByRole('button', { name: 'Vote' });
+    expect(api.writes()).toHaveLength(1);
+    expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
+  });
+  it('keeps owner self-deletion available when voting and review changes are revoked', async () => {
+    setCurrentUser(sessionUser());
+    queryClient.setQueryData(['contribution-permissions', 1], {
+      canEdit: true,
+      canVote: false,
+      canReview: false,
+      editingPaused: false,
+      reviewsPaused: false,
+      isModerator: false,
+    });
+    const api = mockApi();
+    api.state.mine = profile({ tone: 3, review: 'Retained review' });
+    const user = userEvent.setup();
+    renderGuitar();
+    const form = await editor();
+    expect(within(form).getByRole('slider', { name: 'Tone' })).toBeDisabled();
+    expect(
+      within(form).getByRole('textbox', { name: 'Review (optional)' }),
+    ).toBeDisabled();
+    await user.click(
+      within(form).getByRole('button', { name: 'Delete my sound profile' }),
+    );
+    api.state.mine = null;
+    await user.click(
+      within(form).getByRole('button', { name: 'Confirm delete' }),
+    );
+    await screen.findByRole('button', { name: 'Vote' });
+    expect(api.writes()).toHaveLength(1);
+    expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('removes review text during the emergency pause while retaining ratings', async () => {
+    setCurrentUser(sessionUser());
+    queryClient.setQueryData(['contribution-permissions', 1], {
+      canEdit: true,
+      canVote: true,
+      canReview: true,
+      editingPaused: false,
+      reviewsPaused: true,
+      isModerator: false,
+    });
+    const api = mockApi();
+    api.state.mine = profile({ tone: 3, review: 'Remove this review' });
+    const user = userEvent.setup();
+    renderGuitar();
+    const form = await editor();
+    expect(
+      within(form).getByRole('textbox', { name: 'Review (optional)' }),
+    ).toHaveAttribute('readonly');
+    await user.click(
+      within(form).getByRole('button', { name: 'Remove my review' }),
+    );
+    await user.click(
+      within(form).getByRole('button', { name: 'Save sound profile' }),
+    );
+    await waitFor(() => expect(api.writes()).toHaveLength(1));
+    expect(requestBody(api.writes()[0]?.[1])).toMatchObject({
+      tone: 3,
+      review: null,
+    });
+  });
   it('displays per-trait aggregates from the first rating and switches to median without fetching', async () => {
     const user = userEvent.setup();
     const api = mockApi();

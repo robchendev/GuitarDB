@@ -55,6 +55,12 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate replace to="/guitars" /> },
           {
+            path: 'recent-changes',
+            lazy: async () => ({
+              Component: (await import('./routes/recent-changes')).default,
+            }),
+          },
+          {
             path: 'guitars',
             lazy: async () => ({
               Component: (await import('./routes/guitars/guitars')).default,
@@ -112,11 +118,10 @@ const router = createBrowserRouter([
                 }),
               },
               {
-                path: 'settings/authoritative-verification',
+                path: 'settings/guitarist-link',
                 lazy: async () => ({
-                  Component: (
-                    await import('./routes/users/authoritative-verification')
-                  ).default,
+                  Component: (await import('./routes/users/guitarist-link'))
+                    .default,
                 }),
               },
               {
@@ -336,14 +341,7 @@ const router = createBrowserRouter([
               {
                 index: true,
                 lazy: async () => ({
-                  Component: (await import('./routes/moderation/queue'))
-                    .default,
-                }),
-              },
-              {
-                path: 'approved',
-                lazy: async () => ({
-                  Component: (await import('./routes/moderation/approved'))
+                  Component: (await import('./routes/moderation/controls'))
                     .default,
                 }),
               },
@@ -364,13 +362,6 @@ const router = createBrowserRouter([
                 path: 'verifications',
                 lazy: async () => ({
                   Component: (await import('./routes/admin/verifications'))
-                    .default,
-                }),
-              },
-              {
-                path: 'verifications/:username',
-                lazy: async () => ({
-                  Component: (await import('./routes/admin/user-verifications'))
                     .default,
                 }),
               },
