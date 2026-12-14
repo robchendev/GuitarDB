@@ -1,0 +1,46 @@
+.discussion,
+.form,
+.boardIndex {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.form {
+  max-width: 48rem;
+}
+
+.actions,
+.postHeading,
+.boardLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.375rem 0.75rem;
+}
+
+.post {
+  border-block-start: 1px solid var(--color-panel);
+  padding-block: 0.75rem;
+  scroll-margin-block: 1rem;
+}
+
+.postHeading,
+.topicBoards {
+  font-size: 0.875rem;
+}
+
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.boardChoices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+
+  label {
+    display: block;
+  }
+}

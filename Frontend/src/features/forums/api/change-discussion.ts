@@ -1,0 +1,74 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+
+import { request } from '@/lib/api-client';
+import { assertCurrentSession, getSession } from '@/stores/session';
+
+import type { PostInput, TopicInput } from '../types/discussion';
+
+const idSchema = z.object({ id: z.number().int().positive() });
+
+type Change =
+  | { kind: 'topic'; input: TopicInput }
+  | { kind: 'reply'; input: PostInput }
+  | { kind: 'edit'; postId: number; input: PostInput }
+  | { kind: 'visibility'; postId: number; isHidden: boolean }
+  | { kind: 'delete'; postId: number };
+
+export function useChangeDiscussion(
+  endpoint: string,
+  scope: readonly unknown[],
+  actorId: number | undefined,
+) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (change: Change) => {
+      const user = getSession().user;
+      if (!user || user.id !== actorId)
+        throw new Error('Sign in with the same account before continuing.');
+      const write = (value: object) => JSON.stringify(value);
+      if (change.kind === 'reply' || change.kind === 'topic') {
+        const { data } = await request(endpoint, idSchema, {
+          method: 'POST',
+          body: write(change.input),
+        });
+        assertCurrentSession(user.token);
+        return data.id;
+      }
+
+      const path = `${endpoint}/${change.postId}`;
+      await request(
+        change.kind === 'visibility' ? `${path}/visibility` : path,
+        z.undefined(),
+        change.kind === 'delete'
+          ? { method: 'DELETE' }
+          : {
+              method: 'PUT',
+              body: write(
+                change.kind === 'edit'
+                  ? change.input
+                  : { isHidden: change.isHidden },
+              ),
+            },
+      );
+      assertCurrentSession(user.token);
+      return null;
+    },
+    onSuccess: async (_, change) => {
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: [...scope, endpoint] }),
+        ...(endpoint.startsWith('forums/')
+          ? [
+              cache.invalidateQueries({ queryKey: ['forum-topics'] }),
+              cache.invalidateQueries({ queryKey: ['forum-thread'] }),
+            ]
+          : []),
+        ...(change.kind === 'visibility' ||
+        change.kind === 'delete' ||
+        change.kind === 'edit'
+          ? [cache.invalidateQueries({ queryKey: ['moderation-audit'] })]
+          : []),
+      ]);
+    },
+  });
+}
