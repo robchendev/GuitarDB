@@ -53,7 +53,7 @@ export function Discussion({
     if (focusedId !== null) {
       const element = document.getElementById(`post-${focusedId}`);
       element?.focus({ preventScroll: true });
-      element?.scrollIntoView?.({ block: 'nearest' });
+      element?.scrollIntoView?.({ block: 'start', inline: 'nearest' });
     }
   }, [focusedId, location.key]);
 

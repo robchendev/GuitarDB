@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type Ref } from 'react';
 import {
   MdClose,
   MdMenu,
@@ -22,6 +22,7 @@ import styles from './app-navigation.module.css';
 
 export function AppNavigation({
   username,
+  headerRef,
   hasUnreadNotifications = false,
   isAdmin,
   isModerator = false,
@@ -29,6 +30,7 @@ export function AppNavigation({
   onSignOut,
 }: {
   username: string | null;
+  headerRef?: Ref<HTMLElement>;
   hasUnreadNotifications?: boolean;
   isAdmin: boolean;
   isModerator?: boolean;
@@ -80,6 +82,7 @@ export function AppNavigation({
         Skip to content
       </a>
       <header
+        ref={headerRef}
         className={`${styles.toolbar} ${styles.header}`}
         style={{ zIndex: Z_INDEX_RECORD.navigation }}
       >
