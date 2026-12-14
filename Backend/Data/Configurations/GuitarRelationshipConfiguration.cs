@@ -6,8 +6,17 @@ namespace Backend.Data.Configurations;
 
 public static class GuitarRelationshipConfiguration
 {
-  public static void ApplyCommonRelationships<T>(EntityTypeBuilder<T> builder) where T : BaseGuitarEntity
+  public static void ApplyCommonRelationships<T>(EntityTypeBuilder<T> builder, string pickupTable, string pickupOwnerKey)
+    where T : BaseGuitarEntity
   {
+    builder.OwnsMany(g => g.Pickups, links =>
+    {
+      links.ToTable(pickupTable);
+      links.WithOwner().HasForeignKey(pickupOwnerKey);
+      links.HasKey(pickupOwnerKey, nameof(Entities.GuitarPickup.PickupId));
+      links.HasOne(p => p.Pickup).WithMany().HasForeignKey(p => p.PickupId).OnDelete(DeleteBehavior.Restrict);
+    });
+
     builder.HasOne(g => g.FingerboardMaterial)
       .WithMany()
       .HasForeignKey(g => g.FingerboardMaterialId)

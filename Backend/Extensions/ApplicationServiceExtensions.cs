@@ -52,6 +52,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<DiscussionRepository>();
     services.AddScoped<DiscussionNotificationRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
+    services.AddScoped<IPickupRepository, PickupRepository>();
     services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
     services.AddScoped<ICountryRepository, CountryRepository>();
@@ -65,6 +66,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ISoundProfileService, SoundProfileService>();
     services.AddScoped<ILuthierService, LuthierService>();
+    services.AddScoped<IPickupService, PickupService>();
     services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();
     services.AddScoped<ICountryService, CountryService>();
@@ -77,6 +79,7 @@ public static class ApplicationServiceExtensions
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
+    services.AddRevisionContent<Pickup, PickupRevision, PickupCreateRevisionDto, PickupRevisionContent>();
     services.AddRevisionContent<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto, GuitaristRevisionContent>();
 
     // API Documentation

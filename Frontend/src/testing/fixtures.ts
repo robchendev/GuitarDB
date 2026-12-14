@@ -97,6 +97,7 @@ export const guitarMaterials = {
 };
 
 export const guitarSpecificationInput = {
+  pickupIds: [],
   guitarTypeId: null,
   guitarBodyShapeId: null,
   guitarBracingTypeId: null,

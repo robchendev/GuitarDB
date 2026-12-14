@@ -17,7 +17,8 @@ public class GuitarRevisionContent(
   IGuitarRepository guitars,
   IBrandRepository brands,
   ILuthierRepository luthiers,
-  ICountryRepository countries
+  ICountryRepository countries,
+  IPickupRepository pickups
 ) : IRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto>
 {
   public string EntityType => "Guitar";
@@ -35,19 +36,31 @@ public class GuitarRevisionContent(
     => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id)
       ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
-      ?? await ValidateMaterialsAsync(input);
+      ?? await ValidateMaterialsAsync(input)
+      ?? await ValidatePickupsAsync(input.PickupIds);
 
   public async Task<string?> ValidateDraftAsync(GuitarCreateRevisionDto input, Guitar? entity)
     => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id, true)
       ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
-      ?? await ValidateMaterialsAsync(input, true);
+      ?? await ValidateMaterialsAsync(input, true)
+      ?? await ValidatePickupsAsync(input.PickupIds);
 
   public async Task<string?> ValidateCommitAsync(GuitarRevision revision)
     => await ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId)
       ?? await ValidateSpecificationsAsync(revision.GuitarTypeId, revision.GuitarBodyShapeId, revision.GuitarBracingTypeId,
         revision.NumberOfStrings, revision.NumberOfFrets, revision.ScaleLength, revision.WeightGrams)
-      ?? await ValidateMaterialsAsync(revision);
+      ?? await ValidateMaterialsAsync(revision)
+      ?? await ValidatePickupsAsync(revision.Pickups.Select(p => p.PickupId).ToArray());
+
+  private async Task<string?> ValidatePickupsAsync(int[] ids)
+  {
+    if (ids.Any(id => id <= 0))
+      return "Pickup IDs must be greater than 0.";
+    if (ids.ToHashSet().Count != ids.Length)
+      return "Select each pickup only once.";
+    return ids.Length > 0 && !await pickups.AllExistAsync(ids) ? "One or more pickups do not exist." : null;
+  }
 
   private async Task<string?> ValidateMaterialsAsync(IGuitarMaterials content, bool draft = false)
   {
@@ -129,7 +142,8 @@ public class GuitarRevisionContent(
       || content.ScaleLength != input.ScaleLength
       || content.IsLeftHanded != input.IsLeftHanded
       || content.WeightGrams != input.WeightGrams
-      || GuitarMaterialContent.HasChanges(content, input);
+      || GuitarMaterialContent.HasChanges(content, input)
+      || !content.Pickups.Select(p => p.PickupId).ToHashSet().SetEquals(input.PickupIds);
 
   public GuitarRevision CreateSnapshot(int metadataId, Guitar? entity, GuitarCreateRevisionDto input)
   {
@@ -157,6 +171,7 @@ public class GuitarRevisionContent(
     revision.IsLeftHanded = input.IsLeftHanded;
     revision.WeightGrams = input.WeightGrams;
     GuitarMaterialContent.Copy(input, revision);
+    SyncPickups(revision.Pickups, input.PickupIds);
   }
 
   public Guitar CreateEntity(GuitarRevision revision)
@@ -182,6 +197,16 @@ public class GuitarRevisionContent(
     entity.IsLeftHanded = revision.IsLeftHanded;
     entity.WeightGrams = revision.WeightGrams;
     GuitarMaterialContent.Copy(revision, entity);
+    SyncPickups(entity.Pickups, revision.Pickups.Select(p => p.PickupId));
+  }
+
+  private static void SyncPickups(ICollection<GuitarPickup> links, IEnumerable<int> ids)
+  {
+    var pending = ids.ToHashSet();
+    foreach (var link in links.ToArray())
+      if (!pending.Remove(link.PickupId)) links.Remove(link);
+    foreach (var id in pending)
+      links.Add(new GuitarPickup { PickupId = id });
   }
 
   public void Link(GuitarRevision revision, Guitar entity) => revision.Guitar = entity;

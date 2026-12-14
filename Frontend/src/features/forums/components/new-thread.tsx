@@ -106,7 +106,6 @@ function ThreadForm({ boards }: { boards: Board[] }) {
       <TextArea
         {...register('body')}
         label="Message"
-        hint="Use @username to notify someone."
         required
         rows={7}
         maxLength={bodyLimit}
