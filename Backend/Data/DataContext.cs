@@ -26,6 +26,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   // revisionable entitites
   public DbSet<Guitar> Guitars { get; set; }
   public DbSet<Luthier> Luthiers { get; set; }
+  public DbSet<Pickup> Pickups { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
   public DbSet<Guitarist> Guitarists { get; set; }
 
@@ -56,6 +57,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<RevisionMetadata> RevisionMetadatas { get; set; }
   public DbSet<GuitarRevision> GuitarRevisions { get; set; }
   public DbSet<LuthierRevision> LuthierRevisions { get; set; }
+  public DbSet<PickupRevision> PickupRevisions { get; set; }
   public DbSet<BrandRevision> BrandRevisions { get; set; }
   public DbSet<GuitaristRevision> GuitaristRevisions { get; set; }
 
