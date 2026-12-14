@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Data.Common;
+using Backend.Data;
 using Backend.Controllers;
 using Backend.DTOs;
 using Backend.Entities;
@@ -10,6 +12,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -17,6 +20,10 @@ namespace Backend.Tests.Integration;
 
 public sealed class SoundProfileTests : ApiTest
 {
+  private readonly ReviewReadCapture reads = new();
+  protected override void ConfigureServices(IServiceCollection services)
+    => services.AddDbContext<DataContext>(options => options.AddInterceptors(reads));
+
   private static readonly string[] traits =
     ["tone", "sustain", "attack", "noteSeparation", "overtones", "fullness", "dynamicRange", "acousticVolume"];
 
@@ -86,7 +93,7 @@ public sealed class SoundProfileTests : ApiTest
     Assert.Equal(new(1, 10, 10), summary["sustain"]);
     Assert.All(traits.Skip(2), trait => Assert.Equal(new(0, null, null), summary[trait]));
 
-    await Status(await first.DeleteAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await Status(await first.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.Equal(new(2, 10, 10), (await Summary(guitar))["tone"]);
     Assert.Null((await Read<MySoundProfileDto>(await first.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile);
   }
@@ -143,24 +150,24 @@ public sealed class SoundProfileTests : ApiTest
   {
     var guitar = await Guitar();
     using var author = await Member();
-    await Status(await Anonymous.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 1 }, TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+    await Status(await Anonymous.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 1 }, TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     await Status(await Anonymous.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
-    await Status(await Anonymous.DeleteAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+    await Status(await Anonymous.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     await Save(author, guitar, new { tone = 0, userId = int.MaxValue, username = "Impersonated" });
     foreach (var trait in traits)
     {
       foreach (var invalid in new object[] { -1, 11, 0.5 })
-        await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine",
+        await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/vote",
           new Dictionary<string, object> { [trait] = invalid }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     }
-    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     var profile = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     Assert.Equal("Author", profile.Username);
     Assert.Equal((short)0, profile.Tone);
     Assert.Equal(new(1, 0, 0), (await Summary(guitar))["tone"]);
     foreach (var suffix in new[] { "", "/summary", "/mine" })
       await Status(await author.GetAsync($"{Url(int.MaxValue)}{suffix}", TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
-    await Status(await author.PutAsJsonAsync($"{Url(int.MaxValue)}/mine", new { tone = 0 }, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+    await Status(await author.PutAsJsonAsync($"{Url(int.MaxValue)}/mine/vote", new { tone = 0 }, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
   }
 
   [Fact]
@@ -180,8 +187,8 @@ public sealed class SoundProfileTests : ApiTest
     await Status(await moderator.DeleteAsync($"{Url(guitar)}/{ownerId}", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.Equal(new(1, 10, 10), (await Summary(guitar))["tone"]);
     Assert.Equal(new(1, 3, 3), (await Summary(otherGuitar))["tone"]);
-    await Status(await author.DeleteAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
-    await Status(await stranger.DeleteAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+    await Status(await stranger.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.All((await Summary(guitar)).Values, value => Assert.Equal(new(0, null, null), value));
   }
 
@@ -191,8 +198,8 @@ public sealed class SoundProfileTests : ApiTest
     var guitar = await Guitar();
     using var author = await Member();
     var responses = await Task.WhenAll(
-      author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 0, sustain = 0 }, TestContext.Current.CancellationToken),
-      author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 10, sustain = 10 }, TestContext.Current.CancellationToken));
+      author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 0, sustain = 0 }, TestContext.Current.CancellationToken),
+      author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 10, sustain = 10 }, TestContext.Current.CancellationToken));
     foreach (var response in responses) await Status(response, HttpStatusCode.OK);
     var profile = Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
     Assert.Contains(profile.Tone, new short?[] { 0, 10 });
@@ -303,32 +310,180 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   [Fact]
-  public async Task Written_reviews_allow_review_only_profiles_without_changing_trait_counts_and_replace_with_the_profile()
+  public async Task Component_saves_ignore_stale_unrelated_values_instead_of_overwriting_them()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    await Save(author, guitar, new { tone = 1 });
+    await SaveReview(author, guitar, "Initially loaded review");
+    var stale = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    await SaveReview(author, guitar, "Newer review");
+    await Save(author, guitar, new { tone = 2, review = stale.Review });
+    var afterVote = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal("Newer review", afterVote.Review);
+    Assert.Equal((short)2, afterVote.Tone);
+    await Save(author, guitar, new { tone = 8 });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/review",
+      new { review = "Independently edited review", tone = stale.Tone },
+      TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    var afterReview = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal("Independently edited review", afterReview.Review);
+    Assert.Equal((short)8, afterReview.Tone);
+  }
+
+  [Fact]
+  public async Task Removing_and_rewriting_a_hidden_review_preserves_ratings_and_moderation_state()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    using var moderator = await Member("Reviewer", "Moderator");
+    await Save(author, guitar, new { tone = 8 });
+    await SaveReview(author, guitar, "Hidden review");
+    var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    await Status(await moderator.PutAsJsonAsync($"/api/moderation/reviews/{guitar}/{mine.UserId}",
+      new { isHidden = true, mine.RowVersion }, TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal((short)8, mine.Tone);
+    Assert.Null(mine.Review);
+    Assert.True(mine.IsHidden);
+    await SaveReview(author, guitar, "Rewritten but still hidden");
+    mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal((short)8, mine.Tone);
+    Assert.True(mine.IsHidden);
+    Assert.Empty(await Read<GuitarReviewExcerptDto[]>(await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews", TestContext.Current.CancellationToken)));
+    Assert.Equal((short)8, Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(
+      Url(guitar), TestContext.Current.CancellationToken))).Tone);
+  }
+
+  [Fact]
+  public async Task Review_index_projects_excerpts_in_SQL_filters_before_pagination_and_details_use_only_the_same_authors_optional_ratings()
+  {
+    var guitar = await Guitar();
+    using var voteOnly = await Member("VoteOnly");
+    using var reviewOnly = await Member("ReviewOnly");
+    using var both = await Member("Both");
+    await Save(voteOnly, guitar, new { tone = 0 });
+    await SaveReview(reviewOnly, guitar, "Text without ratings");
+    await Save(both, guitar, new { tone = 10 });
+    var fullText = new string('a', 300) + "Full review beyond the excerpt.";
+    await SaveReview(both, guitar, fullText);
+    reads.Commands.Clear();
+    var firstResponse = await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews?pageSize=1", TestContext.Current.CancellationToken);
+    var firstJson = Assert.Single(await Read<JsonElement[]>(firstResponse));
+    Assert.Equal(new[] { "excerpt", "hasMore", "updatedAt", "userId", "username" },
+      firstJson.EnumerateObject().Select(p => p.Name).Order());
+    Assert.Equal(new string('a', 300), firstJson.GetProperty("excerpt").GetString());
+    Assert.True(firstJson.GetProperty("hasMore").GetBoolean());
+    var firstId = firstJson.GetProperty("userId").GetInt32();
+    var profileReads = reads.Commands.Where(sql => sql.Contains("sound_profile_votes", StringComparison.Ordinal)).ToArray();
+    Assert.Equal(2, profileReads.Length);
+    Assert.Contains(profileReads, sql => System.Text.RegularExpressions.Regex.IsMatch(sql, @"\b(substr|substring)\s*\("));
+    Assert.All(traits, trait => Assert.DoesNotContain(trait == "noteSeparation" ? "note_separation" :
+      trait == "dynamicRange" ? "dynamic_range" : trait == "acousticVolume" ? "acoustic_volume" : trait,
+      string.Join('\n', profileReads), StringComparison.OrdinalIgnoreCase));
+    var second = Assert.Single(await Read<GuitarReviewExcerptDto[]>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitar}/reviews?pageSize=1&page=2", TestContext.Current.CancellationToken)));
+    using var pagination = JsonDocument.Parse(Assert.Single(firstResponse.Headers.GetValues("Pagination")));
+    Assert.Equal(2, pagination.RootElement.GetProperty("totalItems").GetInt32());
+    Assert.Equal("ReviewOnly", second.Username);
+    Assert.Equal("Text without ratings", second.Excerpt);
+    Assert.False(second.HasMore);
+    var full = await Read<GuitarReviewDto>(await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews/{firstId}", TestContext.Current.CancellationToken));
+    Assert.Equal("Both", full.Username);
+    Assert.Equal(fullText, full.Review);
+    Assert.Equal((short)10, full.SoundProfile?.Tone);
+    var textOnly = await Read<GuitarReviewDto>(await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews/{second.UserId}", TestContext.Current.CancellationToken));
+    Assert.Null(textOnly.SoundProfile);
+    var ownText = await Read<JsonElement>(await both.GetAsync($"/api/guitars/{guitar}/reviews/mine", TestContext.Current.CancellationToken));
+    Assert.Equal(new[] { "isHidden", "review" }, ownText.EnumerateObject().Select(p => p.Name).Order());
+    Assert.Equal(fullText, ownText.GetProperty("review").GetString());
+    await Status(await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews/mine", TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+    await Status(await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews?page=0", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    var voteAuthor = (await Read<MySoundProfileDto>(await voteOnly.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    await Status(await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews/{voteAuthor.UserId}", TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+  }
+
+  [Fact]
+  public async Task Hidden_review_index_and_detail_are_private_until_restored_while_owner_and_staff_can_read_them()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    using var stranger = await Member("Stranger");
+    using var moderator = await Member("Reviewer", "Moderator");
+    await SaveReview(author, guitar, "Private hidden text");
+    var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    var path = $"/api/guitars/{guitar}/reviews";
+    await Status(await moderator.PutAsJsonAsync($"/api/moderation/reviews/{guitar}/{mine.UserId}",
+      new { isHidden = true, mine.RowVersion }, TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    foreach (var reader in new[] { Anonymous, stranger })
+    {
+      Assert.Empty(await Read<GuitarReviewExcerptDto[]>(await reader.GetAsync(path, TestContext.Current.CancellationToken)));
+      await Status(await reader.GetAsync($"{path}/{mine.UserId}", TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+    }
+    Assert.Equal("Private hidden text", (await Read<MyGuitarReviewDto>(await author.GetAsync($"{path}/mine", TestContext.Current.CancellationToken))).Review);
+    Assert.Equal("Private hidden text", (await Read<GuitarReviewDto>(await author.GetAsync($"{path}/{mine.UserId}", TestContext.Current.CancellationToken))).Review);
+    var staff = await Read<GuitarReviewDto>(await moderator.GetAsync($"{path}/{mine.UserId}", TestContext.Current.CancellationToken));
+    Assert.True(staff.IsHidden);
+    Assert.True(Assert.Single(await Read<GuitarReviewExcerptDto[]>(await moderator.GetAsync(path, TestContext.Current.CancellationToken))).IsHidden);
+    await Status(await moderator.PutAsJsonAsync($"/api/moderation/reviews/{guitar}/{mine.UserId}",
+      new { isHidden = false, staff.RowVersion }, TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    Assert.Equal("Private hidden text", Assert.Single(await Read<GuitarReviewExcerptDto[]>(await Anonymous.GetAsync(path, TestContext.Current.CancellationToken))).Excerpt);
+  }
+
+  [Fact]
+  public async Task Concurrent_first_review_and_vote_saves_retain_both_after_an_explicit_conflict_retry()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    Task<HttpResponseMessage> Vote() => author.PutAsJsonAsync($"{Url(guitar)}/mine/vote",
+      new { tone = 5 }, TestContext.Current.CancellationToken);
+    Task<HttpResponseMessage> Review() => author.PutAsJsonAsync($"{Url(guitar)}/mine/review",
+      new { review = "Concurrent review" }, TestContext.Current.CancellationToken);
+    var responses = await Task.WhenAll(Vote(), Review());
+    Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.OK);
+    Assert.All(responses, r => Assert.Contains(r.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+    if (responses[0].StatusCode == HttpStatusCode.Conflict) await Status(await Vote(), HttpStatusCode.OK);
+    if (responses[1].StatusCode == HttpStatusCode.Conflict) await Status(await Review(), HttpStatusCode.OK);
+    var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal((short)5, mine.Tone);
+    Assert.Equal("Concurrent review", mine.Review);
+    await InDatabase(async db => Assert.Equal(1, await db.SoundProfileVotes.CountAsync(TestContext.Current.CancellationToken)));
+  }
+
+  [Fact]
+  public async Task Written_reviews_and_votes_save_and_remove_independently()
   {
     var guitar = await Guitar();
     using var author = await Member();
     using var other = await Member("OtherContributor");
     const string review = "Clear notes and a comfortable neck.\nA useful guitar for quiet practice.";
-    await Save(author, guitar, new { review });
+    await SaveReview(author, guitar, review);
     var published = Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
     Assert.Equal("Author", published.Username);
     Assert.Equal(review, published.Review);
     Assert.All((await Summary(guitar)).Values, value => Assert.Equal(new(0, null, null), value));
 
     await Save(other, guitar, new { tone = 0 });
-    await Save(author, guitar, new { tone = 10, review = "A revised impression." });
+    await Save(author, guitar, new { tone = 10 });
+    await SaveReview(author, guitar, "A revised impression.");
     Assert.Equal(new(2, 5, 5), (await Summary(guitar))["tone"]);
-    await Save(author, guitar, new { review = "Review without ratings." });
+    await SaveReview(author, guitar, "Updated review.");
     var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
-    Assert.Equal("Review without ratings.", mine.Review);
-    Assert.Null(mine.Tone);
-    Assert.Equal(new(1, 0, 0), (await Summary(guitar))["tone"]);
+    Assert.Equal("Updated review.", mine.Review);
+    Assert.Equal((short)10, mine.Tone);
+    Assert.Equal(new(2, 5, 5), (await Summary(guitar))["tone"]);
 
     await Save(author, guitar, new { sustain = 2 });
-    Assert.Null((await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!.Review);
-    await Status(await author.DeleteAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    Assert.Equal("Updated review.", (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!.Review);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.Equal(new(1, 0, 0), (await Summary(guitar))["tone"]);
     Assert.Equal(new(0, null, null), (await Summary(guitar))["sustain"]);
+    var reviewOnly = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal("Updated review.", reviewOnly.Review);
+    Assert.Null(reviewOnly.Sustain);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    Assert.Null((await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile);
   }
 
   [Fact]
@@ -337,16 +492,17 @@ public sealed class SoundProfileTests : ApiTest
     var guitar = await Guitar();
     using var author = await Member();
     var maximum = "a" + new string(' ', 9998) + "b";
-    await Save(author, guitar, new { review = maximum });
+    await SaveReview(author, guitar, maximum);
     foreach (var invalid in new[] { "", " \t\r\n", "\u2003\u00a0", " " + maximum })
     {
-      await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { review = invalid }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+      await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/review", new { review = invalid }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
       var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
       Assert.Equal(maximum, mine.Review);
     }
-    await Save(author, guitar, new { review = " x " });
+    await SaveReview(author, guitar, " x ");
     Assert.Equal("x", (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!.Review);
-    await Save(author, guitar, new { tone = 0, review = " \t\r\n" });
+    await Save(author, guitar, new { tone = 0 });
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.Null((await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!.Review);
     Assert.Equal(new(1, 0, 0), (await Summary(guitar))["tone"]);
   }
@@ -356,7 +512,7 @@ public sealed class SoundProfileTests : ApiTest
   {
     var guitar = await Guitar();
     using var author = await Member();
-    await Save(author, guitar, new { review = "Keep this review." });
+    await SaveReview(author, guitar, "Keep this review.");
     foreach (var invalid in new[] { " \t\r\n", new string('x', 10001) })
     {
       await InDatabase(async db =>
@@ -453,7 +609,8 @@ public sealed class SoundProfileTests : ApiTest
     var guitar = await Guitar();
     using var first = await Member("First");
     using var second = await Member("Second");
-    await Save(first, guitar, new { tone = 2, review = "Retained review." });
+    await Save(first, guitar, new { tone = 2 });
+    await SaveReview(first, guitar, "Retained review.");
     await Save(second, guitar, new { tone = 10 });
     var before = (await Summary(guitar))["tone"];
     Assert.Equal(2, before.Count);
@@ -464,7 +621,7 @@ public sealed class SoundProfileTests : ApiTest
       (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).ExcludeVotes = true;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
-    await Save(first, guitar, new { tone = 4, review = "Retained review." });
+    await Save(first, guitar, new { tone = 4 });
     var excluded = (await Summary(guitar))["tone"];
     Assert.Equal(1, excluded.Count);
     Assert.Equal(10, excluded.Average);
@@ -484,18 +641,19 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   [Fact]
-  public async Task Independent_permissions_preserve_unchanged_components_and_do_not_block_owner_deletion()
+  public async Task Independent_permissions_preserve_the_other_contribution_and_allow_separate_owner_retractions()
   {
     var guitar = await Guitar();
     using var author = await Member();
-    await Save(author, guitar, new { tone = 3, review = "Original review" });
+    await Save(author, guitar, new { tone = 3 });
+    await SaveReview(author, guitar, "Original review");
     await InDatabase(async db =>
     {
       (await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken)).CanVote = false;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
-    await Save(author, guitar, new { tone = 3, review = "Changed review" });
-    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 5, review = "Changed review" },
+    await SaveReview(author, guitar, "Changed review");
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 5, review = "Changed review" },
       TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await InDatabase(async db =>
     {
@@ -504,15 +662,31 @@ public sealed class SoundProfileTests : ApiTest
       user.CanReview = false;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
-    await Save(author, guitar, new { tone = 5, review = "Changed review" });
-    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 5, review = "Forbidden replacement" },
+    await Save(author, guitar, new { tone = 5 });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/review", new { review = "Forbidden replacement" },
       TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    var voteOnly = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal((short)5, voteOnly.Tone);
+    Assert.Null(voteOnly.Review);
     await InDatabase(async db =>
     {
-      (await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken)).CanVote = false;
+      (await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken)).CanReview = true;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
-    await Status(await author.DeleteAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await SaveReview(author, guitar, "Changed review");
+    await InDatabase(async db =>
+    {
+      var user = await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken);
+      user.CanVote = false;
+      user.CanReview = false;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    var retained = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.Equal("Changed review", retained.Review);
+    Assert.Null(retained.Tone);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.Null((await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile);
   }
 
@@ -522,14 +696,16 @@ public sealed class SoundProfileTests : ApiTest
     var guitar = await Guitar();
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
-    await Save(author, guitar, new { tone = 4, review = "Initial review" });
+    await Save(author, guitar, new { tone = 4 });
+    await SaveReview(author, guitar, "Initial review");
     var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     var endpoint = $"/api/moderation/reviews/{guitar}/{mine.UserId}";
     await Status(await author.PutAsJsonAsync(endpoint, new { isHidden = true, mine.RowVersion },
       TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await Status(await moderator.PutAsJsonAsync(endpoint, new { isHidden = true, mine.RowVersion },
       TestContext.Current.CancellationToken), HttpStatusCode.OK);
-    await Save(author, guitar, new { tone = 6, review = "Edited while hidden" });
+    await Save(author, guitar, new { tone = 6 });
+    await SaveReview(author, guitar, "Edited while hidden");
     var publicProfile = Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
     Assert.Null(publicProfile.Review);
     Assert.Equal((short)6, publicProfile.Tone);
@@ -537,6 +713,11 @@ public sealed class SoundProfileTests : ApiTest
     var staffProfile = Assert.Single(await Read<SoundProfileVoteDto[]>(await moderator.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
     Assert.Equal("Edited while hidden", staffProfile.Review);
     Assert.True(staffProfile.IsHidden);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    var hiddenReview = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    Assert.True(hiddenReview.IsHidden);
+    Assert.Equal("Edited while hidden", hiddenReview.Review);
+    staffProfile = Assert.Single(await Read<SoundProfileVoteDto[]>(await moderator.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
     await Status(await moderator.PutAsJsonAsync(endpoint, new { isHidden = false, staffProfile.RowVersion },
       TestContext.Current.CancellationToken), HttpStatusCode.OK);
     Assert.Equal("Edited while hidden", Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(Url(guitar),
@@ -549,17 +730,18 @@ public sealed class SoundProfileTests : ApiTest
     var guitar = await Guitar();
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
-    await Save(author, guitar, new { tone = 4, review = "Original review" });
+    await Save(author, guitar, new { tone = 4 });
+    await SaveReview(author, guitar, "Original review");
     await InDatabase(async db =>
     {
       (await db.ModerationSettings.SingleAsync(TestContext.Current.CancellationToken)).ReviewsPaused = true;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
-    await Save(author, guitar, new { tone = 5, review = "Original review" });
-    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine", new { tone = 5, review = "New text" },
-      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await Save(author, guitar, new { tone = 5 });
-    await Save(moderator, guitar, new { review = "Moderator review" });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/review", new { review = "New text" },
+      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await SaveReview(moderator, guitar, "Moderator review");
     var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     Assert.Null(mine.Review);
     Assert.Equal((short)5, mine.Tone);
@@ -595,6 +777,17 @@ public sealed class SoundProfileTests : ApiTest
         WHERE conname IN ('uq_guitarists_guitars_primary', 'uq_guitarist_revisions_guitars_primary')
           AND condeferrable AND condeferred
         """).SingleAsync(TestContext.Current.CancellationToken));
+    }
+  }
+
+  private sealed class ReviewReadCapture : DbCommandInterceptor
+  {
+    public List<string> Commands { get; } = [];
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+      DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+      lock (Commands) Commands.Add(command.CommandText);
+      return ValueTask.FromResult(result);
     }
   }
 
@@ -643,5 +836,8 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   private static async Task Save(HttpClient client, int guitarId, object input)
-    => await Status(await client.PutAsJsonAsync($"{Url(guitarId)}/mine", input, TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    => await Status(await client.PutAsJsonAsync($"{Url(guitarId)}/mine/vote", input, TestContext.Current.CancellationToken), HttpStatusCode.OK);
+
+  private static async Task SaveReview(HttpClient client, int guitarId, string review)
+    => await Status(await client.PutAsJsonAsync($"{Url(guitarId)}/mine/review", new { review }, TestContext.Current.CancellationToken), HttpStatusCode.OK);
 }
