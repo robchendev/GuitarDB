@@ -265,7 +265,6 @@ export function Discussion({
               busy={change.isPending}
               focus={replyTo !== null}
               focusKey={replyTo?.id}
-              hint="Use @username to notify someone."
               {...(replyTo && { onCancel: () => setReplyTo(null) })}
               onSubmit={(input, reset) =>
                 change.mutate(
