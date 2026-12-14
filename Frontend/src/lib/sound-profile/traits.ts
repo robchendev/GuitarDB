@@ -1,4 +1,4 @@
-import type { SoundProfileTrait } from '../types/sound-profile';
+import type { SoundProfileTrait } from './values';
 
 export const soundProfileTraits = [
   {

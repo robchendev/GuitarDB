@@ -2,12 +2,11 @@ import { useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
-import { assertCurrentSession, getSession } from '@/stores/session';
-
 import {
   soundProfileInputSchema,
   type SoundProfileValues,
-} from '../types/sound-profile';
+} from '@/lib/sound-profile/values';
+import { assertCurrentSession, getSession } from '@/stores/session';
 
 import {
   invalidateSoundProfiles,

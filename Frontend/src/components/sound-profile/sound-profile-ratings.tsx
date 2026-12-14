@@ -1,26 +1,23 @@
 import {
   getSoundProfileDisplayValue,
   soundProfileTraits,
-} from '../constants/sound-profile-traits';
-import type { SoundProfileValues } from '../types/sound-profile';
+} from '@/lib/sound-profile/traits';
+import type { SoundProfileValues } from '@/lib/sound-profile/values';
 
 import { SoundProfileBar } from './sound-profile-bar';
 import { SoundProfileTraitRow } from './sound-profile-trait-row';
-import styles from './sound-profiles.module.css';
+import styles from './sound-profile-traits.module.css';
 
-export function ReviewSoundProfile({
+export function SoundProfileRatings({
   profile,
-  author,
+  label,
 }: {
   profile: SoundProfileValues;
-  author: string;
+  label: string;
 }) {
   if (!soundProfileTraits.some(({ key }) => profile[key] !== null)) return null;
   return (
-    <section
-      aria-label={`Sound profile by ${author}`}
-      className={styles.summary}
-    >
+    <section aria-label={label} className={styles.summary}>
       {soundProfileTraits.map((trait) => {
         const stored = profile[trait.key];
         if (stored === null) return null;

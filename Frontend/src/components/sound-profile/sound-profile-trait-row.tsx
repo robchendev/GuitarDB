@@ -1,9 +1,9 @@
 import { useId, useState, type ReactNode } from 'react';
 import { MdInfoOutline } from 'react-icons/md';
 
-import type { soundProfileTraits } from '../constants/sound-profile-traits';
+import type { soundProfileTraits } from '@/lib/sound-profile/traits';
 
-import styles from './sound-profiles.module.css';
+import styles from './sound-profile-traits.module.css';
 
 export function SoundProfileTraitRow({
   trait,
