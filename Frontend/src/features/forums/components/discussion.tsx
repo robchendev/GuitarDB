@@ -107,12 +107,12 @@ export function Discussion({
                   </span>
                 )}
               </header>
-              {post.replyToId !== null && (
+              {post.replyToId !== null && post.replyToNumber !== null && (
                 <p>
                   <Link
                     to={discussionPostPath(location.pathname, post.replyToId)}
                   >
-                    In reply to an earlier post
+                    Replying to #{post.replyToNumber}
                   </Link>
                 </p>
               )}
