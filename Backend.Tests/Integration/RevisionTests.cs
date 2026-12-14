@@ -115,25 +115,20 @@ public sealed class RevisionTests : ApiTest
   }
 
   [Fact]
-  public async Task Recent_changes_are_public_but_review_state_is_staff_only_and_preserves_commit_metadata()
+  public async Task Recent_changes_exposes_the_same_published_revision_to_readers_and_staff()
   {
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
     var snapshot = await Submit(author, "brands");
     var id = snapshot.GetProperty("id").GetInt32();
-    var changes = await Read<JsonElement[]>(await Anonymous.GetAsync("/api/revisions/recent", Ct));
-    Assert.Equal(id, Assert.Single(changes).GetProperty("id").GetInt32());
-    Assert.False(changes[0].TryGetProperty("reviewedAt", out _));
-    await Status(await author.GetAsync("/api/revisions/recent?reviewed=false", Ct), HttpStatusCode.Forbidden);
-    await Status(await author.PostAsJsonAsync($"/api/revisions/{id}/reviewed",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, Ct), HttpStatusCode.Forbidden);
-    await Status(await moderator.PostAsJsonAsync($"/api/revisions/{id}/reviewed",
-      new { rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, Ct), HttpStatusCode.OK);
-    Assert.Empty(await Read<JsonElement[]>(await moderator.GetAsync("/api/revisions/recent?reviewed=false", Ct)));
-    var reviewed = Assert.Single(await Read<JsonElement[]>(await moderator.GetAsync("/api/revisions/recent?reviewed=true", Ct)));
-    Assert.Equal("Committed", reviewed.GetProperty("status").GetString());
-    Assert.Equal(snapshot.GetProperty("updatedAt").GetString(), reviewed.GetProperty("updatedAt").GetString());
-    Assert.Equal(1, reviewed.GetProperty("version").GetInt32());
+    foreach (var reader in new[] { Anonymous, moderator })
+    {
+      var change = Assert.Single(await Read<JsonElement[]>(await reader.GetAsync("/api/revisions/recent", Ct)));
+      Assert.Equal(id, change.GetProperty("id").GetInt32());
+      Assert.Equal("Committed", change.GetProperty("status").GetString());
+      Assert.Equal(snapshot.GetProperty("updatedAt").GetString(), change.GetProperty("updatedAt").GetString());
+      Assert.Equal(1, change.GetProperty("version").GetInt32());
+    }
     await Status(await Anonymous.GetAsync("/api/moderation/audit", Ct), HttpStatusCode.Unauthorized);
   }
 

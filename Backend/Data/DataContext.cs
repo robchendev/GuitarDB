@@ -78,7 +78,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
     builder.Entity<User>().Property(u => u.NotifyMentions).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.NotifyReplies).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.NotifyReviewComments).HasDefaultValue(true).HasSentinel(true);
-    builder.Entity<RevisionMetadata>().HasOne(r => r.ReviewedBy).WithMany().HasForeignKey(r => r.ReviewedById).OnDelete(DeleteBehavior.SetNull);
   }
 
   private static void ConfigureAuditableEntity<TEntity>(EntityTypeBuilder<TEntity> builder) where TEntity : class, IAuditable
