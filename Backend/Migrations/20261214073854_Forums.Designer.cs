@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261214071754_DiscussionFollows")]
-    partial class DiscussionFollows
+    [Migration("20261214073854_Forums")]
+    partial class Forums
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1534,14 +1534,6 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("parent_revision_id");
 
-                    b.Property<DateTime?>("ReviewedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("reviewed_at");
-
-                    b.Property<int?>("ReviewedById")
-                        .HasColumnType("integer")
-                        .HasColumnName("reviewed_by_id");
-
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -1572,9 +1564,6 @@ namespace Backend.Migrations
 
                     b.HasIndex("ParentRevisionId")
                         .HasDatabaseName("ix_revision_metadatas_parent_revision_id");
-
-                    b.HasIndex("ReviewedById")
-                        .HasDatabaseName("ix_revision_metadatas_reviewed_by_id");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_revision_metadatas_status");
@@ -3159,12 +3148,6 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_revision_metadatas_revision_metadatas_parent_revision_id");
 
-                    b.HasOne("Backend.Entities.User", "ReviewedBy")
-                        .WithMany()
-                        .HasForeignKey("ReviewedById")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_revision_metadatas_users_reviewed_by_id");
-
                     b.HasOne("Backend.Entities.User", "UpdatedBy")
                         .WithMany()
                         .HasForeignKey("UpdatedById")
@@ -3174,8 +3157,6 @@ namespace Backend.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("ParentRevision");
-
-                    b.Navigation("ReviewedBy");
 
                     b.Navigation("UpdatedBy");
                 });

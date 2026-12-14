@@ -11,9 +11,6 @@ public class RevisionMetadata : BaseAuditableEntity
   public int? ParentRevisionId { get; set; }
   public int? Version { get; set; }
   public string Comment { get; set; } = string.Empty;
-  public int? ReviewedById { get; set; }
-  public User? ReviewedBy { get; set; }
-  public DateTime? ReviewedAt { get; set; }
 
   // concurrency tracking
   public uint RowVersion { get; set; }

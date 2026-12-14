@@ -26,6 +26,5 @@ public interface IRevisionService
   Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetUserRevisionMetadatasAsync(
     int userId, UserRevisionParams parameters, RevisionActor actor);
   Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId);
-  Task<ServiceResult<PagedList<RecentChangeDto>>> GetRecentChangesAsync(RecentChangeParams parameters, RevisionActor actor);
-  Task<ServiceResult<int>> MarkReviewedAsync(int id, uint rowVersion, RevisionActor actor);
+  Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters);
 }
