@@ -11,6 +11,8 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
     GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitars_pickups", "GuitarId");
+    builder.HasOne(g => g.StringSet).WithMany(s => s.Guitars)
+      .HasForeignKey(g => g.StringSetId).OnDelete(DeleteBehavior.ClientSetNull);
 
     builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
     builder.HasIndex("NormalizedName", nameof(Guitar.BrandId))
