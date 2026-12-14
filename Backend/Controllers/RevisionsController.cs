@@ -12,13 +12,8 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [AllowAnonymous]
   [HttpGet("recent")]
   [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-  public async Task<IActionResult> Recent([FromQuery] RecentChangeParams parameters)
-    => (await revisions.GetRecentChangesAsync(parameters, Actor)).ToPagedActionResult(Response);
-
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpPost("{id:int}/reviewed")]
-  public async Task<IActionResult> Review(int id, ConcurrencyDto input)
-    => (await revisions.MarkReviewedAsync(id, input.RowVersion, Actor)).ToActionResult();
+  public async Task<IActionResult> Recent([FromQuery] RevisionParams parameters)
+    => (await revisions.GetRecentChangesAsync(parameters)).ToPagedActionResult(Response);
 
   [Authorize]
   [HttpGet("drafts")]

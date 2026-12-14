@@ -25,6 +25,7 @@ export const reviewExcerptSchema = reviewIdentitySchema.extend({
   isHidden: z.boolean().optional(),
 });
 export const reviewSchema = reviewIdentitySchema.extend({
+  id: z.number().int().positive(),
   review: z.string(),
   soundProfile: soundProfileValuesSchema.nullable(),
   isHidden: z.boolean().optional(),

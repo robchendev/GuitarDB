@@ -332,7 +332,7 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   [Fact]
-  public async Task Removing_and_rewriting_a_hidden_review_preserves_ratings_and_moderation_state()
+  public async Task Removing_and_rewriting_a_hidden_review_preserves_ratings_and_starts_a_new_review()
   {
     var guitar = await Guitar();
     using var author = await Member();
@@ -340,18 +340,30 @@ public sealed class SoundProfileTests : ApiTest
     await Save(author, guitar, new { tone = 8 });
     await SaveReview(author, guitar, "Hidden review");
     var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    var reviewPath = $"/api/guitars/{guitar}/reviews/{mine.UserId}";
+    var original = await Read<GuitarReviewDto>(await author.GetAsync(reviewPath, TestContext.Current.CancellationToken));
+    var comments = $"/api/reviews/{original.Id}/comments";
+    var comment = await Read<DiscussionPostLinkDto>(await moderator.PostAsJsonAsync(comments,
+      new { body = "A review comment" }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
+    var authorInbox = await Read<DiscussionInboxDto>(await author.GetAsync("/api/notifications?unreadOnly=true", TestContext.Current.CancellationToken));
+    Assert.Equal(comment.Id, Assert.Single(authorInbox.Items, item => item.ReviewCommented).PostId);
+    await SaveReview(author, guitar, "Edited review");
+    Assert.Equal(original.Id, (await Read<GuitarReviewDto>(await author.GetAsync(reviewPath, TestContext.Current.CancellationToken))).Id);
+    Assert.Equal(comment.Id, Assert.Single((await Read<DiscussionPageDto>(await Anonymous.GetAsync(comments, TestContext.Current.CancellationToken))).Posts).Id);
+    mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/reviews/{guitar}/{mine.UserId}",
       new { isHidden = true, mine.RowVersion }, TestContext.Current.CancellationToken), HttpStatusCode.OK);
     await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await Status(await moderator.GetAsync(comments, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
     mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     Assert.Equal((short)8, mine.Tone);
     Assert.Null(mine.Review);
-    Assert.True(mine.IsHidden);
-    await SaveReview(author, guitar, "Rewritten but still hidden");
+    await SaveReview(author, guitar, "A new review");
     mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     Assert.Equal((short)8, mine.Tone);
-    Assert.True(mine.IsHidden);
-    Assert.Empty(await Read<GuitarReviewExcerptDto[]>(await Anonymous.GetAsync($"/api/guitars/{guitar}/reviews", TestContext.Current.CancellationToken)));
+    var replacement = await Read<GuitarReviewDto>(await Anonymous.GetAsync(reviewPath, TestContext.Current.CancellationToken));
+    Assert.NotEqual(original.Id, replacement.Id);
+    Assert.Equal("A new review", replacement.Review);
     Assert.Equal((short)8, Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(
       Url(guitar), TestContext.Current.CancellationToken))).Tone);
   }
@@ -376,7 +388,7 @@ public sealed class SoundProfileTests : ApiTest
     Assert.Equal(new string('a', 300), firstJson.GetProperty("excerpt").GetString());
     Assert.True(firstJson.GetProperty("hasMore").GetBoolean());
     var firstId = firstJson.GetProperty("userId").GetInt32();
-    var profileReads = reads.Commands.Where(sql => sql.Contains("sound_profile_votes", StringComparison.Ordinal)).ToArray();
+    var profileReads = reads.Commands.Where(sql => sql.Contains("guitar_reviews", StringComparison.Ordinal)).ToArray();
     Assert.Equal(2, profileReads.Length);
     Assert.Contains(profileReads, sql => System.Text.RegularExpressions.Regex.IsMatch(sql, @"\b(substr|substring)\s*\("));
     Assert.All(traits, trait => Assert.DoesNotContain(trait == "noteSeparation" ? "note_separation" :
@@ -468,7 +480,7 @@ public sealed class SoundProfileTests : ApiTest
       $"/api/guitars/{guitar}/reviews", TestContext.Current.CancellationToken)));
     Assert.Equal(original.UserId, published.UserId);
     Assert.Equal("A new review", published.Excerpt);
-    await InDatabase(async db => Assert.False((await db.SoundProfileVotes.SingleAsync(TestContext.Current.CancellationToken)).IsHidden));
+    await InDatabase(async db => Assert.False((await db.GuitarReviews.SingleAsync(TestContext.Current.CancellationToken)).IsHidden));
   }
 
   [Fact]
@@ -557,8 +569,8 @@ public sealed class SoundProfileTests : ApiTest
     {
       await InDatabase(async db =>
       {
-        var profile = await db.SoundProfileVotes.SingleAsync(TestContext.Current.CancellationToken);
-        profile.Review = invalid;
+        var review = await db.GuitarReviews.SingleAsync(TestContext.Current.CancellationToken);
+        review.Review = invalid;
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
         Assert.Equal(invalid.Length > 10000 ? PostgresErrorCodes.StringDataRightTruncation : PostgresErrorCodes.CheckViolation,
           Assert.IsType<PostgresException>(error.InnerException).SqlState);
@@ -590,7 +602,7 @@ public sealed class SoundProfileTests : ApiTest
     profile.Review = "Preserve this written review.";
     await db.Database.ExecuteSqlAsync($"UPDATE sound_profile_votes SET review = {profile.Review}", TestContext.Current.CancellationToken);
     await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous, TestContext.Current.CancellationToken));
-    Assert.Equal(profile.Review, await db.SoundProfileVotes.Select(v => v.Review).SingleAsync(TestContext.Current.CancellationToken));
+    Assert.Equal(profile.Review, (await HistoricalProfiles(db).SingleAsync(TestContext.Current.CancellationToken)).Review);
     profile.Review = null;
     await db.Database.ExecuteSqlAsync($"UPDATE sound_profile_votes SET review = NULL", TestContext.Current.CancellationToken);
     await migrator.MigrateAsync(previous, TestContext.Current.CancellationToken);
@@ -623,7 +635,7 @@ public sealed class SoundProfileTests : ApiTest
     var original = await HistoricalProfiles(db).OrderBy(v => v.UserId).ToListAsync(TestContext.Current.CancellationToken);
     foreach (var upgrade in new[] { true, false, true })
     {
-      await migrator.MigrateAsync(upgrade ? null : previous, TestContext.Current.CancellationToken);
+      await migrator.MigrateAsync(upgrade ? "20261213235345_EntityEditingAndModeration" : previous, TestContext.Current.CancellationToken);
       var converted = await HistoricalProfiles(db).OrderBy(v => v.UserId).ToListAsync(TestContext.Current.CancellationToken);
       Assert.Equal(original.Count, converted.Count);
       for (var index = 0; index < original.Count; index++)
@@ -639,7 +651,7 @@ public sealed class SoundProfileTests : ApiTest
       }
     }
 
-    static short?[] Ratings(SoundProfileVote value) =>
+    static short?[] Ratings(HistoricalProfile value) =>
       [value.Tone, value.Sustain, value.Attack, value.NoteSeparation, value.Overtones, value.Fullness, value.DynamicRange, value.AcousticVolume];
   }
 
@@ -838,23 +850,29 @@ public sealed class SoundProfileTests : ApiTest
       VALUES ({id}, {name}, {DateTime.UtcNow}, {DateTime.UtcNow}, FALSE, FALSE, FALSE, FALSE, 0)
       """, TestContext.Current.CancellationToken);
 
-  private static IQueryable<SoundProfileVote> HistoricalProfiles(Backend.Data.DataContext db)
-    => db.SoundProfileVotes.AsNoTracking().Select(v => new SoundProfileVote
-    {
-      Id = v.Id,
-      UserId = v.UserId,
-      GuitarId = v.GuitarId,
-      UpdatedAt = v.UpdatedAt,
-      Review = v.Review,
-      Tone = v.Tone,
-      Sustain = v.Sustain,
-      Attack = v.Attack,
-      NoteSeparation = v.NoteSeparation,
-      Overtones = v.Overtones,
-      Fullness = v.Fullness,
-      DynamicRange = v.DynamicRange,
-      AcousticVolume = v.AcousticVolume
-    });
+  private static IQueryable<HistoricalProfile> HistoricalProfiles(Backend.Data.DataContext db)
+    => db.Database.SqlQuery<HistoricalProfile>($"""
+      SELECT id, guitar_id, user_id, updated_at, review, tone, sustain, attack,
+        note_separation, overtones, fullness, dynamic_range, acoustic_volume
+      FROM sound_profile_votes
+      """);
+
+  private sealed class HistoricalProfile
+  {
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public int GuitarId { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public string? Review { get; set; }
+    public short? Tone { get; set; }
+    public short? Sustain { get; set; }
+    public short? Attack { get; set; }
+    public short? NoteSeparation { get; set; }
+    public short? Overtones { get; set; }
+    public short? Fullness { get; set; }
+    public short? DynamicRange { get; set; }
+    public short? AcousticVolume { get; set; }
+  }
 
   private async Task<int> Guitar(string name = "Sound profile model")
   {

@@ -50,46 +50,48 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   }
 
   public Task<PagedList<GuitarReviewExcerptDto>> GetReviewExcerptsAsync(int guitarId, SoundProfileParams parameters, bool moderator)
-    => PagedList<GuitarReviewExcerptDto>.CreateAsync(context.SoundProfileVotes
-      .Where(v => v.GuitarId == guitarId && v.Review != null && (moderator || !v.IsHidden))
+    => PagedList<GuitarReviewExcerptDto>.CreateAsync(context.GuitarReviews
+      .Where(v => v.GuitarId == guitarId && (moderator || !v.IsHidden))
       .OrderByDescending(v => v.UpdatedAt).ThenByDescending(v => v.UserId)
       .Select(v => new GuitarReviewExcerptDto
       {
         UserId = v.UserId,
         Username = v.User.UserName,
         UpdatedAt = v.UpdatedAt,
-        Excerpt = v.Review!.Substring(0, GuitarReviewExcerptDto.ExcerptLength),
+        Excerpt = v.Review.Substring(0, GuitarReviewExcerptDto.ExcerptLength),
         HasMore = v.Review.Length > GuitarReviewExcerptDto.ExcerptLength,
         IsHidden = moderator ? v.IsHidden : null
       }), parameters.Page, parameters.PageSize);
 
   public Task<GuitarReviewDto?> GetReviewAsync(int guitarId, int userId, bool includeHidden, CancellationToken cancellationToken)
-    => Project(guitarId, includeHidden).Where(v => v.UserId == userId && v.Review != null)
-      .Select(v => new GuitarReviewDto
-      {
-        UserId = v.UserId,
-        Username = v.Username,
-        UpdatedAt = v.UpdatedAt,
-        Review = v.Review!,
-        IsHidden = v.IsHidden,
-        RowVersion = v.RowVersion,
-        SoundProfile = v.Tone != null || v.Sustain != null || v.Attack != null || v.NoteSeparation != null
-          || v.Overtones != null || v.Fullness != null || v.DynamicRange != null || v.AcousticVolume != null
-          ? new SoundProfileInput
+    => (from review in context.GuitarReviews
+        where review.GuitarId == guitarId && review.UserId == userId && (includeHidden || !review.IsHidden)
+        join vote in context.SoundProfileVotes on new { review.GuitarId, review.UserId } equals new { vote.GuitarId, vote.UserId } into ratings
+        from vote in ratings.DefaultIfEmpty()
+        select new GuitarReviewDto
+        {
+          Id = review.Id,
+          UserId = review.UserId,
+          Username = review.User.UserName,
+          UpdatedAt = review.UpdatedAt,
+          Review = review.Review,
+          IsHidden = includeHidden ? review.IsHidden : null,
+          RowVersion = includeHidden ? review.RowVersion : null,
+          SoundProfile = vote == null ? null : new SoundProfileInput
           {
-            Tone = v.Tone,
-            Sustain = v.Sustain,
-            Attack = v.Attack,
-            NoteSeparation = v.NoteSeparation,
-            Overtones = v.Overtones,
-            Fullness = v.Fullness,
-            DynamicRange = v.DynamicRange,
-            AcousticVolume = v.AcousticVolume
-          } : null
-      }).SingleOrDefaultAsync(cancellationToken);
+            Tone = vote.Tone,
+            Sustain = vote.Sustain,
+            Attack = vote.Attack,
+            NoteSeparation = vote.NoteSeparation,
+            Overtones = vote.Overtones,
+            Fullness = vote.Fullness,
+            DynamicRange = vote.DynamicRange,
+            AcousticVolume = vote.AcousticVolume
+          }
+        }).SingleOrDefaultAsync(cancellationToken);
 
   public async Task<MyGuitarReviewDto> GetMyReviewAsync(int guitarId, int userId, CancellationToken cancellationToken)
-    => await context.SoundProfileVotes.Where(v => v.GuitarId == guitarId && v.UserId == userId)
+    => await context.GuitarReviews.Where(v => v.GuitarId == guitarId && v.UserId == userId)
       .Select(v => new MyGuitarReviewDto(v.Review, v.IsHidden)).SingleOrDefaultAsync(cancellationToken)
       ?? new MyGuitarReviewDto(null, false);
 
@@ -97,23 +99,34 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
     => Project(guitarId, true).SingleOrDefaultAsync(v => v.UserId == userId, cancellationToken);
 
   private IQueryable<SoundProfileVoteDto> Project(int guitarId, bool includeHidden)
-    => context.SoundProfileVotes.Where(v => v.GuitarId == guitarId).Select(v => new SoundProfileVoteDto
-    {
-      UserId = v.UserId,
-      Username = v.User.UserName,
-      UpdatedAt = v.UpdatedAt,
-      Review = includeHidden || !v.IsHidden ? v.Review : null,
-      IsHidden = includeHidden ? v.IsHidden : null,
-      RowVersion = includeHidden ? v.RowVersion : null,
-      Tone = v.Tone,
-      Sustain = v.Sustain,
-      Attack = v.Attack,
-      NoteSeparation = v.NoteSeparation,
-      Overtones = v.Overtones,
-      Fullness = v.Fullness,
-      DynamicRange = v.DynamicRange,
-      AcousticVolume = v.AcousticVolume
-    });
+  {
+    var votes = context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId);
+    var reviews = context.GuitarReviews.Where(review => review.GuitarId == guitarId && (includeHidden || !review.IsHidden));
+    var contributors = votes.Select(vote => vote.UserId).Union(reviews.Select(review => review.UserId));
+    return from userId in contributors
+           join user in context.Users on userId equals user.Id
+           join vote in votes on userId equals vote.UserId into ratings
+           from vote in ratings.DefaultIfEmpty()
+           join review in reviews on userId equals review.UserId into texts
+           from review in texts.DefaultIfEmpty()
+           select new SoundProfileVoteDto
+           {
+             UserId = userId,
+             Username = user.UserName,
+             UpdatedAt = review == null || (vote != null && vote.UpdatedAt > review.UpdatedAt) ? vote!.UpdatedAt : review.UpdatedAt,
+             Review = review == null ? null : review.Review,
+             IsHidden = includeHidden ? review != null && review.IsHidden : null,
+             RowVersion = includeHidden && review != null ? review.RowVersion : null,
+             Tone = vote == null ? null : vote.Tone,
+             Sustain = vote == null ? null : vote.Sustain,
+             Attack = vote == null ? null : vote.Attack,
+             NoteSeparation = vote == null ? null : vote.NoteSeparation,
+             Overtones = vote == null ? null : vote.Overtones,
+             Fullness = vote == null ? null : vote.Fullness,
+             DynamicRange = vote == null ? null : vote.DynamicRange,
+             AcousticVolume = vote == null ? null : vote.AcousticVolume
+           };
+  }
 
   public async Task SaveVoteAsync(int guitarId, int userId, SoundProfileInput input, CancellationToken cancellationToken)
   {
@@ -131,47 +144,25 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 
   public async Task SaveReviewAsync(int guitarId, int userId, string review, CancellationToken cancellationToken)
     => await context.Database.ExecuteSqlAsync($"""
-      INSERT INTO sound_profile_votes (guitar_id, user_id, updated_at, review)
-      VALUES ({guitarId}, {userId}, {DateTime.UtcNow}, {review})
+      INSERT INTO guitar_reviews (guitar_id, user_id, updated_at, review, is_hidden)
+      VALUES ({guitarId}, {userId}, {DateTime.UtcNow}, {review}, FALSE)
       ON CONFLICT (guitar_id, user_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, review = EXCLUDED.review
       """, cancellationToken);
 
   public async Task<bool> RemoveVoteAsync(int guitarId, int userId, CancellationToken cancellationToken)
-  {
-    var profile = await context.SoundProfileVotes.SingleOrDefaultAsync(v => v.GuitarId == guitarId && v.UserId == userId, cancellationToken);
-    if (profile == null || !HasRatings(profile)) return false;
-    if (profile.Review == null) context.SoundProfileVotes.Remove(profile);
-    else
-    {
-      profile.Tone = profile.Sustain = profile.Attack = profile.NoteSeparation = null;
-      profile.Overtones = profile.Fullness = profile.DynamicRange = profile.AcousticVolume = null;
-      profile.UpdatedAt = DateTime.UtcNow;
-    }
-    await context.SaveChangesAsync(cancellationToken);
-    return true;
-  }
+    => await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && vote.UserId == userId)
+      .ExecuteDeleteAsync(cancellationToken) > 0;
 
   public async Task<bool> RemoveReviewAsync(int guitarId, int userId, CancellationToken cancellationToken)
-  {
-    var profile = await context.SoundProfileVotes.SingleOrDefaultAsync(v => v.GuitarId == guitarId && v.UserId == userId, cancellationToken);
-    if (profile?.Review == null) return false;
-    if (!HasRatings(profile)) context.SoundProfileVotes.Remove(profile);
-    else
-    {
-      profile.Review = null;
-      profile.UpdatedAt = DateTime.UtcNow;
-    }
-    await context.SaveChangesAsync(cancellationToken);
-    return true;
-  }
-
-  private static bool HasRatings(SoundProfileVote profile)
-    => profile.Tone != null || profile.Sustain != null || profile.Attack != null || profile.NoteSeparation != null
-      || profile.Overtones != null || profile.Fullness != null || profile.DynamicRange != null || profile.AcousticVolume != null;
+    => await context.GuitarReviews.Where(review => review.GuitarId == guitarId && review.UserId == userId)
+      .ExecuteDeleteAsync(cancellationToken) > 0;
 
   public async Task<bool> DeleteAsync(int guitarId, int userId, CancellationToken cancellationToken)
-    => await context.SoundProfileVotes.Where(v => v.GuitarId == guitarId && v.UserId == userId)
-      .ExecuteDeleteAsync(cancellationToken) > 0;
+  {
+    var review = await RemoveReviewAsync(guitarId, userId, cancellationToken);
+    var vote = await RemoveVoteAsync(guitarId, userId, cancellationToken);
+    return review || vote;
+  }
 
   private sealed class AggregateRow
   {

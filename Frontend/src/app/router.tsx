@@ -55,6 +55,24 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate replace to="/guitars" /> },
           {
+            path: 'forums',
+            lazy: async () => ({
+              Component: (await import('./routes/forums/index')).default,
+            }),
+          },
+          {
+            path: 'forums/new',
+            lazy: async () => ({
+              Component: (await import('./routes/forums/new')).default,
+            }),
+          },
+          {
+            path: 'forums/threads/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/forums/thread')).default,
+            }),
+          },
+          {
             path: 'recent-changes',
             lazy: async () => ({
               Component: (await import('./routes/recent-changes')).default,
@@ -117,6 +135,12 @@ const router = createBrowserRouter([
           {
             element: <RequireAuth />,
             children: [
+              {
+                path: 'notifications',
+                lazy: async () => ({
+                  Component: (await import('./routes/notifications')).default,
+                }),
+              },
               {
                 path: 'drafts',
                 lazy: async () => ({
