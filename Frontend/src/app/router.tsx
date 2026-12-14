@@ -399,6 +399,17 @@ const router = createBrowserRouter([
                     .default,
                 }),
               },
+              ...(
+                ['sound-profile-votes', 'forum-posts', 'reviews'] as const
+              ).map((path) => ({
+                path,
+                lazy: async () => {
+                  const { default: ActivityRoute } = await import(
+                    './routes/users/activity'
+                  );
+                  return { Component: () => <ActivityRoute kind={path} /> };
+                },
+              })),
               {
                 path: 'revisions',
                 lazy: async () => ({
