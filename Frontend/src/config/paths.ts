@@ -60,7 +60,7 @@ export function safeRedirect(value: string | null) {
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/pickups(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
-    /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
+    /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions|sound-profile-votes|forum-posts|reviews))?)?\/?$/,
     /^\/drafts\/?$/,
     /^\/recent-changes\/?$/,
     /^\/forums(?:\/(?:new|threads\/[1-9]\d*))?\/?$/,
