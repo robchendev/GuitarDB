@@ -85,6 +85,7 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
       "Guitar" => ReadLockAsync<Guitar>(id),
       "Brand" => ReadLockAsync<Brand>(id),
       "Luthier" => ReadLockAsync<Luthier>(id),
+      "Pickup" => ReadLockAsync<Pickup>(id),
       "Guitarist" => ReadLockAsync<Guitarist>(id),
       _ => Task.FromResult<EntityLockDto?>(null)
     };
@@ -145,6 +146,7 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
       "Guitar" => await context.Guitars.SingleOrDefaultAsync(e => e.Id == id),
       "Brand" => await context.Brands.SingleOrDefaultAsync(e => e.Id == id),
       "Luthier" => await context.Luthiers.SingleOrDefaultAsync(e => e.Id == id),
+      "Pickup" => await context.Pickups.SingleOrDefaultAsync(e => e.Id == id),
       "Guitarist" => await context.Guitarists.SingleOrDefaultAsync(e => e.Id == id),
       _ => null
     };
