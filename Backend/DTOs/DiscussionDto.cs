@@ -8,7 +8,7 @@ public record ForumThreadDto(int Id, string Title, string[] Boards, bool IsHidde
 public record ForumTopicDto(int Id, string Title, string[] Boards, bool IsHidden, int ReplyCount,
   string? Starter, int LastPostId, string? LastPoster, DateTime LastPostAt);
 public record DiscussionPostDto(int Id, int Number, int? AuthorId, string? AuthorName, string? Body,
-  DateTime CreatedAt, DateTime? EditedAt, bool IsHidden, int? ReplyToId)
+  DateTime CreatedAt, DateTime? EditedAt, bool IsHidden, int? ReplyToId, int? ReplyToNumber)
 {
   public IReadOnlyList<DiscussionMentionDto> Mentions { get; set; } = [];
 }

@@ -82,7 +82,10 @@ public class DiscussionRepository(DataContext context)
         !post.IsHidden || actor.CanModerate ? post.Author!.UserName : null,
         !post.IsHidden || actor.CanModerate ? post.Body : null,
         post.CreatedAt, !post.IsHidden || actor.CanModerate ? post.EditedAt : null, post.IsHidden,
-        !post.IsHidden || actor.CanModerate ? post.ReplyToId : null))
+        !post.IsHidden || actor.CanModerate ? post.ReplyToId : null,
+        !post.IsHidden || actor.CanModerate
+          ? posts.Where(parent => parent.Id == post.ReplyToId).Select(parent => (int?)parent.Number).FirstOrDefault()
+          : null))
       .ToListAsync(ct);
     await AddMentionLinksAsync(items, ct);
     return new DiscussionPageDto(items, page, totalPages, count,

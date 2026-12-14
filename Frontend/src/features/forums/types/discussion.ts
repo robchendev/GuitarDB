@@ -28,6 +28,7 @@ const postSchema = z.object({
   editedAt: z.string().nullable(),
   isHidden: z.boolean(),
   replyToId: z.number().int().positive().nullable(),
+  replyToNumber: z.number().int().positive().nullable(),
   mentions: z
     .object({
       start: z.number().int().nonnegative(),
