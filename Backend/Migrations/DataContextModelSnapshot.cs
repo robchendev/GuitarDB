@@ -1961,6 +1961,75 @@ namespace Backend.Migrations
                     b.ToTable("AspNetUserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.UserSoundProfilePreference", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<short?>("AcousticVolume")
+                        .HasColumnType("smallint")
+                        .HasColumnName("acoustic_volume");
+
+                    b.Property<short?>("Attack")
+                        .HasColumnType("smallint")
+                        .HasColumnName("attack");
+
+                    b.Property<short?>("DynamicRange")
+                        .HasColumnType("smallint")
+                        .HasColumnName("dynamic_range");
+
+                    b.Property<short?>("Fullness")
+                        .HasColumnType("smallint")
+                        .HasColumnName("fullness");
+
+                    b.Property<bool>("IsPrivate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_private");
+
+                    b.Property<short?>("NoteSeparation")
+                        .HasColumnType("smallint")
+                        .HasColumnName("note_separation");
+
+                    b.Property<short?>("Overtones")
+                        .HasColumnType("smallint")
+                        .HasColumnName("overtones");
+
+                    b.Property<short?>("Sustain")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sustain");
+
+                    b.Property<short?>("Tone")
+                        .HasColumnType("smallint")
+                        .HasColumnName("tone");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_user_sound_profile_preferences");
+
+                    b.ToTable("user_sound_profile_preferences", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_acoustic_volume", "acoustic_volume BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_answered", "COALESCE(tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume) IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_attack", "attack BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_dynamic_range", "dynamic_range BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_fullness", "fullness BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_note_separation", "note_separation BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_overtones", "overtones BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_sustain", "sustain BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_user_sound_profile_preferences_tone", "tone BETWEEN 0 AND 10");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -3398,6 +3467,16 @@ namespace Backend.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Entities.UserSoundProfilePreference", b =>
+                {
+                    b.HasOne("Backend.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("Backend.Entities.UserSoundProfilePreference", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_sound_profile_preferences_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>

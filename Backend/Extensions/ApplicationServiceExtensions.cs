@@ -47,6 +47,7 @@ public static class ApplicationServiceExtensions
 
     // Dependency Injection Registration
     services.AddScoped<IUserRepository, UserRepository>();
+    services.AddScoped<UserProfileRepository>();
     services.AddScoped<IGuitarRepository, GuitarRepository>();
     services.AddScoped<ISoundProfileRepository, SoundProfileRepository>();
     services.AddScoped<DiscussionRepository>();
@@ -61,6 +62,7 @@ public static class ApplicationServiceExtensions
 
     services.AddScoped<ITokenService, TokenService>(); // create once per http request
     services.AddScoped<IUserService, UserService>();
+    services.AddScoped<UserProfileService>();
     services.AddScoped<IAccountService, AccountService>();
     services.AddScoped<IAdminService, AdminService>();
     services.AddScoped<IGuitarService, GuitarService>();

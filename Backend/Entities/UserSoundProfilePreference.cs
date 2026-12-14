@@ -1,0 +1,15 @@
+namespace Backend.Entities;
+
+public class UserSoundProfilePreference
+{
+  public int UserId { get; set; }
+  public bool IsPrivate { get; set; }
+  public short? Tone { get; set; }
+  public short? Sustain { get; set; }
+  public short? Attack { get; set; }
+  public short? NoteSeparation { get; set; }
+  public short? Overtones { get; set; }
+  public short? Fullness { get; set; }
+  public short? DynamicRange { get; set; }
+  public short? AcousticVolume { get; set; }
+}

@@ -8,8 +8,8 @@ namespace Backend.Repository;
 
 public class DiscussionRepository(DataContext context)
 {
-  private IQueryable<ForumThread> Threads(bool canModerate) => context.ForumThreads
-    .Where(thread => canModerate || !thread.Posts.Any(post => post.Number == 1 && post.IsHidden));
+  private IQueryable<ForumThread> Threads(bool canModerate)
+    => canModerate ? context.ForumThreads : context.ForumThreads.PublicThreads();
 
   public async Task<PagedList<ForumTopicDto>> GetTopicsAsync(string? board, int page, int pageSize, bool canModerate, CancellationToken ct)
   {
