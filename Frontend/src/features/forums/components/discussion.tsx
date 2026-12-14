@@ -88,7 +88,9 @@ export function Discussion({
                 <Link to={discussionPostPath(location.pathname, post.id)}>
                   #{post.number}
                 </Link>
-                {post.authorName ? (
+                {post.isHidden && !result.canModerate ? (
+                  <span>[deleted]</span>
+                ) : post.authorName ? (
                   <Link to={`/users/${encodeURIComponent(post.authorName)}`}>
                     {post.authorName}
                   </Link>
@@ -120,7 +122,7 @@ export function Discussion({
                 <p>
                   {result.canModerate
                     ? 'Hidden from public view.'
-                    : 'Post deleted.'}
+                    : '[deleted]'}
                 </p>
               )}
               {editing === post.id && post.body !== null ? (
@@ -278,14 +280,14 @@ export function Discussion({
       {change.error && !deleting && <ErrorPanel error={change.error} />}
       {deleting && (
         <Modal
-          title={deleteThread ? 'Delete thread?' : 'Delete post?'}
+          title={deleteThread ? 'Delete thread?' : 'Delete reply?'}
           busy={change.isPending}
           onClose={() => setDeleting(null)}
         >
           <p>
             {deleteThread
               ? 'This permanently deletes the thread and all its replies.'
-              : 'This permanently deletes the post.'}
+              : 'Deleting this reply is permanent and can disrupt the conversation. Use Hide to remove it from public view.'}
           </p>
           <button
             className={actions.secondary}
