@@ -24,6 +24,8 @@ import { guitarMaterialFields } from '../constants/material-fields';
 import { guitarSchema, type Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
+import styles from './guitar-definition.module.css';
+
 const brand = {
   key: 'brand',
   label: guitarFieldLabels.brand,
@@ -49,7 +51,7 @@ const country = {
 };
 function pickupList(pickups: PickupExcerpt[] = []) {
   return pickups.length === 0 ? null : (
-    <ul>
+    <ul className={styles.pickups} role="list">
       {pickups.map((pickup) => (
         <li key={pickup.id}>
           <Link to={`/pickups/${pickup.id}`}>{pickupLabel(pickup)}</Link>
