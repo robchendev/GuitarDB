@@ -89,7 +89,7 @@ export function ReviewPage({
               author
             )}
             <time dateTime={data.updatedAt}>
-              {readableDate(data.updatedAt, 'compact')}
+              {readableDate(data.updatedAt, 'short-month')}
             </time>
           </div>
           <p className={styles.review}>{data.review}</p>

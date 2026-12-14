@@ -45,7 +45,7 @@ export function ReviewList({ guitarId }: { guitarId: number }) {
                     author
                   )}
                   <time dateTime={review.updatedAt} className={styles.dateCell}>
-                    {readableDate(review.updatedAt)}
+                    {readableDate(review.updatedAt, 'short-month')}
                   </time>
                 </div>
                 <p className={styles.review}>

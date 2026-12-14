@@ -44,6 +44,7 @@ export function Discussion({
   const [deleting, setDeleting] = useState<DiscussionPost | null>(null);
   const [replyTo, setReplyTo] = useState<DiscussionPost | null>(null);
   const isReview = reviewScope !== undefined;
+  const dateFormat = isReview ? 'short-month' : 'compact';
   const deleteThread = !isReview && deleting?.number === 1;
   const focused = anchor && result?.posts.find((post) => post.id === anchor);
   const focusedId = focused ? focused.id : null;
@@ -95,13 +96,13 @@ export function Discussion({
                   'Deleted user'
                 ) : null}
                 <time dateTime={post.createdAt}>
-                  {readableDate(post.createdAt, 'compact')}
+                  {readableDate(post.createdAt, dateFormat)}
                 </time>
                 {post.editedAt && (
                   <span>
                     Edited{' '}
                     <time dateTime={post.editedAt}>
-                      {readableDate(post.editedAt, 'compact')}
+                      {readableDate(post.editedAt, dateFormat)}
                     </time>
                   </span>
                 )}
