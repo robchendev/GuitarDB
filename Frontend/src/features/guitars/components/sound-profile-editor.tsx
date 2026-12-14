@@ -7,6 +7,7 @@ import { MdRestartAlt } from 'react-icons/md';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { TextArea } from '@/components/ui/form/text-area';
+import { useContributionPermissions } from '@/lib/contribution-permissions';
 
 import { useDeleteSoundProfile } from '../api/delete-sound-profile';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
@@ -58,6 +59,11 @@ export function SoundProfileEditor({
   const save = useSaveSoundProfile(guitarId, userId);
   const remove = useDeleteSoundProfile(guitarId, userId);
   const busy = save.isPending || remove.isPending;
+  const permissions = useContributionPermissions();
+  const votingBlocked = permissions.data?.canVote === false;
+  const reviewBlocked = permissions.data?.canReview === false;
+  const reviewPaused =
+    permissions.data?.reviewsPaused === true && !permissions.data.isModerator;
   useEffect(() => setFocus('tone'), [setFocus]);
 
   function change(trait: SoundProfileTrait, value: number | null) {
@@ -85,8 +91,34 @@ export function SoundProfileEditor({
       }}
     >
       <p>
-        Your profile and review are public and publish immediately when saved.
+        {profile?.isHidden
+          ? 'Your ratings are public. This review remains hidden until a moderator restores it.'
+          : 'Your profile and review are public and publish immediately when saved.'}
       </p>
+      {votingBlocked && (
+        <p>
+          Voting is disabled for your account. Existing ratings must stay
+          unchanged.
+        </p>
+      )}
+      {reviewBlocked && (
+        <p>
+          Review changes are disabled for your account. Existing review text
+          must stay unchanged.
+        </p>
+      )}
+      {reviewPaused && !reviewBlocked && (
+        <p>
+          New or replacement review text is paused. You can remove your review
+          or update permitted ratings.
+        </p>
+      )}
+      {permissions.isError && (
+        <ErrorPanel
+          error={permissions.error}
+          retry={() => void permissions.refetch()}
+        />
+      )}
       <p id={`${id}-hint`}>
         Click a scale or use arrow keys to rate. Press Space to select the
         current value; Reset leaves a trait unanswered.
@@ -116,7 +148,7 @@ export function SoundProfileEditor({
                     className={styles.reset}
                     type="button"
                     aria-label={`Reset ${trait.label}`}
-                    disabled={field.value === null}
+                    disabled={field.value === null || votingBlocked}
                     onClick={() => change(trait.key, null)}
                   >
                     <MdRestartAlt aria-hidden="true" />
@@ -133,6 +165,7 @@ export function SoundProfileEditor({
                       className={styles.slider}
                       data-unanswered={field.value === null || undefined}
                       type="range"
+                      disabled={votingBlocked}
                       min={-5}
                       max={5}
                       step={1}
@@ -186,6 +219,8 @@ export function SoundProfileEditor({
                 onBlur={field.onBlur}
                 value={field.value ?? ''}
                 rows={4}
+                disabled={reviewBlocked}
+                readOnly={reviewPaused}
                 maxLength={soundProfileReviewMaxLength}
                 aria-describedby={`${id}-review-count`}
                 error={fieldState.error?.message}
@@ -200,6 +235,24 @@ export function SoundProfileEditor({
                 {(values.review?.length ?? 0).toLocaleString('en-US')} /{' '}
                 {soundProfileReviewMaxLength.toLocaleString('en-US')}
               </p>
+              {reviewPaused && !reviewBlocked && values.review && (
+                <button
+                  type="button"
+                  className={actions.secondary}
+                  onClick={() => {
+                    if (
+                      !soundProfileTraits.some(({ key }) => values[key] != null)
+                    ) {
+                      setConfirmDelete(true);
+                      return;
+                    }
+                    setValue('review', null, { shouldDirty: true });
+                    drafts.set(draftKey, { ...getValues() });
+                  }}
+                >
+                  Remove my review
+                </button>
+              )}
             </div>
           )}
         />

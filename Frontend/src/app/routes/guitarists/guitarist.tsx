@@ -8,11 +8,21 @@ export default function GuitaristDetailsRoute() {
     <EntityDetails
       entity={guitaristDefinition}
       action={(guitarist) => (
-        <Link
-          to={`/settings/authoritative-verification?type=Guitarist&id=${guitarist.id}`}
-        >
-          This is me!
-        </Link>
+        <>
+          {guitarist.linkedUsername && (
+            <span>
+              Linked account:{' '}
+              <Link
+                to={`/users/${encodeURIComponent(guitarist.linkedUsername)}`}
+              >
+                {guitarist.linkedUsername}
+              </Link>{' '}
+            </span>
+          )}
+          <Link to={`/settings/guitarist-link?id=${guitarist.id}`}>
+            This is me!
+          </Link>
+        </>
       )}
     />
   );

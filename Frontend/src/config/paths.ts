@@ -51,10 +51,11 @@ export function safeRedirect(value: string | null) {
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
     /^\/drafts\/?$/,
-    /^\/moderation(?:\/approved)?\/?$/,
-    /^\/settings(?:\/authoritative-verification)?\/?$/,
+    /^\/recent-changes\/?$/,
+    /^\/moderation\/?$/,
+    /^\/settings(?:\/guitarist-link)?\/?$/,
     /^\/admin(?:\/(?:users|guitars|materials|server-error))?\/?$/,
-    /^\/admin\/verifications(?:\/[a-zA-Z0-9-]{1,20})?\/?$/,
+    /^\/admin\/verifications\/?$/,
   ];
   if (
     url.origin !== window.location.origin ||

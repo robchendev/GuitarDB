@@ -42,13 +42,13 @@ function history(path = '/users/Author/revisions', member = owner) {
 
 describe('user revision histories', () => {
   it('redirects signed-out visitors to sign-in while preserving the requested history', async () => {
-    const { router } = history('/users/Author/revisions?status=2');
+    const { router } = history('/users/Author/revisions?status=1');
     expect(
       await screen.findByRole('heading', { name: 'Sign in' }),
     ).toBeVisible();
     expect(
       new URLSearchParams(router.state.location.search).get('redirectUrl'),
-    ).toBe('/users/Author/revisions?status=2');
+    ).toBe('/users/Author/revisions?status=1');
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -67,7 +67,7 @@ describe('user revision histories', () => {
     vi.mocked(fetch).mockResolvedValue(
       page([{ ...row, status: 'Committed', version: 1 }]),
     );
-    history('/users/Other/contributions?status=Pending', {
+    history('/users/Other/contributions?status=Draft', {
       id: 2,
       username: 'Other',
     });
@@ -99,15 +99,15 @@ describe('user revision histories', () => {
       ),
     ).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('checkbox', { name: 'Pending' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Draft' }));
     await user.click(screen.getByRole('button', { name: 'Requery' }));
     expect(await screen.findByRole('link', { name: 'r11' })).toBeVisible();
     const applied = new URLSearchParams(router.state.location.search);
-    expect(applied.get('status')).toBe('2');
+    expect(applied.get('status')).toBe('1');
     expect(applied.get('p')).toBe('1');
     const request = vi.mocked(fetch).mock.calls[0];
     const url = new URL(requestUrl(request?.[0]));
-    expect(url.searchParams.get('status')).toBe('2');
+    expect(url.searchParams.get('status')).toBe('1');
     expect(
       screen.queryByText(/Invalid revision status in the URL/),
     ).not.toBeInTheDocument();

@@ -4,7 +4,7 @@ GuitarDB is a full-stack app for guitars, guitarists, brands, and luthiers, with
 
 - `Backend/` — .NET 10 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Use the SDK pinned in `global.json`. Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
 - `Frontend/` — React, Vite, strict TypeScript, React Router, TanStack Query, React Hook Form/Zod, ESLint and shared root Prettier. Follow [`Frontend/AGENTS.md`](Frontend/AGENTS.md) for Bulletproof React structure and conventions.
-- Guitars, Brands, and Luthiers are "revisionable" entities — edits go through `GuitarRevision`/`BrandRevision`/`LuthierRevision`, each 1:1 with a shared `RevisionMetadata` row (status/version/approval workflow), rather than being written directly.
+- Guitars, Guitarists, Brands, and Luthiers are revisable entities — edits go through `GuitarRevision`/`GuitaristRevision`/`BrandRevision`/`LuthierRevision`, each 1:1 with a shared `RevisionMetadata` row (status/version/publication workflow), rather than being written directly.
 
 Delegate revision commands to `IRevisionService`. Implement content validation, comparisons and mapping in typed `IRevisionContent<TEntity, TRevision, TInput>` adapters under `Backend/Services/RevisionContent/`; do not save or duplicate lifecycle rules there. Register adapters with `AddRevisionContent`. Keep queries and diffs entity-specific. Translate claims into `RevisionActor` and add HTTP headers in controllers.
 

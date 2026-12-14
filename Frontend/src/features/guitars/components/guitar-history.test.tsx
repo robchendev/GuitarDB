@@ -29,7 +29,7 @@ describe('public guitar history', () => {
       '/guitars/7/revisions/11/10',
     );
     expect(requestUrl(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
-      'committedOnly=true&page=1&pageSize=20',
+      'page=1&pageSize=20',
     );
   });
 
