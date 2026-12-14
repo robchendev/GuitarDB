@@ -6,10 +6,9 @@ import { MdRestartAlt } from 'react-icons/md';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
-import { TextArea } from '@/components/ui/form/text-area';
 import { useContributionPermissions } from '@/lib/contribution-permissions';
 
-import { useDeleteSoundProfile } from '../api/delete-sound-profile';
+import { useRemoveSoundProfileVote } from '../api/remove-sound-profile-vote';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
 import {
   getSoundProfileDisplayValue,
@@ -17,8 +16,6 @@ import {
 } from '../constants/sound-profile-traits';
 import {
   emptySoundProfile,
-  soundProfileInputSchema,
-  soundProfileReviewMaxLength,
   soundProfileValuesSchema,
   type SoundProfileDrafts,
   type SoundProfileTrait,
@@ -47,28 +44,33 @@ export function SoundProfileEditor({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { control, getValues, setValue, setFocus, handleSubmit, reset } =
     useForm<SoundProfileValues>({
-      resolver: zodResolver(soundProfileInputSchema),
-      defaultValues:
-        drafts.get(draftKey) ??
-        soundProfileValuesSchema.parse(profile ?? emptySoundProfile),
+      resolver: zodResolver(soundProfileValuesSchema),
+      defaultValues: soundProfileValuesSchema.parse(
+        drafts.get(draftKey) ?? profile ?? emptySoundProfile,
+      ),
     });
   const values = useWatch({ control });
-  const hasAnswer =
-    soundProfileTraits.some(({ key }) => values[key] != null) ||
-    Boolean(values.review?.trim());
+  const hasAnswer = soundProfileTraits.some(({ key }) => values[key] != null);
+  const hasSavedVote = soundProfileTraits.some(
+    ({ key }) => profile?.[key] != null,
+  );
   const save = useSaveSoundProfile(guitarId, userId);
-  const remove = useDeleteSoundProfile(guitarId, userId);
+  const remove = useRemoveSoundProfileVote(guitarId, userId);
   const busy = save.isPending || remove.isPending;
   const permissions = useContributionPermissions();
   const votingBlocked = permissions.data?.canVote === false;
-  const reviewBlocked = permissions.data?.canReview === false;
-  const reviewPaused =
-    permissions.data?.reviewsPaused === true && !permissions.data.isModerator;
   useEffect(() => setFocus('tone'), [setFocus]);
 
   function change(trait: SoundProfileTrait, value: number | null) {
     setValue(trait, value, { shouldDirty: true });
     drafts.set(draftKey, { ...getValues() });
+  }
+
+  function finish(input: SoundProfileValues, message: string) {
+    drafts.delete(draftKey);
+    reset(input);
+    toast.success(message);
+    onDone();
   }
 
   return (
@@ -78,41 +80,20 @@ export function SoundProfileEditor({
       aria-busy={busy}
       onSubmit={(event) => {
         void handleSubmit((input) => {
-          if (busy) return;
+          if (busy || votingBlocked || (!hasAnswer && !hasSavedVote)) return;
+          if (Object.values(input).every((value) => value === null)) {
+            remove.mutate(undefined, {
+              onSuccess: () => finish(emptySoundProfile, 'Vote removed.'),
+            });
+            return;
+          }
           save.mutate(input, {
-            onSuccess: () => {
-              drafts.delete(draftKey);
-              reset(input);
-              toast.success('Sound profile saved.');
-              onDone();
-            },
+            onSuccess: () => finish(input, 'Sound profile saved.'),
           });
         })(event);
       }}
     >
-      <p>
-        {profile?.isHidden
-          ? 'Your ratings are public. This review remains hidden until a moderator restores it.'
-          : 'Your profile and review are public and publish immediately when saved.'}
-      </p>
-      {votingBlocked && (
-        <p>
-          Voting is disabled for your account. Existing ratings must stay
-          unchanged.
-        </p>
-      )}
-      {reviewBlocked && (
-        <p>
-          Review changes are disabled for your account. Existing review text
-          must stay unchanged.
-        </p>
-      )}
-      {reviewPaused && !reviewBlocked && (
-        <p>
-          New or replacement review text is paused. You can remove your review
-          or update permitted ratings.
-        </p>
-      )}
+      {votingBlocked && <p>Voting is disabled for your account.</p>}
       {permissions.isError && (
         <ErrorPanel
           error={permissions.error}
@@ -206,89 +187,39 @@ export function SoundProfileEditor({
             )}
           />
         ))}
-        <Controller
-          name="review"
-          control={control}
-          render={({ field, fieldState }) => (
-            <div className={styles.reviewField}>
-              <TextArea
-                label="Review (optional)"
-                hint="Up to 10,000 characters, including spaces."
-                name={field.name}
-                ref={field.ref}
-                onBlur={field.onBlur}
-                value={field.value ?? ''}
-                rows={4}
-                disabled={reviewBlocked}
-                readOnly={reviewPaused}
-                maxLength={soundProfileReviewMaxLength}
-                aria-describedby={`${id}-review-count`}
-                error={fieldState.error?.message}
-                onChange={(event) => {
-                  setValue('review', event.currentTarget.value || null, {
-                    shouldDirty: true,
-                  });
-                  drafts.set(draftKey, { ...getValues() });
-                }}
-              />
-              <p id={`${id}-review-count`} className={styles.reviewCount}>
-                {(values.review?.length ?? 0).toLocaleString('en-US')} /{' '}
-                {soundProfileReviewMaxLength.toLocaleString('en-US')}
-              </p>
-              {reviewPaused && !reviewBlocked && values.review && (
-                <button
-                  type="button"
-                  className={actions.secondary}
-                  onClick={() => {
-                    if (
-                      !soundProfileTraits.some(({ key }) => values[key] != null)
-                    ) {
-                      setConfirmDelete(true);
-                      return;
-                    }
-                    setValue('review', null, { shouldDirty: true });
-                    drafts.set(draftKey, { ...getValues() });
-                  }}
-                >
-                  Remove my review
-                </button>
-              )}
-            </div>
-          )}
-        />
-        {!hasAnswer && <p>Rate at least one trait or write a review.</p>}
+        {!hasAnswer && !hasSavedVote && <p>Rate at least one trait.</p>}
         <div className={styles.actions}>
           <button
             className={actions.primary}
             type="submit"
-            disabled={!hasAnswer}
+            disabled={votingBlocked || (!hasAnswer && !hasSavedVote)}
           >
             {save.isPending ? 'Saving...' : 'Save sound profile'}
           </button>
-          {profile && !confirmDelete && (
+          {hasSavedVote && !confirmDelete && (
             <button
               className={actions.secondary}
               type="button"
               onClick={() => setConfirmDelete(true)}
             >
-              Delete my sound profile
+              Remove my vote
             </button>
           )}
         </div>
         {confirmDelete && (
           <div className={styles.confirmation}>
-            <p>Delete your published sound profile and any review?</p>
+            <p>Remove your sound profile vote?</p>
             <div className={styles.actions}>
               <button
                 className={actions.secondary}
                 type="button"
                 onClick={() =>
-                  remove.mutate('mine', {
+                  remove.mutate(undefined, {
                     onSuccess: () => {
                       drafts.delete(draftKey);
                       reset(emptySoundProfile);
                       setConfirmDelete(false);
-                      toast.success('Sound profile deleted.');
+                      toast.success('Vote removed.');
                       onDone();
                     },
                   })

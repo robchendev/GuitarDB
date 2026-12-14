@@ -23,10 +23,14 @@ export function useSaveSoundProfile(guitarId: number, userId: number) {
       if (session.user?.id !== userId)
         throw new Error('Sign in with the account you were using to edit.');
       const input = soundProfileInputSchema.parse(values);
-      await request(`guitars/${guitarId}/sound-profiles/mine`, z.unknown(), {
-        method: 'PUT',
-        body: JSON.stringify(input),
-      });
+      await request(
+        `guitars/${guitarId}/sound-profiles/mine/vote`,
+        z.literal(true),
+        {
+          method: 'PUT',
+          body: JSON.stringify(input),
+        },
+      );
       assertCurrentSession(session.user.token);
     },
     onSuccess: () => invalidateSoundProfiles(guitarId),

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 const ratingSchema = z.number().int().min(0).max(10).nullable();
-export const soundProfileReviewMaxLength = 10_000;
 
 export const soundProfileValuesSchema = z.object({
   tone: ratingSchema,
@@ -12,17 +11,10 @@ export const soundProfileValuesSchema = z.object({
   fullness: ratingSchema,
   dynamicRange: ratingSchema,
   acousticVolume: ratingSchema,
-  review: z
-    .string()
-    .max(
-      soundProfileReviewMaxLength,
-      'Reviews must be at most 10,000 characters, including spaces.',
-    )
-    .nullable(),
 });
 
 export type SoundProfileValues = z.infer<typeof soundProfileValuesSchema>;
-export type SoundProfileTrait = Exclude<keyof SoundProfileValues, 'review'>;
+export type SoundProfileTrait = keyof SoundProfileValues;
 
 export const emptySoundProfile: SoundProfileValues = {
   tone: null,
@@ -33,17 +25,15 @@ export const emptySoundProfile: SoundProfileValues = {
   fullness: null,
   dynamicRange: null,
   acousticVolume: null,
-  review: null,
 };
 
 export const soundProfileInputSchema = soundProfileValuesSchema.refine(
-  ({ review, ...ratings }) =>
-    Object.values(ratings).some((value) => value !== null) ||
-    Boolean(review?.trim()),
-  { message: 'Rate at least one trait or write a review.' },
+  (ratings) => Object.values(ratings).some((value) => value !== null),
+  { message: 'Rate at least one trait.' },
 );
 
 export const soundProfileSchema = soundProfileValuesSchema.extend({
+  review: z.string().nullable(),
   userId: z.number().int().positive(),
   username: z.string().nullable(),
   updatedAt: z.string(),
