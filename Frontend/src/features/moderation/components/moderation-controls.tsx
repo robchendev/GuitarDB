@@ -47,11 +47,22 @@ export function ModerationControls() {
         />
       )}
       <h2>Account permissions</h2>
-      <p>
-        <strong>Voting</strong> and <strong>Review text</strong> only affect new
-        submissions and edits. <strong>Exclude votes from statistics</strong>{' '}
-        keeps past and future votes out of totals while checked.
-      </p>
+      <ul>
+        <li>
+          <strong>Entity editing:</strong> Allow publishing new entities and
+          edits.
+        </li>
+        <li>
+          <strong>Voting:</strong> Allow casting or changing votes.
+        </li>
+        <li>
+          <strong>Review text:</strong> Allow posting or editing reviews.
+        </li>
+        <li>
+          <strong>Exclude votes from statistics:</strong> Keep past and future
+          votes out of public statistics.
+        </li>
+      </ul>
       <form
         onSubmit={(event) =>
           void handleSubmit((value) => {
@@ -107,12 +118,12 @@ function PauseForm({ initial }: { initial: z.infer<typeof settingsSchema> }) {
       <fieldset disabled={update.isPending}>
         <legend>Contributor submissions</legend>
         <label>
-          <input type="checkbox" {...register('editingPaused')} /> Pause entity
-          publication
+          <input type="checkbox" {...register('editingPaused')} /> Pause
+          publishing new entities and edits
         </label>{' '}
         <label>
-          <input type="checkbox" {...register('reviewsPaused')} /> Pause new or
-          replacement review text
+          <input type="checkbox" {...register('reviewsPaused')} /> Pause posting
+          and editing reviews
         </label>
         <button className={actions.primary} type="submit">
           Save pauses
