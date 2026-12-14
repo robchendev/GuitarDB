@@ -47,6 +47,11 @@ export function ModerationControls() {
         />
       )}
       <h2>Account permissions</h2>
+      <p>
+        <strong>Voting</strong> and <strong>Review text</strong> only affect new
+        submissions and edits. <strong>Exclude votes from statistics</strong>{' '}
+        keeps past and future votes out of totals while checked.
+      </p>
       <form
         onSubmit={(event) =>
           void handleSubmit((value) => {
@@ -109,10 +114,6 @@ function PauseForm({ initial }: { initial: z.infer<typeof settingsSchema> }) {
           <input type="checkbox" {...register('reviewsPaused')} /> Pause new or
           replacement review text
         </label>
-        <p>
-          Private drafts, permitted voting, review removal, and moderator
-          corrections remain available.
-        </p>
         <button className={actions.primary} type="submit">
           Save pauses
         </button>
