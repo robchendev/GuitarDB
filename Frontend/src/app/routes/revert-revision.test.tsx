@@ -51,6 +51,10 @@ const historical = {
   description: 'Historical description',
   country: { id: 'US', name: 'United States' },
   numberOfStrings: 12,
+  pickups: [
+    { id: 8, maker: 'Fishman', name: 'Rare Earth', type: 'Magnetic' },
+    { id: 9, maker: 'LR Baggs', name: 'Element', type: 'Piezo' },
+  ],
   scaleLength: 632.46,
   isLeftHanded: false,
   gender: 2,
@@ -86,6 +90,7 @@ const editors = [
       brandId: null,
       luthierId: null,
       numberOfStrings: 12,
+      pickupIds: [8, 9],
       scaleLength: 632.46,
       isLeftHanded: false,
     },

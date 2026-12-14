@@ -21,6 +21,7 @@ import { formSchema } from '../types/editor';
 import { GuitarRelationshipField } from './guitar-relationship-field';
 import { GuitarSpecifications } from './guitar-specifications';
 import { GuitarMaterials } from './guitar-materials';
+import { GuitarPickupsField } from './guitar-pickups-field';
 
 export function GuitarForm({
   mode,
@@ -34,6 +35,7 @@ export function GuitarForm({
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
   const mutation = useSaveGuitar(mode, id, rowVersion);
+  const loadedPickupIds = new Set(loaded?.pickups?.map(({ id }) => id));
   const navigate = useNavigate();
   return (
     <EntityForm<Values>
@@ -51,8 +53,9 @@ export function GuitarForm({
           : mode === 'edit'
             ? id
             : null,
-        (values) => ({
+        ({ pickups, ...values }) => ({
           ...values,
+          pickupIds: pickups.map(({ id }) => id),
           brandSearch: undefined,
           luthierSearch: undefined,
         }),
@@ -72,6 +75,7 @@ export function GuitarForm({
         brandSearch: loaded?.brand?.name ?? '',
         luthierId: loaded?.luthier?.id ?? null,
         luthierSearch: loaded?.luthier?.name ?? '',
+        pickups: loaded?.pickups ?? [],
         countryId: loaded?.country?.id ?? null,
         guitarTypeId: loaded?.guitarType?.id ?? null,
         guitarBodyShapeId: loaded?.guitarBodyShape?.id ?? null,
@@ -127,6 +131,8 @@ export function GuitarForm({
         values.scaleLength === (loaded?.scaleLength ?? null) &&
         values.isLeftHanded === (loaded?.isLeftHanded ?? null) &&
         values.weightGrams === (loaded?.weightGrams ?? null) &&
+        values.pickups.length === loadedPickupIds.size &&
+        values.pickups.every(({ id }) => loadedPickupIds.has(id)) &&
         guitarMaterialFields.every(
           ({ key }) => values[`${key}Id`] === (loaded?.[key]?.id ?? null),
         )
@@ -143,6 +149,7 @@ export function GuitarForm({
           comment: input.comment,
           brandId: input.brandId,
           luthierId: input.luthierId,
+          pickupIds: input.pickups.map(({ id }) => id),
           countryId: input.countryId,
           guitarTypeId: input.guitarTypeId,
           guitarBodyShapeId: input.guitarBodyShapeId,
@@ -210,6 +217,7 @@ export function GuitarForm({
           )}
         />
         <GuitarSpecifications initial={loaded} />
+        <GuitarPickupsField />
         <GuitarMaterials initial={loaded} />
       </RevisionFields>
     </EntityForm>

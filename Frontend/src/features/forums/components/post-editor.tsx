@@ -20,7 +20,6 @@ export function PostEditor({
   busy,
   focus = false,
   focusKey,
-  hint,
   onSubmit,
   onCancel,
 }: {
@@ -30,7 +29,6 @@ export function PostEditor({
   busy: boolean;
   focus?: boolean;
   focusKey?: number | undefined;
-  hint?: string | undefined;
   onSubmit: (input: PostInput, reset: () => void) => void;
   onCancel?: () => void;
 }) {
@@ -54,7 +52,6 @@ export function PostEditor({
       <TextArea
         {...register('body')}
         label={label}
-        hint={hint}
         maxLength={bodyLimit}
         rows={5}
         required

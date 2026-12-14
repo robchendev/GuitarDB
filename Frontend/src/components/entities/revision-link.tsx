@@ -4,6 +4,7 @@ import {
   brandRevisionPath,
   guitaristRevisionPath,
   luthierRevisionPath,
+  pickupRevisionPath,
   revisionPath,
 } from '@/config/paths';
 import type { RevisionMetadataWithEntityIdentifier } from '@/types/revisions';
@@ -21,6 +22,7 @@ export function RevisionLink({
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
     revision.entityType !== 'Luthier' &&
+    revision.entityType !== 'Pickup' &&
     revision.entityType !== 'Guitarist'
   )
     return (
@@ -47,7 +49,12 @@ export function RevisionLink({
               guitaristId: revision.entityId,
               id: revision.id,
             })
-          : revisionPath({ guitarId: revision.entityId, id: revision.id });
+          : revision.entityType === 'Pickup'
+            ? pickupRevisionPath({
+                pickupId: revision.entityId,
+                id: revision.id,
+              })
+            : revisionPath({ guitarId: revision.entityId, id: revision.id });
   return (
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}

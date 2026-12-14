@@ -1064,6 +1064,68 @@ namespace Backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Entities.Pickup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_locked");
+
+                    b.Property<string>("Maker")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("maker");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedMaker")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_maker")
+                        .HasComputedColumnSql("lower(maker)", true);
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pickups");
+
+                    b.HasIndex("NormalizedMaker", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pickups_normalized_maker_normalized_name");
+
+                    b.ToTable("pickups", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.ReviewComment", b =>
                 {
                     b.Property<int>("Id")
@@ -1503,6 +1565,46 @@ namespace Backend.Migrations
                         .HasDatabaseName("ix_luthier_revisions_luthier_id");
 
                     b.ToTable("luthier_revisions", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Maker")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("maker");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int?>("PickupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("pickup_id");
+
+                    b.Property<int?>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pickup_revisions");
+
+                    b.HasIndex("PickupId")
+                        .HasDatabaseName("ix_pickup_revisions_pickup_id");
+
+                    b.ToTable("pickup_revisions", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.RevisionMetadata", b =>
@@ -2220,6 +2322,37 @@ namespace Backend.Migrations
                         .HasForeignKey("TopMaterialId")
                         .HasConstraintName("fk_guitars_materials_top_material_id");
 
+                    b.OwnsMany("Backend.Entities.GuitarPickup", "Pickups", b1 =>
+                        {
+                            b1.Property<int>("GuitarId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitar_id");
+
+                            b1.Property<int>("PickupId")
+                                .HasColumnType("integer")
+                                .HasColumnName("pickup_id");
+
+                            b1.HasKey("GuitarId", "PickupId");
+
+                            b1.HasIndex("PickupId")
+                                .HasDatabaseName("ix_guitars_pickups_pickup_id");
+
+                            b1.ToTable("guitars_pickups", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitarId")
+                                .HasConstraintName("fk_guitars_pickups_guitars_guitar_id");
+
+                            b1.HasOne("Backend.Entities.Pickup", "Pickup")
+                                .WithMany()
+                                .HasForeignKey("PickupId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitars_pickups_pickups_pickup_id");
+
+                            b1.Navigation("Pickup");
+                        });
+
                     b.Navigation("BackMaterial");
 
                     b.Navigation("BackMaterialConstruction");
@@ -2261,6 +2394,8 @@ namespace Backend.Migrations
                     b.Navigation("NeckMaterialGrade");
 
                     b.Navigation("NutMaterial");
+
+                    b.Navigation("Pickups");
 
                     b.Navigation("SaddleMaterial");
 
@@ -2802,6 +2937,38 @@ namespace Backend.Migrations
                         .HasForeignKey("TopMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_top_material_id");
 
+                    b.OwnsMany("Backend.Entities.GuitarPickup", "Pickups", b1 =>
+                        {
+                            b1.Property<int>("GuitarRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("guitar_revision_id");
+
+                            b1.Property<int>("PickupId")
+                                .HasColumnType("integer")
+                                .HasColumnName("pickup_id");
+
+                            b1.HasKey("GuitarRevisionId", "PickupId")
+                                .HasName("pk_guitar_revisions_pickups");
+
+                            b1.HasIndex("PickupId")
+                                .HasDatabaseName("ix_guitar_revisions_pickups_pickup_id");
+
+                            b1.ToTable("guitar_revisions_pickups", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GuitarRevisionId")
+                                .HasConstraintName("fk_guitar_revisions_pickups_guitar_revisions_guitar_revision_id");
+
+                            b1.HasOne("Backend.Entities.Pickup", "Pickup")
+                                .WithMany()
+                                .HasForeignKey("PickupId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_guitar_revisions_pickups_pickups_pickup_id");
+
+                            b1.Navigation("Pickup");
+                        });
+
                     b.Navigation("BackMaterial");
 
                     b.Navigation("BackMaterialConstruction");
@@ -2845,6 +3012,8 @@ namespace Backend.Migrations
                     b.Navigation("NeckMaterialGrade");
 
                     b.Navigation("NutMaterial");
+
+                    b.Navigation("Pickups");
 
                     b.Navigation("RevisionMetadata");
 
@@ -3131,6 +3300,26 @@ namespace Backend.Migrations
                     b.Navigation("RevisionMetadata");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
+                        .WithOne("PickupRevision")
+                        .HasForeignKey("Backend.Entities.Revision.PickupRevision", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_revisions_revision_metadatas_id");
+
+                    b.HasOne("Backend.Entities.Pickup", "Pickup")
+                        .WithMany("Revisions")
+                        .HasForeignKey("PickupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_pickup_revisions_pickups_pickup_id");
+
+                    b.Navigation("Pickup");
+
+                    b.Navigation("RevisionMetadata");
+                });
+
             modelBuilder.Entity("Backend.Entities.Revision.RevisionMetadata", b =>
                 {
                     b.HasOne("Backend.Entities.User", "CreatedBy")
@@ -3306,6 +3495,11 @@ namespace Backend.Migrations
                     b.Navigation("Revisions");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Pickup", b =>
+                {
+                    b.Navigation("Revisions");
+                });
+
             modelBuilder.Entity("Backend.Entities.Revision.RevisionMetadata", b =>
                 {
                     b.Navigation("BrandRevision");
@@ -3315,6 +3509,8 @@ namespace Backend.Migrations
                     b.Navigation("GuitaristRevision");
 
                     b.Navigation("LuthierRevision");
+
+                    b.Navigation("PickupRevision");
                 });
 
             modelBuilder.Entity("Backend.Entities.Role", b =>
