@@ -432,6 +432,46 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   [Fact]
+  public async Task Complete_owner_retraction_allows_a_new_review_under_current_permissions_and_pause_without_retaining_hidden_state()
+  {
+    var guitar = await Guitar();
+    using var author = await Member();
+    using var moderator = await Member("Reviewer", "Moderator");
+    await SaveReview(author, guitar, "Withdraw this hidden review");
+    var original = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
+    await Status(await moderator.PutAsJsonAsync($"/api/moderation/reviews/{guitar}/{original.UserId}",
+      new { isHidden = true, original.RowVersion }, TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    await Status(await author.DeleteAsync($"{Url(guitar)}/mine/review", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    await InDatabase(async db =>
+    {
+      Assert.Empty(await db.SoundProfileVotes.ToListAsync(TestContext.Current.CancellationToken));
+      (await db.ModerationSettings.SingleAsync(TestContext.Current.CancellationToken)).ReviewsPaused = true;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/review", new { review = "A new review" },
+      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await InDatabase(async db =>
+    {
+      (await db.ModerationSettings.SingleAsync(TestContext.Current.CancellationToken)).ReviewsPaused = false;
+      (await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken)).CanReview = false;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/review", new { review = "A new review" },
+      TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
+    await InDatabase(async db =>
+    {
+      (await db.Users.SingleAsync(u => u.UserName == "Author", TestContext.Current.CancellationToken)).CanReview = true;
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    await SaveReview(author, guitar, "A new review");
+    var published = Assert.Single(await Read<GuitarReviewExcerptDto[]>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitar}/reviews", TestContext.Current.CancellationToken)));
+    Assert.Equal(original.UserId, published.UserId);
+    Assert.Equal("A new review", published.Excerpt);
+    await InDatabase(async db => Assert.False((await db.SoundProfileVotes.SingleAsync(TestContext.Current.CancellationToken)).IsHidden));
+  }
+
+  [Fact]
   public async Task Concurrent_first_review_and_vote_saves_retain_both_after_an_explicit_conflict_retry()
   {
     var guitar = await Guitar();
