@@ -20,7 +20,7 @@ public class DiscussionNotificationService(DiscussionNotificationRepository repo
   public Task<bool> HasUnreadAsync(int recipientId, CancellationToken ct)
     => repository.HasUnreadAsync(recipientId, ct);
 
-  public Task MarkReadAsync(int recipientId, int notificationId, CancellationToken ct)
+  public Task MarkReadAsync(int recipientId, int? notificationId, CancellationToken ct)
     => repository.MarkReadAsync(recipientId, notificationId, ct);
 
   public Task<DiscussionNotificationSettings?> GetSettingsAsync(int recipientId, CancellationToken ct)

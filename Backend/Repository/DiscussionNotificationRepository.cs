@@ -56,9 +56,12 @@ public class DiscussionNotificationRepository(DataContext context)
   public Task<bool> HasUnreadAsync(int recipientId, CancellationToken ct)
     => Visible(recipientId).AnyAsync(item => item.ReadAt == null, ct);
 
-  public Task<int> MarkReadAsync(int recipientId, int notificationId, CancellationToken ct)
-    => context.DiscussionNotifications.Where(item => item.RecipientId == recipientId && item.Id == notificationId && item.ReadAt == null)
-      .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.ReadAt, DateTime.UtcNow), ct);
+  public Task<int> MarkReadAsync(int recipientId, int? notificationId, CancellationToken ct)
+  {
+    var unread = context.DiscussionNotifications.Where(item => item.RecipientId == recipientId && item.ReadAt == null);
+    if (notificationId is int id) unread = unread.Where(item => item.Id == id);
+    return unread.ExecuteUpdateAsync(setters => setters.SetProperty(item => item.ReadAt, DateTime.UtcNow), ct);
+  }
 
   public Task<DiscussionNotificationSettings?> GetSettingsAsync(int recipientId, CancellationToken ct)
     => context.Users.Where(user => user.Id == recipientId)

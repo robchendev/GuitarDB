@@ -16,6 +16,7 @@ import {
   inboxQuery,
   notificationSettingsQuery,
   notificationSettingsSchema,
+  unreadNotificationsQuery,
 } from '../api/get-notifications';
 import {
   useReadNotification,
@@ -69,6 +70,10 @@ function Items({
   unreadOnly: boolean;
 }) {
   const query = useInfiniteQuery(inboxQuery(userId, unreadOnly));
+  const unread = useQuery({
+    ...unreadNotificationsQuery(userId),
+    refetchInterval: false,
+  });
   const read = useReadNotification(userId);
   const items = query.data?.pages.flatMap((page) => page.items);
   return (
@@ -77,6 +82,16 @@ function Items({
         query={query}
         {...(query.isPending && { loading: 'Loading notifications…' })}
       />
+      <div>
+        <button
+          className={actions.secondary}
+          type="button"
+          disabled={read.isPending || unread.data === false}
+          onClick={() => read.mutate('all')}
+        >
+          Mark all as read
+        </button>
+      </div>
       {items?.length === 0 && (
         <p>
           {unreadOnly ? 'No unread notifications.' : 'No notifications yet.'}
