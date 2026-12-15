@@ -40,6 +40,7 @@ export function GuitarCatalogField({
               requiresMaterial ? 'Select a material first' : 'Not specified'
             }
             label={label}
+            staticLabel
             plural="matches"
             name={field.name}
             selectRef={field.ref}
