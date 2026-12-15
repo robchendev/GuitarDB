@@ -72,7 +72,7 @@ public static class HostExtensions
     }
 
     await Seed.SeedCountriesAsync(context);
-    await Seed.SeedMaterialOptionsAsync(context);
+    await Seed.SeedMaterialGradesAsync(context);
     if (seedStagingSamples)
       await StagingSampleData.InitializeAsync(context);
 
