@@ -17,13 +17,13 @@ public class AdminController(IAdminService adminService) : BaseApiController
     => Ok(await adminService.GetUsersWithRolesAsync(userParams, Response));
 
   [Authorize(Policy = "RequireAdminRole")]
-  [HttpPost("edit-roles/{username}")]
+  [HttpPut("users/{username}/roles")]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
   [ProducesResponseType(401)]
   [ProducesResponseType(409)]
-  public async Task<IActionResult> EditRoles(string username, [FromQuery] string roles, EditRolesInput input)
-    => (await adminService.EditRolesAsync(username, roles, input, User)).ToActionResult();
+  public async Task<IActionResult> EditRoles(string username, EditRolesInput input)
+    => (await adminService.EditRolesAsync(username, input, User)).ToActionResult();
 
 
 }

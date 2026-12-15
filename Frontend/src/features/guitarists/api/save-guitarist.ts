@@ -20,10 +20,10 @@ export function useSaveGuitarist(
       const token = getSession().user?.token;
       const path =
         mode === 'create'
-          ? 'guitarists/create'
+          ? 'guitarists'
           : mode === 'edit'
-            ? `guitarists/${id}/create-revision`
-            : `guitarists/revisions/${id}/edit`;
+            ? `guitarists/${id}/revisions`
+            : `guitarists/revisions/${id}`;
       if (mode === 'revision' && rowVersion === undefined)
         throw new Error('Revision version is missing. Reload before editing.');
       const result = await request(path, guitaristRevisionSchema, {

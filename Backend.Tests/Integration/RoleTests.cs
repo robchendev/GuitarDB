@@ -17,7 +17,7 @@ public sealed class RoleTests : ApiTest
   {
     using var admin = await Member("Administrator", "Admin");
     using var target = await Member("Target");
-    await Status(await EditRoles(admin, await RoleUser(admin, "Target"), roles), status);
+    await Status(await EditRoles(admin, await RoleUser(admin, "Target"), roles.Split(',')), status);
     await Status(await target.GetAsync("/api/account/checkAuth", Ct),
       status == HttpStatusCode.OK ? HttpStatusCode.Unauthorized : HttpStatusCode.OK);
     if (status == HttpStatusCode.OK)
@@ -98,7 +98,7 @@ public sealed class RoleTests : ApiTest
     var entityLock = await Read<EntityLockDto>(await Anonymous.GetAsync($"/api/moderation/entities/Guitarist/{guitaristId}", Ct));
     await Status(await admin.PutAsJsonAsync($"/api/moderation/entities/Guitarist/{guitaristId}",
       entityLock with { IsLocked = true }, Ct), HttpStatusCode.OK);
-    Assert.False((await owner.PostAsJsonAsync($"/api/guitarists/{guitaristId}/create-revision",
+    Assert.False((await owner.PostAsJsonAsync($"/api/guitarists/{guitaristId}/revisions",
       Content("Linked owner correction"), Ct)).IsSuccessStatusCode);
     await Status(await admin.DeleteAsync($"/api/guitarist-links/users/{user.Id}/{guitaristId}", Ct), HttpStatusCode.OK);
     await InDatabase(async db => Assert.Empty(await db.GuitaristAccountLinks.ToListAsync(Ct)));
@@ -116,9 +116,9 @@ public sealed class RoleTests : ApiTest
     await Status(await owner.GetAsync("/api/guitarist-links/requests", Ct), HttpStatusCode.Forbidden);
     var request = Assert.Single(await Read<GuitaristLinkRequestDto[]>(await admin.GetAsync("/api/guitarist-links/requests", Ct)));
     Assert.Equal("Private identity proof", request.Proof);
-    await Status(await moderator.PostAsJsonAsync($"/api/guitarist-links/requests/{id}/review",
+    await Status(await moderator.PatchAsJsonAsync($"/api/guitarist-links/requests/{id}",
       new { approve = true, request.RowVersion }, Ct), HttpStatusCode.Forbidden);
-    await Status(await admin.PostAsJsonAsync($"/api/guitarist-links/requests/{id}/review",
+    await Status(await admin.PatchAsJsonAsync($"/api/guitarist-links/requests/{id}",
       new { approve = true, request.RowVersion }, Ct), HttpStatusCode.OK);
     Assert.Equal(guitaristId, (await Read<JsonElement>(await owner.GetAsync("/api/guitarist-links/mine", Ct)))
       .GetProperty("link").GetProperty("guitaristId").GetInt32());

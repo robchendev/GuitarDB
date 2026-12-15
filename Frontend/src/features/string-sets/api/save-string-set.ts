@@ -21,10 +21,10 @@ export function useSaveStringSet(
       const token = getSession().user?.token;
       const path =
         mode === 'create'
-          ? 'string-sets/create'
+          ? 'string-sets'
           : mode === 'edit'
-            ? `string-sets/${id}/create-revision`
-            : `string-sets/revisions/${id}/edit`;
+            ? `string-sets/${id}/revisions`
+            : `string-sets/revisions/${id}`;
       if (mode === 'revision' && rowVersion === undefined)
         throw new Error('Revision version is missing. Reload before editing.');
       const result = await request(path, stringSetRevisionSchema, {

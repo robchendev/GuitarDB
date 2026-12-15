@@ -27,10 +27,10 @@ export function useSaveGuitar(
       const token = getSession().user?.token;
       const path =
         mode === 'create'
-          ? 'guitars/create'
+          ? 'guitars'
           : mode === 'edit'
-            ? `guitars/${id}/create-revision`
-            : `guitars/revisions/${id}/edit`;
+            ? `guitars/${id}/revisions`
+            : `guitars/revisions/${id}`;
       if (mode === 'revision' && rowVersion === undefined)
         throw new Error('Revision version is missing. Reload before editing.');
       const result = await request(path, guitarRevisionSchema, {

@@ -21,10 +21,10 @@ export function useSavePickup(
       const token = getSession().user?.token;
       const path =
         mode === 'create'
-          ? 'pickups/create'
+          ? 'pickups'
           : mode === 'edit'
-            ? `pickups/${id}/create-revision`
-            : `pickups/revisions/${id}/edit`;
+            ? `pickups/${id}/revisions`
+            : `pickups/revisions/${id}`;
       if (mode === 'revision' && rowVersion === undefined)
         throw new Error('Revision version is missing. Reload before editing.');
       const result = await request(path, pickupRevisionSchema, {

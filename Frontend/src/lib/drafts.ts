@@ -103,8 +103,8 @@ export function useDraftSession<
     const operation = (async () => {
       try {
         const path = snapshot
-          ? `${settings.resource}/revisions/${snapshot.id}/edit${submit ? '?submit=true' : ''}`
-          : `${settings.resource}/${settings.entityId === null ? 'create' : `${settings.entityId}/create-revision`}?draft=true`;
+          ? `${settings.resource}/revisions/${snapshot.id}${submit ? '?submit=true' : ''}`
+          : `${settings.resource}${settings.entityId === null ? '' : `/${settings.entityId}/revisions`}?draft=true`;
         const result = await request(path, draftSchema, {
           method: snapshot ? 'PATCH' : 'POST',
           body: JSON.stringify({

@@ -38,7 +38,7 @@ public sealed class TransactionTests : ApiTest
         """, TestContext.Current.CancellationToken);
       await db.Database.ExecuteSqlRawAsync(trigger, TestContext.Current.CancellationToken);
     });
-    var response = await author.PostAsJsonAsync($"/api/{type}/create", Content(), cancellationToken: TestContext.Current.CancellationToken);
+    var response = await author.PostAsJsonAsync($"/api/{type}", Content(), cancellationToken: TestContext.Current.CancellationToken);
     await Status(response, HttpStatusCode.InternalServerError);
     var body = await Read<JsonElement>(response, HttpStatusCode.InternalServerError);
     Assert.Equal("An unexpected server error occurred.", body.GetProperty("message").GetString());
@@ -64,7 +64,7 @@ public sealed class TransactionTests : ApiTest
       $$ BEGIN IF NEW.status = {(int)RevisionStatus.Committed} THEN RAISE EXCEPTION 'injected approval failure'; END IF; RETURN NEW; END $$;
       CREATE TRIGGER fail_commit BEFORE UPDATE ON revision_metadatas FOR EACH ROW EXECUTE FUNCTION fail_commit();
       """, cancellationToken: TestContext.Current.CancellationToken));
-    await Status(await author.PostAsJsonAsync("/api/guitars/create", Content(),
+    await Status(await author.PostAsJsonAsync("/api/guitars", Content(),
       cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.InternalServerError);
     await InDatabase(async db =>
     {
@@ -125,7 +125,7 @@ public sealed class TransactionTests : ApiTest
     var id = initial.GetProperty("guitarId").GetInt32();
     barrier.Enable();
     Task<HttpResponseMessage> Send(string description) => author.PostAsJsonAsync(
-      $"/api/guitars/{id}/create-revision",
+      $"/api/guitars/{id}/revisions",
       new { name = "Test model", description, comment = "Concurrent update", baseRevisionId = initial.GetProperty("id").GetInt32() },
       cancellationToken: TestContext.Current.CancellationToken);
     var responses = await Task.WhenAll(Send("First concurrent update"), Send(sameRevision ? "First concurrent update" : "Second concurrent update"))

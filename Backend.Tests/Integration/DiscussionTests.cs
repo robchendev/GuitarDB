@@ -50,9 +50,10 @@ public sealed class DiscussionTests : ApiTest
     using var author = await Member();
     using var follower = await Member("Follower");
     using var moderator = await Member("Moderator", "Moderator");
-    var (_, posts) = await StartThread(author);
+    var (threadId, posts) = await StartThread(author);
+    var subscription = $"/api/forums/threads/{threadId}/subscription";
 
-    await Status(await follower.PutAsync($"{posts}/follow", null, Ct), HttpStatusCode.NoContent);
+    await Status(await follower.PutAsync(subscription, null, Ct), HttpStatusCode.NoContent);
     var hiddenId = await Reply(author, posts, "Hi @Follower and @follower and @Moderator.");
     var combined = Assert.Single((await Inbox(follower)).Items);
     Assert.Equal(hiddenId, combined.PostId);
@@ -69,7 +70,7 @@ public sealed class DiscussionTests : ApiTest
     Assert.Equal(2, permalink.Page);
     Assert.Contains(permalink.Posts, post => post.Id == page.Items[0].PostId);
 
-    await Status(await follower.PutAsync("/api/notifications/read", null, Ct), HttpStatusCode.NoContent);
+    await Status(await follower.PatchAsJsonAsync("/api/notifications", new { isRead = true }, Ct), HttpStatusCode.NoContent);
     Assert.Empty((await Inbox(follower)).Items);
     Assert.Contains((await Read<DiscussionInboxDto>(await follower.GetAsync($"/api/notifications?before={page.NextCursor}", Ct))).Items,
       item => item.Id == last.Id && item.ReadAt != null);
@@ -78,7 +79,7 @@ public sealed class DiscussionTests : ApiTest
     Assert.Equal(hiddenId, Assert.Single((await Inbox(follower)).Items).PostId);
     Assert.Equal(hiddenId, Assert.Single((await Inbox(moderator)).Items).PostId);
 
-    await Status(await follower.DeleteAsync($"{posts}/follow", Ct), HttpStatusCode.NoContent);
+    await Status(await follower.DeleteAsync(subscription, Ct), HttpStatusCode.NoContent);
     await Reply(author, posts, "No longer followed");
     Assert.Equal(hiddenId, Assert.Single((await Inbox(follower)).Items).PostId);
   }

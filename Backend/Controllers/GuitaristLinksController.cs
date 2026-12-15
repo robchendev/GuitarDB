@@ -34,7 +34,7 @@ public class GuitaristLinksController(GuitaristLinkService links) : BaseApiContr
     => (await links.GetRequestsAsync(parameters)).ToPagedActionResult(Response);
 
   [Authorize(Policy = "RequireAdminRole")]
-  [HttpPost("requests/{id:int}/review")]
+  [HttpPatch("requests/{id:int}")]
   public async Task<IActionResult> Review(int id, GuitaristLinkReviewInput input)
     => (await links.ReviewRequestAsync(id, input, Actor)).ToActionResult();
 
