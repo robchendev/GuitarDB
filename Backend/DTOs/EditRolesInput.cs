@@ -9,4 +9,7 @@ public class EditRolesInput
 
   [Required, MaxLength(256)]
   public required string ConcurrencyStamp { get; set; }
+
+  [Required]
+  public required string[] Roles { get; set; }
 }

@@ -23,9 +23,12 @@ export function useEditRoles() {
     }) => {
       const token = getSession().user?.token;
       const result = await request(
-        `admin/edit-roles/${encodeURIComponent(username)}?roles=${encodeURIComponent(roles.length ? roles.join(',') : 'Empty')}`,
+        `admin/users/${encodeURIComponent(username)}/roles`,
         z.array(z.string()),
-        { method: 'POST', body: JSON.stringify({ userId, concurrencyStamp }) },
+        {
+          method: 'PUT',
+          body: JSON.stringify({ userId, concurrencyStamp, roles }),
+        },
       );
       assertCurrentSession(token);
       return result.data;

@@ -25,16 +25,16 @@ public class DiscussionNotificationsController(DiscussionNotificationService not
       ? Ok(await notifications.HasUnreadAsync(userId, ct))
       : Unauthorized();
 
-  [HttpPut("{id:int:min(1)}/read")]
-  public async Task<IActionResult> Read(int id, CancellationToken ct)
+  [HttpPatch("{id:int:min(1)}")]
+  public async Task<IActionResult> Read(int id, DiscussionNotificationReadUpdate input, CancellationToken ct)
   {
     if (UserClaimsUtils.GetUserIdOrNull(User) is not int userId) return Unauthorized();
     await notifications.MarkReadAsync(userId, id, ct);
     return NoContent();
   }
 
-  [HttpPut("read")]
-  public async Task<IActionResult> ReadAll(CancellationToken ct)
+  [HttpPatch]
+  public async Task<IActionResult> ReadAll(DiscussionNotificationReadUpdate input, CancellationToken ct)
   {
     if (UserClaimsUtils.GetUserIdOrNull(User) is not int userId) return Unauthorized();
     await notifications.MarkReadAsync(userId, null, ct);
