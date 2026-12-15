@@ -33,11 +33,12 @@ export function relationshipFilter(
       ...getLookupOptionsQueryOptions(entity, `#${value}`, true),
       enabled: value !== null,
     });
+    const chosen = selected.data?.find((option) => option.id === value);
     return children({
       results: results.data?.flatMap(({ id, name, brand }) =>
         id === null ? [] : [{ id, name, brand }],
       ),
-      name: selected.data?.find((option) => option.id === value)?.name,
+      name: chosen?.brand ? `${chosen.brand} - ${chosen.name}` : chosen?.name,
       pending: results.isFetching,
       error: results.error,
       selectedError: selected.error,
