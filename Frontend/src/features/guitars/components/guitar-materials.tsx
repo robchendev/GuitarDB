@@ -28,9 +28,9 @@ export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
             label={guitarFieldLabels[material.key]}
             options={result.data?.[material.options] ?? []}
             selected={initial?.[material.key] ?? null}
-            disabled={
-              !result.data ||
-              ('requires' in material && values[material.requires] == null)
+            disabled={!result.data}
+            requiresMaterial={
+              'requires' in material && values[material.requires] == null
             }
             onClear={() => {
               const clearedField = `${material.key}Id`;

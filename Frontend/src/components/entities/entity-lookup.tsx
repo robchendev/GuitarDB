@@ -116,7 +116,7 @@ export function EntityLookup<T extends LookupReference>({
         </p>
       )}
       <Select<T>
-        openMenuOnFocus={focusOnMount || collapsedPlaceholder !== undefined}
+        openMenuOnFocus={focusOnMount}
         {...(name === undefined ? {} : { name })}
         ref={assignRef}
         {...(onBlur ? { onBlur } : {})}
@@ -227,7 +227,10 @@ export function EntityLookup<T extends LookupReference>({
           }),
         }}
         classNames={{
-          control: () => styles.control ?? '',
+          control: ({ isDisabled }) =>
+            isDisabled && collapsedPlaceholder !== undefined
+              ? `${styles.control} ${styles.controlDisabled}`
+              : (styles.control ?? ''),
           valueContainer: () => styles.value ?? '',
           placeholder: () => styles.placeholder ?? '',
           indicatorsContainer: () => styles.indicators ?? '',

@@ -13,6 +13,7 @@ export function GuitarCatalogField({
   options,
   selected,
   disabled,
+  requiresMaterial = false,
   onClear,
 }: {
   name: FieldPathByValue<Values, number | null>;
@@ -20,6 +21,7 @@ export function GuitarCatalogField({
   options: { id: number; name: string }[];
   selected: { id: number; name: string } | null;
   disabled: boolean;
+  requiresMaterial?: boolean;
   onClear?: () => void;
 }) {
   const { control } = useFormContext<Values>();
@@ -34,7 +36,9 @@ export function GuitarCatalogField({
           (selected?.id === field.value ? selected : null);
         return (
           <EntityLookup
-            collapsedPlaceholder="Not specified"
+            collapsedPlaceholder={
+              requiresMaterial ? 'Select a material first' : 'Not specified'
+            }
             label={label}
             plural="matches"
             name={field.name}
@@ -52,7 +56,7 @@ export function GuitarCatalogField({
             pending={false}
             error={null}
             fieldError={fieldState.error?.message}
-            disabled={disabled}
+            disabled={disabled || requiresMaterial}
           />
         );
       }}
