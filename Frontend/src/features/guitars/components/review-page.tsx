@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { EntityFrame } from '@/components/entities/entity-frame';
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import { ErrorPanel } from '@/components/errors/error-panel';
+import { SoundProfileRatings } from '@/components/sound-profile/sound-profile-ratings';
 import actions from '@/components/ui/actions.module.css';
 import { EntityDetails } from '@/components/ui/details/entity-details';
 import { useAuth } from '@/lib/auth';
@@ -22,7 +23,6 @@ import type { GuitarReview } from '../types/reviews';
 import { DeleteSoundProfile } from './delete-sound-profile';
 import { guitarDefinition } from './guitar-definition';
 import { ReviewEditor } from './review-editor';
-import { ReviewSoundProfile } from './review-sound-profile';
 import styles from './sound-profiles.module.css';
 
 export function ReviewPage({
@@ -95,7 +95,10 @@ export function ReviewPage({
           <p className={styles.review}>{data.review}</p>
           {data.isHidden && <p>Hidden from public view.</p>}
           {data.soundProfile && (
-            <ReviewSoundProfile profile={data.soundProfile} author={author} />
+            <SoundProfileRatings
+              profile={data.soundProfile}
+              label={`Sound profile by ${author}`}
+            />
           )}
           {(user?.id === authorId || canModerate(roles)) && (
             <div className={styles.actions}>

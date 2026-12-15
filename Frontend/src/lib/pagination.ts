@@ -30,8 +30,12 @@ export async function requestPage<T>(
   schema: z.ZodType<T>,
   params: PageParams,
   signal: AbortSignal,
+  options?: { anonymous?: boolean },
 ) {
-  const { data, headers } = await request(path, schema.array(), { signal });
+  const { data, headers } = await request(path, schema.array(), {
+    signal,
+    ...options,
+  });
   let value: unknown;
   try {
     value = JSON.parse(headers.get('Pagination') ?? 'null') as unknown;

@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
 import { DirectorySearch } from '@/components/ui/form/directory-search';
+import { emptySoundProfile } from '@/lib/sound-profile/values';
 
+import { getUserProfileQueryOptions } from '../api/get-user-profile';
 import type { UserRevision } from '../types/revisions';
 import type { Member } from '../types/user';
 
@@ -17,10 +20,14 @@ type Props = {
   state: 'populated' | 'empty' | 'loading' | 'error';
 };
 
+const profileMember = {
+  id: 3,
+  username: 'long-member-name-123',
+} satisfies Member;
 const members: Member[] = [
   { id: 1, username: 'northwood' },
   { id: 2, username: 'acoustic-collector' },
-  { id: 3, username: 'long-member-name-123' },
+  profileMember,
   { id: 4, username: 'stage-player' },
   { id: 5, username: 'workshop-notes' },
   { id: 6, username: 'entity-editor' },
@@ -89,6 +96,34 @@ const revisions: UserRevision[] = [
     entityId: 3,
   },
 ];
+
+function ProfilePreview() {
+  const [client] = useState(() => {
+    const queryClient = new QueryClient();
+    const { queryKey } = getUserProfileQueryOptions(profileMember.username);
+    queryClient.setQueryDefaults(queryKey, { enabled: false });
+    queryClient.setQueryData(queryKey, {
+      id: profileMember.id,
+      createdAt: '2026-11-11T21:30:00Z',
+      publishedEdits: 12,
+      soundProfileVotes: 5,
+      forumPosts: 3,
+      reviews: 2,
+      soundProfilePreference: { ...emptySoundProfile, tone: 3, sustain: 7 },
+    });
+    return queryClient;
+  });
+
+  return (
+    <QueryClientProvider client={client}>
+      <Routes>
+        <Route element={<Outlet context={profileMember} />}>
+          <Route path="*" element={<UserProfile />} />
+        </Route>
+      </Routes>
+    </QueryClientProvider>
+  );
+}
 
 function UserPagesPreview({ surface, state }: Props) {
   const [filter, setFilter] = useState('');
@@ -176,11 +211,7 @@ function UserPagesPreview({ surface, state }: Props) {
             onPage={setPage}
           />
         ) : surface === 'profile' ? (
-          <Routes>
-            <Route element={<Outlet context={members[2]} />}>
-              <Route path="*" element={<UserProfile />} />
-            </Route>
-          </Routes>
+          <ProfilePreview />
         ) : (
           <UserHistoryView
             title={
