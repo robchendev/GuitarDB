@@ -17,7 +17,7 @@ export const WithDetails: Story = {
       statusCode: 500,
       message: 'Sample server error',
       details:
-        'SampleException: The operation could not be completed.\n   at ExampleService.ReadCatalog()\n   at ExampleController.Get()',
+        'SampleException: The operation could not be completed.\n   at ExampleService.ReadEntities()\n   at ExampleController.Get()',
     },
   },
 };
@@ -35,7 +35,7 @@ export const LongDetails: Story = {
     diagnostic: {
       statusCode: 500,
       message: 'Sample server error',
-      details: `SampleException: ${'UnbrokenDiagnosticValue'.repeat(12)}\n${'   at ExampleService.ReadCatalog()\n'.repeat(35)}`,
+      details: `SampleException: ${'UnbrokenDiagnosticValue'.repeat(12)}\n${'   at ExampleService.ReadEntities()\n'.repeat(35)}`,
     },
   },
 };

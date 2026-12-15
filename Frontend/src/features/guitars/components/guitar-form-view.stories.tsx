@@ -150,8 +150,6 @@ export function GuitarFormPreview(props: PreviewProps) {
   const [reloadNotice, setReloadNotice] = useState(false);
   const maker = mode === 'create' ? null : makers[longContent ? 2 : 0]!;
   const loaded: Values = {
-    brandRevisionId: null,
-    luthierRevisionId: null,
     ...guitarSpecificationInput,
     name:
       mode === 'create'
@@ -167,12 +165,13 @@ export function GuitarFormPreview(props: PreviewProps) {
       mode === 'create'
         ? 'Initial revision'
         : mode === 'revision'
-          ? 'Correct the catalog description'
+          ? 'Correct the guitar description'
           : '',
     luthierId: maker?.id ?? null,
     brandId: mode === 'create' ? null : brands[0]!.id,
     brandSearch: mode === 'create' ? '' : brands[0]!.name,
     luthierSearch: maker?.name ?? '',
+    pickups: [],
     countryId: mode === 'create' ? null : 'US',
     guitarTypeId: null,
     guitarBodyShapeId: null,
@@ -198,7 +197,7 @@ export function GuitarFormPreview(props: PreviewProps) {
                   ...loaded,
                   description:
                     loaded.description + '\nUpdated in this local sample.',
-                  comment: 'Correct the catalog description',
+                  comment: 'Correct the guitar description',
                 }
               : loaded
         }

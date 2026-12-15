@@ -47,13 +47,9 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => FilterTreeQuery.PageAsync(context, parameters,
       string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => Project(query));
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
-    => RelationshipLookup.ReadAsync(
-      context.Guitars.Select(g => new RelationshipOptionDto { Id = g.Id, RevisionId = null, Name = g.Name, Brand = g.Brand == null ? null : g.Brand.Name }),
-      context.GuitarRevisions.Where(r => userId != null && r.RevisionMetadata.CreatedById == userId
-        && r.GuitarId == null && r.RevisionMetadata.ParentRevisionId == null && r.RevisionMetadata.Status == Enums.RevisionStatus.Pending)
-        .Select(r => new RelationshipOptionDto { Id = null, RevisionId = r.Id, Name = r.Name, Brand = r.Brand == null ? null : r.Brand.Name }),
-      parameters.Name, parameters.Id, parameters.RevisionId);
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
+    => RelationshipLookup.ReadAsync(context.Guitars.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name }),
+      parameters.Name, parameters.Id);
 
   private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
     => query.Select(g => new GuitarDto
@@ -86,6 +82,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       ScaleLength = g.ScaleLength,
       IsLeftHanded = g.IsLeftHanded,
       WeightGrams = g.WeightGrams,
+      Pickups = includeBase ? g.Pickups.OrderBy(p => p.PickupId)
+        .Select(p => new PickupExcerptDto
+        {
+          Id = p.PickupId,
+          Maker = p.Pickup.Maker,
+          Name = p.Pickup.Name,
+          Type = p.Pickup.Type!.Value.ToString()
+        }).ToList() : new List<PickupExcerptDto>(),
       FingerboardMaterial = g.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.FingerboardMaterialId).Select(m => m.Name).First() },
       FingerboardMaterialConstruction = g.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.FingerboardMaterialConstructionId).Select(m => m.Name).First() },
       FingerboardMaterialGrade = g.FingerboardMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.FingerboardMaterialGradeId).Select(m => m.Name).First() },
@@ -131,32 +135,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     return await query.AnyAsync();
   }
 
-  public Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null)
+  public Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
     => context.GuitarRevisions
       .Where(r => r.Id == revisionId)
-      .VisibleTo(userIsModerator, userId)
+      .VisibleTo(userId)
       .Select(r => new GuitarRevisionSnapshotDto
       {
         Id = r.Id,
         GuitarId = r.GuitarId,
-        PendingBrand = r.BrandRevision == null ? null : new RevisionDependencyDto
-        {
-          Field = "brand",
-          EntityType = "Brand",
-          RevisionId = r.BrandRevision.Id,
-          EntityId = r.BrandRevision.BrandId,
-          Name = r.BrandRevision.Name,
-          Status = r.BrandRevision.RevisionMetadata.Status.ToString()
-        },
-        PendingLuthier = r.LuthierRevision == null ? null : new RevisionDependencyDto
-        {
-          Field = "luthier",
-          EntityType = "Luthier",
-          RevisionId = r.LuthierRevision.Id,
-          EntityId = r.LuthierRevision.LuthierId,
-          Name = r.LuthierRevision.Name,
-          Status = r.LuthierRevision.RevisionMetadata.Status.ToString()
-        },
         Version = r.RevisionMetadata.Version,
         ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
         RowVersion = r.RevisionMetadata.RowVersion,
@@ -186,6 +172,14 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         ScaleLength = r.ScaleLength,
         IsLeftHanded = r.IsLeftHanded,
         WeightGrams = r.WeightGrams,
+        Pickups = r.Pickups.OrderBy(p => p.PickupId)
+          .Select(p => new PickupExcerptDto
+          {
+            Id = p.PickupId,
+            Maker = p.Pickup.Maker,
+            Name = p.Pickup.Name,
+            Type = p.Pickup.Type!.Value.ToString()
+          }).ToList(),
         // Resolve labels by key in the same statement without making the planner reorder 22 more joins.
         FingerboardMaterial = r.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.FingerboardMaterialId).Select(m => m.Name).First() },
         FingerboardMaterialConstruction = r.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.FingerboardMaterialConstructionId).Select(m => m.Name).First() },

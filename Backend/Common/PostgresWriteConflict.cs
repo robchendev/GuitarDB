@@ -11,6 +11,9 @@ internal static class PostgresWriteConflict
   public static bool IsUniqueViolation(Exception exception)
     => FindPostgresException(exception)?.SqlState == PostgresErrorCodes.UniqueViolation;
 
+  public static bool IsSerializationFailure(Exception exception)
+    => FindPostgresException(exception)?.SqlState == PostgresErrorCodes.SerializationFailure;
+
   private static PostgresException? FindPostgresException(Exception exception) => exception switch
   {
     PostgresException postgres => postgres,

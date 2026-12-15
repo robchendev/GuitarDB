@@ -21,7 +21,7 @@ public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNo
   internal const int MaxLength = 4096;
 
   public static FilterGroup Parse(string s, IFormatProvider? provider)
-    => TryParse(s, provider, out var result) ? result : throw new FormatException("Invalid catalog filter group.");
+    => TryParse(s, provider, out var result) ? result : throw new FormatException("Invalid entity filter group.");
 
   public static bool TryParse(string? s, IFormatProvider? provider, [NotNullWhen(true)] out FilterGroup? result)
   {

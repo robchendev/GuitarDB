@@ -8,8 +8,8 @@ import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { entityFieldHints } from '@/constants/entity-field-hints';
-import { getBrandsQueryOptions } from '@/lib/catalog/get-brands';
-import { getLuthiersQueryOptions } from '@/lib/catalog/get-luthiers';
+import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
+import { getLuthiersQueryOptions } from '@/lib/entities/get-luthiers';
 import { draftOptions } from '@/lib/drafts';
 
 import { useSaveGuitar } from '../api/save-guitar';
@@ -21,6 +21,7 @@ import { formSchema } from '../types/editor';
 import { GuitarRelationshipField } from './guitar-relationship-field';
 import { GuitarSpecifications } from './guitar-specifications';
 import { GuitarMaterials } from './guitar-materials';
+import { GuitarPickupsField } from './guitar-pickups-field';
 
 export function GuitarForm({
   mode,
@@ -31,13 +32,10 @@ export function GuitarForm({
   revertVersion,
 }: FormProps) {
   const [loaded] = useState(initial);
-  const dependencies =
-    loaded && 'dependencies' in loaded ? loaded.dependencies : [];
-  const pendingBrand = dependencies.find((item) => item.field === 'brand');
-  const pendingLuthier = dependencies.find((item) => item.field === 'luthier');
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
   const mutation = useSaveGuitar(mode, id, rowVersion);
+  const loadedPickupIds = new Set(loaded?.pickups?.map(({ id }) => id));
   const navigate = useNavigate();
   return (
     <EntityForm<Values>
@@ -55,8 +53,9 @@ export function GuitarForm({
           : mode === 'edit'
             ? id
             : null,
-        (values) => ({
+        ({ pickups, ...values }) => ({
           ...values,
+          pickupIds: pickups.map(({ id }) => id),
           brandSearch: undefined,
           luthierSearch: undefined,
         }),
@@ -73,11 +72,10 @@ export function GuitarForm({
                 ? loaded.comment
                 : '',
         brandId: loaded?.brand?.id ?? null,
-        brandRevisionId: pendingBrand?.revisionId ?? null,
-        brandSearch: loaded?.brand?.name ?? pendingBrand?.name ?? '',
+        brandSearch: loaded?.brand?.name ?? '',
         luthierId: loaded?.luthier?.id ?? null,
-        luthierRevisionId: pendingLuthier?.revisionId ?? null,
-        luthierSearch: loaded?.luthier?.name ?? pendingLuthier?.name ?? '',
+        luthierSearch: loaded?.luthier?.name ?? '',
+        pickups: loaded?.pickups ?? [],
         countryId: loaded?.country?.id ?? null,
         guitarTypeId: loaded?.guitarType?.id ?? null,
         guitarBodyShapeId: loaded?.guitarBodyShape?.id ?? null,
@@ -122,9 +120,7 @@ export function GuitarForm({
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
         values.brandId === (loaded?.brand?.id ?? null) &&
-        values.brandRevisionId === (pendingBrand?.revisionId ?? null) &&
         values.luthierId === (loaded?.luthier?.id ?? null) &&
-        values.luthierRevisionId === (pendingLuthier?.revisionId ?? null) &&
         values.countryId === (loaded?.country?.id ?? null) &&
         values.guitarTypeId === (loaded?.guitarType?.id ?? null) &&
         values.guitarBodyShapeId === (loaded?.guitarBodyShape?.id ?? null) &&
@@ -135,6 +131,8 @@ export function GuitarForm({
         values.scaleLength === (loaded?.scaleLength ?? null) &&
         values.isLeftHanded === (loaded?.isLeftHanded ?? null) &&
         values.weightGrams === (loaded?.weightGrams ?? null) &&
+        values.pickups.length === loadedPickupIds.size &&
+        values.pickups.every(({ id }) => loadedPickupIds.has(id)) &&
         guitarMaterialFields.every(
           ({ key }) => values[`${key}Id`] === (loaded?.[key]?.id ?? null),
         )
@@ -150,9 +148,8 @@ export function GuitarForm({
           description: input.description,
           comment: input.comment,
           brandId: input.brandId,
-          brandRevisionId: input.brandRevisionId,
           luthierId: input.luthierId,
-          luthierRevisionId: input.luthierRevisionId,
+          pickupIds: input.pickups.map(({ id }) => id),
           countryId: input.countryId,
           guitarTypeId: input.guitarTypeId,
           guitarBodyShapeId: input.guitarBodyShapeId,
@@ -189,13 +186,7 @@ export function GuitarForm({
         mutation.mutate(content, {
           onSuccess: (snapshot) => {
             markSubmitted();
-            toast.success(
-              snapshot.status === 'Committed'
-                ? 'Revision committed.'
-                : mode === 'revision'
-                  ? `Guitar revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                  : `Guitar revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitar ${mode === 'create' ? 'Creation' : 'Update'}.`,
-            );
+            toast.success('Revision committed.');
             void navigate(revisionPath(snapshot));
           },
         });
@@ -207,12 +198,10 @@ export function GuitarForm({
       >
         <GuitarRelationshipField
           relationship="brand"
-          status={pendingBrand?.status}
           queryOptions={getBrandsQueryOptions}
         />
         <GuitarRelationshipField
           relationship="luthier"
-          status={pendingLuthier?.status}
           queryOptions={getLuthiersQueryOptions}
         />
         <Controller<Values, 'countryId'>
@@ -228,6 +217,7 @@ export function GuitarForm({
           )}
         />
         <GuitarSpecifications initial={loaded} />
+        <GuitarPickupsField />
         <GuitarMaterials initial={loaded} />
       </RevisionFields>
     </EntityForm>

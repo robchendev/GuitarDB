@@ -4,25 +4,25 @@ import {
   brandRevisionPath,
   guitaristRevisionPath,
   luthierRevisionPath,
+  pickupRevisionPath,
   revisionPath,
 } from '@/config/paths';
-import type { CatalogRevision } from '@/types/revisions';
+import type { RevisionMetadataWithEntityIdentifier } from '@/types/revisions';
 
 export function RevisionLink({
   revision,
   compare = true,
-  returnTo,
   edit = false,
 }: {
-  revision: CatalogRevision;
+  revision: RevisionMetadataWithEntityIdentifier;
   compare?: boolean;
-  returnTo?: string;
   edit?: boolean;
 }) {
   if (
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
     revision.entityType !== 'Luthier' &&
+    revision.entityType !== 'Pickup' &&
     revision.entityType !== 'Guitarist'
   )
     return (
@@ -49,11 +49,15 @@ export function RevisionLink({
               guitaristId: revision.entityId,
               id: revision.id,
             })
-          : revisionPath({ guitarId: revision.entityId, id: revision.id });
+          : revision.entityType === 'Pickup'
+            ? pickupRevisionPath({
+                pickupId: revision.entityId,
+                id: revision.id,
+              })
+            : revisionPath({ guitarId: revision.entityId, id: revision.id });
   return (
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
-      {...(returnTo ? { state: { moderationReturnTo: returnTo } } : {})}
     >
       r{revision.id}
     </Link>

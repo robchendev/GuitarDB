@@ -123,7 +123,7 @@ public sealed class InitializationTests
     }
     await using var context = database.CreateContext();
     Assert.Empty(await context.Database.GetPendingMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted" },
+    Assert.Equal(new[] { "Admin", "Moderator", "Normal" },
       await context.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await context.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
@@ -152,7 +152,7 @@ public sealed class InitializationTests
     await host.InitializeDatabaseAsync(seedDevelopmentData: false);
     await host.RequireInitializedDatabaseAsync();
     await using var after = database.CreateContext();
-    Assert.Equal(new[] { "Admin", "Moderator", "Normal", "Trusted" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal("Existing", (await after.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName);
     Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
@@ -169,7 +169,7 @@ public sealed class InitializationTests
   }
 
   [Fact]
-  public async Task Development_seed_creates_usable_accounts_roles_and_consistent_catalog_snapshots()
+  public async Task Development_seed_creates_usable_accounts_roles_and_consistent_entity_snapshots()
   {
     await using var database = new TestDatabase();
     await database.CreateAsync(migrate: false);
@@ -211,14 +211,14 @@ public sealed class InitializationTests
     await using (var context = database.CreateContext())
     {
       await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
-      context.Guitars.Add(new Guitar { Name = "Existing catalog data" });
+      context.Guitars.Add(new Guitar { Name = "Existing guitar data" });
       await context.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
     using var host = Host(database, "Development", "Valid-test-password-42");
     var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
     Assert.Contains("requires an empty", error.Message);
     await using var after = database.CreateContext();
-    Assert.Equal("Existing catalog data", (await after.Guitars.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Name);
+    Assert.Equal("Existing guitar data", (await after.Guitars.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Name);
     Assert.Empty(await after.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }

@@ -24,7 +24,7 @@ description: Start or verify the real React, ASP.NET Core and PostgreSQL develop
 ## Verify the actual workflow
 
 1. Check frontend/API responses and `pg_isready -h 127.0.0.1 -p <port>`, then verify actual application data.
-2. Request `/api/guitars?page=1&pageSize=5` through the frontend origin; require catalog JSON and rendered `/guitars` rows, not HTML/proxy errors.
+2. Request `/api/guitars?page=1&pageSize=5` through the frontend origin; require entity JSON and rendered `/guitars` rows, not HTML/proxy errors.
 3. Sign in with an existing development account in an isolated profile. Preserve the contributor's browser session; exclude passwords/tokens from output, screenshots and artifacts.
 4. Call `/api/account/checkAuth` through the frontend proxy: require 200 with that session's bearer token and 401 anonymously. Verify `/settings`; do not register users or mutate data solely to prove readiness.
 5. Report reachable URLs and missing prerequisites/login/proxy/schema/seed failures. Do not claim a frontend-only preview is full-stack or weaken authorization/hide errors.

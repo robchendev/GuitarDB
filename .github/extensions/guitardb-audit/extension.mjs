@@ -34,7 +34,7 @@ const reviewers = [
     title: "Product",
     agent: "general-purpose",
     brief:
-      "Review the value and friction of the catalog for readers, contributors, and moderators. Recommend at most three small improvements backed by the code, and name something to defer. Do not invent user feedback.",
+      "Review the value and friction of the database for readers, contributors, and moderators. Recommend at most three small improvements backed by the code, and name something to defer. Do not invent user feedback.",
   },
 ];
 

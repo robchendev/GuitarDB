@@ -21,14 +21,14 @@ const definitions = {
 };
 
 type Props = {
-  catalog: keyof typeof definitions;
+  entityType: keyof typeof definitions;
   state: 'ready' | 'loading' | 'empty' | 'error';
   dialog: 'closed' | 'ready' | 'busy' | 'error';
   longContent: boolean;
 };
 
-function ManagerPreview({ catalog, state, dialog, longContent }: Props) {
-  const entity = definitions[catalog];
+function ManagerPreview({ entityType, state, dialog, longContent }: Props) {
+  const entity = definitions[entityType];
   const records: EntityRecord[] = Array.from({ length: 12 }, (_, i) => ({
     id: i + 1,
     name:
@@ -53,7 +53,7 @@ function ManagerPreview({ catalog, state, dialog, longContent }: Props) {
     <>
       <EntityDirectoryView
         entity={{ ...entity, directoryFields: [] }}
-        emptyMessage={`No ${catalog} found for your search!`}
+        emptyMessage={`No ${entityType} found for your search!`}
         items={
           state === 'loading' || state === 'error'
             ? undefined
@@ -74,10 +74,10 @@ function ManagerPreview({ catalog, state, dialog, longContent }: Props) {
         }
         feedback={
           state === 'loading' ? (
-            <p role="status">Loading {catalog}...</p>
+            <p role="status">Loading {entityType}...</p>
           ) : state === 'error' ? (
             <ErrorPanel
-              error={new Error(`Unable to load ${catalog}.`)}
+              error={new Error(`Unable to load ${entityType}.`)}
               retry={action('Retry requested')}
             />
           ) : null
@@ -133,7 +133,7 @@ const meta = {
     ),
   ],
   args: {
-    catalog: 'guitars',
+    entityType: 'guitars',
     state: 'ready',
     dialog: 'closed',
     longContent: false,
@@ -143,9 +143,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Ready: Story = {};
-export const Brands: Story = { args: { catalog: 'brands' } };
-export const Luthiers: Story = { args: { catalog: 'luthiers' } };
-export const Guitarists: Story = { args: { catalog: 'guitarists' } };
+export const Brands: Story = { args: { entityType: 'brands' } };
+export const Luthiers: Story = { args: { entityType: 'luthiers' } };
+export const Guitarists: Story = { args: { entityType: 'guitarists' } };
 export const Loading: Story = { args: { state: 'loading' } };
 export const Empty: Story = { args: { state: 'empty' } };
 export const RequestError: Story = { name: 'Error', args: { state: 'error' } };
@@ -154,13 +154,13 @@ export const ConfirmDeletion: Story = {
   args: { dialog: 'ready', longContent: true },
 };
 export const ConfirmBrandDeletion: Story = {
-  args: { catalog: 'brands', dialog: 'ready' },
+  args: { entityType: 'brands', dialog: 'ready' },
 };
 export const ConfirmLuthierDeletion: Story = {
-  args: { catalog: 'luthiers', dialog: 'ready' },
+  args: { entityType: 'luthiers', dialog: 'ready' },
 };
 export const ConfirmGuitaristDeletion: Story = {
-  args: { catalog: 'guitarists', dialog: 'ready' },
+  args: { entityType: 'guitarists', dialog: 'ready' },
 };
 export const Deleting: Story = { args: { dialog: 'busy' } };
 export const DeleteError: Story = { args: { dialog: 'error' } };

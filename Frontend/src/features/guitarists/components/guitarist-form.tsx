@@ -30,30 +30,6 @@ export function GuitaristForm({
 }: FormProps) {
   const genderId = useId();
   const [loaded] = useState(initial);
-  const dependencies =
-    loaded && 'dependencies' in loaded ? loaded.dependencies : [];
-  const pendingGuitars = dependencies
-    .filter((item) => item.field === 'guitars')
-    .map((item) => ({
-      revisionId: item.revisionId,
-      isPrimary: item.isPrimary,
-      startDate: item.startDate,
-      endDate: item.endDate,
-    }));
-  const pendingBrands = dependencies
-    .filter((item) => item.field === 'brands')
-    .map((item) => ({
-      revisionId: item.revisionId,
-      startDate: item.startDate,
-      endDate: item.endDate,
-    }));
-  const pendingLuthiers = dependencies
-    .filter((item) => item.field === 'luthiers')
-    .map((item) => ({
-      revisionId: item.revisionId,
-      startDate: item.startDate,
-      endDate: item.endDate,
-    }));
   const loadedGuitars = useMemo(
     () => new Map(loaded?.guitars.map((guitar) => [guitar.id, guitar]) ?? []),
     [loaded],
@@ -123,9 +99,6 @@ export function GuitaristForm({
             startDate: luthier.startDate,
             endDate: luthier.endDate,
           })) ?? [],
-        pendingGuitars,
-        pendingBrands,
-        pendingLuthiers,
       }}
       unchanged={(values) =>
         loaded !== null &&
@@ -138,12 +111,6 @@ export function GuitaristForm({
           JSON.stringify(loaded?.websites ?? []) &&
         JSON.stringify(values.platforms) ===
           JSON.stringify(loaded?.platforms ?? []) &&
-        JSON.stringify(values.pendingGuitars) ===
-          JSON.stringify(pendingGuitars) &&
-        JSON.stringify(values.pendingBrands) ===
-          JSON.stringify(pendingBrands) &&
-        JSON.stringify(values.pendingLuthiers) ===
-          JSON.stringify(pendingLuthiers) &&
         values.guitars.length === loaded?.guitars.length &&
         values.guitars.every((guitar) => {
           const original = loadedGuitars.get(guitar.guitarId);
@@ -178,13 +145,7 @@ export function GuitaristForm({
         mutation.mutate(input, {
           onSuccess: (snapshot) => {
             markSubmitted();
-            toast.success(
-              snapshot.status === 'Committed'
-                ? 'Revision committed.'
-                : mode === 'revision'
-                  ? `Guitarist revision ID ${snapshot.id} successfully updated! It will be reviewed shortly.`
-                  : `Guitarist revision ID ${snapshot.id} successfully created! It will be reviewed by the moderation team shortly for Guitarist ${mode === 'create' ? 'Creation' : 'Update'}.`,
-            );
+            toast.success('Revision committed.');
             void navigate(guitaristRevisionPath(snapshot));
           },
         });
@@ -252,8 +213,8 @@ export function GuitaristForm({
             </div>
           )}
         />
-        <GuitaristRelationships initial={loaded} dependencies={dependencies} />
         <GuitaristExternalLinkFields />
+        <GuitaristRelationships initial={loaded} />
       </RevisionFields>
     </EntityForm>
   );

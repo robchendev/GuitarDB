@@ -97,6 +97,7 @@ export const guitarMaterials = {
 };
 
 export const guitarSpecificationInput = {
+  pickupIds: [],
   guitarTypeId: null,
   guitarBodyShapeId: null,
   guitarBracingTypeId: null,
@@ -160,8 +161,7 @@ export const revision = {
   ...guitar,
   id: 11,
   guitarId: 7,
-  canApproveOwnRevision: false,
-  status: 'Pending',
+  status: 'Draft',
   rowVersion: 42,
   version: null,
   parentRevisionId: null,

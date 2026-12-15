@@ -13,6 +13,7 @@ public class BaseGuitarDto
   public int? NumberOfStrings { get; set; }
   public int? NumberOfFrets { get; set; }
   public decimal? ScaleLength { get; set; }
+  public List<PickupExcerptDto> Pickups { get; set; } = [];
   public bool? IsLeftHanded { get; set; }
   public int? WeightGrams { get; set; }
   public CatalogExcerptDto? FingerboardMaterial { get; set; }

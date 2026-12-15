@@ -47,7 +47,7 @@ export function UserHistory({ contributions }: { contributions: boolean }) {
       title={
         contributions
           ? `Contribution History: ${member.username}`
-          : `Pending Revisions for ${member.username}`
+          : `My Revisions for ${member.username}`
       }
       items={result.data?.items}
       page={pagination.page}

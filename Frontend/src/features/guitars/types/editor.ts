@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { EditorMode, EntityFormProps } from '@/types/entities';
+import { pickupExcerptSchema } from '@/types/pickup';
 import { createRevisionContentSchema } from '@/types/revisions';
 
 import { guitarFieldLabels } from '../constants/field-labels';
@@ -25,11 +26,10 @@ function specificationCount(label: string, minimum: number) {
 export const formSchema = createRevisionContentSchema(guitarFieldLabels)
   .extend({
     brandId: z.number().int().positive().nullable(),
-    brandRevisionId: z.number().int().positive().nullable(),
     brandSearch: relationshipSearch(guitarFieldLabels.brand),
     luthierId: z.number().int().positive().nullable(),
-    luthierRevisionId: z.number().int().positive().nullable(),
     luthierSearch: relationshipSearch(guitarFieldLabels.luthier),
+    pickups: z.array(pickupExcerptSchema),
     countryId: z.string().nullable(),
     guitarTypeId: z.number().int().positive().nullable(),
     guitarBodyShapeId: z.number().int().positive().nullable(),

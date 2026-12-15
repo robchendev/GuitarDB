@@ -1,5 +1,5 @@
 import { queryClient } from '@/lib/react-query';
-import type { DirectorySearchParams } from '@/types/catalog-filters';
+import type { DirectorySearchParams } from '@/types/entity-filters';
 
 export const luthierKeys = {
   all: ['luthiers'] as const,

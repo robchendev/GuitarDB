@@ -23,7 +23,7 @@ const members: Member[] = [
   { id: 3, username: 'long-member-name-123' },
   { id: 4, username: 'stage-player' },
   { id: 5, username: 'workshop-notes' },
-  { id: 6, username: 'catalog-editor' },
+  { id: 6, username: 'entity-editor' },
   { id: 7, username: null },
 ];
 const revisions: UserRevision[] = [
@@ -31,7 +31,7 @@ const revisions: UserRevision[] = [
     id: 31,
     comment:
       'Correct the description using the maker specification and retain the original revision context.',
-    status: 'Pending',
+    status: 'Draft',
     createdBy: 'northwood',
     createdAt: '2026-11-11T21:30:00Z',
     updatedAt: null,
@@ -40,12 +40,12 @@ const revisions: UserRevision[] = [
     parentRevisionId: 30,
     rowVersion: 4,
     entityType: 'Guitar',
-    entityName: 'Stage Acoustic with an extended catalog name',
+    entityName: 'Stage Acoustic with an extended guitar name',
     entityId: 7,
   },
   {
     id: 30,
-    comment: 'Add the catalog entry.',
+    comment: 'Add the guitar entry.',
     status: 'Committed',
     createdBy: 'northwood',
     createdAt: '2026-11-10T20:00:00Z',
@@ -60,7 +60,7 @@ const revisions: UserRevision[] = [
   },
   {
     id: 29,
-    comment: 'Entry removed from the catalog.',
+    comment: 'Guitar entry removed.',
     status: 'Committed',
     createdBy: 'northwood',
     createdAt: '2026-11-09T20:00:00Z',
@@ -115,8 +115,6 @@ function UserPagesPreview({ surface, state }: Props) {
                 (
                   {
                     Draft: '1',
-                    Pending: '2',
-                    Rejected: '3',
                     Committed: '4',
                   } as const
                 )[revision.status],
@@ -188,7 +186,7 @@ function UserPagesPreview({ surface, state }: Props) {
             title={
               surface === 'contributions'
                 ? 'Contribution History: northwood'
-                : 'Pending Revisions for northwood'
+                : 'My Revisions for northwood'
             }
             filters={
               surface === 'revisions' ? (

@@ -28,16 +28,13 @@ public class BrandRevisionContent(
 
   public int? GetEntityId(BrandRevision revision) => revision.BrandId;
 
-  public Task<bool> IsVerifiedAsync(int userId, Brand? original, BrandRevision proposal)
-    => context.UserBrandVerifications.AnyAsync(v => v.UserId == userId && v.BrandId == proposal.BrandId);
-
   public Task<string?> ValidateAsync(BrandCreateRevisionDto input, Brand? entity)
     => ValidateContentAsync(input.Name, input.CountryId, entity?.Id);
 
   public Task<string?> ValidateDraftAsync(BrandCreateRevisionDto input, Brand? entity)
     => ValidateContentAsync(input.Name, input.CountryId, entity?.Id, true);
 
-  public Task<string?> ValidateApprovalAsync(BrandRevision revision)
+  public Task<string?> ValidateCommitAsync(BrandRevision revision)
     => ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId);
 
   private async Task<string?> ValidateContentAsync(string name, string? countryId, int? entityId, bool draft = false)

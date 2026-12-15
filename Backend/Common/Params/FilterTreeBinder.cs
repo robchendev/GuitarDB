@@ -14,7 +14,7 @@ internal sealed class FilterTreeBinder : IModelBinder
     if (value.Length == 1 && FilterGroup.TryParse(value.FirstValue, value.Culture, out var group))
       context.Result = ModelBindingResult.Success(group);
     else
-      context.ModelState.TryAddModelError(context.ModelName, "Invalid catalog filter tree.");
+      context.ModelState.TryAddModelError(context.ModelName, "Invalid entity filter tree.");
 
     return Task.CompletedTask;
   }

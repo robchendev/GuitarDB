@@ -1,12 +1,13 @@
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
 import {
   cachedFilter,
   countryFilter,
   relationshipFilter,
-} from '@/components/catalog/filter-options';
+} from '@/components/entities/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
-import type { FilterCategory } from '@/types/catalog-filters';
+import type { FilterCategory } from '@/types/entity-filters';
+import { pickupLabel, type PickupExcerpt } from '@/types/pickup';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -22,6 +23,8 @@ import {
 import { guitarMaterialFields } from '../constants/material-fields';
 import { guitarSchema, type Guitar } from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
+
+import styles from './guitar-definition.module.css';
 
 const brand = {
   key: 'brand',
@@ -46,6 +49,36 @@ const country = {
   label: guitarFieldLabels.country,
   value: (record: Pick<Guitar, 'country'>) => lookupLabel(record.country),
 };
+function pickupList(pickups: PickupExcerpt[] = []) {
+  return pickups.length === 0 ? null : (
+    <ul className={styles.pickups}>
+      {pickups.map((pickup) => (
+        <li key={pickup.id}>
+          <Link to={`/pickups/${pickup.id}`}>{pickupLabel(pickup)}</Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const pickups: EntityField<Guitar> = {
+  key: 'pickups',
+  label: 'Factory pickups',
+  value: (record) => pickupList(record.pickups),
+  compare: (before, after) => ({
+    before: pickupList(
+      before.pickups?.filter(
+        ({ id }) => !after.pickups?.some((p) => p.id === id),
+      ),
+    ),
+    after: pickupList(
+      after.pickups?.filter(
+        ({ id }) => !before.pickups?.some((p) => p.id === id),
+      ),
+    ),
+  }),
+};
+
 const specifications: EntityField<Guitar>[] = [
   {
     key: 'guitarType',
@@ -156,6 +189,16 @@ export const guitarDefinition: EntityDefinition<
   plural: 'Guitars',
   path: '/guitars',
   fieldLabels: guitarFieldLabels,
+  navigation: (id) => (
+    <>
+      <NavLink to={`/guitars/${id}/sound-profiles`} end>
+        SP Votes
+      </NavLink>
+      <NavLink to={`/guitars/${id}/reviews`} end>
+        Reviews
+      </NavLink>
+    </>
+  ),
   get: getGuitarQueryOptions,
   revision: getGuitarRevisionQueryOptions,
   diff: getGuitarDiffQueryOptions,
@@ -186,7 +229,7 @@ export const guitarDefinition: EntityDefinition<
   ],
   detailFields: [brand, luthier, country],
   detailSections: [
-    { title: 'Specifications', fields: specifications },
+    { title: 'Specifications', fields: [...specifications, pickups] },
     { title: 'Materials', fields: materials },
   ],
   revisionFields: [
@@ -200,6 +243,7 @@ export const guitarDefinition: EntityDefinition<
     },
     country,
     ...specifications,
+    pickups,
     ...materials,
   ],
 };

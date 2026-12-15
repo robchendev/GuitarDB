@@ -24,6 +24,7 @@ export function EntityFrame({
           <NavLink to={`${entity.path}/${id}/revisions`} end>
             History
           </NavLink>
+          {entity.navigation?.(id)}
         </>
       )}
     </nav>

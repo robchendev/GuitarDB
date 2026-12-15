@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { catalogExcerptSchema } from '@/types/catalog';
+import { pickupExcerptSchema } from '@/types/pickup';
 
 export const guitarSchema = z.object({
   id: z.number().int().positive(),
@@ -18,6 +19,7 @@ export const guitarSchema = z.object({
   scaleLength: z.number().min(0.001).max(9999.999).nullable(),
   isLeftHanded: z.boolean().nullable(),
   weightGrams: z.number().int().positive().nullable(),
+  pickups: z.array(pickupExcerptSchema).optional(),
   fingerboardMaterial: catalogExcerptSchema.nullable(),
   fingerboardMaterialConstruction: catalogExcerptSchema.nullable(),
   fingerboardMaterialGrade: catalogExcerptSchema.nullable(),

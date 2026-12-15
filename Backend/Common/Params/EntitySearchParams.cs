@@ -22,12 +22,6 @@ public class EntityDirectoryParams : PaginationParams
   public string? Name { get; set; }
 }
 
-public class CatalogLookupParams : EntityDirectoryParams
-{
-  [Range(1, int.MaxValue)]
-  public int? RevisionId { get; set; }
-}
-
 public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IValidatableObject
 {
   [ModelBinder(BinderType = typeof(FilterTreeBinder))]

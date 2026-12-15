@@ -11,8 +11,8 @@ public class BrandsController(IBrandService brandsService) : BaseApiController
 {
   [AllowAnonymous]
   [HttpGet("lookup")]
-  public async Task<IActionResult> Lookup([FromQuery] CatalogLookupParams parameters)
-    => Ok(await brandsService.LookupAsync(parameters, Actor.UserId));
+  public async Task<IActionResult> Lookup([FromQuery] EntityDirectoryParams parameters)
+    => Ok(await brandsService.LookupAsync(parameters));
 
   [AllowAnonymous]
   [HttpGet]
@@ -63,14 +63,8 @@ public class BrandsController(IBrandService brandsService) : BaseApiController
   [AllowAnonymous]
   [HttpGet("{brandId:int}/revisions")]
   [ProducesResponseType(200)]
-  public async Task<IActionResult> GetRevisionExcerptsForPendingUpdate([FromQuery] RevisionParams revisionExcerptParams, int brandId)
-    => (await brandsService.GetRevisionExcerptsAsync(revisionExcerptParams, brandId, Actor)).ToHistoryActionResult(Response, "Brand");
-
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpGet("revisions")]
-  [ProducesResponseType(200)]
-  public async Task<IActionResult> GetRevisionExcerptsForPendingNew([FromQuery] RevisionParams revisionExcerptParams)
-    => (await brandsService.GetNewRevisionExcerptsAsync(revisionExcerptParams, Actor)).ToPagedActionResult(Response);
+  public async Task<IActionResult> GetRevisionHistory([FromQuery] RevisionParams revisionExcerptParams, int brandId)
+    => (await brandsService.GetRevisionExcerptsAsync(revisionExcerptParams, brandId)).ToHistoryActionResult(Response, "Brand");
 
   [AllowAnonymous]
   [HttpGet("revisions/{revisionId:int}")]
@@ -99,25 +93,5 @@ public class BrandsController(IBrandService brandsService) : BaseApiController
   public async Task<IActionResult> GetRevisionDiff([FromQuery] int revisionId1, [FromQuery] int revisionId2, int brandId)
     => (await brandsService.GetRevisionDiffAsync(revisionId1, revisionId2, brandId, Actor)).ToActionResult();
 
-  [Authorize]
-  [HttpPost("revisions/{revisionId:int}/approve")]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(400)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  [ProducesResponseType(409)]
-  [ProducesResponseType(500)]
-  public async Task<IActionResult> ApproveCreateRevision(int revisionId, ConcurrencyDto revisionIterationDto)
-    => (await brandsService.ApproveCreateRevisionAsync(revisionId, revisionIterationDto.RowVersion, Actor)).ToActionResult();
 
-  [Authorize]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(400)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  [ProducesResponseType(409)]
-  [ProducesResponseType(500)]
-  [HttpPost("{brandId:int}/revisions/{revisionId:int}/approve")]  // update brand
-  public async Task<IActionResult> ApproveUpdateRevision(int brandId, int revisionId, ConcurrencyDto revisionIterationDto)
-    => (await brandsService.ApproveUpdateRevisionAsync(brandId, revisionId, revisionIterationDto.RowVersion, Actor)).ToActionResult();
 }
