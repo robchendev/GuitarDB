@@ -154,7 +154,15 @@ public sealed class InitializationTests
     await using var after = database.CreateContext();
     Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal("Existing", (await after.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName);
-    Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    var metadata = await after.RevisionMetadatas.Include(row => row.MaterialRevision)
+      .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
+    Assert.Equal(await after.Materials.CountAsync(TestContext.Current.CancellationToken), metadata.Count);
+    Assert.All(metadata, row =>
+    {
+      Assert.NotNull(row.MaterialRevision);
+      Assert.Null(row.CreatedById);
+      Assert.Equal(RevisionStatus.Committed, row.Status);
+    });
   }
 
   [Fact]
@@ -198,10 +206,11 @@ public sealed class InitializationTests
     Assert.Equal(guitar.LuthierId, snapshot.LuthierId);
     var metadata = await context.RevisionMetadatas.Include(m => m.GuitarRevision)
       .Include(m => m.BrandRevision).Include(m => m.LuthierRevision)
-      .Include(m => m.StringSetRevision).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
+      .Include(m => m.StringSetRevision).Include(m => m.MaterialRevision)
+      .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
     Assert.NotEmpty(metadata);
     Assert.All(metadata, row =>
-      Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.StringSetRevision }.OfType<object>()));
+      Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.StringSetRevision, row.MaterialRevision }.OfType<object>()));
   }
 
   [Fact]

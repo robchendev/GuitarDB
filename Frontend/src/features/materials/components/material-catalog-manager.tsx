@@ -11,7 +11,6 @@ import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
 import { TextInput } from '@/components/ui/form/text-input';
 import table from '@/components/ui/table/table.module.css';
-import { useAuth } from '@/lib/auth';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 import type { CatalogExcerpt } from '@/types/catalog';
 
@@ -23,17 +22,14 @@ import {
 } from '../types/material-catalog';
 
 import styles from './material-catalog-manager.module.css';
-import { DeleteMaterialDialog } from './delete-material-dialog';
 
 export function MaterialCatalogManager() {
   const typeId = useId();
   const nameId = useId();
-  const [type, setType] = useState<MaterialCatalogType>('materials');
+  const [type, setType] = useState<MaterialCatalogType>(
+    'materialConstructions',
+  );
   const [selected, setSelected] = useState<CatalogExcerpt | null>(null);
-  const [dangerZone, setDangerZone] = useState(false);
-  const [deleting, setDeleting] = useState<CatalogExcerpt | null>(null);
-  const { roles } = useAuth();
-  const isAdmin = roles.includes('Admin');
   const query = useQuery(getSpecificationOptionsQueryOptions());
   const mutation = useSaveMaterialLookup();
   const busy = mutation.isPending;
@@ -50,7 +46,7 @@ export function MaterialCatalogManager() {
   return (
     <div className={editor.form}>
       <header className={editor.heading}>
-        <h1>Material catalog management</h1>
+        <h1>Material construction and grade management</h1>
         <p>
           Add lookup options or correct their names. Renaming keeps the same ID
           and updates the name on existing guitars and revisions. Do not rename
@@ -67,12 +63,10 @@ export function MaterialCatalogManager() {
           onChange={(event) => {
             const value = event.target.value;
             if (
-              value === 'materials' ||
               value === 'materialConstructions' ||
               value === 'materialGrades'
             ) {
               setType(value);
-              setDangerZone(false);
               choose(null);
             }
           }}
@@ -149,17 +143,6 @@ export function MaterialCatalogManager() {
           </button>
         </div>
         <QueryFeedback query={query} loading="Loading material options..." />
-        {isAdmin && type === 'materials' && (
-          <label className={styles.dangerZone}>
-            <input
-              type="checkbox"
-              checked={dangerZone}
-              disabled={busy}
-              onChange={(event) => setDangerZone(event.target.checked)}
-            />{' '}
-            Danger Zone: enable material deletion
-          </label>
-        )}
         {options &&
           (options.length === 0 ? (
             <p>No lookup options yet.</p>
@@ -193,17 +176,6 @@ export function MaterialCatalogManager() {
                         >
                           Rename
                         </button>
-                        {isAdmin && type === 'materials' && dangerZone && (
-                          <button
-                            type="button"
-                            className={actions.secondary}
-                            disabled={busy}
-                            aria-label={`Delete ${lookup.name} (#${lookup.id})`}
-                            onClick={() => setDeleting(lookup)}
-                          >
-                            Delete
-                          </button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -212,17 +184,6 @@ export function MaterialCatalogManager() {
             </table>
           ))}
       </section>
-      {isAdmin && deleting && (
-        <DeleteMaterialDialog
-          material={deleting}
-          close={() => setDeleting(null)}
-          onDeleted={() => {
-            if (selected?.id === deleting.id) choose(null);
-            setDeleting(null);
-            setDangerZone(false);
-          }}
-        />
-      )}
     </div>
   );
 }

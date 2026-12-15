@@ -133,6 +133,30 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: 'materials',
+            lazy: async () => ({
+              Component: (await import('./routes/materials/materials')).default,
+            }),
+          },
+          {
+            path: 'materials/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/materials/material')).default,
+            }),
+          },
+          {
+            path: 'materials/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/materials/history')).default,
+            }),
+          },
+          {
+            path: 'materials/:id/revisions/:revisionId1/:revisionId2?',
+            lazy: async () => ({
+              Component: (await import('./routes/materials/revision')).default,
+            }),
+          },
+          {
             path: 'pickups',
             lazy: async () => ({
               Component: (await import('./routes/pickups/pickups')).default,
@@ -217,6 +241,26 @@ const router = createBrowserRouter([
             id: editorAuthRouteId,
             element: <RequireAuth keepEditorOpen />,
             children: [
+              {
+                path: 'materials/create',
+                lazy: async () => ({
+                  Component: (await import('./routes/materials/create'))
+                    .default,
+                }),
+              },
+              {
+                path: 'materials/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/materials/edit')).default,
+                }),
+              },
+              {
+                path: 'materials/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/materials/edit-revision'))
+                    .default,
+                }),
+              },
               {
                 path: 'pickups/create',
                 lazy: async () => ({

@@ -30,6 +30,7 @@ export type DraftOptions<Input> = {
   baseRevisionId: number | null;
   initial: SavedDraft | null;
   content: (values: Input) => object;
+  onPublish?: () => Promise<void>;
 };
 
 export function draftOptions<Input extends FieldValues>(
@@ -126,6 +127,7 @@ export function useDraftSession<
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: [settings.resource] }),
             queryClient.invalidateQueries({ queryKey: ['revisions'] }),
+            settings.onPublish?.(),
           ]);
         }
         return true;

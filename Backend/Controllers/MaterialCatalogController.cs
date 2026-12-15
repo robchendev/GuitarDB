@@ -18,7 +18,4 @@ public class MaterialCatalogController(IMaterialCatalogService service) : BaseAp
   public async Task<IActionResult> Rename(MaterialCatalogType type, int id, MaterialCatalogInput input)
     => (await service.SaveAsync(type, input, id)).ToActionResult();
 
-  [HttpDelete("materials/{id:int}")]
-  public async Task<IActionResult> DeleteMaterial(int id)
-    => (await service.DeleteMaterialAsync(id)).ToActionResult();
 }

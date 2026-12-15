@@ -10,14 +10,10 @@ namespace Backend.Repository;
 
 public class MaterialCatalogRepository(DataContext context) : IMaterialCatalogRepository
 {
-  public async Task<bool> DeleteMaterialAsync(int id)
-    => await context.Materials.Where(m => m.Id == id).ExecuteDeleteAsync() > 0;
-
   public async Task<bool> NameExistsAsync(MaterialCatalogType type, string name, int? excludingId)
   {
     var query = type switch
     {
-      MaterialCatalogType.Materials => context.Materials.Select(m => new CatalogExcerptDto { Id = m.Id, Name = m.Name }),
       MaterialCatalogType.MaterialConstructions => context.MaterialConstructions.Select(m => new CatalogExcerptDto { Id = m.Id, Name = m.Name }),
       MaterialCatalogType.MaterialGrades => context.MaterialGrades.Select(m => new CatalogExcerptDto { Id = m.Id, Name = m.Name }),
       _ => throw new ArgumentOutOfRangeException(nameof(type))
@@ -32,8 +28,6 @@ public class MaterialCatalogRepository(DataContext context) : IMaterialCatalogRe
     {
       var updated = type switch
       {
-        MaterialCatalogType.Materials => await context.Materials.Where(m => m.Id == existingId)
-          .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.Name, name)),
         MaterialCatalogType.MaterialConstructions => await context.MaterialConstructions.Where(m => m.Id == existingId)
           .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.Name, name)),
         MaterialCatalogType.MaterialGrades => await context.MaterialGrades.Where(m => m.Id == existingId)
@@ -45,7 +39,6 @@ public class MaterialCatalogRepository(DataContext context) : IMaterialCatalogRe
 
     BaseEntity entity = type switch
     {
-      MaterialCatalogType.Materials => new Material { Name = name },
       MaterialCatalogType.MaterialConstructions => new MaterialConstruction { Name = name },
       MaterialCatalogType.MaterialGrades => new MaterialGrade { Name = name },
       _ => throw new ArgumentOutOfRangeException(nameof(type))

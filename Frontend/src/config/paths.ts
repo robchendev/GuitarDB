@@ -3,6 +3,7 @@ import type {
   BrandRevisionReference,
   GuitarRevisionReference,
   LuthierRevisionReference,
+  MaterialRevisionReference,
   PickupRevisionReference,
   StringSetRevisionReference,
   GuitaristRevisionReference,
@@ -41,6 +42,10 @@ export function luthierRevisionPath(snapshot: LuthierRevisionReference) {
   return `/luthiers/${snapshot.luthierId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
+export function materialRevisionPath(snapshot: MaterialRevisionReference) {
+  return `/materials/${snapshot.materialId ?? 'new'}/revisions/${snapshot.id}`;
+}
+
 export function pickupRevisionPath(snapshot: PickupRevisionReference) {
   return `/pickups/${snapshot.pickupId ?? 'new'}/revisions/${snapshot.id}`;
 }
@@ -63,6 +68,7 @@ export function safeRedirect(value: string | null) {
     /^\/guitars\/[1-9]\d*\/reviews\/[1-9]\d*\/?$/,
     /^\/brands(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/materials(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/pickups(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/string-sets(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
