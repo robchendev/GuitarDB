@@ -12,9 +12,7 @@ export async function invalidateMaterialReferences() {
   ]);
 }
 
-export async function invalidateMaterialQueries(
-  resource: MaterialResource,
-) {
+export async function invalidateMaterialQueries(resource: MaterialResource) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: [resource] }),
     queryClient.invalidateQueries({ queryKey: ['revisions'] }),
