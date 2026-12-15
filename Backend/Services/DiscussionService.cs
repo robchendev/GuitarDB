@@ -68,7 +68,7 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
       {
         Title = input.Title.Trim(),
         Boards = boards.Where(board => input.Boards.Contains(board.Id)).Select(board => board.Id).ToArray(),
-        Posts = [new ForumPost { Number = 1, AuthorId = actorId, Body = input.Body.Trim() }]
+        Posts = [new ForumPost { Number = 1, AuthorId = actorId, Body = MultilineText.Normalize(input.Body) }]
       }, ct);
       await notifications.NotifyAsync(thread.Posts[0], actorId, null, ct);
       return ServiceResult<DiscussionPostLinkDto>.Success(201, new DiscussionPostLinkDto(thread.Id));
@@ -88,7 +88,7 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
         parent = await repository.FindReplyTargetAsync(location, replyToId, ct);
         if (parent == null) return ServiceResult<DiscussionPostLinkDto>.Failure(404, "The post you replied to is unavailable.");
       }
-      var post = await repository.AddPostAsync(location, actorId, input.Body.Trim(), input.ReplyToId, ct);
+      var post = await repository.AddPostAsync(location, actorId, MultilineText.Normalize(input.Body), input.ReplyToId, ct);
       await notifications.NotifyAsync(post, actorId, parent?.AuthorId, ct);
       return ServiceResult<DiscussionPostLinkDto>.Success(201, new DiscussionPostLinkDto(post.Id));
     }, ct);
@@ -101,7 +101,7 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
         return ServiceResult<bool>.Failure(403, "You cannot edit this post.");
       if (post.EditedAt != input.EditedAt)
         return ServiceResult<bool>.Failure(409, "This post changed. Copy your edits and reopen the editor before saving.");
-      var body = input.Body.Trim();
+      var body = MultilineText.Normalize(input.Body);
       if (post.Body != body)
       {
         post.Body = body;
