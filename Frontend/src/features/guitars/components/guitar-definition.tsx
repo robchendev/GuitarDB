@@ -145,6 +145,22 @@ const materials: EntityField<Guitar>[] = guitarMaterialFields.map(
     value: (record) => lookupLabel(record[key]),
   }),
 );
+const materialDetails: EntityField<Guitar>[] = guitarMaterialFields.map(
+  ({ key, options }) => {
+    const path =
+      options === 'materials' ? '/materials' : '/material-construction-grades';
+    return {
+      key,
+      label: guitarFieldLabels[key],
+      value: (record) => {
+        const material = record[key];
+        return material ? (
+          <Link to={`${path}/${material.id}`}>{lookupLabel(material)}</Link>
+        ) : null;
+      },
+    };
+  },
+);
 
 const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
   ...cachedFilter(
@@ -244,7 +260,7 @@ export const guitarDefinition: EntityDefinition<
       title: 'Specifications',
       fields: [...specifications, pickups, stringSet],
     },
-    { title: 'Materials', fields: materials },
+    { title: 'Materials', fields: materialDetails },
   ],
   revisionFields: [
     {
