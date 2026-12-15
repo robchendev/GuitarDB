@@ -29,6 +29,8 @@ public abstract class BaseGuitarEntity : IGuitarMaterials
   public int? NumberOfFrets { get; set; }
   public decimal? ScaleLength { get; set; } // e.g. 650mm,
   public ICollection<GuitarPickup> Pickups { get; set; } = [];
+  public int? StringSetId { get; set; }
+  public StringSet? StringSet { get; set; }
   public bool? IsLeftHanded { get; set; }
   public int? WeightGrams { get; set; }
 

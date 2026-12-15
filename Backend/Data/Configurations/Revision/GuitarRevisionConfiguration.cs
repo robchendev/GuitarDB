@@ -11,6 +11,8 @@ public class GuitarRevisionConfiguration : IEntityTypeConfiguration<GuitarRevisi
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
     GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitar_revisions_pickups", "GuitarRevisionId");
+    builder.HasOne(r => r.StringSet).WithMany()
+      .HasForeignKey(r => r.StringSetId).OnDelete(DeleteBehavior.ClientSetNull);
 
     builder.HasOne(gr => gr.Country)
       .WithMany()

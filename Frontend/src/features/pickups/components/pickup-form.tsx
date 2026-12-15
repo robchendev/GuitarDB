@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useFormContext } from 'react-hook-form';
+import { useController, useFormContext } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
 
 import { EntityForm } from '@/components/entities/entity-form';
+import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { RevisionFields } from '@/components/entities/revision-fields';
-import { TextInput } from '@/components/ui/form/text-input';
 import { pickupRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
+import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
 import { pickupTypeSchema } from '@/types/pickup';
 
 import { useSavePickup } from '../api/save-pickup';
@@ -20,17 +21,20 @@ import {
 } from '../types/pickup';
 
 function PickupFields() {
+  const { field } = useController<PickupValues, 'brand'>({ name: 'brand' });
   const {
     register,
     formState: { errors },
   } = useFormContext<PickupValues>();
   return (
     <>
-      <TextInput
-        label={pickupFieldLabels.maker}
-        {...register('maker')}
-        required
-        error={errors.maker?.message}
+      <RelationshipPicker
+        label={pickupFieldLabels.brand}
+        plural="brands"
+        value={field.value}
+        onChange={field.onChange}
+        queryOptions={getBrandsQueryOptions}
+        fieldError={errors.brand?.message}
       />
       <div>
         <label htmlFor="pickup-type">{pickupFieldLabels.type}</label>{' '}
@@ -86,7 +90,7 @@ export function PickupForm({
       )}
       defaultValues={{
         name: loaded?.name ?? '',
-        maker: loaded?.maker ?? '',
+        brand: loaded?.brand ?? null,
         type: loaded?.type ?? '',
         description: loaded?.description ?? '',
         comment:
@@ -102,7 +106,7 @@ export function PickupForm({
         loaded !== null &&
         (!('comment' in loaded) || values.comment === loaded.comment) &&
         values.name === loaded.name &&
-        values.maker === loaded.maker &&
+        values.brand?.id === loaded.brand?.id &&
         values.type === (loaded.type ?? '') &&
         values.description === (loaded.description ?? '')
       }

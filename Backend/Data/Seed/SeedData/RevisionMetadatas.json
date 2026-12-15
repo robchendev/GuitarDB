@@ -22,5 +22,35 @@
     "ParentRevisionId": null,
     "Version": 1,
     "Comment": "Brand example revision, initial committed version"
+  },
+  {
+    "Status": 4,
+    "Version": 1,
+    "Comment": "Initial version"
+  },
+  {
+    "Status": 4,
+    "Version": 1,
+    "Comment": "Initial version"
+  },
+  {
+    "Status": 4,
+    "Version": 1,
+    "Comment": "Source: https://www.daddario.com/en-eu/products/ej16-phosphor-bronze-acoustic-guitar-strings-light-12-53"
+  },
+  {
+    "Status": 4,
+    "Version": 1,
+    "Comment": "Source: https://www.daddario.com/en-de/products/acoustic-guitar-strings-8020-bronze-ej11-light-12-53"
+  },
+  {
+    "Status": 4,
+    "Version": 1,
+    "Comment": "Source: https://global.elixirstrings.com/guitar-strings/acoustic-phosphor-bronze-nanoweb-coating"
+  },
+  {
+    "Status": 4,
+    "Version": 1,
+    "Comment": "Source: https://elixirstrings.com/3-pack-80-20-bronze-acoustic-guitar-strings-with-nanoweb-technology/"
   }
 ]
