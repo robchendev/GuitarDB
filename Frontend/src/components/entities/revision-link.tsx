@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 
 import {
   brandRevisionPath,
+  constructionGradeRevisionPath,
   guitaristRevisionPath,
   luthierRevisionPath,
   materialRevisionPath,
@@ -25,6 +26,7 @@ export function RevisionLink({
     revision.entityType !== 'Brand' &&
     revision.entityType !== 'Luthier' &&
     revision.entityType !== 'Material' &&
+    revision.entityType !== 'Construction / Grade' &&
     revision.entityType !== 'Pickup' &&
     revision.entityType !== 'String set' &&
     revision.entityType !== 'Guitarist'
@@ -68,10 +70,15 @@ export function RevisionLink({
                     materialId: revision.entityId,
                     id: revision.id,
                   })
-                : revisionPath({
-                    guitarId: revision.entityId,
-                    id: revision.id,
-                  });
+                : revision.entityType === 'Construction / Grade'
+                  ? constructionGradeRevisionPath(
+                      revision.entityId,
+                      revision.id,
+                    )
+                  : revisionPath({
+                      guitarId: revision.entityId,
+                      id: revision.id,
+                    });
   return (
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}

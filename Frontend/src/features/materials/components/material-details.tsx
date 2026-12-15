@@ -5,20 +5,25 @@ import { EntityDetails } from '@/components/entities/entity-details';
 import actions from '@/components/ui/actions.module.css';
 import { useAuth } from '@/lib/auth';
 
-import type { Material } from '../types/material';
+import type { Material, MaterialResource } from '../types/material';
 
 import { DeleteMaterialDialog } from './delete-material-dialog';
-import { materialDefinition } from './material-definition';
+import { materialDefinitions } from './material-definition';
 
-export function MaterialDetails() {
+export function MaterialDetails({
+  resource = 'materials',
+}: {
+  resource?: MaterialResource;
+}) {
   const { roles } = useAuth();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<Material | null>(null);
   return (
     <>
       <EntityDetails
-        entity={materialDefinition}
+        entity={materialDefinitions[resource]}
         action={(material) =>
+          resource === 'materials' &&
           roles.includes('Admin') && (
             <button
               type="button"

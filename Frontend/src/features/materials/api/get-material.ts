@@ -2,12 +2,19 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { request } from '@/lib/api-client';
 
-import { materialSchema, type Material } from '../types/material';
+import {
+  materialSchema,
+  type Material,
+  type MaterialResource,
+} from '../types/material';
 
-export function getMaterialQueryOptions(id: number) {
+export function getMaterialQueryOptions(
+  resource: MaterialResource,
+  id: number,
+) {
   return queryOptions<Material>({
-    queryKey: ['materials', 'detail', id] as const,
+    queryKey: [resource, 'detail', id] as const,
     queryFn: async ({ signal }) =>
-      (await request(`materials/${id}`, materialSchema, { signal })).data,
+      (await request(`${resource}/${id}`, materialSchema, { signal })).data,
   });
 }

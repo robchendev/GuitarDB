@@ -10,8 +10,7 @@ const specificationOptionsSchema = z.object({
   bodyShapes: catalogExcerptSchema.array(),
   bracingTypes: catalogExcerptSchema.array(),
   materials: catalogExcerptSchema.array(),
-  materialConstructions: catalogExcerptSchema.array(),
-  materialGrades: catalogExcerptSchema.array(),
+  materialConstructionGrades: catalogExcerptSchema.array(),
 });
 
 export function getSpecificationOptionsQueryOptions() {

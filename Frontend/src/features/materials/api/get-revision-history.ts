@@ -9,23 +9,30 @@ import {
 } from '@/types/revisions';
 import { ApiError } from '@/utils/errors';
 
+import type { MaterialResource } from '../types/material';
+
 export function getMaterialHistoryQueryOptions(
+  resource: MaterialResource,
   id: number | null,
   params: PageParams,
 ) {
   return queryOptions<EntityPage<RevisionMetadata> & { name: string }>({
-    queryKey: ['materials', 'history', id, params] as const,
+    queryKey: [resource, 'history', id, params] as const,
     enabled: id !== null,
     queryFn: async ({ signal }) => {
       const result = await requestPage(
-        `materials/${id}/revisions?page=${params.page}&pageSize=${params.pageSize}`,
+        `${resource}/${id}/revisions?page=${params.page}&pageSize=${params.pageSize}`,
         revisionMetadataSchema,
         params,
         signal,
       );
-      const name = result.headers.get('Material-Name');
+      const name = result.headers.get(
+        resource === 'materials'
+          ? 'Material-Name'
+          : 'Material-Construction-Grade-Name',
+      );
       if (!name)
-        throw new ApiError(502, 'GuitarDB did not return the material name.');
+        throw new ApiError(502, 'GuitarDB did not return the entry name.');
       return { ...result, name: decodeURIComponent(name) };
     },
   });

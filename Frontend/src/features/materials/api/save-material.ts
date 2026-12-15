@@ -5,11 +5,12 @@ import { assertCurrentSession, getSession } from '@/stores/session';
 import type { EditorMode } from '@/types/entities';
 import type { RevisionContentValues } from '@/types/revisions';
 
-import { materialRevisionSchema } from '../types/material';
+import { revisionSchemaFor, type MaterialResource } from '../types/material';
 
 import { invalidateMaterialQueries } from './query-keys';
 
 export function useSaveMaterial(
+  resource: MaterialResource,
   mode: EditorMode,
   id: number | null,
   rowVersion: number | undefined,
@@ -19,13 +20,13 @@ export function useSaveMaterial(
       const token = getSession().user?.token;
       const path =
         mode === 'create'
-          ? 'materials'
+          ? resource
           : mode === 'edit'
-            ? `materials/${id}/revisions`
-            : `materials/revisions/${id}`;
+            ? `${resource}/${id}/revisions`
+            : `${resource}/revisions/${id}`;
       if (mode === 'revision' && rowVersion === undefined)
         throw new Error('Revision version is missing. Reload before editing.');
-      const result = await request(path, materialRevisionSchema, {
+      const result = await request(path, revisionSchemaFor(resource), {
         method: mode === 'revision' ? 'PATCH' : 'POST',
         body: JSON.stringify(
           mode === 'revision' ? { ...input, rowVersion } : input,
@@ -34,6 +35,6 @@ export function useSaveMaterial(
       assertCurrentSession(token);
       return result.data;
     },
-    onSuccess: invalidateMaterialQueries,
+    onSuccess: () => invalidateMaterialQueries(resource),
   });
 }

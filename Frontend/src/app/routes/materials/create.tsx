@@ -1,12 +1,24 @@
+import type { MaterialResource } from '@/features/materials/types/material';
 import { EntityEditor } from '@/components/entities/entity-editor';
-import { materialDefinition } from '@/features/materials/components/material-definition';
-import { MaterialForm } from '@/features/materials/components/material-form';
+import { materialDefinitions } from '@/features/materials/components/material-definition';
+import {
+  MaterialFormForMaterial,
+  MaterialFormForConstructionGrade,
+} from '@/features/materials/components/material-form';
 
-export default function CreateMaterial() {
+export default function CreateMaterial({
+  resource,
+}: {
+  resource: MaterialResource;
+}) {
   return (
     <EntityEditor
-      entity={materialDefinition}
-      form={MaterialForm}
+      entity={materialDefinitions[resource]}
+      form={
+        resource === 'materials'
+          ? MaterialFormForMaterial
+          : MaterialFormForConstructionGrade
+      }
       mode="create"
     />
   );

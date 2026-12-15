@@ -15,6 +15,6 @@ export function useDeleteMaterial() {
       });
       assertCurrentSession(token);
     },
-    onSuccess: invalidateMaterialQueries,
+    onSuccess: () => invalidateMaterialQueries(),
   });
 }

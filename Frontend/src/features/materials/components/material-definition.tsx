@@ -11,25 +11,34 @@ import {
   type Material,
   type MaterialDiff,
   type MaterialRevision,
+  type MaterialResource,
 } from '../types/material';
 
-export const materialDefinition: EntityDefinition<
-  Material,
-  MaterialRevision,
-  MaterialDiff
-> = {
-  label: 'Material',
-  plural: 'Materials',
-  path: '/materials',
-  fieldLabels: revisionFieldLabels,
-  get: getMaterialQueryOptions,
-  revision: getMaterialRevisionQueryOptions,
-  diff: getMaterialDiffQueryOptions,
-  history: getMaterialHistoryQueryOptions,
-  useDirectory: useMaterials,
-  entityId: (revision) => revision.materialId,
-  revisionContent: (revision) => materialSchema.parse(revision),
-  directoryFields: [],
-  detailFields: [],
-  revisionFields: [],
+function definition(
+  resource: MaterialResource,
+): EntityDefinition<Material, MaterialRevision, MaterialDiff> {
+  return {
+    label: resource === 'materials' ? 'Material' : 'Construction / Grade',
+    plural: resource === 'materials' ? 'Materials' : 'Construction / Grade',
+    path: `/${resource}`,
+    fieldLabels: revisionFieldLabels,
+    get: (id) => getMaterialQueryOptions(resource, id),
+    revision: (id) => getMaterialRevisionQueryOptions(resource, id),
+    diff: (id, first, second) =>
+      getMaterialDiffQueryOptions(resource, id, first, second),
+    history: (id, params) =>
+      getMaterialHistoryQueryOptions(resource, id, params),
+    useDirectory: (params, enabled, retain) =>
+      useMaterials(resource, params, enabled, retain),
+    entityId: (revision) => revision.entryId,
+    revisionContent: (revision) => materialSchema.parse(revision),
+    directoryFields: [],
+    detailFields: [],
+    revisionFields: [],
+  };
+}
+
+export const materialDefinitions = {
+  materials: definition('materials'),
+  'material-construction-grades': definition('material-construction-grades'),
 };

@@ -11,6 +11,10 @@ import {
   subscribeServerDiagnostics,
 } from '@/stores/server-diagnostics';
 
+import {
+  materialEditorRoutes,
+  materialReadRoutes,
+} from './routes/materials/material-routes';
 import RouteError from './routes/error';
 import NotFound from './routes/not-found';
 import Shell from './routes/root';
@@ -132,30 +136,7 @@ const router = createBrowserRouter([
               Component: (await import('./routes/luthiers/luthier')).default,
             }),
           },
-          {
-            path: 'materials',
-            lazy: async () => ({
-              Component: (await import('./routes/materials/materials')).default,
-            }),
-          },
-          {
-            path: 'materials/:id',
-            lazy: async () => ({
-              Component: (await import('./routes/materials/material')).default,
-            }),
-          },
-          {
-            path: 'materials/:id/revisions',
-            lazy: async () => ({
-              Component: (await import('./routes/materials/history')).default,
-            }),
-          },
-          {
-            path: 'materials/:id/revisions/:revisionId1/:revisionId2?',
-            lazy: async () => ({
-              Component: (await import('./routes/materials/revision')).default,
-            }),
-          },
+          ...materialReadRoutes,
           {
             path: 'pickups',
             lazy: async () => ({
@@ -241,26 +222,7 @@ const router = createBrowserRouter([
             id: editorAuthRouteId,
             element: <RequireAuth keepEditorOpen />,
             children: [
-              {
-                path: 'materials/create',
-                lazy: async () => ({
-                  Component: (await import('./routes/materials/create'))
-                    .default,
-                }),
-              },
-              {
-                path: 'materials/:id/edit',
-                lazy: async () => ({
-                  Component: (await import('./routes/materials/edit')).default,
-                }),
-              },
-              {
-                path: 'materials/:id/revisions/:revisionId/edit',
-                lazy: async () => ({
-                  Component: (await import('./routes/materials/edit-revision'))
-                    .default,
-                }),
-              },
+              ...materialEditorRoutes,
               {
                 path: 'pickups/create',
                 lazy: async () => ({
@@ -529,12 +491,6 @@ const router = createBrowserRouter([
             element: <RequireAdmin />,
             children: [
               { index: true, element: null },
-              {
-                path: 'materials',
-                lazy: async () => ({
-                  Component: (await import('./routes/admin/materials')).default,
-                }),
-              },
               {
                 path: 'verifications',
                 lazy: async () => ({

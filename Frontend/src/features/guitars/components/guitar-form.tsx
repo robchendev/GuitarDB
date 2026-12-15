@@ -93,29 +93,23 @@ export function GuitarForm({
         isLeftHanded: loaded?.isLeftHanded ?? null,
         weightGrams: loaded?.weightGrams ?? null,
         fingerboardMaterialId: loaded?.fingerboardMaterial?.id ?? null,
-        fingerboardMaterialConstructionId:
-          loaded?.fingerboardMaterialConstruction?.id ?? null,
-        fingerboardMaterialGradeId:
-          loaded?.fingerboardMaterialGrade?.id ?? null,
+        fingerboardMaterialConstructionGradeId:
+          loaded?.fingerboardMaterialConstructionGrade?.id ?? null,
         neckMaterialId: loaded?.neckMaterial?.id ?? null,
-        neckMaterialConstructionId:
-          loaded?.neckMaterialConstruction?.id ?? null,
-        neckMaterialGradeId: loaded?.neckMaterialGrade?.id ?? null,
+        neckMaterialConstructionGradeId:
+          loaded?.neckMaterialConstructionGrade?.id ?? null,
         topMaterialId: loaded?.topMaterial?.id ?? null,
-        topMaterialConstructionId: loaded?.topMaterialConstruction?.id ?? null,
-        topMaterialGradeId: loaded?.topMaterialGrade?.id ?? null,
+        topMaterialConstructionGradeId:
+          loaded?.topMaterialConstructionGrade?.id ?? null,
         backMaterialId: loaded?.backMaterial?.id ?? null,
-        backMaterialConstructionId:
-          loaded?.backMaterialConstruction?.id ?? null,
-        backMaterialGradeId: loaded?.backMaterialGrade?.id ?? null,
+        backMaterialConstructionGradeId:
+          loaded?.backMaterialConstructionGrade?.id ?? null,
         sidesMaterialId: loaded?.sidesMaterial?.id ?? null,
-        sidesMaterialConstructionId:
-          loaded?.sidesMaterialConstruction?.id ?? null,
-        sidesMaterialGradeId: loaded?.sidesMaterialGrade?.id ?? null,
+        sidesMaterialConstructionGradeId:
+          loaded?.sidesMaterialConstructionGrade?.id ?? null,
         bridgeMaterialId: loaded?.bridgeMaterial?.id ?? null,
-        bridgeMaterialConstructionId:
-          loaded?.bridgeMaterialConstruction?.id ?? null,
-        bridgeMaterialGradeId: loaded?.bridgeMaterialGrade?.id ?? null,
+        bridgeMaterialConstructionGradeId:
+          loaded?.bridgeMaterialConstructionGrade?.id ?? null,
         bindingMaterialId: loaded?.bindingMaterial?.id ?? null,
         saddleMaterialId: loaded?.saddleMaterial?.id ?? null,
         nutMaterialId: loaded?.nutMaterial?.id ?? null,
@@ -169,24 +163,22 @@ export function GuitarForm({
           isLeftHanded: input.isLeftHanded,
           weightGrams: input.weightGrams,
           fingerboardMaterialId: input.fingerboardMaterialId,
-          fingerboardMaterialConstructionId:
-            input.fingerboardMaterialConstructionId,
-          fingerboardMaterialGradeId: input.fingerboardMaterialGradeId,
+          fingerboardMaterialConstructionGradeId:
+            input.fingerboardMaterialConstructionGradeId,
           neckMaterialId: input.neckMaterialId,
-          neckMaterialConstructionId: input.neckMaterialConstructionId,
-          neckMaterialGradeId: input.neckMaterialGradeId,
+          neckMaterialConstructionGradeId:
+            input.neckMaterialConstructionGradeId,
           topMaterialId: input.topMaterialId,
-          topMaterialConstructionId: input.topMaterialConstructionId,
-          topMaterialGradeId: input.topMaterialGradeId,
+          topMaterialConstructionGradeId: input.topMaterialConstructionGradeId,
           backMaterialId: input.backMaterialId,
-          backMaterialConstructionId: input.backMaterialConstructionId,
-          backMaterialGradeId: input.backMaterialGradeId,
+          backMaterialConstructionGradeId:
+            input.backMaterialConstructionGradeId,
           sidesMaterialId: input.sidesMaterialId,
-          sidesMaterialConstructionId: input.sidesMaterialConstructionId,
-          sidesMaterialGradeId: input.sidesMaterialGradeId,
+          sidesMaterialConstructionGradeId:
+            input.sidesMaterialConstructionGradeId,
           bridgeMaterialId: input.bridgeMaterialId,
-          bridgeMaterialConstructionId: input.bridgeMaterialConstructionId,
-          bridgeMaterialGradeId: input.bridgeMaterialGradeId,
+          bridgeMaterialConstructionGradeId:
+            input.bridgeMaterialConstructionGradeId,
           bindingMaterialId: input.bindingMaterialId,
           saddleMaterialId: input.saddleMaterialId,
           nutMaterialId: input.nutMaterialId,

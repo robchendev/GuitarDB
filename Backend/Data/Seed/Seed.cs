@@ -55,12 +55,23 @@ public class Seed
     await context.SaveChangesAsync();
   }
 
-  public static async Task SeedMaterialGradesAsync(DataContext context)
+  public static async Task SeedMaterialConstructionGradesAsync(DataContext context)
   {
-    var names = (await context.MaterialGrades.Select(grade => grade.Name).ToListAsync())
-      .Select(name => name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    var grades = await LoadSeedDataAsync<MaterialGrade>("MaterialGrades.json");
-    context.MaterialGrades.AddRange(grades.Where(grade => names.Add(grade.Name.Trim())));
+    if (await context.MaterialConstructionGrades.AnyAsync() || await context.MaterialConstructionGradeRevisions.AnyAsync())
+      return;
+
+    var entries = await LoadSeedDataAsync<MaterialConstructionGrade>("MaterialConstructionGrades.json");
+    var baselines = entries.Select(_ => new RevisionMetadata
+    {
+      Status = RevisionStatus.Committed,
+      Version = 1,
+      Comment = "Initial construction / grade seed"
+    }).ToArray();
+    context.RevisionMetadatas.AddRange(baselines);
+    await context.SaveChangesAsync();
+    foreach (var (entry, metadata) in entries.Zip(baselines))
+      entry.Revisions.Add(new MaterialConstructionGradeRevision(metadata.Id) { Name = entry.Name });
+    context.MaterialConstructionGrades.AddRange(entries);
     await context.SaveChangesAsync();
   }
 

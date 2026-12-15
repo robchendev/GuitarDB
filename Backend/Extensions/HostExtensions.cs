@@ -55,8 +55,6 @@ public static class HostExtensions
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
       await Seed.SeedMaterialsAsync(context);
-      await Seed.SeedTable<MaterialConstruction>(context, "MaterialConstructions.json");
-      await Seed.SeedTable<MaterialGrade>(context, "MaterialGrades.json");
       await Seed.SeedTable<Brand>(context, "Brands.json");
       await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");
       await Seed.SeedTable<StringSet>(context, "StringSets.json");
@@ -72,7 +70,7 @@ public static class HostExtensions
     }
 
     await Seed.SeedCountriesAsync(context);
-    await Seed.SeedMaterialGradesAsync(context);
+    await Seed.SeedMaterialConstructionGradesAsync(context);
     if (seedStagingSamples)
       await StagingSampleData.InitializeAsync(context);
 

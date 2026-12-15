@@ -9,14 +9,37 @@ export const materialSchema = z.object({
   description: z.string().nullable(),
 });
 
-export const materialRevisionSchema = materialSchema.extend({
+export type MaterialResource = 'materials' | 'material-construction-grades';
+
+const revisionContent = materialSchema.extend({
   ...revisionMetadataSchema.shape,
-  materialId: z.number().int().positive().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
   updatedById: z.number().int().nullable(),
 });
+
+const materialRevisionSchema = revisionContent
+  .extend({ materialId: z.number().int().positive().nullable() })
+  .transform(({ materialId, ...revision }) => ({
+    ...revision,
+    entryId: materialId,
+  }));
+
+const constructionGradeRevisionSchema = revisionContent
+  .extend({
+    materialConstructionGradeId: z.number().int().positive().nullable(),
+  })
+  .transform(({ materialConstructionGradeId, ...revision }) => ({
+    ...revision,
+    entryId: materialConstructionGradeId,
+  }));
+
+export function revisionSchemaFor(resource: MaterialResource) {
+  return resource === 'materials'
+    ? materialRevisionSchema
+    : constructionGradeRevisionSchema;
+}
 
 const change = <T>(schema: z.ZodType<T>) =>
   z.object({ old: schema.nullable(), new: schema.nullable() });
