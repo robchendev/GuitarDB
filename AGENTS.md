@@ -1,12 +1,12 @@
 # Agent Instructions — GuitarDB
 
-GuitarDB is a full-stack app for cataloguing guitars, luthiers, and brands, with a Wikipedia-style community revision/approval system.
+GuitarDB is a full-stack app for guitars, guitarists, brands, and luthiers, with a Wikipedia-style community revision/approval system.
 
 - `Backend/` — .NET 10 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Use the SDK pinned in `global.json`. Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
 - `Frontend/` — React, Vite, strict TypeScript, React Router, TanStack Query, React Hook Form/Zod, ESLint and shared root Prettier. Follow [`Frontend/AGENTS.md`](Frontend/AGENTS.md) for Bulletproof React structure and conventions.
-- Guitars, Brands, and Luthiers are "revisionable" entities — edits go through `GuitarRevision`/`BrandRevision`/`LuthierRevision`, each 1:1 with a shared `RevisionMetadata` row (status/version/approval workflow), rather than being written directly.
+- Guitars, Guitarists, Brands, and Luthiers are revisable entities — edits go through `GuitarRevision`/`GuitaristRevision`/`BrandRevision`/`LuthierRevision`, each 1:1 with a shared `RevisionMetadata` row (status/version/publication workflow), rather than being written directly.
 
-Delegate revision commands to `IRevisionService`. Implement content validation, comparisons and mapping in typed `IRevisionContent<TEntity, TRevision, TInput>` adapters under `Backend/Services/RevisionContent/`; do not save or duplicate lifecycle rules there. Register adapters with `AddRevisionContent`. Keep catalog queries and diffs entity-specific. Translate claims into `RevisionActor` and add HTTP headers in controllers.
+Delegate revision commands to `IRevisionService`. Implement content validation, comparisons and mapping in typed `IRevisionContent<TEntity, TRevision, TInput>` adapters under `Backend/Services/RevisionContent/`; do not save or duplicate lifecycle rules there. Register adapters with `AddRevisionContent`. Keep queries and diffs entity-specific. Translate claims into `RevisionActor` and add HTTP headers in controllers.
 
 ## Active planning docs
 
@@ -32,6 +32,7 @@ Read `scripts/agent-tools.sources.json` for pins and licenses; reload client dis
 
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
 - You are NOT allowed to make up terms for things that already exist!
+- Use "Catalog" as an entity label only for non-revisable entities. Refer to Guitar, Guitarist, Brand, Luthier, and their revisions by entity name or as "revisable entities".
 - Document current behavior and requirements directly; keep removed-feature explanations in commit and PR history.
 - Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
 - Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.

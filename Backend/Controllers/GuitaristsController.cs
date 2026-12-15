@@ -9,10 +9,6 @@ namespace Backend.Controllers;
 
 public class GuitaristsController(IGuitaristService guitaristsService) : BaseApiController
 {
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpGet("revisions/{revisionId:int}/duplicate-candidates")]
-  public async Task<IActionResult> GetDuplicateCandidates(int revisionId, [FromQuery] EntityDirectoryParams parameters)
-    => (await guitaristsService.GetDuplicateCandidatesAsync(revisionId, parameters, Actor)).ToPagedActionResult(Response);
   [AllowAnonymous]
   [HttpGet]
   [ProducesResponseType(200)]
@@ -62,14 +58,8 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
   [AllowAnonymous]
   [HttpGet("{guitaristId:int}/revisions")]
   [ProducesResponseType(200)]
-  public async Task<IActionResult> GetRevisionExcerptsForPendingUpdates([FromQuery] RevisionParams revisionExcerptParams, int guitaristId)
-    => (await guitaristsService.GetRevisionExcerptsAsync(revisionExcerptParams, guitaristId, Actor)).ToHistoryActionResult(Response, "Guitarist");
-
-  [Authorize(Policy = "RequireModeratorRole")]
-  [HttpGet("revisions")]
-  [ProducesResponseType(200)]
-  public async Task<IActionResult> GetRevisionExcerptsForPendingNew([FromQuery] RevisionParams revisionExcerptParams)
-    => (await guitaristsService.GetNewRevisionExcerptsAsync(revisionExcerptParams, Actor)).ToPagedActionResult(Response);
+  public async Task<IActionResult> GetRevisionHistorys([FromQuery] RevisionParams revisionExcerptParams, int guitaristId)
+    => (await guitaristsService.GetRevisionExcerptsAsync(revisionExcerptParams, guitaristId)).ToHistoryActionResult(Response, "Guitarist");
 
   [AllowAnonymous]
   [HttpGet("revisions/{revisionId:int}")]
@@ -98,25 +88,5 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
   public async Task<IActionResult> GetRevisionDiff([FromQuery] int revisionId1, [FromQuery] int revisionId2, int guitaristId)
     => (await guitaristsService.GetRevisionDiffAsync(revisionId1, revisionId2, guitaristId, Actor)).ToActionResult();
 
-  [Authorize]
-  [HttpPost("revisions/{revisionId:int}/approve")]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(400)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  [ProducesResponseType(409)]
-  [ProducesResponseType(500)]
-  public async Task<IActionResult> ApproveCreateRevision(int revisionId, ConcurrencyDto revisionIterationDto)
-    => (await guitaristsService.ApproveCreateRevisionAsync(revisionId, revisionIterationDto.RowVersion, Actor)).ToActionResult();
 
-  [Authorize]
-  [ProducesResponseType(200)]
-  [ProducesResponseType(400)]
-  [ProducesResponseType(401)]
-  [ProducesResponseType(403)]
-  [ProducesResponseType(409)]
-  [ProducesResponseType(500)]
-  [HttpPost("{guitaristId:int}/revisions/{revisionId:int}/approve")]  // update guitarist
-  public async Task<IActionResult> ApproveUpdateRevision(int guitaristId, int revisionId, ConcurrencyDto revisionIterationDto)
-    => (await guitaristsService.ApproveUpdateRevisionAsync(guitaristId, revisionId, revisionIterationDto.RowVersion, Actor)).ToActionResult();
 }

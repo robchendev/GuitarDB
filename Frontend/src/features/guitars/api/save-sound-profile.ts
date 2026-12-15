@@ -1,0 +1,38 @@
+import { useMutation } from '@tanstack/react-query';
+import { z } from 'zod';
+
+import { request } from '@/lib/api-client';
+import { assertCurrentSession, getSession } from '@/stores/session';
+
+import {
+  soundProfileInputSchema,
+  type SoundProfileValues,
+} from '../types/sound-profile';
+
+import {
+  invalidateSoundProfiles,
+  soundProfileKeys,
+} from './sound-profile-query-keys';
+
+export function useSaveSoundProfile(guitarId: number, userId: number) {
+  return useMutation({
+    mutationKey: soundProfileKeys.write(guitarId, userId),
+    networkMode: 'always',
+    mutationFn: async (values: SoundProfileValues) => {
+      const session = getSession();
+      if (session.user?.id !== userId)
+        throw new Error('Sign in with the account you were using to edit.');
+      const input = soundProfileInputSchema.parse(values);
+      await request(
+        `guitars/${guitarId}/sound-profiles/mine/vote`,
+        z.literal(true),
+        {
+          method: 'PUT',
+          body: JSON.stringify(input),
+        },
+      );
+      assertCurrentSession(session.user.token);
+    },
+    onSuccess: () => invalidateSoundProfiles(guitarId),
+  });
+}

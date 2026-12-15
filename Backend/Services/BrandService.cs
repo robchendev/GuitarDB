@@ -20,8 +20,8 @@ public class BrandService(
   public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null)
-    => repository.LookupAsync(parameters, userId);
+  public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
+    => repository.LookupAsync(parameters);
 
   public async Task<ServiceResult<BrandDto>> GetByIdAsync(int id)
   {
@@ -32,45 +32,32 @@ public class BrandService(
   }
 
   public Task<ServiceResult<object>> DeleteAsync(int id)
-    => CatalogDeletion.DeleteAsync(context, logger, "Brand", id, repository.DeleteAsync);
+    => EntityDeletion.DeleteAsync(context, logger, "Brand", id, repository.DeleteAsync);
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> CreateInitialRevisionAsync(BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, null, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> CreateRevisionAsync(int id, BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, id, input, actor))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> UpdateRevisionAsync(int revisionId, BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.EditAsync(content, revisionId, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
 
-  public async Task<ServiceResult<BrandDto>> ApproveCreateRevisionAsync(int revisionId, uint rowVersion, RevisionActor actor)
-    => await (await revisions.ApproveAsync(content, null, revisionId, rowVersion, actor))
-      .LoadAsync(repository.GetByIdAsync);
-
-  public async Task<ServiceResult<BrandDto>> ApproveUpdateRevisionAsync(int entityId, int revisionId, uint rowVersion, RevisionActor actor)
-    => await (await revisions.ApproveAsync(content, entityId, revisionId, rowVersion, actor))
-      .LoadAsync(repository.GetByIdAsync);
-
-  public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int entityId, RevisionActor actor)
+  public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int entityId)
   {
     var entity = await repository.GetByIdAsync(entityId);
     if (entity == null)
       return ServiceResult<RevisionHistory>.Failure(400, $"Brand ID '{entityId}' does not exist");
-    var page = await revisions.GetRevisionExcerptsAsync(content, parameters, entityId, actor);
+    var page = await revisions.GetRevisionExcerptsAsync(content, parameters, entityId);
     return ServiceResult<RevisionHistory>.Success(200, new RevisionHistory(entity.Name, page));
   }
 
-  public Task<PagedList<RevisionMetadataExcerptDto>> GetNewRevisionExcerptsAsync(RevisionParams parameters, RevisionActor actor)
-    => revisions.GetRevisionExcerptsAsync(content, parameters, null, actor);
-
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
   {
-    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.IsModerator, actor.UserId);
-    if (snapshot?.Status == "Pending" && snapshot.CreatedById == actor.UserId)
-      snapshot.CanApproveOwnRevision = await revisions.CanApproveOwnRevisionAsync(content, revisionId, actor);
+    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId);
     return snapshot == null
       ? ServiceResult<BrandRevisionSnapshotDto>.Failure(404, $"Revision ID '{revisionId}' not found or user has no access")
       : ServiceResult<BrandRevisionSnapshotDto>.Success(200, snapshot);
@@ -79,7 +66,7 @@ public class BrandService(
   public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int revisionId1, int revisionId2, int entityId, RevisionActor actor)
     => RevisionDiffReader.ReadAsync(
       revisionId1, revisionId2, entityId, content.EntityType,
-      id => repository.GetRevisionSnapshotAsync(id, actor.IsModerator, actor.UserId),
+      id => repository.GetRevisionSnapshotAsync(id, actor.UserId),
       snapshot => snapshot.BrandId,
       CalculateDiff);
 

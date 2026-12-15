@@ -17,7 +17,8 @@ public sealed class GuitarRevisionContentTests : IDisposable
   private readonly Mock<IBrandRepository> brands = new(MockBehavior.Strict);
   private readonly Mock<ILuthierRepository> luthiers = new(MockBehavior.Strict);
   private readonly Mock<ICountryRepository> countries = new(MockBehavior.Strict);
-  private GuitarRevisionContent Content => new(context, guitars.Object, brands.Object, luthiers.Object, countries.Object);
+  private GuitarRevisionContent Content => new(context, guitars.Object, brands.Object, luthiers.Object, countries.Object,
+    Mock.Of<IPickupRepository>());
 
   public void Dispose() => context.Dispose();
 
@@ -45,7 +46,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [InlineData("clear-luthier")]
   [InlineData("brand")]
   [InlineData("clear-brand")]
-  public void Actual_content_and_relationship_changes_are_detected_for_catalog_and_snapshot(string field)
+  public void Actual_content_and_relationship_changes_are_detected_for_entity_and_snapshot(string field)
   {
     var entity = new Guitar { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
     var snapshot = new GuitarRevision(11) { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
@@ -67,9 +68,9 @@ public sealed class GuitarRevisionContentTests : IDisposable
   }
 
   [Fact]
-  public void Snapshot_mapping_captures_the_proposed_brand_without_mutating_the_catalog()
+  public void Snapshot_mapping_captures_the_proposed_brand_without_mutating_the_entity()
   {
-    var entity = new Guitar { Id = 8, Name = "Unchanged catalog", Description = "Original", BrandId = 3, CountryId = "US", LuthierId = 4 };
+    var entity = new Guitar { Id = 8, Name = "Unchanged entity", Description = "Original", BrandId = 3, CountryId = "US", LuthierId = 4 };
     var input = Input(" \r\n ");
     input.Name = "Edited model";
     input.BrandId = 5;
@@ -82,7 +83,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
     Assert.Null(snapshot.Description);
     Assert.Null(snapshot.CountryId);
     Assert.Equal(4, snapshot.LuthierId);
-    Assert.Equal("Unchanged catalog", entity.Name);
+    Assert.Equal("Unchanged entity", entity.Name);
     Assert.Equal("Original", entity.Description);
     Assert.Equal("US", entity.CountryId);
     Assert.Equal(3, entity.BrandId);
@@ -157,7 +158,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
       p.Name == input.Name && p.BrandId == brandId && p.LuthierId == 4 && p.ExcludeId == 8))).ReturnsAsync(false);
     luthiers.Setup(r => r.ExistsByIdAsync(4)).ReturnsAsync(true);
     Assert.Null(await Content.ValidateAsync(input, new Guitar { Id = 8, BrandId = 99 }));
-    Assert.Null(await Content.ValidateApprovalAsync(new GuitarRevision(11)
+    Assert.Null(await Content.ValidateCommitAsync(new GuitarRevision(11)
     {
       GuitarId = 8,
       Name = input.Name,

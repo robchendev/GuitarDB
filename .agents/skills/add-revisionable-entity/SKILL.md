@@ -1,6 +1,6 @@
 ---
 name: add-revisionable-entity
-description: Use when adding a catalog entity with revision submission and approval.
+description: Use when adding a revisable entity with revision submission and approval.
 ---
 
 # Add a revisionable entity
@@ -23,7 +23,7 @@ Check available plans in `~/git/plans` and EF configurations. Follow `Luthier` f
 
 7. Implement `IRevisionContent<TEntity, TRevision, TInput>` under `Backend/Services/RevisionContent/`: queryable identity, submission/approval validation, comparisons, snapshot creation/editing and live content application/linking. Do not manage metadata, permissions, status, versions, saves or transactions in adapters.
 
-8. Register the adapter with `AddRevisionContent<TEntity, TRevision, TInput, TContent>`. Implement entity-specific catalog/snapshot queries and diffs; delegate commands to `IRevisionService`. Handle `RevisionActor` and HTTP headers in controllers. Keep catalog query/output types out of lifecycle generics.
+8. Register the adapter with `AddRevisionContent<TEntity, TRevision, TInput, TContent>`. Implement entity-specific queries and diffs; delegate commands to `IRevisionService`. Handle `RevisionActor` and HTTP headers in controllers. Keep entity query/output types out of lifecycle generics.
 
 9. Run `dotnet ef migrations add Add<Name> --project Backend`; review it with `efcore-migration-review` before applying.
 

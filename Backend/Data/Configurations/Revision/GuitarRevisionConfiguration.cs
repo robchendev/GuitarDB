@@ -10,15 +10,7 @@ public class GuitarRevisionConfiguration : IEntityTypeConfiguration<GuitarRevisi
   public void Configure(EntityTypeBuilder<GuitarRevision> builder)
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
-    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder);
-
-    builder.ToTable(t =>
-    {
-      t.HasCheckConstraint("ck_guitar_revision_brand_target", "brand_id IS NULL OR brand_revision_id IS NULL");
-      t.HasCheckConstraint("ck_guitar_revision_luthier_target", "luthier_id IS NULL OR luthier_revision_id IS NULL");
-    });
-    builder.HasOne(r => r.BrandRevision).WithMany().HasForeignKey(r => r.BrandRevisionId).OnDelete(DeleteBehavior.Restrict);
-    builder.HasOne(r => r.LuthierRevision).WithMany().HasForeignKey(r => r.LuthierRevisionId).OnDelete(DeleteBehavior.Restrict);
+    GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitar_revisions_pickups", "GuitarRevisionId");
 
     builder.HasOne(gr => gr.Country)
       .WithMany()

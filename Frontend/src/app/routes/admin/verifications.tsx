@@ -1,5 +1,5 @@
-import { VerificationManager } from '@/features/users/components/verification-manager';
+import { GuitaristLinkManager } from '@/features/users/components/guitarist-link-manager';
 
-export default function VerificationManagerRoute() {
-  return <VerificationManager />;
+export default function GuitaristLinkManagerRoute() {
+  return <GuitaristLinkManager />;
 }

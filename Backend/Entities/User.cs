@@ -12,8 +12,12 @@ public class User : IdentityUser<int>
 
   public User? UpdatedBy { get; set; }
   public ICollection<UserRole> UserRoles { get; set; } = [];
-  public bool ShowGuitarVerifications { get; set; }
-  public bool ShowBrandVerifications { get; set; }
-  public bool ShowLuthierVerifications { get; set; }
-  public bool ShowGuitaristVerifications { get; set; }
+  public bool CanEdit { get; set; } = true;
+  public bool CanVote { get; set; } = true;
+  public bool CanReview { get; set; } = true;
+  public bool ExcludeVotes { get; set; }
+  public bool ShowGuitaristLink { get; set; }
+  public bool NotifyMentions { get; set; } = true;
+  public bool NotifyReplies { get; set; } = true;
+  public bool NotifyReviewComments { get; set; } = true;
 }

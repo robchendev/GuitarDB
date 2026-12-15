@@ -27,12 +27,7 @@ export type RevisionContentValues = z.infer<
   ReturnType<typeof createRevisionContentSchema>
 >;
 
-const revisionStatusSchema = z.enum([
-  'Draft',
-  'Pending',
-  'Rejected',
-  'Committed',
-]);
+const revisionStatusSchema = z.enum(['Draft', 'Committed']);
 
 export const revisionMetadataSchema = z.object({
   id: z.number().int().positive(),
@@ -45,34 +40,25 @@ export const revisionMetadataSchema = z.object({
   parentRevisionId: z.number().int().nullable(),
 });
 
-export const revisionDependencySchema = z.object({
-  field: z.string(),
-  entityType: z.enum(['Guitar', 'Brand', 'Luthier']),
-  revisionId: z.number().int().positive(),
-  entityId: z.number().int().positive().nullable(),
-  name: z.string(),
-  status: revisionStatusSchema,
-  isPrimary: z.boolean(),
-  startDate: z.iso.date().nullable().default(null),
-  endDate: z.iso.date().nullable().default(null),
-});
-export type RevisionDependency = z.infer<typeof revisionDependencySchema>;
-
 export type RevisionMetadata = z.infer<typeof revisionMetadataSchema>;
 
-export const catalogRevisionSchema = revisionMetadataSchema.extend({
-  rowVersion: z.number().int().nonnegative(),
-  entityType: z.string(),
-  entityName: z.string(),
-  entityId: z.number().int().nullable(),
-  updatedBy: z.string().nullable(),
-});
+export const revisionMetadataWithEntityIdentifierSchema =
+  revisionMetadataSchema.extend({
+    rowVersion: z.number().int().nonnegative(),
+    entityType: z.string(),
+    entityName: z.string(),
+    entityId: z.number().int().nullable(),
+    updatedBy: z.string().nullable(),
+  });
 
-export type CatalogRevision = z.infer<typeof catalogRevisionSchema>;
+export type RevisionMetadataWithEntityIdentifier = z.infer<
+  typeof revisionMetadataWithEntityIdentifierSchema
+>;
 
 export type GuitarRevisionReference = { guitarId: number | null; id: number };
 export type BrandRevisionReference = { brandId: number | null; id: number };
 export type LuthierRevisionReference = { luthierId: number | null; id: number };
+export type PickupRevisionReference = { pickupId: number | null; id: number };
 export type GuitaristRevisionReference = {
   guitaristId: number | null;
   id: number;

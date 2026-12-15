@@ -18,7 +18,7 @@ export function getGuitarHistoryQueryOptions(
     enabled: id !== null,
     queryFn: async ({ signal }) => {
       const result = await requestPage(
-        `guitars/${id}/revisions?committedOnly=true&page=${params.page}&pageSize=${params.pageSize}`,
+        `guitars/${id}/revisions?page=${params.page}&pageSize=${params.pageSize}`,
         revisionMetadataSchema,
         params,
         signal,

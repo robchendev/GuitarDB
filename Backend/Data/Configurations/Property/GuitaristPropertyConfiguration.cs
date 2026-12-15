@@ -13,8 +13,11 @@ internal static class GuitaristPropertyConfiguration
     builder.Property(g => g.Name).HasMaxLength(100).IsRequired();
     builder.Property(g => g.Description).HasMaxLength(2000);
     builder.Property(g => g.Gender).HasColumnType("smallint");
-    builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(btrim(name))", stored: true);
-    builder.HasIndex("NormalizedName");
+    if (typeof(T) == typeof(Entities.Guitarist))
+    {
+      builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(btrim(name))", stored: true);
+      builder.HasIndex("NormalizedName");
+    }
     builder.HasOne(g => g.Country).WithMany().HasForeignKey(g => g.CountryId).OnDelete(DeleteBehavior.Restrict);
 
     builder.OwnsMany(g => g.Websites, links =>

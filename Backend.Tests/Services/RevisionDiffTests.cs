@@ -23,8 +23,8 @@ public sealed class RevisionDiffTests : IDisposable
   private BrandService Service(params BrandRevisionSnapshotDto[] snapshots)
   {
     var repository = new Mock<IBrandRepository>(MockBehavior.Strict);
-    repository.Setup(r => r.GetRevisionSnapshotAsync(It.IsAny<int>(), false, 42))
-      .ReturnsAsync((int id, bool _, int? userId) => snapshots.SingleOrDefault(snapshot => snapshot.Id == id));
+    repository.Setup(r => r.GetRevisionSnapshotAsync(It.IsAny<int>(), 42))
+      .ReturnsAsync((int id, int? userId) => snapshots.SingleOrDefault(snapshot => snapshot.Id == id));
     return new BrandService(repository.Object, context, new Mock<IRevisionService>(MockBehavior.Strict).Object,
       new BrandRevisionContent(context, repository.Object, new Mock<ICountryRepository>(MockBehavior.Strict).Object),
       NullLogger<BrandService>.Instance);
@@ -36,7 +36,7 @@ public sealed class RevisionDiffTests : IDisposable
     BrandId = 7,
     Name = "Brand",
     Description = "Original",
-    Status = nameof(RevisionStatus.Pending),
+    Status = nameof(RevisionStatus.Draft),
     CreatedAt = Epoch,
     CreatedBy = "Author",
     Comment = "Explain this change",

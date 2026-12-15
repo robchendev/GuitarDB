@@ -4,9 +4,11 @@ using Backend.Entities.Revision;
 
 namespace Backend.Entities;
 
-public class Brand : BaseBrandEntity, IHasId
+public class Brand : BaseBrandEntity, IRevisableEntity
 {
   public int Id { get; set; }
+  public bool IsLocked { get; set; }
+  public uint RowVersion { get; set; }
 
   public ICollection<BrandRevision> Revisions { get; set; } = [];
   public ICollection<Guitar> Guitars { get; set; } = [];

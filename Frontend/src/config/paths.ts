@@ -1,12 +1,17 @@
-import { serializeFilterTree } from '@/lib/catalog/filter-tree';
+import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import type {
   BrandRevisionReference,
   GuitarRevisionReference,
   LuthierRevisionReference,
+  PickupRevisionReference,
   GuitaristRevisionReference,
 } from '@/types/revisions';
 
-export const editorAuthRouteId = 'catalog-editor-auth';
+export const editorAuthRouteId = 'entity-editor-auth';
+
+export function discussionPostPath(path: string, id: number) {
+  return `${path}?post=${id}#post-${id}`;
+}
 
 export function guitarsByMakerPath(
   field: 'brandId' | 'luthierId',
@@ -35,6 +40,10 @@ export function luthierRevisionPath(snapshot: LuthierRevisionReference) {
   return `/luthiers/${snapshot.luthierId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
+export function pickupRevisionPath(snapshot: PickupRevisionReference) {
+  return `/pickups/${snapshot.pickupId ?? 'new'}/revisions/${snapshot.id}`;
+}
+
 export function guitaristRevisionPath(snapshot: GuitaristRevisionReference) {
   return `/guitarists/${snapshot.guitaristId ?? 'new'}/revisions/${snapshot.id}`;
 }
@@ -45,15 +54,21 @@ export function safeRedirect(value: string | null) {
   const routes = [
     /^\/$/,
     /^\/guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/guitars\/[1-9]\d*\/(?:sound-profiles|reviews)\/?$/,
+    /^\/guitars\/[1-9]\d*\/reviews\/[1-9]\d*\/?$/,
     /^\/brands(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/pickups(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
     /^\/drafts\/?$/,
-    /^\/moderation(?:\/approved)?\/?$/,
-    /^\/settings(?:\/authoritative-verification)?\/?$/,
+    /^\/recent-changes\/?$/,
+    /^\/forums(?:\/(?:new|threads\/[1-9]\d*))?\/?$/,
+    /^\/notifications\/?$/,
+    /^\/moderation\/?$/,
+    /^\/settings(?:\/guitarist-link)?\/?$/,
     /^\/admin(?:\/(?:users|guitars|materials|server-error))?\/?$/,
-    /^\/admin\/verifications(?:\/[a-zA-Z0-9-]{1,20})?\/?$/,
+    /^\/admin\/verifications\/?$/,
   ];
   if (
     url.origin !== window.location.origin ||

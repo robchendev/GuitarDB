@@ -34,6 +34,56 @@ describe('guitar submission', () => {
     );
   });
 
+  it.each(['revoked', 'paused', 'locked'] as const)(
+    'saves a private draft while %s publication is blocked',
+    async (restriction) => {
+      queryClient.setQueryData(['contribution-permissions', 1], {
+        canEdit: restriction !== 'revoked',
+        canVote: true,
+        canReview: true,
+        editingPaused: restriction === 'paused',
+        reviewsPaused: false,
+        isModerator: false,
+      });
+      queryClient.setQueryData(['entity-lock', 'Guitar', 7], {
+        isLocked: restriction === 'locked',
+        rowVersion: 5,
+      });
+      const fetch = vi
+        .mocked(globalThis.fetch)
+        .mockResolvedValue(json({ ...revision, id: 31, status: 'Draft' }));
+      const user = userEvent.setup();
+      renderRoute(
+        <GuitarForm
+          mode="edit"
+          id={7}
+          initial={{ ...guitar, baseRevisionId: 10 }}
+          reload={vi.fn()}
+          reloading={false}
+        />,
+        '/guitars/7/edit',
+      );
+      await user.type(
+        screen.getByRole('textbox', { name: 'Description' }),
+        ' private work',
+      );
+      expect(
+        screen.getByRole('button', { name: 'Edit guitar' }),
+      ).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Save draft' }));
+      expect(
+        await screen.findByRole('link', { name: 'Open saved draft' }),
+      ).toHaveAttribute('href', '/guitars/7/revisions/31/edit');
+      expect(requestUrl(fetch.mock.calls[0]?.[0])).toContain(
+        '/api/guitars/7/create-revision?draft=true',
+      );
+      expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+        description: 'Original paragraph private work',
+        baseRevisionId: 10,
+      });
+    },
+  );
+
   it('validates input locally and submits the actual initial revision payload once while pending', async () => {
     const user = userEvent.setup();
     const pending = deferred<Response>();
@@ -49,7 +99,7 @@ describe('guitar submission', () => {
       [
         {
           path: '/guitars/new/revisions/11',
-          element: <p>Pending revision destination</p>,
+          element: <p>Published revision destination</p>,
         },
       ],
     );
@@ -100,19 +150,24 @@ describe('guitar submission', () => {
     });
     pending.resolve(json({ ...revision, guitarId: null, name: 'New guitar' }));
     expect(
-      await screen.findByText('Pending revision destination'),
+      await screen.findByText('Published revision destination'),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe('/guitars/new/revisions/11');
   });
 
   it('uses the loaded row version despite query refresh and blocks 409 resubmission until explicit reload', async () => {
+    let remoteRowVersion = revision.rowVersion;
     const fetch = vi
       .mocked(globalThis.fetch)
       .mockImplementation((input, options) => {
-        if (options?.method === 'PATCH')
+        if (options?.method === 'PATCH') {
+          remoteRowVersion = 99;
           return Promise.resolve(json('Revision changed on the server', 409));
+        }
         expect(requestUrl(input)).toContain('/api/guitars/revisions/11');
-        return Promise.resolve(json(revision));
+        return Promise.resolve(
+          json({ ...revision, rowVersion: remoteRowVersion }),
+        );
       });
     const user = userEvent.setup();
     renderRoute(
@@ -136,11 +191,9 @@ describe('guitar submission', () => {
       });
     });
     expect(description).toHaveValue('Original paragraph unsaved edit');
-    await user.click(
-      screen.getByRole('button', { name: 'Edit guitar revision' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Submit revision' }));
     expect(
-      await screen.findByText(/This revision changed since you loaded it/),
+      await screen.findByText(/Revision changed on the server/),
     ).toBeVisible();
     const mutations = fetch.mock.calls.filter(
       ([, options]) => options?.method === 'PATCH',
@@ -148,7 +201,7 @@ describe('guitar submission', () => {
     expect(mutations).toHaveLength(1);
     expect(requestBody(mutations[0]?.[1])).toMatchObject({ rowVersion: 42 });
     expect(
-      screen.getByRole('button', { name: 'Edit guitar revision' }),
+      screen.getByRole('button', { name: 'Submit revision' }),
     ).toBeDisabled();
     fetch.mockResolvedValue(
       json({
@@ -158,7 +211,7 @@ describe('guitar submission', () => {
       }),
     );
     await user.click(
-      screen.getByRole('button', { name: 'Reload current revision' }),
+      screen.getByRole('button', { name: 'Reload saved draft' }),
     );
     await waitFor(() =>
       expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(
@@ -166,17 +219,15 @@ describe('guitar submission', () => {
       ),
     );
     expect(
-      screen.queryByText(/This revision changed since you loaded it/),
+      screen.queryByText(/Revision changed on the server/),
     ).not.toBeInTheDocument();
     await user.type(
       screen.getByRole('textbox', { name: 'Description' }),
       ' next edit',
     );
-    fetch.mockResolvedValue(json('Still pending', 400));
-    await user.click(
-      screen.getByRole('button', { name: 'Edit guitar revision' }),
-    );
-    await screen.findByText(/Still pending/);
+    fetch.mockResolvedValue(json('Still invalid', 400));
+    await user.click(screen.getByRole('button', { name: 'Submit revision' }));
+    await screen.findByText(/Still invalid/);
     const latest = fetch.mock.calls
       .filter(([, options]) => options?.method === 'PATCH')
       .at(-1);
@@ -251,7 +302,7 @@ describe('guitar submission', () => {
               ? 'Create guitar'
               : mode === 'edit'
                 ? 'Edit guitar'
-                : 'Edit guitar revision',
+                : 'Submit revision',
         }),
       );
       await waitFor(() =>
@@ -479,7 +530,7 @@ describe('guitar submission', () => {
       );
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
       expect(
-        screen.queryByRole('button', { name: 'Edit guitar revision' }),
+        screen.queryByRole('button', { name: 'Submit revision' }),
       ).not.toBeInTheDocument();
     },
   );

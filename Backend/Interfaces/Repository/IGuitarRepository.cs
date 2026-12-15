@@ -8,7 +8,7 @@ public interface IGuitarRepository
 {
   Task<GuitarDto?> GetByIdAsync(int id);
   Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters);
-  Task<List<RelationshipOptionDto>> LookupAsync(CatalogLookupParams parameters, int? userId = null);
+  Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters);
   Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync();
   Task<bool> GuitarTypeExistsAsync(int id);
   Task<bool> GuitarBodyShapeExistsAsync(int id);
@@ -18,5 +18,5 @@ public interface IGuitarRepository
   Task<bool> MaterialGradesExistAsync(int[] ids);
   Task<bool> ExistsAsync(GuitarExistsParams parameters);
   Task<bool> DeleteAsync(int id);
-  Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, bool userIsModerator, int? userId = null);
+  Task<GuitarRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null);
 }

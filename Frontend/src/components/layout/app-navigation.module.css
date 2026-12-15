@@ -106,6 +106,22 @@
   }
 }
 
+.notificationIcon {
+  display: grid;
+  position: relative;
+
+  &[data-unread]::after {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-link);
+    content: "";
+  }
+}
+
 .userMenu {
   position: relative;
 

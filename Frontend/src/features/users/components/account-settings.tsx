@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 
 import { PasswordForm } from './password-form';
 import { UsernameForm } from './username-form';
-import { VerificationVisibility } from './verification-visibility';
+import { GuitaristLinkSettings } from './guitarist-link-settings';
 import styles from './account-settings.module.css';
 
 export function AccountSettings() {
@@ -12,16 +11,7 @@ export function AccountSettings() {
   return (
     <div className={styles.settings}>
       <h1>User Settings</h1>
-      <section className={styles.section}>
-        <div className={styles.heading}>
-          <h2>Authoritative Verification</h2>
-        </div>
-        <p>Request verification for an entry.</p>
-        <Link to="/settings/authoritative-verification">
-          Authoritative Verification
-        </Link>
-        <VerificationVisibility />
-      </section>
+      <GuitaristLinkSettings />
       <section className={styles.section}>
         <div className={styles.heading}>
           <h2>Username</h2>

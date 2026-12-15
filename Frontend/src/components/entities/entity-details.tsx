@@ -14,6 +14,7 @@ import { routeId } from '@/utils/pagination';
 
 import { EntityFrame } from './entity-frame';
 import { QueryFeedback } from './query-feedback';
+import { EntityEditingMode } from './entity-editing-mode';
 
 export function EntityDetails<
   T extends EntityRecord,
@@ -22,9 +23,11 @@ export function EntityDetails<
 >({
   entity,
   action,
+  children,
 }: {
   entity: EntityContentDefinition<T, R, D>;
   action?: (record: T) => ReactNode;
+  children?: (record: T) => ReactNode;
 }) {
   const { id: rawId } = useParams();
   const id = routeId(rawId);
@@ -61,62 +64,68 @@ export function EntityDetails<
     );
   }
   return (
-    <Details
-      title={record?.name}
-      navigation={
-        <>
-          <EntityFrame entity={entity} id={id} directory={directory} />
-          {record && action?.(record)}
-        </>
-      }
-      feedback={
-        <QueryFeedback
-          query={result}
-          loading={`Loading ${entity.label.toLowerCase()}...`}
-        />
-      }
-      metadata={
-        record && (
+    <>
+      <Details
+        title={record?.name}
+        navigation={
           <>
-            <dt>ID</dt>
-            <dd>{record.id}</dd>
-            <Field label={entity.fieldLabels.name} value={record.name} />
-            {entity.detailFields.map((field) => (
-              <Field
-                key={field.key}
-                label={field.label}
-                value={field.value(record)}
-              />
-            ))}
+            <EntityFrame entity={entity} id={id} directory={directory} />
+            {record && action?.(record)}
           </>
-        )
-      }
-      sections={
-        record
-          ? entity.detailSections?.map((section) => ({
-              title: section.title,
-              metadata: section.fields.map((field) => (
+        }
+        feedback={
+          <QueryFeedback
+            query={result}
+            loading={`Loading ${entity.label.toLowerCase()}...`}
+          />
+        }
+        metadata={
+          record && (
+            <>
+              <dt>ID</dt>
+              <dd>{record.id}</dd>
+              <Field label={entity.fieldLabels.name} value={record.name} />
+              {entity.detailFields.map((field) => (
                 <Field
                   key={field.key}
                   label={field.label}
                   value={field.value(record)}
                 />
-              )),
-            }))
-          : undefined
-      }
-    >
-      {record && (
-        <>
-          <h2>{entity.fieldLabels.description}</h2>
-          {paragraphs.length ? (
-            paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
-          ) : (
-            <p>{'\u2014'}</p>
-          )}
-        </>
-      )}
-    </Details>
+              ))}
+            </>
+          )
+        }
+        sections={
+          record
+            ? entity.detailSections?.map((section) => ({
+                title: section.title,
+                metadata: section.fields.map((field) => (
+                  <Field
+                    key={field.key}
+                    label={field.label}
+                    value={field.value(record)}
+                  />
+                )),
+              }))
+            : undefined
+        }
+      >
+        {record && (
+          <>
+            <h2>{entity.fieldLabels.description}</h2>
+            {paragraphs.length ? (
+              paragraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))
+            ) : (
+              <p>{'\u2014'}</p>
+            )}
+          </>
+        )}
+      </Details>
+      {record && children?.(record)}
+      {record && <EntityEditingMode type={entity.label} id={record.id} />}
+    </>
   );
 }
 

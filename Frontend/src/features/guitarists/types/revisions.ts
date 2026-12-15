@@ -1,9 +1,6 @@
 import { z } from 'zod';
 
-import {
-  revisionDependencySchema,
-  revisionMetadataSchema,
-} from '@/types/revisions';
+import { revisionMetadataSchema } from '@/types/revisions';
 
 import {
   guitaristSchema,
@@ -16,8 +13,6 @@ import {
 export const guitaristRevisionSchema = guitaristSchema.extend({
   ...revisionMetadataSchema.shape,
   guitaristId: z.number().int().positive().nullable(),
-  canApproveOwnRevision: z.boolean(),
-  dependencies: revisionDependencySchema.array().default([]),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
@@ -38,7 +33,6 @@ export const guitaristDiffSchema = z.object({
     createdAt: change(z.string()),
     createdBy: change(z.string()),
     comment: change(z.string()),
-    dependencies: change(revisionDependencySchema.array()).optional(),
     name: change(z.string()).optional(),
     description: change(z.string()).optional(),
     country: change(z.object({ id: z.string(), name: z.string() })).optional(),

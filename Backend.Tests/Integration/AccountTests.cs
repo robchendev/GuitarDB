@@ -25,7 +25,7 @@ public sealed class AccountTests : ApiTest
     {
       services.AddSingleton(new SignUpOptions(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
       {
-        ["Authentication:PublicOrigin"] = "https://catalog.example.test",
+        ["Authentication:PublicOrigin"] = "https://guitardb.example.test",
         ["Authentication:Resend:ApiKey"] = "test-only",
         ["Authentication:Resend:From"] = "accounts@example.test"
       }).Build()));
@@ -33,7 +33,7 @@ public sealed class AccountTests : ApiTest
     }));
     using var signup = mailHost.CreateClient(new WebApplicationFactoryClientOptions
     {
-      BaseAddress = new Uri("https://catalog.example.test")
+      BaseAddress = new Uri("https://guitardb.example.test")
     });
     var started = await signup.PostAsJsonAsync("/api/account/register",
       new { email = "New-member@example.test", username = "New-member", password = Password, confirmPassword = Password },
@@ -49,7 +49,7 @@ public sealed class AccountTests : ApiTest
     Assert.False(message.TryGetProperty("html", out _));
     var link = Assert.IsType<string>(message.GetProperty("text").GetString())
       .Split('\n').Single(line => line.StartsWith("https://", StringComparison.Ordinal));
-    Assert.StartsWith("https://catalog.example.test/register#verify=", link);
+    Assert.StartsWith("https://guitardb.example.test/register#verify=", link);
     var verification = Uri.UnescapeDataString(new Uri(link).Fragment["#verify=".Length..]);
     await Status(await Anonymous.PostAsJsonAsync("/api/account/register/verify",
       new { verification }, cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);

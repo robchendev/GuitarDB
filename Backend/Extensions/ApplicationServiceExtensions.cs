@@ -47,9 +47,12 @@ public static class ApplicationServiceExtensions
 
     // Dependency Injection Registration
     services.AddScoped<IUserRepository, UserRepository>();
-    services.AddScoped<IUserVerificationRepository, UserVerificationRepository>();
     services.AddScoped<IGuitarRepository, GuitarRepository>();
+    services.AddScoped<ISoundProfileRepository, SoundProfileRepository>();
+    services.AddScoped<DiscussionRepository>();
+    services.AddScoped<DiscussionNotificationRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
+    services.AddScoped<IPickupRepository, PickupRepository>();
     services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
     services.AddScoped<ICountryRepository, CountryRepository>();
@@ -60,17 +63,23 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IUserService, UserService>();
     services.AddScoped<IAccountService, AccountService>();
     services.AddScoped<IAdminService, AdminService>();
-    services.AddScoped<IVerificationService, VerificationService>();
     services.AddScoped<IGuitarService, GuitarService>();
+    services.AddScoped<ISoundProfileService, SoundProfileService>();
     services.AddScoped<ILuthierService, LuthierService>();
+    services.AddScoped<IPickupService, PickupService>();
     services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();
     services.AddScoped<ICountryService, CountryService>();
     services.AddScoped<IMaterialCatalogService, MaterialCatalogService>();
     services.AddScoped<IRevisionService, RevisionService>();
+    services.AddScoped<ModerationService>();
+    services.AddScoped<DiscussionService>();
+    services.AddScoped<DiscussionNotificationService>();
+    services.AddScoped<GuitaristLinkService>();
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
+    services.AddRevisionContent<Pickup, PickupRevision, PickupCreateRevisionDto, PickupRevisionContent>();
     services.AddRevisionContent<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto, GuitaristRevisionContent>();
 
     // API Documentation
@@ -125,7 +134,7 @@ public static class ApplicationServiceExtensions
   }
 
   private static void AddRevisionContent<TEntity, TRevision, TInput, TContent>(this IServiceCollection services)
-    where TEntity : class, IHasId
+    where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
     where TContent : class, IRevisionContent<TEntity, TRevision, TInput>

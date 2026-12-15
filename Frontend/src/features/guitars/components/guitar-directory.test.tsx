@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { FilterCategory, FilterField } from '@/types/catalog-filters';
+import type { FilterCategory, FilterField } from '@/types/entity-filters';
 import { queryClient } from '@/lib/react-query';
 import {
   abortableResponse,
@@ -258,7 +258,7 @@ describe('material filter picker', () => {
   );
 });
 
-describe('catalog directory navigation', () => {
+describe('entity directory navigation', () => {
   it('keeps a validated displayed page while a new page loads, then applies new records and cached history', async () => {
     queryClient.setDefaultOptions({
       ...queryClient.getDefaultOptions(),
@@ -401,7 +401,7 @@ describe('catalog directory navigation', () => {
   );
 
   it('uses the shared ellipsis jump without fetching on typing and preserves the filtered detail return URL', async () => {
-    const catalog = Array.from({ length: 50 }, (_, index) => ({
+    const guitars = Array.from({ length: 50 }, (_, index) => ({
       ...guitar,
       id: index + 1,
       name: `Stage ${index + 1}`,
@@ -409,9 +409,9 @@ describe('catalog directory navigation', () => {
     const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
       const url = new URL(requestUrl(input));
       if (url.pathname === '/api/guitars/31')
-        return Promise.resolve(json(catalog[30]));
+        return Promise.resolve(json(guitars[30]));
       const name = url.searchParams.get('name') ?? '';
-      const items = catalog.filter((item) => item.name.includes(name));
+      const items = guitars.filter((item) => item.name.includes(name));
       const current = Number(url.searchParams.get('page'));
       const size = Number(url.searchParams.get('pageSize'));
       return Promise.resolve(
@@ -540,7 +540,7 @@ describe('catalog directory navigation', () => {
   it('applies filters, resets paging and retains applied URL state through details and back/forward', async () => {
     const original = { ...guitar, name: 'Original guitar' };
     const filtered = { ...guitar, id: 8, name: 'Applied guitar' };
-    const catalog = [
+    const guitars = [
       ...Array.from({ length: 5 }, (_, index) => ({
         ...guitar,
         id: index + 1,
@@ -556,7 +556,7 @@ describe('catalog directory navigation', () => {
       if (url.pathname.replace(/\/$/, '') !== '/api/guitars')
         throw new Error(`Unexpected request: ${url.pathname}`);
       const name = url.searchParams.get('name') ?? '';
-      const matches = catalog.filter((item) => item.name.includes(name));
+      const matches = guitars.filter((item) => item.name.includes(name));
       const currentPage = Number(url.searchParams.get('page'));
       const pageSize = Number(url.searchParams.get('pageSize'));
       return Promise.resolve(

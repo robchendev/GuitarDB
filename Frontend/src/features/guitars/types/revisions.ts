@@ -1,19 +1,15 @@
 import { z } from 'zod';
 
-import {
-  revisionDependencySchema,
-  revisionMetadataSchema,
-} from '@/types/revisions';
+import { revisionMetadataSchema } from '@/types/revisions';
 
 import { catalogExcerptSchema } from '@/types/catalog';
+import { pickupExcerptSchema } from '@/types/pickup';
 
 import { guitarSchema } from './guitar';
 
 export const guitarRevisionSchema = guitarSchema.extend({
   ...revisionMetadataSchema.shape,
   guitarId: z.number().int().nullable(),
-  canApproveOwnRevision: z.boolean(),
-  dependencies: revisionDependencySchema.array().default([]),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
@@ -34,7 +30,6 @@ export const guitarDiffSchema = z.object({
     createdAt: change(z.string()),
     createdBy: change(z.string()),
     comment: change(z.string()),
-    dependencies: change(revisionDependencySchema.array()).optional(),
     name: change(z.string()).optional(),
     description: change(z.string()).optional(),
     brand: change(
@@ -52,6 +47,7 @@ export const guitarDiffSchema = z.object({
     scaleLength: change(z.number()).optional(),
     isLeftHanded: change(z.boolean()).optional(),
     weightGrams: change(z.number().int()).optional(),
+    pickups: change(z.array(pickupExcerptSchema)).optional(),
     fingerboardMaterial: change(catalogExcerptSchema).optional(),
     fingerboardMaterialConstruction: change(catalogExcerptSchema).optional(),
     fingerboardMaterialGrade: change(catalogExcerptSchema).optional(),

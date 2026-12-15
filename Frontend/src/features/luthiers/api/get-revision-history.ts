@@ -18,7 +18,7 @@ export function getLuthierHistoryQueryOptions(
     enabled: id !== null,
     queryFn: async ({ signal }) => {
       const result = await requestPage(
-        `luthiers/${id}/revisions?committedOnly=true&page=${params.page}&pageSize=${params.pageSize}`,
+        `luthiers/${id}/revisions?page=${params.page}&pageSize=${params.pageSize}`,
         revisionMetadataSchema,
         params,
         signal,
