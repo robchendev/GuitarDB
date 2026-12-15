@@ -31,7 +31,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
   }
 
   public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
-    => RelationshipLookup.ReadAsync(context.Brands.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name, Brand = null }),
+    => RelationshipLookup.ReadAsync(context.Brands.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name }),
       parameters.Name, parameters.Id);
 
   public Task<PagedList<BrandDto>> GetAllAsync(BrandSearchParams parameters)

@@ -13,7 +13,7 @@ internal static class RelationshipLookup
     if (!string.IsNullOrWhiteSpace(name))
     {
       var normalized = name.Trim().ToLowerInvariant();
-      query = query.Where(r => r.Name.ToLower().Contains(normalized) || r.Brand != null && r.Brand.ToLower().Contains(normalized));
+      query = query.Where(r => r.Name.ToLower().Contains(normalized));
     }
     return query.OrderByDescending(r => r.Id).Take(20).ToListAsync();
   }
