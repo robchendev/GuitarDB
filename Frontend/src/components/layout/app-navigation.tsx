@@ -47,6 +47,43 @@ export function AppNavigation({
     if (userMenu.current) userMenu.current.open = false;
   }, [location.key]);
   useEffect(() => {
+    const dialog = sidebar.current;
+    if (!dialog) return;
+
+    let startedOnBackdrop = false;
+    const isBackdrop = ({ target, clientX, clientY }: MouseEvent) => {
+      if (target !== dialog) return false;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return (
+        clientX < left || clientX >= right || clientY < top || clientY >= bottom
+      );
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.isPrimary)
+        startedOnBackdrop = event.button === 0 && isBackdrop(event);
+    };
+    const reset = () => {
+      startedOnBackdrop = false;
+    };
+    const onClick = (event: MouseEvent) => {
+      const shouldClose =
+        startedOnBackdrop && event.detail > 0 && isBackdrop(event);
+      reset();
+      if (shouldClose) dialog.close();
+    };
+
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointercancel', reset);
+    dialog.addEventListener('close', reset);
+    dialog.addEventListener('click', onClick);
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointercancel', reset);
+      dialog.removeEventListener('close', reset);
+      dialog.removeEventListener('click', onClick);
+    };
+  }, []);
+  useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
@@ -90,7 +127,11 @@ export function AppNavigation({
             aria-label="Open navigation"
             aria-haspopup="dialog"
             aria-controls={navigationId}
-            onClick={() => sidebar.current?.showModal()}
+            onClick={(event) => {
+              // WebKit can click a button without focusing it.
+              event.currentTarget.focus();
+              sidebar.current?.showModal();
+            }}
           >
             <MdMenu aria-hidden="true" />
           </button>
@@ -178,7 +219,6 @@ export function AppNavigation({
         ref={sidebar}
         id={navigationId}
         aria-labelledby={titleId}
-        closedby="any"
       >
         <div className={styles.toolbar}>
           <div className={styles.start}>
