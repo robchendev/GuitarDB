@@ -18,6 +18,11 @@
   outline-offset: 2px;
 }
 
+.controlDisabled {
+  background: var(--color-panel);
+  color: var(--fgColor-muted);
+}
+
 .value {
   padding: var(--lookup-padding, 2px 6px);
 }
