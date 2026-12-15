@@ -10,11 +10,7 @@ import type { Material, MaterialResource } from '../types/material';
 import { DeleteMaterialDialog } from './delete-material-dialog';
 import { materialDefinitions } from './material-definition';
 
-export function MaterialDetails({
-  resource,
-}: {
-  resource: MaterialResource;
-}) {
+export function MaterialDetails({ resource }: { resource: MaterialResource }) {
   const { roles } = useAuth();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<Material | null>(null);
