@@ -153,7 +153,6 @@ export function FilterLookup({
                   }}
                   query={query}
                   onSearch={setQuery}
-                  placeholder="Name or #ID"
                   results={results}
                   pending={pending}
                   error={error}

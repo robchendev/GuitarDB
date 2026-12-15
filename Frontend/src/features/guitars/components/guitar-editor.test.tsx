@@ -354,7 +354,7 @@ describe('guitar submission', () => {
     await user.click(lookup);
     await user.keyboard('{Backspace}');
     expect(lookup).toHaveValue('');
-    expect(screen.getByText('Search brand by name or #ID...')).toBeVisible();
+    expect(lookup).toHaveAccessibleDescription('Name or #ID');
     expect(submit).toBeEnabled();
     await user.type(
       screen.getByRole('textbox', { name: 'Edit summary' }),

@@ -47,7 +47,6 @@ export function EntityLookup<T extends LookupReference>({
   pending,
   error,
   disabled = false,
-  placeholder = `Search ${label.toLowerCase()} by name or #ID...`,
   collapsedPlaceholder,
   isOptionDisabled,
   name,
@@ -70,7 +69,6 @@ export function EntityLookup<T extends LookupReference>({
   pending: boolean;
   error: Error | null;
   disabled?: boolean;
-  placeholder?: string;
   collapsedPlaceholder?: string;
   isOptionDisabled?: (option: T) => boolean;
   name?: string;
@@ -198,7 +196,7 @@ export function EntityLookup<T extends LookupReference>({
           collapsedPlaceholder === undefined || !listOpen
         }
         placeholder={
-          !listOpen ? (collapsedPlaceholder ?? placeholder) : placeholder
+          (listOpen ? undefined : collapsedPlaceholder) ?? 'Name or #ID'
         }
         loadingMessage={() => 'Loading...'}
         noOptionsMessage={() =>

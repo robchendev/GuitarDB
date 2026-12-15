@@ -27,7 +27,6 @@ export function GuitarPickupsField() {
       <EntityLookup
         label="Factory pickups"
         plural="pickups"
-        placeholder="Search by maker or model..."
         selected={null}
         query={lookup}
         pending={result.isFetching}
