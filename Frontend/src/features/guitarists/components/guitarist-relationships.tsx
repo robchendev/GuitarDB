@@ -97,7 +97,6 @@ function RelationshipList<TKey extends QueryKey>({
         isOptionDisabled={(item) => selectedIds.has(lookupKey(item))}
         pending={result.isFetching}
         error={result.error}
-        placeholder={`Search ${singular} by name or #ID...`}
         onSelect={(item) => {
           if (item && !selectedIds.has(lookupKey(item))) {
             const existing = selected.some(
