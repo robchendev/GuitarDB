@@ -4,20 +4,21 @@ import { directorySearchQuery } from '@/lib/entities/filter-tree';
 import { requestPage, retainPageData } from '@/lib/pagination';
 import type { DirectorySearchParams } from '@/types/entity-filters';
 
-import { materialSchema } from '../types/material';
+import { materialSchema, type MaterialResource } from '../types/material';
 
 export function useMaterials(
+  resource: MaterialResource,
   params: DirectorySearchParams,
   enabled: boolean,
   retainPreviousPage = false,
 ) {
-  const queryKey = ['materials', 'list', params] as const;
+  const queryKey = [resource, 'list', params] as const;
   return useQuery({
     queryKey,
     enabled,
     queryFn: ({ signal }) =>
       requestPage(
-        `materials?${directorySearchQuery(params)}`,
+        `${resource}?${directorySearchQuery(params)}`,
         materialSchema,
         params,
         signal,

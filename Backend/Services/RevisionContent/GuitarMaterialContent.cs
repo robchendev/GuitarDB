@@ -4,18 +4,18 @@ namespace Backend.Services.RevisionContent;
 
 internal static class GuitarMaterialContent
 {
-  public static (string Part, int? Material, int? Construction, int? Grade)[] Selections(IGuitarMaterials content)
+  public static (string Part, int? Material, int? ConstructionGrade)[] Selections(IGuitarMaterials content)
     => [
-      ("Fingerboard", content.FingerboardMaterialId, content.FingerboardMaterialConstructionId, content.FingerboardMaterialGradeId),
-      ("Neck", content.NeckMaterialId, content.NeckMaterialConstructionId, content.NeckMaterialGradeId),
-      ("Top", content.TopMaterialId, content.TopMaterialConstructionId, content.TopMaterialGradeId),
-      ("Back", content.BackMaterialId, content.BackMaterialConstructionId, content.BackMaterialGradeId),
-      ("Sides", content.SidesMaterialId, content.SidesMaterialConstructionId, content.SidesMaterialGradeId),
-      ("Bridge", content.BridgeMaterialId, content.BridgeMaterialConstructionId, content.BridgeMaterialGradeId),
-      ("Binding", content.BindingMaterialId, null, null),
-      ("Saddle", content.SaddleMaterialId, null, null),
-      ("Nut", content.NutMaterialId, null, null),
-      ("Bridge pin", content.BridgePinMaterialId, null, null)
+      ("Fingerboard", content.FingerboardMaterialId, content.FingerboardMaterialConstructionGradeId),
+      ("Neck", content.NeckMaterialId, content.NeckMaterialConstructionGradeId),
+      ("Top", content.TopMaterialId, content.TopMaterialConstructionGradeId),
+      ("Back", content.BackMaterialId, content.BackMaterialConstructionGradeId),
+      ("Sides", content.SidesMaterialId, content.SidesMaterialConstructionGradeId),
+      ("Bridge", content.BridgeMaterialId, content.BridgeMaterialConstructionGradeId),
+      ("Binding", content.BindingMaterialId, null),
+      ("Saddle", content.SaddleMaterialId, null),
+      ("Nut", content.NutMaterialId, null),
+      ("Bridge pin", content.BridgePinMaterialId, null)
     ];
 
   public static bool HasChanges(IGuitarMaterials current, IGuitarMaterials proposed)
@@ -24,23 +24,17 @@ internal static class GuitarMaterialContent
   public static void Copy(IGuitarMaterials source, IGuitarMaterials target)
   {
     target.FingerboardMaterialId = source.FingerboardMaterialId;
-    target.FingerboardMaterialConstructionId = source.FingerboardMaterialConstructionId;
-    target.FingerboardMaterialGradeId = source.FingerboardMaterialGradeId;
+    target.FingerboardMaterialConstructionGradeId = source.FingerboardMaterialConstructionGradeId;
     target.NeckMaterialId = source.NeckMaterialId;
-    target.NeckMaterialConstructionId = source.NeckMaterialConstructionId;
-    target.NeckMaterialGradeId = source.NeckMaterialGradeId;
+    target.NeckMaterialConstructionGradeId = source.NeckMaterialConstructionGradeId;
     target.TopMaterialId = source.TopMaterialId;
-    target.TopMaterialConstructionId = source.TopMaterialConstructionId;
-    target.TopMaterialGradeId = source.TopMaterialGradeId;
+    target.TopMaterialConstructionGradeId = source.TopMaterialConstructionGradeId;
     target.BackMaterialId = source.BackMaterialId;
-    target.BackMaterialConstructionId = source.BackMaterialConstructionId;
-    target.BackMaterialGradeId = source.BackMaterialGradeId;
+    target.BackMaterialConstructionGradeId = source.BackMaterialConstructionGradeId;
     target.SidesMaterialId = source.SidesMaterialId;
-    target.SidesMaterialConstructionId = source.SidesMaterialConstructionId;
-    target.SidesMaterialGradeId = source.SidesMaterialGradeId;
+    target.SidesMaterialConstructionGradeId = source.SidesMaterialConstructionGradeId;
     target.BridgeMaterialId = source.BridgeMaterialId;
-    target.BridgeMaterialConstructionId = source.BridgeMaterialConstructionId;
-    target.BridgeMaterialGradeId = source.BridgeMaterialGradeId;
+    target.BridgeMaterialConstructionGradeId = source.BridgeMaterialConstructionGradeId;
     target.BindingMaterialId = source.BindingMaterialId;
     target.SaddleMaterialId = source.SaddleMaterialId;
     target.NutMaterialId = source.NutMaterialId;

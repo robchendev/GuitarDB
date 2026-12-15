@@ -55,39 +55,27 @@ public class GuitarCreateRevisionDto : BaseRevisionDto, IValidatableObject, IGui
   [Range(1, int.MaxValue)]
   public int? FingerboardMaterialId { get; set; }
   [Range(1, int.MaxValue)]
-  public int? FingerboardMaterialConstructionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? FingerboardMaterialGradeId { get; set; }
+  public int? FingerboardMaterialConstructionGradeId { get; set; }
   [Range(1, int.MaxValue)]
   public int? NeckMaterialId { get; set; }
   [Range(1, int.MaxValue)]
-  public int? NeckMaterialConstructionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? NeckMaterialGradeId { get; set; }
+  public int? NeckMaterialConstructionGradeId { get; set; }
   [Range(1, int.MaxValue)]
   public int? TopMaterialId { get; set; }
   [Range(1, int.MaxValue)]
-  public int? TopMaterialConstructionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? TopMaterialGradeId { get; set; }
+  public int? TopMaterialConstructionGradeId { get; set; }
   [Range(1, int.MaxValue)]
   public int? BackMaterialId { get; set; }
   [Range(1, int.MaxValue)]
-  public int? BackMaterialConstructionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? BackMaterialGradeId { get; set; }
+  public int? BackMaterialConstructionGradeId { get; set; }
   [Range(1, int.MaxValue)]
   public int? SidesMaterialId { get; set; }
   [Range(1, int.MaxValue)]
-  public int? SidesMaterialConstructionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? SidesMaterialGradeId { get; set; }
+  public int? SidesMaterialConstructionGradeId { get; set; }
   [Range(1, int.MaxValue)]
   public int? BridgeMaterialId { get; set; }
   [Range(1, int.MaxValue)]
-  public int? BridgeMaterialConstructionId { get; set; }
-  [Range(1, int.MaxValue)]
-  public int? BridgeMaterialGradeId { get; set; }
+  public int? BridgeMaterialConstructionGradeId { get; set; }
   [Range(1, int.MaxValue)]
   public int? BindingMaterialId { get; set; }
   [Range(1, int.MaxValue)]

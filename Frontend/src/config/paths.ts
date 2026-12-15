@@ -46,6 +46,13 @@ export function materialRevisionPath(snapshot: MaterialRevisionReference) {
   return `/materials/${snapshot.materialId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
+export function constructionGradeRevisionPath(
+  entityId: number | null,
+  revisionId: number,
+) {
+  return `/material-construction-grades/${entityId ?? 'new'}/revisions/${revisionId}`;
+}
+
 export function pickupRevisionPath(snapshot: PickupRevisionReference) {
   return `/pickups/${snapshot.pickupId ?? 'new'}/revisions/${snapshot.id}`;
 }
@@ -68,7 +75,7 @@ export function safeRedirect(value: string | null) {
     /^\/guitars\/[1-9]\d*\/reviews\/[1-9]\d*\/?$/,
     /^\/brands(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
-    /^\/materials(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/(?:materials|material-construction-grades)(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/pickups(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/string-sets(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
@@ -79,7 +86,7 @@ export function safeRedirect(value: string | null) {
     /^\/notifications\/?$/,
     /^\/moderation\/?$/,
     /^\/settings(?:\/guitarist-link)?\/?$/,
-    /^\/admin(?:\/(?:users|guitars|materials|server-error))?\/?$/,
+    /^\/admin(?:\/(?:users|guitars|server-error))?\/?$/,
     /^\/admin\/verifications\/?$/,
   ];
   if (

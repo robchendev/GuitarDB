@@ -5,7 +5,10 @@ import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { request } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
-import { entityLockQueryOptions } from '@/lib/contribution-permissions';
+import {
+  entityLockPath,
+  entityLockQueryOptions,
+} from '@/lib/contribution-permissions';
 import { queryClient } from '@/lib/react-query';
 import { canModerate } from '@/utils/roles';
 
@@ -19,7 +22,7 @@ function EditingMode({ type, id }: { type: string; id: number }) {
   const update = useMutation({
     mutationFn: async () => {
       if (!query.data) throw new Error('Load the current editing mode first.');
-      await request(`moderation/entities/${type}/${id}`, z.number(), {
+      await request(entityLockPath(type, id), z.number(), {
         method: 'PUT',
         body: JSON.stringify({ ...query.data, isLocked: !query.data.isLocked }),
       });

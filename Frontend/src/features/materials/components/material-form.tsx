@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router';
 
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
-import { materialRevisionPath } from '@/config/paths';
 import { revisionFieldLabels } from '@/constants/revision-field-labels';
 import { draftOptions } from '@/lib/drafts';
 import type { EntityFormProps } from '@/types/entities';
@@ -15,41 +14,58 @@ import {
 
 import { invalidateMaterialReferences } from '../api/query-keys';
 import { useSaveMaterial } from '../api/save-material';
-import type { Material, MaterialRevision } from '../types/material';
+import type {
+  Material,
+  MaterialResource,
+  MaterialRevision,
+} from '../types/material';
+
+import { materialDefinitions } from './material-definition';
 
 const schema = createRevisionContentSchema(revisionFieldLabels);
 const hints = {
-  name: 'Enter the material’s common name.',
-  description: 'Optional. Describe the material in plain text.',
+  name: 'Enter the common name.',
+  description: 'Optional. Use plain text.',
   comment: 'Explain what changed and why.',
 };
 
-export function MaterialForm({
+type FormProps = EntityFormProps<Material, MaterialRevision>;
+
+export function MaterialFormForMaterial(props: FormProps) {
+  return <MaterialForm {...props} resource="materials" />;
+}
+
+export function MaterialFormForConstructionGrade(props: FormProps) {
+  return <MaterialForm {...props} resource="material-construction-grades" />;
+}
+
+function MaterialForm({
+  resource,
   mode,
   id,
   initial,
   reload,
   reloading,
   revertVersion,
-}: EntityFormProps<Material, MaterialRevision>) {
+}: FormProps & { resource: MaterialResource }) {
   const [loaded] = useState(initial);
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
-  const mutation = useSaveMaterial(mode, id, rowVersion);
+  const mutation = useSaveMaterial(resource, mode, id, rowVersion);
   const navigate = useNavigate();
   const draft = draftOptions<RevisionContentValues>(
-    'materials',
+    resource,
     mode,
     loaded,
-    loaded && 'materialId' in loaded
-      ? loaded.materialId
+    loaded && 'entryId' in loaded
+      ? loaded.entryId
       : mode === 'edit'
         ? id
         : null,
   );
   return (
     <EntityForm<RevisionContentValues>
-      label="Material"
+      label={materialDefinitions[resource].label}
       mode={mode}
       revertVersion={revertVersion}
       id={id}
@@ -82,7 +98,9 @@ export function MaterialForm({
           onSuccess: (snapshot) => {
             markSubmitted();
             toast.success('Revision committed.');
-            void navigate(materialRevisionPath(snapshot));
+            void navigate(
+              `/${resource}/${snapshot.entryId ?? 'new'}/revisions/${snapshot.id}`,
+            );
           },
         });
       }}

@@ -155,7 +155,7 @@ const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
     (catalog) => catalog[options],
   ),
   pickerLabel: guitarFieldLabels[key].replace(
-    / (material|construction|grade)$/,
+    / (material|construction \/ grade)$/,
     '',
   ),
 }));
@@ -182,8 +182,7 @@ const specificationFilters = [
 ];
 const materialCategories: FilterCategory[] = [
   { key: 'materials', label: 'Material' },
-  { key: 'materialConstructions', label: 'Construction' },
-  { key: 'materialGrades', label: 'Grade' },
+  { key: 'materialConstructionGrades', label: 'Construction / Grade' },
 ].map(({ key, label }) => ({
   key,
   label,

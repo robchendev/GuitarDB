@@ -1,6 +1,11 @@
+import type { MaterialResource } from '@/features/materials/types/material';
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
-import { materialDefinition } from '@/features/materials/components/material-definition';
+import { materialDefinitions } from '@/features/materials/components/material-definition';
 
-export default function MaterialsRoute() {
-  return <EntityDirectoryPage entity={materialDefinition} />;
+export default function MaterialsRoute({
+  resource,
+}: {
+  resource: MaterialResource;
+}) {
+  return <EntityDirectoryPage entity={materialDefinitions[resource]} />;
 }

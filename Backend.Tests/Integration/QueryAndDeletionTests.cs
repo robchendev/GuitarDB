@@ -33,24 +33,22 @@ public sealed class QueryAndDeletionTests : ApiTest
     using var client = filterHost.CreateClient();
     string[] fields =
     [
-      "fingerboardMaterialId", "fingerboardMaterialConstructionId", "fingerboardMaterialGradeId",
-      "neckMaterialId", "neckMaterialConstructionId", "neckMaterialGradeId",
-      "topMaterialId", "topMaterialConstructionId", "topMaterialGradeId",
-      "backMaterialId", "backMaterialConstructionId", "backMaterialGradeId",
-      "sidesMaterialId", "sidesMaterialConstructionId", "sidesMaterialGradeId",
-      "bridgeMaterialId", "bridgeMaterialConstructionId", "bridgeMaterialGradeId",
+      "fingerboardMaterialId", "fingerboardMaterialConstructionGradeId",
+      "neckMaterialId", "neckMaterialConstructionGradeId",
+      "topMaterialId", "topMaterialConstructionGradeId",
+      "backMaterialId", "backMaterialConstructionGradeId",
+      "sidesMaterialId", "sidesMaterialConstructionGradeId",
+      "bridgeMaterialId", "bridgeMaterialConstructionGradeId",
       "bindingMaterialId", "saddleMaterialId", "nutMaterialId", "bridgePinMaterialId"
     ];
     var material = new Material { Name = "Rosewood" };
     var other = new Material { Name = "Other material" };
-    var construction = new MaterialConstruction { Name = "Solid" };
-    var grade = new MaterialGrade { Name = "AAA" };
+    var construction = new MaterialConstructionGrade { Name = "Solid AAA" };
     var matches = new Dictionary<string, Guitar>(StringComparer.Ordinal);
     await InDatabase(async db =>
     {
       db.Materials.AddRange(material, other);
-      db.MaterialConstructions.Add(construction);
-      db.MaterialGrades.Add(grade);
+      db.MaterialConstructionGrades.Add(construction);
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
       foreach (var field in fields)
       {
@@ -58,8 +56,8 @@ public sealed class QueryAndDeletionTests : ApiTest
         db.Guitars.Add(guitar);
         var property = char.ToUpperInvariant(field[0]) + field[1..];
         db.Entry(guitar).Property(property).CurrentValue = Value(field);
-        if (field.Contains("Construction", StringComparison.Ordinal) || field.Contains("Grade", StringComparison.Ordinal))
-          db.Entry(guitar).Property(property.Replace("Construction", "").Replace("Grade", "")).CurrentValue = other.Id;
+        if (field.Contains("Construction", StringComparison.Ordinal))
+          db.Entry(guitar).Property(property.Replace("ConstructionGrade", "")).CurrentValue = other.Id;
         matches.Add(field, guitar);
       }
       db.Guitars.Add(new Guitar { Name = "No materials" });
@@ -76,17 +74,17 @@ public sealed class QueryAndDeletionTests : ApiTest
         TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     }
     var combined = Filters("or",
-      new { field = "backMaterialGradeId", value = grade.Id },
+      new { field = "backMaterialConstructionGradeId", value = construction.Id },
       new { @operator = "and", items = new[] { new { field = "topMaterialId", value = material.Id } } });
     var results = await Read<JsonElement[]>(await client.GetAsync($"/api/guitars?filters={combined}", TestContext.Current.CancellationToken));
-    Assert.Equal(new[] { matches["backMaterialGradeId"].Id, matches["topMaterialId"].Id }.Order(),
+    Assert.Equal(new[] { matches["backMaterialConstructionGradeId"].Id, matches["topMaterialId"].Id }.Order(),
       results.Select(item => item.GetProperty("id").GetInt32()).Order());
     Assert.Empty(await Read<JsonElement[]>(await client.GetAsync(
-      $"/api/guitars?filters={Filters("and", new { field = "backMaterialGradeId", value = int.MaxValue })}",
+      $"/api/guitars?filters={Filters("and", new { field = "backMaterialConstructionGradeId", value = int.MaxValue })}",
       TestContext.Current.CancellationToken)));
 
     int Value(string field) => field.Contains("Construction", StringComparison.Ordinal)
-      ? construction.Id : field.Contains("Grade", StringComparison.Ordinal) ? grade.Id : material.Id;
+      ? construction.Id : material.Id;
     static string Filters(string operation, params object[] items)
       => Uri.EscapeDataString(JsonSerializer.Serialize(new { @operator = operation, items }));
   }

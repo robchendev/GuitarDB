@@ -275,6 +275,12 @@ export function AppNavigation({
               </NavLink>
             </li>
             <li>
+              <NavLink to="/material-construction-grades" end>
+                <MdOutlineWarehouse aria-hidden="true" />
+                Construction / Grade
+              </NavLink>
+            </li>
+            <li>
               <NavLink to="/pickups" end>
                 <MdOutlineWarehouse aria-hidden="true" />
                 Pickups
@@ -310,12 +316,6 @@ export function AppNavigation({
             <div className={styles.adminSection}>
               <h3>Admin</h3>
               <ul>
-                <li>
-                  <NavLink to="/admin/materials" end>
-                    <MdOutlineWarehouse aria-hidden="true" />
-                    Material constructions and grades
-                  </NavLink>
-                </li>
                 <li>
                   <NavLink to="/admin/users" end>
                     <MdOutlineAdminPanelSettings aria-hidden="true" />

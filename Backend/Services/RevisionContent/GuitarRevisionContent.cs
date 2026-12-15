@@ -74,18 +74,15 @@ public class GuitarRevisionContent(
     var selections = GuitarMaterialContent.Selections(content);
     foreach (var selection in selections)
     {
-      if (!draft && selection.Material == null && (selection.Construction != null || selection.Grade != null))
-        return $"{selection.Part} material is required when construction or grade is specified.";
+      if (!draft && selection.Material == null && selection.ConstructionGrade != null)
+        return $"{selection.Part} material is required when construction / grade is specified.";
     }
     var materials = selections.Select(s => s.Material).OfType<int>().Distinct().ToArray();
-    var constructions = selections.Select(s => s.Construction).OfType<int>().Distinct().ToArray();
-    var grades = selections.Select(s => s.Grade).OfType<int>().Distinct().ToArray();
+    var constructionGrades = selections.Select(s => s.ConstructionGrade).OfType<int>().Distinct().ToArray();
     if (materials.Length > 0 && !await guitars.MaterialsExistAsync(materials))
       return "One or more material IDs do not exist.";
-    if (constructions.Length > 0 && !await guitars.MaterialConstructionsExistAsync(constructions))
-      return "One or more material construction IDs do not exist.";
-    if (grades.Length > 0 && !await guitars.MaterialGradesExistAsync(grades))
-      return "One or more material grade IDs do not exist.";
+    if (constructionGrades.Length > 0 && !await guitars.MaterialConstructionGradesExistAsync(constructionGrades))
+      return "One or more construction / grade IDs do not exist.";
     return null;
   }
 
