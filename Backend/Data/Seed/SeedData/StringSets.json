@@ -1,0 +1,30 @@
+[
+  {
+    "BrandId": 4,
+    "Name": "EJ16",
+    "WrapMaterial": "Phosphor Bronze",
+    "Gauge": "Light (.012-.053)",
+    "Description": "Uncoated six-string acoustic guitar set."
+  },
+  {
+    "BrandId": 4,
+    "Name": "EJ11",
+    "WrapMaterial": "80/20 Bronze",
+    "Gauge": "Light (.012-.053)",
+    "Description": "Uncoated six-string acoustic guitar set."
+  },
+  {
+    "BrandId": 5,
+    "Name": "16052",
+    "WrapMaterial": "Phosphor Bronze",
+    "Gauge": "Light (.012-.053)",
+    "Description": "Six-string acoustic guitar set with NANOWEB coating."
+  },
+  {
+    "BrandId": 5,
+    "Name": "11052",
+    "WrapMaterial": "80/20 Bronze",
+    "Gauge": "Light (.012-.053)",
+    "Description": "Six-string acoustic guitar set with NANOWEB coating."
+  }
+]

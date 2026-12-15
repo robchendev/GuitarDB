@@ -23,4 +23,5 @@ public class RevisionMetadata : BaseAuditableEntity
   public BrandRevision? BrandRevision { get; set; } = null!;
   public GuitaristRevision? GuitaristRevision { get; set; }
   public PickupRevision? PickupRevision { get; set; }
+  public StringSetRevision? StringSetRevision { get; set; }
 }

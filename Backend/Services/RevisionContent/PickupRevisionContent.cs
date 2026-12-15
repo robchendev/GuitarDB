@@ -10,7 +10,7 @@ using Backend.Interfaces.Services;
 
 namespace Backend.Services.RevisionContent;
 
-public class PickupRevisionContent(DataContext context, IPickupRepository pickups)
+public class PickupRevisionContent(DataContext context, IPickupRepository pickups, IBrandRepository brands)
   : IRevisionContent<Pickup, PickupRevision, PickupCreateRevisionDto>
 {
   public string EntityType => "Pickup";
@@ -20,35 +20,37 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
     RevisionId = r.Id,
     EntityId = r.PickupId,
     EntityType = "Pickup",
-    EntityName = (r.Maker + " " + r.Name).Trim()
+    EntityName = ((r.LegacyMaker ?? (r.Brand == null ? "" : r.Brand.Name)) + " " + r.Name).Trim()
   });
 
   public int? GetEntityId(PickupRevision revision) => revision.PickupId;
 
   public Task<string?> ValidateAsync(PickupCreateRevisionDto input, Pickup? entity)
-    => ValidateContentAsync(input.Maker, input.Name, input.Type, entity?.Id);
+    => ValidateContentAsync(input.BrandId, input.Name, input.Type, entity?.Id);
 
-  public Task<string?> ValidateDraftAsync(PickupCreateRevisionDto input, Pickup? entity)
-    => Task.FromResult<string?>(input.Type is { } type && !Enum.IsDefined(type) ? "Invalid pickup type." : null);
+  public async Task<string?> ValidateDraftAsync(PickupCreateRevisionDto input, Pickup? entity)
+    => input.Type is { } type && !Enum.IsDefined(type) ? "Invalid pickup type." : await ValidateBrandAsync(input.BrandId);
 
   public Task<string?> ValidateCommitAsync(PickupRevision revision)
-    => ValidateContentAsync(revision.Maker, revision.Name, revision.Type, revision.PickupId);
+    => ValidateContentAsync(revision.BrandId, revision.Name, revision.Type, revision.PickupId);
 
-  private async Task<string?> ValidateContentAsync(string maker, string name, PickupType? type, int? entityId)
+  private async Task<string?> ValidateContentAsync(int? brandId, string name, PickupType? type, int? entityId)
   {
-    if (string.IsNullOrWhiteSpace(maker)) return "Pickup maker is required.";
+    if (brandId is not int id) return "Select a pickup brand.";
     if (string.IsNullOrWhiteSpace(name)) return "Pickup model is required.";
     if (type is not { } value || !Enum.IsDefined(value)) return "Select a pickup type.";
-    if (await pickups.ExistsAsync(maker.Trim(), name.Trim(), entityId))
-      return $"Pickup '{maker.Trim()} {name.Trim()}' already exists.";
-    return null;
+    return await ValidateBrandAsync(brandId)
+      ?? (await pickups.ExistsAsync(id, name.Trim(), entityId) ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
   }
+
+  private async Task<string?> ValidateBrandAsync(int? brandId)
+    => brandId is int id && !await brands.ExistsByIdAsync(id) ? $"Brand ID {id} does not exist." : null;
 
   public bool HasChanges(Pickup entity, PickupCreateRevisionDto input) => HasContentChanges(entity, input);
   public bool HasChanges(PickupRevision revision, PickupCreateRevisionDto input) => HasContentChanges(revision, input);
 
   private static bool HasContentChanges(BasePickupEntity content, PickupCreateRevisionDto input)
-    => content.Maker != input.Maker.Trim() || content.Name != input.Name.Trim() || content.Type != input.Type
+    => content.BrandId != input.BrandId || content.Name != input.Name.Trim() || content.Type != input.Type
       || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description);
 
   public PickupRevision CreateSnapshot(int metadataId, Pickup? entity, PickupCreateRevisionDto input)
@@ -60,7 +62,8 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
 
   public void UpdateSnapshot(PickupRevision revision, PickupCreateRevisionDto input)
   {
-    revision.Maker = input.Maker.Trim();
+    if (revision.BrandId != input.BrandId) revision.LegacyMaker = null;
+    revision.BrandId = input.BrandId;
     revision.Name = input.Name.Trim();
     revision.Type = input.Type;
     revision.Description = RevisionText.NormalizeDescription(input.Description);
@@ -75,7 +78,8 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
 
   public void Apply(PickupRevision revision, Pickup entity)
   {
-    entity.Maker = revision.Maker;
+    if (entity.BrandId != revision.BrandId) entity.LegacyMaker = null;
+    entity.BrandId = revision.BrandId;
     entity.Name = revision.Name;
     entity.Type = revision.Type;
     entity.Description = revision.Description;

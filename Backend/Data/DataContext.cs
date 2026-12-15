@@ -27,6 +27,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<Guitar> Guitars { get; set; }
   public DbSet<Luthier> Luthiers { get; set; }
   public DbSet<Pickup> Pickups { get; set; }
+  public DbSet<StringSet> StringSets { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
   public DbSet<Guitarist> Guitarists { get; set; }
 
@@ -59,6 +60,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<GuitarRevision> GuitarRevisions { get; set; }
   public DbSet<LuthierRevision> LuthierRevisions { get; set; }
   public DbSet<PickupRevision> PickupRevisions { get; set; }
+  public DbSet<StringSetRevision> StringSetRevisions { get; set; }
   public DbSet<BrandRevision> BrandRevisions { get; set; }
   public DbSet<GuitaristRevision> GuitaristRevisions { get; set; }
 

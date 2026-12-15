@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { relationshipOptionSchema } from '@/lib/entities/get-lookup-options';
+
 export const pickupTypeSchema = z.enum([
   'Piezo',
   'Transducer',
@@ -10,7 +12,7 @@ export const pickupTypeSchema = z.enum([
 
 export const pickupExcerptSchema = z.object({
   id: z.number().int().positive(),
-  maker: z.string(),
+  brand: relationshipOptionSchema.nullable(),
   name: z.string(),
   type: pickupTypeSchema,
 });
@@ -18,5 +20,5 @@ export const pickupExcerptSchema = z.object({
 export type PickupExcerpt = z.infer<typeof pickupExcerptSchema>;
 
 export function pickupLabel(pickup: PickupExcerpt) {
-  return `${pickup.maker} ${pickup.name} (${pickup.type})`;
+  return `${pickup.brand ? `${pickup.brand.name} ` : ''}${pickup.name} (${pickup.type})`;
 }

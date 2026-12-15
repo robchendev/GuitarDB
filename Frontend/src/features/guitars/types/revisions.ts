@@ -4,6 +4,7 @@ import { revisionMetadataSchema } from '@/types/revisions';
 
 import { catalogExcerptSchema } from '@/types/catalog';
 import { pickupExcerptSchema } from '@/types/pickup';
+import { stringSetExcerptSchema } from '@/types/string-set';
 
 import { guitarSchema } from './guitar';
 
@@ -48,6 +49,7 @@ export const guitarDiffSchema = z.object({
     isLeftHanded: change(z.boolean()).optional(),
     weightGrams: change(z.number().int()).optional(),
     pickups: change(z.array(pickupExcerptSchema)).optional(),
+    stringSet: change(stringSetExcerptSchema).optional(),
     fingerboardMaterial: change(catalogExcerptSchema).optional(),
     fingerboardMaterialConstruction: change(catalogExcerptSchema).optional(),
     fingerboardMaterialGrade: change(catalogExcerptSchema).optional(),

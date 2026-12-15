@@ -14,7 +14,7 @@ public class PickupRepository(DataContext context) : IPickupRepository
     => context.Pickups.Where(p => p.Id == id).Select(p => new PickupDto
     {
       Id = p.Id,
-      Maker = p.Maker,
+      Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
       Name = p.Name,
       Type = p.Type!.Value.ToString(),
       Description = p.Description,
@@ -30,26 +30,25 @@ public class PickupRepository(DataContext context) : IPickupRepository
     if (!string.IsNullOrWhiteSpace(parameters.Name))
     {
       var term = parameters.Name.Trim().ToLowerInvariant();
-      query = query.Where(p => (p.Maker + " " + p.Name).ToLower().Contains(term));
+      query = query.Where(p => ((p.Brand == null ? "" : p.Brand.Name + " ") + p.Name).ToLower().Contains(term));
     }
 
-    return PagedList<PickupDto>.CreateAsync(query.OrderBy(p => p.Maker).ThenBy(p => p.Name).ThenBy(p => p.Id)
+    return PagedList<PickupDto>.CreateAsync(query.OrderBy(p => p.Brand!.Name).ThenBy(p => p.Name).ThenBy(p => p.Id)
       .Select(p => new PickupDto
       {
         Id = p.Id,
-        Maker = p.Maker,
+        Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
         Name = p.Name,
         Type = p.Type!.Value.ToString(),
         Description = p.Description
       }), parameters.Page, parameters.PageSize);
   }
 
-  public Task<bool> ExistsAsync(string maker, string name, int? excludeId)
+  public Task<bool> ExistsAsync(int brandId, string name, int? excludeId)
   {
-    var normalizedMaker = maker.ToLowerInvariant();
     var normalizedName = name.ToLowerInvariant();
     return context.Pickups.AnyAsync(p => p.Id != excludeId &&
-      EF.Property<string>(p, "NormalizedMaker") == normalizedMaker &&
+      p.BrandId == brandId &&
       EF.Property<string>(p, "NormalizedName") == normalizedName);
   }
 
@@ -70,7 +69,7 @@ public class PickupRepository(DataContext context) : IPickupRepository
       {
         Id = r.Id,
         PickupId = r.PickupId,
-        Maker = r.Maker,
+        Brand = r.Brand == null ? null : new BrandExcerptDto { Id = r.Brand.Id, Name = r.LegacyMaker ?? r.Brand.Name },
         Name = r.Name,
         Type = r.Type.HasValue ? r.Type.Value.ToString() : null,
         Description = r.Description,
