@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, type Ref } from 'react';
 import {
+  MdClose,
   MdMenu,
+  MdOutlineDarkMode,
+  MdOutlineLightMode,
   MdOutlineLogout,
   MdOutlineNotifications,
   MdOutlinePerson2,
@@ -177,16 +180,35 @@ export function AppNavigation({
         aria-labelledby={titleId}
         closedby="any"
       >
-        <div className={styles.sidebarHeader}>
-          <h2 className={styles.brand} id={titleId}>
-            GuitarDB
-          </h2>
-          <button type="button" onClick={() => sidebar.current?.close()}>
-            Close navigation
-          </button>
-          <button type="button" onClick={toggle}>
-            {themeLabel}
-          </button>
+        <div className={styles.toolbar}>
+          <div className={styles.start}>
+            <button
+              className={styles.iconButton}
+              type="button"
+              aria-label="Close navigation"
+              onClick={() => sidebar.current?.close()}
+            >
+              <MdClose aria-hidden="true" />
+            </button>
+            <div className={styles.sidebarBrand}>
+              <h2 className={styles.brand} id={titleId}>
+                GuitarDB
+              </h2>
+              <button
+                className={styles.iconButton}
+                type="button"
+                aria-label={themeLabel}
+                title={themeLabel}
+                onClick={toggle}
+              >
+                {theme === 'light' ? (
+                  <MdOutlineDarkMode aria-hidden="true" />
+                ) : (
+                  <MdOutlineLightMode aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
         {notice && (
           <p className={styles.themeNotice} role="status">
