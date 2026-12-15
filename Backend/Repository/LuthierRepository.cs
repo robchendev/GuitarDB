@@ -31,7 +31,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
   }
 
   public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
-    => RelationshipLookup.ReadAsync(context.Luthiers.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name, Brand = null }),
+    => RelationshipLookup.ReadAsync(context.Luthiers.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name }),
       parameters.Name, parameters.Id);
 
   public Task<PagedList<LuthierDto>> GetAllAsync(LuthierSearchParams parameters)

@@ -5,6 +5,7 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace Backend.Repository;
 
@@ -47,9 +48,18 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => FilterTreeQuery.PageAsync(context, parameters,
       string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => Project(query));
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
-    => RelationshipLookup.ReadAsync(context.Guitars.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name }),
-      parameters.Name, parameters.Id);
+  public Task<List<GuitarOptionDto>> LookupAsync(
+    EntityDirectoryParams parameters)
+  {
+    var query = context.Guitars.Select(e => new GuitarOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name });
+    if (parameters.Id != null) query = query.Where(r => r.Id == parameters.Id);
+    if (!string.IsNullOrWhiteSpace(parameters.Name))
+    {
+      var normalized = parameters.Name.Trim().ToLowerInvariant();
+      query = query.Where(r => r.Name.ToLower().Contains(normalized) || r.Brand != null && r.Brand.ToLower().Contains(normalized));
+    }
+    return query.OrderByDescending(r => r.Id).Take(20).ToListAsync();
+  }
 
   private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
     => query.Select(g => new GuitarDto
