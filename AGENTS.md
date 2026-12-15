@@ -37,6 +37,7 @@ Read `scripts/agent-tools.sources.json` for pins and licenses; reload client dis
 - Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
 - Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
 - Keep agent-only execution rules in `AGENTS.md` or skills.
+- Use resource-oriented API routes. Name resources in URLs and express operations with HTTP methods: `POST` to create, `PUT` to replace, `PATCH` to update fields, and `DELETE` to remove. Avoid action segments such as `/create`, `/create-revision`, and `/edit` when the HTTP method already expresses the operation.
 - Normalize user-entered multiline text with `MultilineText.Normalize` in the backend before saving. Collapse repeated spaces and tabs, preserve line breaks and paragraph breaks, and limit consecutive blank lines to one.
 - Do not put form groups or guidance in decorative boxes. Avoid extra container borders and padding.
 - Use Conventional Commits, such as `feat: add guitar revision history`, `fix: preserve selected guitars`, or `docs: clarify setup`.

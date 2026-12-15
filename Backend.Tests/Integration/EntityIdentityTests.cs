@@ -21,7 +21,7 @@ public sealed class EntityIdentityTests : ApiTest
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
     await ReadEntity(moderator, type, await Submit(author, type, Content("Identity")));
-    await Status(await author.PostAsJsonAsync($"/api/{type}/create", Content("IDENTITY"), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await author.PostAsJsonAsync($"/api/{type}", Content("IDENTITY"), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await InDatabase(async db =>
     {
       switch (type)
@@ -50,7 +50,7 @@ public sealed class EntityIdentityTests : ApiTest
     });
     foreach (var country in new string?[] { null, "US", "CA" })
       await ReadEntity(moderator, type, await Submit(author, type, Content("Identity", countryId: country)));
-    await Status(await author.PostAsJsonAsync($"/api/{type}/create", Content("IDENTITY", countryId: "US"), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await author.PostAsJsonAsync($"/api/{type}", Content("IDENTITY", countryId: "US"), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await InDatabase(async db =>
     {
       if (type == "brands") db.Brands.Add(new Brand { Name = "identity", CountryId = "US" });
@@ -131,7 +131,7 @@ public sealed class EntityIdentityTests : ApiTest
 
     var cleared = await Submit(author, "guitars", Content(brandId: null), guitarId);
     Assert.Equal(JsonValueKind.Null, cleared.GetProperty("brand").ValueKind);
-    await Status(await author.PatchAsJsonAsync($"/api/guitars/revisions/{changedId}/edit",
+    await Status(await author.PatchAsJsonAsync($"/api/guitars/revisions/{changedId}",
       Content(brandId: secondBrand, rowVersion: changed.GetProperty("rowVersion").GetUInt32()), cancellationToken: TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
     await ReadEntity(moderator, "guitars", cleared, guitarId);
     var published = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", cancellationToken: TestContext.Current.CancellationToken));

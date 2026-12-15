@@ -23,7 +23,7 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
     => (await guitaristsService.GetByIdAsync(id)).ToActionResult();
 
   [Authorize]
-  [HttpPost("create")]
+  [HttpPost]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
@@ -35,7 +35,7 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
   }
 
   [Authorize]
-  [HttpPost("{id:int}/create-revision")]
+  [HttpPost("{id:int}/revisions")]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
   [ProducesResponseType(409)]
@@ -69,7 +69,7 @@ public class GuitaristsController(IGuitaristService guitaristsService) : BaseApi
     => (await guitaristsService.GetRevisionSnapshotAsync(revisionId, Actor)).ToActionResult();
 
   [AllowAnonymous]
-  [HttpPatch("revisions/{revisionId:int}/edit")]
+  [HttpPatch("revisions/{revisionId:int}")]
   [ProducesResponseType(200)]
   [ProducesResponseType(400)]
   [ProducesResponseType(401)]
