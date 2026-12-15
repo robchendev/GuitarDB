@@ -157,6 +157,33 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: 'string-sets',
+            lazy: async () => ({
+              Component: (await import('./routes/string-sets/string-sets'))
+                .default,
+            }),
+          },
+          {
+            path: 'string-sets/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/string-sets/string-set'))
+                .default,
+            }),
+          },
+          {
+            path: 'string-sets/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/string-sets/history')).default,
+            }),
+          },
+          {
+            path: 'string-sets/:id/revisions/:revisionId1/:revisionId2?',
+            lazy: async () => ({
+              Component: (await import('./routes/string-sets/revision'))
+                .default,
+            }),
+          },
+          {
             element: <RequireAuth />,
             children: [
               {
@@ -207,6 +234,28 @@ const router = createBrowserRouter([
                 lazy: async () => ({
                   Component: (await import('./routes/pickups/edit-revision'))
                     .default,
+                }),
+              },
+              {
+                path: 'string-sets/create',
+                lazy: async () => ({
+                  Component: (await import('./routes/string-sets/create'))
+                    .default,
+                }),
+              },
+              {
+                path: 'string-sets/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/string-sets/edit'))
+                    .default,
+                }),
+              },
+              {
+                path: 'string-sets/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (
+                    await import('./routes/string-sets/edit-revision')
+                  ).default,
                 }),
               },
               {

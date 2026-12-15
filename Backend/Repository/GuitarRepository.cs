@@ -86,10 +86,18 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         .Select(p => new PickupExcerptDto
         {
           Id = p.PickupId,
-          Maker = p.Pickup.Maker,
+          Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
           Name = p.Pickup.Name,
           Type = p.Pickup.Type!.Value.ToString()
         }).ToList() : new List<PickupExcerptDto>(),
+      StringSet = includeBase && g.StringSet != null ? new StringSetExcerptDto
+      {
+        Id = g.StringSet.Id,
+        Brand = g.StringSet.Brand == null ? null : new BrandExcerptDto { Id = g.StringSet.Brand.Id, Name = g.StringSet.Brand.Name },
+        Name = g.StringSet.Name,
+        WrapMaterial = g.StringSet.WrapMaterial,
+        Gauge = g.StringSet.Gauge
+      } : null,
       FingerboardMaterial = g.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.FingerboardMaterialId).Select(m => m.Name).First() },
       FingerboardMaterialConstruction = g.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.FingerboardMaterialConstructionId).Select(m => m.Name).First() },
       FingerboardMaterialGrade = g.FingerboardMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.FingerboardMaterialGradeId).Select(m => m.Name).First() },
@@ -176,10 +184,18 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
           .Select(p => new PickupExcerptDto
           {
             Id = p.PickupId,
-            Maker = p.Pickup.Maker,
+            Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
             Name = p.Pickup.Name,
             Type = p.Pickup.Type!.Value.ToString()
           }).ToList(),
+        StringSet = r.StringSet == null ? null : new StringSetExcerptDto
+        {
+          Id = r.StringSet.Id,
+          Brand = r.StringSet.Brand == null ? null : new BrandExcerptDto { Id = r.StringSet.Brand.Id, Name = r.StringSet.Brand.Name },
+          Name = r.StringSet.Name,
+          WrapMaterial = r.StringSet.WrapMaterial,
+          Gauge = r.StringSet.Gauge
+        },
         // Resolve labels by key in the same statement without making the planner reorder 22 more joins.
         FingerboardMaterial = r.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.FingerboardMaterialId).Select(m => m.Name).First() },
         FingerboardMaterialConstruction = r.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.FingerboardMaterialConstructionId).Select(m => m.Name).First() },

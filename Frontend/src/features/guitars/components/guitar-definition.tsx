@@ -8,6 +8,7 @@ import {
 import type { EntityDefinition, EntityField } from '@/types/entities';
 import type { FilterCategory } from '@/types/entity-filters';
 import { pickupLabel, type PickupExcerpt } from '@/types/pickup';
+import { stringSetLabel } from '@/types/string-set';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -77,6 +78,17 @@ const pickups: EntityField<Guitar> = {
       ),
     ),
   }),
+};
+
+const stringSet: EntityField<Guitar> = {
+  key: 'stringSet',
+  label: 'Installed string set',
+  value: ({ stringSet }) =>
+    stringSet ? (
+      <Link to={`/string-sets/${stringSet.id}`}>
+        {stringSetLabel(stringSet)}
+      </Link>
+    ) : null,
 };
 
 const specifications: EntityField<Guitar>[] = [
@@ -229,7 +241,10 @@ export const guitarDefinition: EntityDefinition<
   ],
   detailFields: [brand, luthier, country],
   detailSections: [
-    { title: 'Specifications', fields: [...specifications, pickups] },
+    {
+      title: 'Specifications',
+      fields: [...specifications, pickups, stringSet],
+    },
     { title: 'Materials', fields: materials },
   ],
   revisionFields: [
@@ -244,6 +259,7 @@ export const guitarDefinition: EntityDefinition<
     country,
     ...specifications,
     pickups,
+    stringSet,
     ...materials,
   ],
 };

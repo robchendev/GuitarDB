@@ -6,7 +6,7 @@ public class PickupRevisionSnapshotDto : IRevisionSnapshotDto
 {
   public required int Id { get; set; }
   public int? PickupId { get; set; }
-  public required string Maker { get; set; }
+  public BrandExcerptDto? Brand { get; set; }
   public required string Name { get; set; }
   public string? Type { get; set; }
   public string? Description { get; set; }

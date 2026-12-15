@@ -6,11 +6,14 @@ import { useNavigate } from 'react-router';
 import { revisionPath } from '@/config/paths';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
+import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { entityFieldHints } from '@/constants/entity-field-hints';
 import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
 import { getLuthiersQueryOptions } from '@/lib/entities/get-luthiers';
+import { getStringSetLookupQueryOptions } from '@/lib/entities/get-string-sets';
 import { draftOptions } from '@/lib/drafts';
+import { stringSetLabel } from '@/types/string-set';
 
 import { useSaveGuitar } from '../api/save-guitar';
 import { guitarFieldLabels } from '../constants/field-labels';
@@ -53,9 +56,10 @@ export function GuitarForm({
           : mode === 'edit'
             ? id
             : null,
-        ({ pickups, ...values }) => ({
+        ({ pickups, stringSet, ...values }) => ({
           ...values,
           pickupIds: pickups.map(({ id }) => id),
+          stringSetId: stringSet?.id ?? null,
           brandSearch: undefined,
           luthierSearch: undefined,
         }),
@@ -76,6 +80,9 @@ export function GuitarForm({
         luthierId: loaded?.luthier?.id ?? null,
         luthierSearch: loaded?.luthier?.name ?? '',
         pickups: loaded?.pickups ?? [],
+        stringSet: loaded?.stringSet
+          ? { id: loaded.stringSet.id, name: stringSetLabel(loaded.stringSet) }
+          : null,
         countryId: loaded?.country?.id ?? null,
         guitarTypeId: loaded?.guitarType?.id ?? null,
         guitarBodyShapeId: loaded?.guitarBodyShape?.id ?? null,
@@ -133,6 +140,7 @@ export function GuitarForm({
         values.weightGrams === (loaded?.weightGrams ?? null) &&
         values.pickups.length === loadedPickupIds.size &&
         values.pickups.every(({ id }) => loadedPickupIds.has(id)) &&
+        values.stringSet?.id === loaded.stringSet?.id &&
         guitarMaterialFields.every(
           ({ key }) => values[`${key}Id`] === (loaded?.[key]?.id ?? null),
         )
@@ -150,6 +158,7 @@ export function GuitarForm({
           brandId: input.brandId,
           luthierId: input.luthierId,
           pickupIds: input.pickups.map(({ id }) => id),
+          stringSetId: input.stringSet?.id ?? null,
           countryId: input.countryId,
           guitarTypeId: input.guitarTypeId,
           guitarBodyShapeId: input.guitarBodyShapeId,
@@ -218,6 +227,18 @@ export function GuitarForm({
         />
         <GuitarSpecifications initial={loaded} />
         <GuitarPickupsField />
+        <Controller<Values, 'stringSet'>
+          name="stringSet"
+          render={({ field }) => (
+            <RelationshipPicker
+              label="Installed string set"
+              plural="string sets"
+              value={field.value}
+              onChange={field.onChange}
+              queryOptions={getStringSetLookupQueryOptions}
+            />
+          )}
+        />
         <GuitarMaterials initial={loaded} />
       </RevisionFields>
     </EntityForm>
