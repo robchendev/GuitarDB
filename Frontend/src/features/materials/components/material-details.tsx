@@ -11,9 +11,9 @@ import { DeleteMaterialDialog } from './delete-material-dialog';
 import { materialDefinitions } from './material-definition';
 
 export function MaterialDetails({
-  resource = 'materials',
+  resource,
 }: {
-  resource?: MaterialResource;
+  resource: MaterialResource;
 }) {
   const { roles } = useAuth();
   const navigate = useNavigate();

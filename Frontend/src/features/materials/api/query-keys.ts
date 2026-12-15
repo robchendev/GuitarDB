@@ -13,7 +13,7 @@ export async function invalidateMaterialReferences() {
 }
 
 export async function invalidateMaterialQueries(
-  resource: MaterialResource = 'materials',
+  resource: MaterialResource,
 ) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: [resource] }),
