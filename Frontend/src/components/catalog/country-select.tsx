@@ -35,7 +35,6 @@ export function CountrySelect({
         label={label}
         hint={hint}
         plural="countries"
-        placeholder="Search country by name or #ID..."
         selected={countries.find((country) => country.id === value) ?? null}
         onSelect={(country) => onChange(country?.id ?? null)}
         query={query}

@@ -36,6 +36,7 @@ function LookupInput<T extends LookupReference>(props: InputProps<T, false>) {
 
 export function EntityLookup<T extends LookupReference>({
   label,
+  staticLabel = false,
   hint,
   plural,
   selected,
@@ -46,7 +47,7 @@ export function EntityLookup<T extends LookupReference>({
   pending,
   error,
   disabled = false,
-  placeholder = `Search ${label.toLowerCase()} by name or #ID...`,
+  collapsedPlaceholder,
   isOptionDisabled,
   name,
   selectRef,
@@ -57,6 +58,7 @@ export function EntityLookup<T extends LookupReference>({
   maxSearchLength = 100,
 }: {
   label: string;
+  staticLabel?: boolean;
   hint?: string | undefined;
   plural: string;
   selected: T | null;
@@ -67,7 +69,7 @@ export function EntityLookup<T extends LookupReference>({
   pending: boolean;
   error: Error | null;
   disabled?: boolean;
-  placeholder?: string;
+  collapsedPlaceholder?: string;
   isOptionDisabled?: (option: T) => boolean;
   name?: string;
   selectRef?: (instance: SelectInstance<T> | null) => void;
@@ -107,7 +109,13 @@ export function EntityLookup<T extends LookupReference>({
     : 'Press Enter to search.';
   return (
     <div className={styles.picker}>
-      <label htmlFor={id}>{label}</label>
+      {staticLabel ? (
+        <span id={`${id}-label`} className={styles.staticLabel}>
+          {label}
+        </span>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
       {hint && (
         <p id={`${id}-hint`} className={field.hint}>
           {hint}
@@ -119,6 +127,7 @@ export function EntityLookup<T extends LookupReference>({
         ref={assignRef}
         {...(onBlur ? { onBlur } : {})}
         inputId={id}
+        aria-labelledby={staticLabel ? `${id}-label` : undefined}
         instanceId={id}
         value={selected}
         onChange={(option) => {
@@ -135,7 +144,13 @@ export function EntityLookup<T extends LookupReference>({
         }}
         menuIsOpen={listOpen}
         onMenuOpen={() => setMenuOpen(true)}
-        onMenuClose={() => setMenuOpen(false)}
+        onMenuClose={() => {
+          setMenuOpen(false);
+          if (collapsedPlaceholder !== undefined) {
+            setDraft('');
+            setValidationError(null);
+          }
+        }}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
           if (options.length > 0 && !searchError) {
@@ -177,7 +192,12 @@ export function EntityLookup<T extends LookupReference>({
         blurInputOnSelect={false}
         tabSelectsValue={!inlineMenu}
         isDisabled={disabled}
-        placeholder={placeholder}
+        controlShouldRenderValue={
+          collapsedPlaceholder === undefined || !listOpen
+        }
+        placeholder={
+          (listOpen ? undefined : collapsedPlaceholder) ?? 'Name or #ID'
+        }
         loadingMessage={() => 'Loading...'}
         noOptionsMessage={() =>
           message ?? (matches ? `No ${plural} found.` : 'Press Enter to search')
@@ -214,7 +234,10 @@ export function EntityLookup<T extends LookupReference>({
           }),
         }}
         classNames={{
-          control: () => styles.control ?? '',
+          control: ({ isDisabled }) =>
+            isDisabled && collapsedPlaceholder !== undefined
+              ? `${styles.control} ${styles.controlDisabled}`
+              : (styles.control ?? ''),
           valueContainer: () => styles.value ?? '',
           placeholder: () => styles.placeholder ?? '',
           indicatorsContainer: () => styles.indicators ?? '',

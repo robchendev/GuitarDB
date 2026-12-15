@@ -15,19 +15,15 @@
   gap: 16px;
 }
 
-.catalogButton {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 38px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-align: start;
-  cursor: pointer;
+.materials {
+  display: grid;
+  gap: 16px;
 }
 
-.materials {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.materialRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 
   @media (width <= 48rem) {
     grid-template-columns: minmax(0, 1fr);

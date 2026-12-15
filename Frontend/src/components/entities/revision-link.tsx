@@ -4,6 +4,7 @@ import {
   brandRevisionPath,
   guitaristRevisionPath,
   luthierRevisionPath,
+  materialRevisionPath,
   pickupRevisionPath,
   revisionPath,
   stringSetRevisionPath,
@@ -23,6 +24,8 @@ export function RevisionLink({
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
     revision.entityType !== 'Luthier' &&
+    revision.entityType !== 'Material' &&
+    revision.entityType !== 'Construction / Grade' &&
     revision.entityType !== 'Pickup' &&
     revision.entityType !== 'String set' &&
     revision.entityType !== 'Guitarist'
@@ -61,7 +64,22 @@ export function RevisionLink({
                   stringSetId: revision.entityId,
                   id: revision.id,
                 })
-              : revisionPath({ guitarId: revision.entityId, id: revision.id });
+              : revision.entityType === 'Material'
+                ? materialRevisionPath(
+                    'materials',
+                    revision.entityId,
+                    revision.id,
+                  )
+                : revision.entityType === 'Construction / Grade'
+                  ? materialRevisionPath(
+                      'material-construction-grades',
+                      revision.entityId,
+                      revision.id,
+                    )
+                  : revisionPath({
+                      guitarId: revision.entityId,
+                      id: revision.id,
+                    });
   return (
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}

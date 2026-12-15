@@ -24,4 +24,6 @@ public class RevisionMetadata : BaseAuditableEntity
   public GuitaristRevision? GuitaristRevision { get; set; }
   public PickupRevision? PickupRevision { get; set; }
   public StringSetRevision? StringSetRevision { get; set; }
+  public MaterialRevision? MaterialRevision { get; set; }
+  public MaterialConstructionGradeRevision? MaterialConstructionGradeRevision { get; set; }
 }

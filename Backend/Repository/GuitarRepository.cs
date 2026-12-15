@@ -21,9 +21,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         .Select(t => new CatalogExcerptDto { Id = t.Id, Name = t.Name }).ToListAsync(),
       Materials = await context.Materials.OrderBy(m => m.Name).ThenBy(m => m.Id)
         .Select(m => new CatalogExcerptDto { Id = m.Id, Name = m.Name }).ToListAsync(),
-      MaterialConstructions = await context.MaterialConstructions.OrderBy(m => m.Name).ThenBy(m => m.Id)
-        .Select(m => new CatalogExcerptDto { Id = m.Id, Name = m.Name }).ToListAsync(),
-      MaterialGrades = await context.MaterialGrades.OrderBy(m => m.Name).ThenBy(m => m.Id)
+      MaterialConstructionGrades = await context.MaterialConstructionGrades.OrderBy(m => m.Name).ThenBy(m => m.Id)
         .Select(m => new CatalogExcerptDto { Id = m.Id, Name = m.Name }).ToListAsync()
     };
 
@@ -32,10 +30,8 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
   public Task<bool> GuitarBracingTypeExistsAsync(int id) => context.GuitarBracingTypes.AnyAsync(t => t.Id == id);
   public async Task<bool> MaterialsExistAsync(int[] ids)
     => await context.Materials.CountAsync(m => ids.Contains(m.Id)) == ids.Length;
-  public async Task<bool> MaterialConstructionsExistAsync(int[] ids)
-    => await context.MaterialConstructions.CountAsync(m => ids.Contains(m.Id)) == ids.Length;
-  public async Task<bool> MaterialGradesExistAsync(int[] ids)
-    => await context.MaterialGrades.CountAsync(m => ids.Contains(m.Id)) == ids.Length;
+  public async Task<bool> MaterialConstructionGradesExistAsync(int[] ids)
+    => await context.MaterialConstructionGrades.CountAsync(m => ids.Contains(m.Id)) == ids.Length;
 
   public async Task<GuitarDto?> GetByIdAsync(int id)
   {
@@ -99,23 +95,17 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         Gauge = g.StringSet.Gauge
       } : null,
       FingerboardMaterial = g.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.FingerboardMaterialId).Select(m => m.Name).First() },
-      FingerboardMaterialConstruction = g.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.FingerboardMaterialConstructionId).Select(m => m.Name).First() },
-      FingerboardMaterialGrade = g.FingerboardMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.FingerboardMaterialGradeId).Select(m => m.Name).First() },
+      FingerboardMaterialConstructionGrade = g.FingerboardMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = g.FingerboardMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == g.FingerboardMaterialConstructionGradeId).Select(m => m.Name).First() },
       NeckMaterial = g.NeckMaterialId == null ? null : new CatalogExcerptDto { Id = g.NeckMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.NeckMaterialId).Select(m => m.Name).First() },
-      NeckMaterialConstruction = g.NeckMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.NeckMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.NeckMaterialConstructionId).Select(m => m.Name).First() },
-      NeckMaterialGrade = g.NeckMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.NeckMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.NeckMaterialGradeId).Select(m => m.Name).First() },
+      NeckMaterialConstructionGrade = g.NeckMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = g.NeckMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == g.NeckMaterialConstructionGradeId).Select(m => m.Name).First() },
       TopMaterial = g.TopMaterialId == null ? null : new CatalogExcerptDto { Id = g.TopMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.TopMaterialId).Select(m => m.Name).First() },
-      TopMaterialConstruction = g.TopMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.TopMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.TopMaterialConstructionId).Select(m => m.Name).First() },
-      TopMaterialGrade = g.TopMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.TopMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.TopMaterialGradeId).Select(m => m.Name).First() },
+      TopMaterialConstructionGrade = g.TopMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = g.TopMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == g.TopMaterialConstructionGradeId).Select(m => m.Name).First() },
       BackMaterial = g.BackMaterialId == null ? null : new CatalogExcerptDto { Id = g.BackMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.BackMaterialId).Select(m => m.Name).First() },
-      BackMaterialConstruction = g.BackMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.BackMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.BackMaterialConstructionId).Select(m => m.Name).First() },
-      BackMaterialGrade = g.BackMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.BackMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.BackMaterialGradeId).Select(m => m.Name).First() },
+      BackMaterialConstructionGrade = g.BackMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = g.BackMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == g.BackMaterialConstructionGradeId).Select(m => m.Name).First() },
       SidesMaterial = g.SidesMaterialId == null ? null : new CatalogExcerptDto { Id = g.SidesMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.SidesMaterialId).Select(m => m.Name).First() },
-      SidesMaterialConstruction = g.SidesMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.SidesMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.SidesMaterialConstructionId).Select(m => m.Name).First() },
-      SidesMaterialGrade = g.SidesMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.SidesMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.SidesMaterialGradeId).Select(m => m.Name).First() },
+      SidesMaterialConstructionGrade = g.SidesMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = g.SidesMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == g.SidesMaterialConstructionGradeId).Select(m => m.Name).First() },
       BridgeMaterial = g.BridgeMaterialId == null ? null : new CatalogExcerptDto { Id = g.BridgeMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.BridgeMaterialId).Select(m => m.Name).First() },
-      BridgeMaterialConstruction = g.BridgeMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = g.BridgeMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == g.BridgeMaterialConstructionId).Select(m => m.Name).First() },
-      BridgeMaterialGrade = g.BridgeMaterialGradeId == null ? null : new CatalogExcerptDto { Id = g.BridgeMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == g.BridgeMaterialGradeId).Select(m => m.Name).First() },
+      BridgeMaterialConstructionGrade = g.BridgeMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = g.BridgeMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == g.BridgeMaterialConstructionGradeId).Select(m => m.Name).First() },
       BindingMaterial = g.BindingMaterialId == null ? null : new CatalogExcerptDto { Id = g.BindingMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.BindingMaterialId).Select(m => m.Name).First() },
       SaddleMaterial = g.SaddleMaterialId == null ? null : new CatalogExcerptDto { Id = g.SaddleMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.SaddleMaterialId).Select(m => m.Name).First() },
       NutMaterial = g.NutMaterialId == null ? null : new CatalogExcerptDto { Id = g.NutMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.NutMaterialId).Select(m => m.Name).First() },
@@ -198,23 +188,17 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         },
         // Resolve labels by key in the same statement without making the planner reorder 22 more joins.
         FingerboardMaterial = r.FingerboardMaterialId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.FingerboardMaterialId).Select(m => m.Name).First() },
-        FingerboardMaterialConstruction = r.FingerboardMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.FingerboardMaterialConstructionId).Select(m => m.Name).First() },
-        FingerboardMaterialGrade = r.FingerboardMaterialGradeId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == r.FingerboardMaterialGradeId).Select(m => m.Name).First() },
+        FingerboardMaterialConstructionGrade = r.FingerboardMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = r.FingerboardMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == r.FingerboardMaterialConstructionGradeId).Select(m => m.Name).First() },
         NeckMaterial = r.NeckMaterialId == null ? null : new CatalogExcerptDto { Id = r.NeckMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.NeckMaterialId).Select(m => m.Name).First() },
-        NeckMaterialConstruction = r.NeckMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.NeckMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.NeckMaterialConstructionId).Select(m => m.Name).First() },
-        NeckMaterialGrade = r.NeckMaterialGradeId == null ? null : new CatalogExcerptDto { Id = r.NeckMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == r.NeckMaterialGradeId).Select(m => m.Name).First() },
+        NeckMaterialConstructionGrade = r.NeckMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = r.NeckMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == r.NeckMaterialConstructionGradeId).Select(m => m.Name).First() },
         TopMaterial = r.TopMaterialId == null ? null : new CatalogExcerptDto { Id = r.TopMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.TopMaterialId).Select(m => m.Name).First() },
-        TopMaterialConstruction = r.TopMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.TopMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.TopMaterialConstructionId).Select(m => m.Name).First() },
-        TopMaterialGrade = r.TopMaterialGradeId == null ? null : new CatalogExcerptDto { Id = r.TopMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == r.TopMaterialGradeId).Select(m => m.Name).First() },
+        TopMaterialConstructionGrade = r.TopMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = r.TopMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == r.TopMaterialConstructionGradeId).Select(m => m.Name).First() },
         BackMaterial = r.BackMaterialId == null ? null : new CatalogExcerptDto { Id = r.BackMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.BackMaterialId).Select(m => m.Name).First() },
-        BackMaterialConstruction = r.BackMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.BackMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.BackMaterialConstructionId).Select(m => m.Name).First() },
-        BackMaterialGrade = r.BackMaterialGradeId == null ? null : new CatalogExcerptDto { Id = r.BackMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == r.BackMaterialGradeId).Select(m => m.Name).First() },
+        BackMaterialConstructionGrade = r.BackMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = r.BackMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == r.BackMaterialConstructionGradeId).Select(m => m.Name).First() },
         SidesMaterial = r.SidesMaterialId == null ? null : new CatalogExcerptDto { Id = r.SidesMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.SidesMaterialId).Select(m => m.Name).First() },
-        SidesMaterialConstruction = r.SidesMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.SidesMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.SidesMaterialConstructionId).Select(m => m.Name).First() },
-        SidesMaterialGrade = r.SidesMaterialGradeId == null ? null : new CatalogExcerptDto { Id = r.SidesMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == r.SidesMaterialGradeId).Select(m => m.Name).First() },
+        SidesMaterialConstructionGrade = r.SidesMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = r.SidesMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == r.SidesMaterialConstructionGradeId).Select(m => m.Name).First() },
         BridgeMaterial = r.BridgeMaterialId == null ? null : new CatalogExcerptDto { Id = r.BridgeMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.BridgeMaterialId).Select(m => m.Name).First() },
-        BridgeMaterialConstruction = r.BridgeMaterialConstructionId == null ? null : new CatalogExcerptDto { Id = r.BridgeMaterialConstructionId.Value, Name = context.MaterialConstructions.Where(m => m.Id == r.BridgeMaterialConstructionId).Select(m => m.Name).First() },
-        BridgeMaterialGrade = r.BridgeMaterialGradeId == null ? null : new CatalogExcerptDto { Id = r.BridgeMaterialGradeId.Value, Name = context.MaterialGrades.Where(m => m.Id == r.BridgeMaterialGradeId).Select(m => m.Name).First() },
+        BridgeMaterialConstructionGrade = r.BridgeMaterialConstructionGradeId == null ? null : new CatalogExcerptDto { Id = r.BridgeMaterialConstructionGradeId.Value, Name = context.MaterialConstructionGrades.Where(m => m.Id == r.BridgeMaterialConstructionGradeId).Select(m => m.Name).First() },
         BindingMaterial = r.BindingMaterialId == null ? null : new CatalogExcerptDto { Id = r.BindingMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.BindingMaterialId).Select(m => m.Name).First() },
         SaddleMaterial = r.SaddleMaterialId == null ? null : new CatalogExcerptDto { Id = r.SaddleMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.SaddleMaterialId).Select(m => m.Name).First() },
         NutMaterial = r.NutMaterialId == null ? null : new CatalogExcerptDto { Id = r.NutMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.NutMaterialId).Select(m => m.Name).First() },

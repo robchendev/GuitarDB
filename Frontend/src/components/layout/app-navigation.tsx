@@ -4,14 +4,10 @@ import {
   MdMenu,
   MdOutlineDarkMode,
   MdOutlineLightMode,
-  MdOutlineAdminPanelSettings,
   MdOutlineLogout,
   MdOutlineNotifications,
   MdOutlinePerson2,
   MdOutlineSettings,
-  MdOutlineSquare,
-  MdOutlineSupervisorAccount,
-  MdOutlineWarehouse,
 } from 'react-icons/md';
 import { Link, NavLink, useLocation } from 'react-router';
 
@@ -50,6 +46,43 @@ export function AppNavigation({
     sidebar.current?.close();
     if (userMenu.current) userMenu.current.open = false;
   }, [location.key]);
+  useEffect(() => {
+    const dialog = sidebar.current;
+    if (!dialog) return;
+
+    let startedOnBackdrop = false;
+    const isBackdrop = ({ target, clientX, clientY }: MouseEvent) => {
+      if (target !== dialog) return false;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return (
+        clientX < left || clientX >= right || clientY < top || clientY >= bottom
+      );
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.isPrimary)
+        startedOnBackdrop = event.button === 0 && isBackdrop(event);
+    };
+    const reset = () => {
+      startedOnBackdrop = false;
+    };
+    const onClick = (event: MouseEvent) => {
+      const shouldClose =
+        startedOnBackdrop && event.detail > 0 && isBackdrop(event);
+      reset();
+      if (shouldClose) dialog.close();
+    };
+
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointercancel', reset);
+    dialog.addEventListener('close', reset);
+    dialog.addEventListener('click', onClick);
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointercancel', reset);
+      dialog.removeEventListener('close', reset);
+      dialog.removeEventListener('click', onClick);
+    };
+  }, []);
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
       if (
@@ -94,7 +127,11 @@ export function AppNavigation({
             aria-label="Open navigation"
             aria-haspopup="dialog"
             aria-controls={navigationId}
-            onClick={() => sidebar.current?.showModal()}
+            onClick={(event) => {
+              // WebKit can click a button without focusing it.
+              event.currentTarget.focus();
+              sidebar.current?.showModal();
+            }}
           >
             <MdMenu aria-hidden="true" />
           </button>
@@ -182,7 +219,6 @@ export function AppNavigation({
         ref={sidebar}
         id={navigationId}
         aria-labelledby={titleId}
-        closedby="any"
       >
         <div className={styles.toolbar}>
           <div className={styles.start}>
@@ -246,43 +282,46 @@ export function AppNavigation({
             </li>
             <li>
               <NavLink to="/users" end>
-                <MdOutlineSupervisorAccount aria-hidden="true" />
                 Users
               </NavLink>
             </li>
             <li>
               <NavLink to="/guitars" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Guitars
               </NavLink>
             </li>
             <li>
               <NavLink to="/brands" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Brands
               </NavLink>
             </li>
             <li>
               <NavLink to="/luthiers" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Luthiers
               </NavLink>
             </li>
             <li>
+              <NavLink to="/materials" end>
+                Materials
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/material-construction-grades" end>
+                Construction / Grade
+              </NavLink>
+            </li>
+            <li>
               <NavLink to="/pickups" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Pickups
               </NavLink>
             </li>
             <li>
               <NavLink to="/string-sets" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 String sets
               </NavLink>
             </li>
             <li>
               <NavLink to="/guitarists" end>
-                <MdOutlinePerson2 aria-hidden="true" />
                 Guitarists
               </NavLink>
             </li>
@@ -293,7 +332,6 @@ export function AppNavigation({
               <ul>
                 <li>
                   <NavLink to="/moderation" end>
-                    <MdOutlineAdminPanelSettings aria-hidden="true" />
                     Moderation controls
                   </NavLink>
                 </li>
@@ -305,44 +343,32 @@ export function AppNavigation({
               <h3>Admin</h3>
               <ul>
                 <li>
-                  <NavLink to="/admin/materials" end>
-                    <MdOutlineWarehouse aria-hidden="true" />
-                    Material catalog
-                  </NavLink>
-                </li>
-                <li>
                   <NavLink to="/admin/users" end>
-                    <MdOutlineAdminPanelSettings aria-hidden="true" />
                     User Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/verifications" end>
-                    <MdOutlineAdminPanelSettings aria-hidden="true" />
                     Guitarist links
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/guitars" end>
-                    <MdOutlineSquare aria-hidden="true" />
                     Guitar Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/brands" end>
-                    <MdOutlineWarehouse aria-hidden="true" />
                     Brand Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/luthiers" end>
-                    <MdOutlineWarehouse aria-hidden="true" />
                     Luthier Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/guitarists" end>
-                    <MdOutlinePerson2 aria-hidden="true" />
                     Guitarist Manager
                   </NavLink>
                 </li>

@@ -24,8 +24,7 @@ import { guitarFieldLabels } from '../constants/field-labels';
 const filterCatalog = {
   ...specificationOptions,
   materials: [{ id: 101, name: 'Rosewood' }],
-  materialConstructions: [{ id: 102, name: 'Solid' }],
-  materialGrades: [{ id: 103, name: 'AAA' }],
+  materialConstructionGrades: [{ id: 103, name: 'Solid AAA' }],
 };
 
 describe('material filter picker', () => {
@@ -74,16 +73,12 @@ describe('material filter picker', () => {
       await user.click(trigger);
       const dialog = screen.getByRole('dialog', { name: 'Add field' });
       const category =
-        options === 'materials'
-          ? 'Material'
-          : options === 'materialConstructions'
-            ? 'Construction'
-            : 'Grade';
+        options === 'materials' ? 'Material' : 'Construction / Grade';
       await user.click(within(dialog).getByRole('button', { name: category }));
       await user.click(
         within(dialog).getByRole('button', {
           name: guitarFieldLabels[key].replace(
-            / (material|construction|grade)$/,
+            / (material|construction \/ grade)$/,
             '',
           ),
         }),
@@ -132,8 +127,8 @@ describe('material filter picker', () => {
     },
   );
 
-  it.each(['topMaterialId', 'topMaterialGradeId'])(
-    'keeps existing %s links working',
+  it.each(['topMaterialId', 'topMaterialConstructionGradeId'])(
+    'opens %s filter links',
     async (field) => {
       const value = field === 'topMaterialId' ? 101 : 103;
       const filters = { operator: 'and', items: [{ field, value }] };
@@ -159,7 +154,7 @@ describe('material filter picker', () => {
           name:
             field === 'topMaterialId'
               ? 'Top material: Rosewood'
-              : 'Top grade: AAA',
+              : 'Top construction / grade: Solid AAA',
         }),
       ).toBeVisible();
     },
@@ -169,9 +164,9 @@ describe('material filter picker', () => {
     'navigates a %i-level configuration and saves only one condition',
     async (depth) => {
       const field = guitarDefinition.filterFields?.find(
-        ({ key }) => key === 'backMaterialGradeId',
+        ({ key }) => key === 'backMaterialConstructionGradeId',
       );
-      if (!field) throw new Error('Missing Back grade filter.');
+      if (!field) throw new Error('Missing back construction / grade filter.');
       let entries: (FilterCategory | FilterField)[] = [field];
       for (let index = depth; index > 0; index--)
         entries = [
@@ -216,7 +211,7 @@ describe('material filter picker', () => {
         }),
       );
       expect(
-        screen.getByRole('combobox', { name: 'Back grade' }),
+        screen.getByRole('combobox', { name: 'Back construction / grade' }),
       ).toHaveFocus();
       expect(
         within(screen.getByRole('navigation', { name: 'Field picker path' }))
@@ -237,7 +232,7 @@ describe('material filter picker', () => {
       expect(leaf).toHaveFocus();
       await user.keyboard('{Enter}AAA{Enter}');
       await user.click(
-        await screen.findByRole('option', { name: 'AAA (#103)' }),
+        await screen.findByRole('option', { name: 'Solid AAA (#103)' }),
       );
       expect(trigger).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -248,7 +243,7 @@ describe('material filter picker', () => {
         ),
       ).toEqual({
         operator: 'and',
-        items: [{ field: 'backMaterialGradeId', value: 103 }],
+        items: [{ field: 'backMaterialConstructionGradeId', value: 103 }],
       });
       await user.click(trigger);
       await user.keyboard('{Escape}');
