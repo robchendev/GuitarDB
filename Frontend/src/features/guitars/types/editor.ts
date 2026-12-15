@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { EditorMode, EntityFormProps } from '@/types/entities';
+import { relationshipOptionSchema } from '@/lib/entities/get-lookup-options';
 import { pickupExcerptSchema } from '@/types/pickup';
 import { createRevisionContentSchema } from '@/types/revisions';
 
@@ -30,6 +31,7 @@ export const formSchema = createRevisionContentSchema(guitarFieldLabels)
     luthierId: z.number().int().positive().nullable(),
     luthierSearch: relationshipSearch(guitarFieldLabels.luthier),
     pickups: z.array(pickupExcerptSchema),
+    stringSet: relationshipOptionSchema.nullable(),
     countryId: z.string().nullable(),
     guitarTypeId: z.number().int().positive().nullable(),
     guitarBodyShapeId: z.number().int().positive().nullable(),

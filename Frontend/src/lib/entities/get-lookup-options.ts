@@ -3,12 +3,12 @@ import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 
-const optionSchema = z.object({
+export const relationshipOptionSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
 });
 
-export type RelationshipOption = z.infer<typeof optionSchema>;
+export type RelationshipOption = z.infer<typeof relationshipOptionSchema>;
 
 export function getLookupOptionsQueryOptions(
   entity: 'guitars' | 'brands' | 'luthiers',
@@ -34,10 +34,14 @@ export function getLookupOptionsQueryOptions(
         params.set('name', search);
       }
       return (
-        await request(`${entity}/lookup?${params}`, optionSchema.array(), {
-          signal,
-          anonymous: publicOnly,
-        })
+        await request(
+          `${entity}/lookup?${params}`,
+          relationshipOptionSchema.array(),
+          {
+            signal,
+            anonymous: publicOnly,
+          },
+        )
       ).data;
     },
   });

@@ -14,6 +14,7 @@ public class BaseGuitarDto
   public int? NumberOfFrets { get; set; }
   public decimal? ScaleLength { get; set; }
   public List<PickupExcerptDto> Pickups { get; set; } = [];
+  public StringSetExcerptDto? StringSet { get; set; }
   public bool? IsLeftHanded { get; set; }
   public int? WeightGrams { get; set; }
   public CatalogExcerptDto? FingerboardMaterial { get; set; }

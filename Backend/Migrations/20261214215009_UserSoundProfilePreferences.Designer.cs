@@ -570,6 +570,10 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("sides_material_id");
 
+                    b.Property<int?>("StringSetId")
+                        .HasColumnType("integer")
+                        .HasColumnName("string_set_id");
+
                     b.Property<int?>("TopMaterialConstructionId")
                         .HasColumnType("integer")
                         .HasColumnName("top_material_construction_id");
@@ -663,6 +667,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("SidesMaterialId")
                         .HasDatabaseName("ix_guitars_sides_material_id");
+
+                    b.HasIndex("StringSetId")
+                        .HasDatabaseName("ix_guitars_string_set_id");
 
                     b.HasIndex("TopMaterialConstructionId")
                         .HasDatabaseName("ix_guitars_top_material_construction_id");
@@ -1076,6 +1083,10 @@ namespace Backend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_id");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -1085,23 +1096,16 @@ namespace Backend.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_locked");
 
-                    b.Property<string>("Maker")
-                        .IsRequired()
+                    b.Property<string>("LegacyMaker")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("maker");
+                        .HasColumnName("legacy_maker");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
-
-                    b.Property<string>("NormalizedMaker")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("text")
-                        .HasColumnName("normalized_maker")
-                        .HasComputedColumnSql("lower(maker)", true);
 
                     b.Property<string>("NormalizedName")
                         .ValueGeneratedOnAddOrUpdate()
@@ -1122,9 +1126,9 @@ namespace Backend.Migrations
                     b.HasKey("Id")
                         .HasName("pk_pickups");
 
-                    b.HasIndex("NormalizedMaker", "NormalizedName")
+                    b.HasIndex("BrandId", "NormalizedName")
                         .IsUnique()
-                        .HasDatabaseName("ix_pickups_normalized_maker_normalized_name");
+                        .HasDatabaseName("ix_pickups_brand_id_normalized_name");
 
                     b.ToTable("pickups", (string)null);
                 });
@@ -1361,6 +1365,10 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("sides_material_id");
 
+                    b.Property<int?>("StringSetId")
+                        .HasColumnType("integer")
+                        .HasColumnName("string_set_id");
+
                     b.Property<int?>("TopMaterialConstructionId")
                         .HasColumnType("integer")
                         .HasColumnName("top_material_construction_id");
@@ -1457,6 +1465,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("SidesMaterialId")
                         .HasDatabaseName("ix_guitar_revisions_sides_material_id");
+
+                    b.HasIndex("StringSetId")
+                        .HasDatabaseName("ix_guitar_revisions_string_set_id");
 
                     b.HasIndex("TopMaterialConstructionId")
                         .HasDatabaseName("ix_guitar_revisions_top_material_construction_id");
@@ -1576,16 +1587,19 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_id");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
-                    b.Property<string>("Maker")
-                        .IsRequired()
+                    b.Property<string>("LegacyMaker")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("maker");
+                        .HasColumnName("legacy_maker");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1603,6 +1617,9 @@ namespace Backend.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_pickup_revisions");
+
+                    b.HasIndex("BrandId")
+                        .HasDatabaseName("ix_pickup_revisions_brand_id");
 
                     b.HasIndex("PickupId")
                         .HasDatabaseName("ix_pickup_revisions_pickup_id");
@@ -1677,6 +1694,55 @@ namespace Backend.Migrations
                         .HasDatabaseName("ix_revision_metadatas_version");
 
                     b.ToTable("revision_metadatas", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.StringSetRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Gauge")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("gauge");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int?>("StringSetId")
+                        .HasColumnType("integer")
+                        .HasColumnName("string_set_id");
+
+                    b.Property<string>("WrapMaterial")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("wrap_material");
+
+                    b.HasKey("Id")
+                        .HasName("pk_string_set_revisions");
+
+                    b.HasIndex("BrandId")
+                        .HasDatabaseName("ix_string_set_revisions_brand_id");
+
+                    b.HasIndex("StringSetId")
+                        .HasDatabaseName("ix_string_set_revisions_string_set_id");
+
+                    b.ToTable("string_set_revisions", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Role", b =>
@@ -1796,6 +1862,68 @@ namespace Backend.Migrations
 
                             t.HasCheckConstraint("ck_sound_profile_votes_tone", "tone BETWEEN 0 AND 10");
                         });
+                });
+
+            modelBuilder.Entity("Backend.Entities.StringSet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Gauge")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("gauge");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_locked");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("WrapMaterial")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("wrap_material");
+
+                    b.HasKey("Id")
+                        .HasName("pk_string_sets");
+
+                    b.HasIndex("BrandId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_string_sets_brand_id_normalized_name");
+
+                    b.ToTable("string_sets", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>
@@ -2379,6 +2507,11 @@ namespace Backend.Migrations
                         .HasForeignKey("SidesMaterialId")
                         .HasConstraintName("fk_guitars_materials_sides_material_id");
 
+                    b.HasOne("Backend.Entities.StringSet", "StringSet")
+                        .WithMany("Guitars")
+                        .HasForeignKey("StringSetId")
+                        .HasConstraintName("fk_guitars_string_sets_string_set_id");
+
                     b.HasOne("Backend.Entities.Catalog.MaterialConstruction", "TopMaterialConstruction")
                         .WithMany()
                         .HasForeignKey("TopMaterialConstructionId")
@@ -2476,6 +2609,8 @@ namespace Backend.Migrations
                     b.Navigation("SidesMaterialConstruction");
 
                     b.Navigation("SidesMaterialGrade");
+
+                    b.Navigation("StringSet");
 
                     b.Navigation("TopMaterial");
 
@@ -2801,6 +2936,16 @@ namespace Backend.Migrations
                     b.Navigation("Actor");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Pickup", b =>
+                {
+                    b.HasOne("Backend.Entities.Brand", "Brand")
+                        .WithMany("Pickups")
+                        .HasForeignKey("BrandId")
+                        .HasConstraintName("fk_pickups_brands_brand_id");
+
+                    b.Navigation("Brand");
+                });
+
             modelBuilder.Entity("Backend.Entities.ReviewComment", b =>
                 {
                     b.HasOne("Backend.Entities.User", "Author")
@@ -2994,6 +3139,11 @@ namespace Backend.Migrations
                         .HasForeignKey("SidesMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_sides_material_id");
 
+                    b.HasOne("Backend.Entities.StringSet", "StringSet")
+                        .WithMany()
+                        .HasForeignKey("StringSetId")
+                        .HasConstraintName("fk_guitar_revisions_string_sets_string_set_id");
+
                     b.HasOne("Backend.Entities.Catalog.MaterialConstruction", "TopMaterialConstruction")
                         .WithMany()
                         .HasForeignKey("TopMaterialConstructionId")
@@ -3096,6 +3246,8 @@ namespace Backend.Migrations
                     b.Navigation("SidesMaterialConstruction");
 
                     b.Navigation("SidesMaterialGrade");
+
+                    b.Navigation("StringSet");
 
                     b.Navigation("TopMaterial");
 
@@ -3374,6 +3526,11 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
                 {
+                    b.HasOne("Backend.Entities.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .HasConstraintName("fk_pickup_revisions_brands_brand_id");
+
                     b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
                         .WithOne("PickupRevision")
                         .HasForeignKey("Backend.Entities.Revision.PickupRevision", "Id")
@@ -3386,6 +3543,8 @@ namespace Backend.Migrations
                         .HasForeignKey("PickupId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_pickup_revisions_pickups_pickup_id");
+
+                    b.Navigation("Brand");
 
                     b.Navigation("Pickup");
 
@@ -3419,6 +3578,33 @@ namespace Backend.Migrations
                     b.Navigation("UpdatedBy");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.StringSetRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .HasConstraintName("fk_string_set_revisions_brands_brand_id");
+
+                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
+                        .WithOne("StringSetRevision")
+                        .HasForeignKey("Backend.Entities.Revision.StringSetRevision", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_string_set_revisions_revision_metadatas_id");
+
+                    b.HasOne("Backend.Entities.StringSet", "StringSet")
+                        .WithMany("Revisions")
+                        .HasForeignKey("StringSetId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_string_set_revisions_string_sets_string_set_id");
+
+                    b.Navigation("Brand");
+
+                    b.Navigation("RevisionMetadata");
+
+                    b.Navigation("StringSet");
+                });
+
             modelBuilder.Entity("Backend.Entities.SoundProfileVote", b =>
                 {
                     b.HasOne("Backend.Entities.Guitar", "Guitar")
@@ -3438,6 +3624,16 @@ namespace Backend.Migrations
                     b.Navigation("Guitar");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Entities.StringSet", b =>
+                {
+                    b.HasOne("Backend.Entities.Brand", "Brand")
+                        .WithMany("StringSets")
+                        .HasForeignKey("BrandId")
+                        .HasConstraintName("fk_string_sets_brands_brand_id");
+
+                    b.Navigation("Brand");
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>
@@ -3526,7 +3722,11 @@ namespace Backend.Migrations
                 {
                     b.Navigation("Guitars");
 
+                    b.Navigation("Pickups");
+
                     b.Navigation("Revisions");
+
+                    b.Navigation("StringSets");
                 });
 
             modelBuilder.Entity("Backend.Entities.Catalog.Country", b =>
@@ -3593,11 +3793,20 @@ namespace Backend.Migrations
                     b.Navigation("LuthierRevision");
 
                     b.Navigation("PickupRevision");
+
+                    b.Navigation("StringSetRevision");
                 });
 
             modelBuilder.Entity("Backend.Entities.Role", b =>
                 {
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("Backend.Entities.StringSet", b =>
+                {
+                    b.Navigation("Guitars");
+
+                    b.Navigation("Revisions");
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>

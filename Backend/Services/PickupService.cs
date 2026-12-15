@@ -45,7 +45,7 @@ public class PickupService(
     if (pickup == null)
       return ServiceResult<RevisionHistory>.Failure(400, $"Pickup ID '{entityId}' does not exist");
     var page = await revisions.GetRevisionExcerptsAsync(content, parameters, entityId);
-    return ServiceResult<RevisionHistory>.Success(200, new RevisionHistory($"{pickup.Maker} {pickup.Name}", page));
+    return ServiceResult<RevisionHistory>.Success(200, new RevisionHistory($"{pickup.Brand?.Name} {pickup.Name}".Trim(), page));
   }
 
   public async Task<ServiceResult<PickupRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
@@ -66,8 +66,8 @@ public class PickupService(
     var diff = RevisionDiffDto.FromSnapshots(entityId, oldRevision, newRevision);
     if (oldRevision.Name != newRevision.Name)
       diff.Changes["name"] = new Change { Old = oldRevision.Name, New = newRevision.Name };
-    if (oldRevision.Maker != newRevision.Maker)
-      diff.Changes["maker"] = new Change { Old = oldRevision.Maker, New = newRevision.Maker };
+    if (oldRevision.Brand?.Id != newRevision.Brand?.Id || oldRevision.Brand?.Name != newRevision.Brand?.Name)
+      diff.Changes["brand"] = new Change { Old = oldRevision.Brand, New = newRevision.Brand };
     if (oldRevision.Type != newRevision.Type)
       diff.Changes["type"] = new Change { Old = oldRevision.Type, New = newRevision.Type };
     if (oldRevision.Description != newRevision.Description)

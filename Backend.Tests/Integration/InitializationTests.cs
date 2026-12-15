@@ -197,10 +197,11 @@ public sealed class InitializationTests
     Assert.Equal(guitar.BrandId, snapshot.BrandId);
     Assert.Equal(guitar.LuthierId, snapshot.LuthierId);
     var metadata = await context.RevisionMetadatas.Include(m => m.GuitarRevision)
-      .Include(m => m.BrandRevision).Include(m => m.LuthierRevision).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
+      .Include(m => m.BrandRevision).Include(m => m.LuthierRevision)
+      .Include(m => m.StringSetRevision).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
     Assert.NotEmpty(metadata);
     Assert.All(metadata, row =>
-      Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision }.OfType<object>()));
+      Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.StringSetRevision }.OfType<object>()));
   }
 
   [Fact]
