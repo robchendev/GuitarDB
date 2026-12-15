@@ -3,6 +3,8 @@ namespace Backend.Data.Seed;
 using System.Text.Json;
 using Backend.Entities;
 using Backend.Entities.Catalog;
+using Backend.Entities.Revision;
+using Backend.Enums;
 using Backend.Common;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -53,18 +55,45 @@ public class Seed
     await context.SaveChangesAsync();
   }
 
-  public static async Task SeedMaterialOptionsAsync(DataContext context)
+  public static async Task SeedMaterialConstructionGradesAsync(DataContext context)
   {
-    await AddMissingOptionsAsync(context.Materials, "Materials.json", material => material.Name);
-    await AddMissingOptionsAsync(context.MaterialGrades, "MaterialGrades.json", grade => grade.Name);
+    if (await context.MaterialConstructionGrades.AnyAsync() || await context.MaterialConstructionGradeRevisions.AnyAsync())
+      return;
+
+    var entries = await LoadSeedDataAsync<MaterialConstructionGrade>("MaterialConstructionGrades.json");
+    var baselines = entries.Select(_ => new RevisionMetadata
+    {
+      Status = RevisionStatus.Committed,
+      Version = 1,
+      Comment = "Initial construction / grade seed"
+    }).ToArray();
+    context.RevisionMetadatas.AddRange(baselines);
+    await context.SaveChangesAsync();
+    foreach (var (entry, metadata) in entries.Zip(baselines))
+      entry.Revisions.Add(new MaterialConstructionGradeRevision(metadata.Id) { Name = entry.Name });
+    context.MaterialConstructionGrades.AddRange(entries);
     await context.SaveChangesAsync();
   }
 
-  private static async Task AddMissingOptionsAsync<T>(DbSet<T> optionsSet, string file, Func<T, string> name) where T : class
+  public static async Task SeedMaterialsAsync(DataContext context)
   {
-    var names = (await optionsSet.AsNoTracking().ToListAsync()).Select(option => name(option).Trim())
-      .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    optionsSet.AddRange((await LoadSeedDataAsync<T>(file)).Where(option => names.Add(name(option).Trim())));
+    // Do not reinsert defaults after someone renames or deletes an entry.
+    if (await context.Materials.AnyAsync() || await context.MaterialRevisions.AnyAsync())
+      return;
+
+    await SeedTable<Material>(context, "Materials.json");
+    var materials = await context.Materials.OrderBy(m => m.Id).ToListAsync();
+    var baselines = materials.Select(_ => new RevisionMetadata
+    {
+      Status = RevisionStatus.Committed,
+      Version = 1,
+      Comment = "Initial material seed"
+    }).ToArray();
+    context.RevisionMetadatas.AddRange(baselines);
+    await context.SaveChangesAsync();
+    context.MaterialRevisions.AddRange(materials.Zip(baselines, (material, metadata) =>
+      new MaterialRevision(metadata.Id) { MaterialId = material.Id, Name = material.Name }));
+    await context.SaveChangesAsync();
   }
 
   public static async Task SeedTable<T>(DataContext context, string seedFileName) where T : class

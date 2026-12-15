@@ -121,7 +121,7 @@ internal static class StagingSampleData
   {
     var materials = (await context.Materials.OrderBy(material => material.Id).ToListAsync())
       .ToLookup(material => material.Name.Trim(), StringComparer.OrdinalIgnoreCase);
-    var grades = (await context.MaterialGrades.OrderBy(grade => grade.Id).ToListAsync())
+    var grades = (await context.MaterialConstructionGrades.OrderBy(grade => grade.Id).ToListAsync())
       .ToLookup(grade => grade.Name.Trim(), StringComparer.OrdinalIgnoreCase);
     return Woods.Select(wood => new SampleWood(
       materials[wood.Top].First().Id, materials[wood.Back].First().Id, grades[wood.Grade].First().Id)).ToArray();
@@ -130,7 +130,7 @@ internal static class StagingSampleData
   private static void ApplyWoods(BaseGuitarEntity guitar, SampleWood woods)
   {
     guitar.TopMaterialId = woods.TopId;
-    guitar.TopMaterialGradeId = woods.GradeId;
+    guitar.TopMaterialConstructionGradeId = woods.GradeId;
     guitar.BackMaterialId = woods.BackId;
     guitar.SidesMaterialId = woods.BackId;
   }

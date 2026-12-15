@@ -2,6 +2,12 @@
   min-width: 0;
 }
 
+.staticLabel {
+  display: block;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .control {
   margin-top: 4px;
   border: 1px solid var(--control-border);
@@ -16,6 +22,16 @@
   /* React Select suppresses the control outline with !important. */
   outline: 2px solid var(--color-focus) !important;
   outline-offset: 2px;
+}
+
+.controlDisabled {
+  border-color: var(--borderColor-muted);
+  background: color-mix(in srgb, var(--color-page) 95%, black);
+  color: var(--fgColor-muted);
+
+  .placeholder {
+    color: color-mix(in srgb, var(--fgColor-muted) 65%, var(--color-text));
+  }
 }
 
 .value {

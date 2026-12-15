@@ -16,7 +16,7 @@ export function RevisionFields({
   children,
 }: {
   labels: RevisionFieldLabels;
-  hints: Record<keyof RevisionFieldLabels, string>;
+  hints?: Record<keyof RevisionFieldLabels, string>;
   children?: ReactNode;
 }) {
   const {
@@ -32,7 +32,7 @@ export function RevisionFields({
     <>
       <TextInput
         label={labels.name}
-        hint={hints.name}
+        hint={hints?.name}
         required
         {...register('name')}
         error={errors.name?.message}
@@ -40,7 +40,7 @@ export function RevisionFields({
       <div className={`${styles.field} ${styles.description}`}>
         <TextArea
           label={labels.description}
-          hint={hints.description}
+          hint={hints?.description}
           rows={8}
           {...register('description')}
           error={errors.description?.message}
@@ -51,7 +51,7 @@ export function RevisionFields({
       <div className={styles.field}>
         <TextArea
           label={labels.comment}
-          hint={hints.comment}
+          hint={hints?.comment}
           rows={4}
           required
           {...register('comment')}

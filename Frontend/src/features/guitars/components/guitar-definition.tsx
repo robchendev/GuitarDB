@@ -145,6 +145,22 @@ const materials: EntityField<Guitar>[] = guitarMaterialFields.map(
     value: (record) => lookupLabel(record[key]),
   }),
 );
+const materialDetails: EntityField<Guitar>[] = guitarMaterialFields.map(
+  ({ key, options }) => {
+    const path =
+      options === 'materials' ? '/materials' : '/material-construction-grades';
+    return {
+      key,
+      label: guitarFieldLabels[key],
+      value: (record) => {
+        const material = record[key];
+        return material ? (
+          <Link to={`${path}/${material.id}`}>{material.name}</Link>
+        ) : null;
+      },
+    };
+  },
+);
 
 const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
   ...cachedFilter(
@@ -155,7 +171,7 @@ const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
     (catalog) => catalog[options],
   ),
   pickerLabel: guitarFieldLabels[key].replace(
-    / (material|construction|grade)$/,
+    / (material|construction \/ grade)$/,
     '',
   ),
 }));
@@ -182,8 +198,7 @@ const specificationFilters = [
 ];
 const materialCategories: FilterCategory[] = [
   { key: 'materials', label: 'Material' },
-  { key: 'materialConstructions', label: 'Construction' },
-  { key: 'materialGrades', label: 'Grade' },
+  { key: 'materialConstructionGrades', label: 'Construction / Grade' },
 ].map(({ key, label }) => ({
   key,
   label,
@@ -245,7 +260,7 @@ export const guitarDefinition: EntityDefinition<
       title: 'Specifications',
       fields: [...specifications, pickups, stringSet],
     },
-    { title: 'Materials', fields: materials },
+    { title: 'Materials', fields: materialDetails },
   ],
   revisionFields: [
     {
