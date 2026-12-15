@@ -19,6 +19,7 @@ export function UserProfile() {
   const member = useOutletContext<Member>();
   const { username: routeUsername } = useParams();
   const { user } = useAuth();
+  const isOwner = member.id === user?.id;
   const username = member.username ?? routeUsername ?? '';
   const base = `/users/${encodeURIComponent(username)}`;
   const query = useQuery(getUserProfileQueryOptions(username));
@@ -67,12 +68,12 @@ export function UserProfile() {
         )
       }
     >
-      {profile && !query.isError && (
+      {profile && (isOwner || !query.isError) && (
         <UserSoundProfile
           key={member.id}
           userId={member.id}
           username={username}
-          isOwner={member.id === user?.id}
+          isOwner={isOwner}
           publicPreference={profile.soundProfilePreference}
         />
       )}
