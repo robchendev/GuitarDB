@@ -10,27 +10,25 @@ namespace Backend.Repository;
 
 public class UserProfileRepository(DataContext context)
 {
-  private IQueryable<SoundProfileVote> PublicVotes => context.SoundProfileVotes.Where(vote => !vote.User.ExcludeVotes);
   private IQueryable<GuitarReview> PublicReviews => context.GuitarReviews.VisibleReviews(false);
   private IQueryable<ForumPost> PublicPosts => context.ForumPosts
     .Where(post => !post.IsHidden && context.ForumThreads.PublicThreads().Any(thread => thread.Id == post.ThreadId));
 
   public Task<UserProfileDto?> GetProfileAsync(string username, CancellationToken ct)
   {
-    var votes = PublicVotes;
     var posts = PublicPosts;
     var reviews = PublicReviews;
     return context.Users.Where(user => user.NormalizedUserName == username.ToUpperInvariant())
       .Select(user => new UserProfileDto(user.Id, user.CreatedAt,
         context.RevisionMetadatas.Count(revision => revision.CreatedById == user.Id && revision.Status == RevisionStatus.Committed),
-        votes.Count(vote => vote.UserId == user.Id),
+        context.SoundProfileVotes.Count(vote => vote.UserId == user.Id),
         posts.Count(post => post.AuthorId == user.Id),
         reviews.Count(review => review.UserId == user.Id)))
       .SingleOrDefaultAsync(ct);
   }
 
   public Task<PagedList<UserVoteActivityDto>> GetVotesAsync(int userId, PaginationParams page, CancellationToken ct)
-    => PagedList<UserVoteActivityDto>.CreateAsync(PublicVotes.Where(vote => vote.UserId == userId)
+    => PagedList<UserVoteActivityDto>.CreateAsync(context.SoundProfileVotes.Where(vote => vote.UserId == userId)
       .OrderByDescending(vote => vote.UpdatedAt).ThenByDescending(vote => vote.Id)
       .Select(vote => new UserVoteActivityDto(vote.GuitarId, vote.Guitar.Name, vote.UpdatedAt, new SoundProfileInput
       {
