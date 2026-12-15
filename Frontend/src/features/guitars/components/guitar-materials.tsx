@@ -12,6 +12,15 @@ import type { Guitar } from '../types/guitar';
 import { GuitarCatalogField } from './guitar-catalog-field';
 import styles from './guitar-specifications.module.css';
 
+const materialRows = guitarMaterialFields
+  .filter((field) => field.options === 'materials')
+  .map(({ key }) => ({
+    key,
+    constructionGrade: guitarMaterialFields.find(
+      (field) => 'requires' in field && field.requires === `${key}Id`,
+    ),
+  }));
+
 export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
   const { control, setValue } = useFormContext<Values>();
   const values = useWatch({ control });
@@ -20,32 +29,34 @@ export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
     <fieldset className={styles.specifications}>
       <legend>Materials</legend>
       <QueryFeedback query={result} loading="Loading material options..." />
-      <div className={`${styles.fields} ${styles.materials}`}>
-        {guitarMaterialFields.map((material) => (
-          <GuitarCatalogField
-            key={material.key}
-            name={`${material.key}Id`}
-            label={guitarFieldLabels[material.key]}
-            options={result.data?.[material.options] ?? []}
-            selected={initial?.[material.key] ?? null}
-            disabled={!result.data}
-            requiresMaterial={
-              'requires' in material && values[material.requires] == null
-            }
-            onClear={() => {
-              const clearedField = `${material.key}Id`;
-              for (const dependent of guitarMaterialFields) {
-                if (
-                  'requires' in dependent &&
-                  dependent.requires === clearedField
-                )
-                  setValue(`${dependent.key}Id`, null, {
+      <div className={styles.materials}>
+        {materialRows.map(({ key, constructionGrade }) => (
+          <div className={styles.materialRow} key={key}>
+            <GuitarCatalogField
+              name={`${key}Id`}
+              label={guitarFieldLabels[key]}
+              options={result.data?.materials ?? []}
+              selected={initial?.[key] ?? null}
+              disabled={!result.data}
+              onClear={() => {
+                if (constructionGrade)
+                  setValue(`${constructionGrade.key}Id`, null, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
-              }
-            }}
-          />
+              }}
+            />
+            {constructionGrade && (
+              <GuitarCatalogField
+                name={`${constructionGrade.key}Id`}
+                label={guitarFieldLabels[constructionGrade.key]}
+                options={result.data?.[constructionGrade.options] ?? []}
+                selected={initial?.[constructionGrade.key] ?? null}
+                disabled={!result.data}
+                requiresMaterial={values[`${key}Id`] == null}
+              />
+            )}
+          </div>
         ))}
       </div>
     </fieldset>
