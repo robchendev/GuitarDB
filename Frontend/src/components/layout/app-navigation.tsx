@@ -1,17 +1,10 @@
 import { useEffect, useId, useRef, type Ref } from 'react';
 import {
-  MdClose,
   MdMenu,
-  MdOutlineDarkMode,
-  MdOutlineLightMode,
-  MdOutlineAdminPanelSettings,
   MdOutlineLogout,
   MdOutlineNotifications,
   MdOutlinePerson2,
   MdOutlineSettings,
-  MdOutlineSquare,
-  MdOutlineSupervisorAccount,
-  MdOutlineWarehouse,
 } from 'react-icons/md';
 import { Link, NavLink, useLocation } from 'react-router';
 
@@ -184,35 +177,16 @@ export function AppNavigation({
         aria-labelledby={titleId}
         closedby="any"
       >
-        <div className={styles.toolbar}>
-          <div className={styles.start}>
-            <button
-              className={styles.iconButton}
-              type="button"
-              aria-label="Close navigation"
-              onClick={() => sidebar.current?.close()}
-            >
-              <MdClose aria-hidden="true" />
-            </button>
-            <div className={styles.sidebarBrand}>
-              <h2 className={styles.brand} id={titleId}>
-                GuitarDB
-              </h2>
-              <button
-                className={styles.iconButton}
-                type="button"
-                aria-label={themeLabel}
-                title={themeLabel}
-                onClick={toggle}
-              >
-                {theme === 'light' ? (
-                  <MdOutlineDarkMode aria-hidden="true" />
-                ) : (
-                  <MdOutlineLightMode aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
+        <div className={styles.sidebarHeader}>
+          <h2 className={styles.brand} id={titleId}>
+            GuitarDB
+          </h2>
+          <button type="button" onClick={() => sidebar.current?.close()}>
+            Close navigation
+          </button>
+          <button type="button" onClick={toggle}>
+            {themeLabel}
+          </button>
         </div>
         {notice && (
           <p className={styles.themeNotice} role="status">
@@ -246,55 +220,46 @@ export function AppNavigation({
             </li>
             <li>
               <NavLink to="/users" end>
-                <MdOutlineSupervisorAccount aria-hidden="true" />
                 Users
               </NavLink>
             </li>
             <li>
               <NavLink to="/guitars" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Guitars
               </NavLink>
             </li>
             <li>
               <NavLink to="/brands" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Brands
               </NavLink>
             </li>
             <li>
               <NavLink to="/luthiers" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Luthiers
               </NavLink>
             </li>
             <li>
               <NavLink to="/materials" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Materials
               </NavLink>
             </li>
             <li>
               <NavLink to="/material-construction-grades" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Construction / Grade
               </NavLink>
             </li>
             <li>
               <NavLink to="/pickups" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 Pickups
               </NavLink>
             </li>
             <li>
               <NavLink to="/string-sets" end>
-                <MdOutlineWarehouse aria-hidden="true" />
                 String sets
               </NavLink>
             </li>
             <li>
               <NavLink to="/guitarists" end>
-                <MdOutlinePerson2 aria-hidden="true" />
                 Guitarists
               </NavLink>
             </li>
@@ -305,7 +270,6 @@ export function AppNavigation({
               <ul>
                 <li>
                   <NavLink to="/moderation" end>
-                    <MdOutlineAdminPanelSettings aria-hidden="true" />
                     Moderation controls
                   </NavLink>
                 </li>
@@ -318,37 +282,31 @@ export function AppNavigation({
               <ul>
                 <li>
                   <NavLink to="/admin/users" end>
-                    <MdOutlineAdminPanelSettings aria-hidden="true" />
                     User Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/verifications" end>
-                    <MdOutlineAdminPanelSettings aria-hidden="true" />
                     Guitarist links
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/guitars" end>
-                    <MdOutlineSquare aria-hidden="true" />
                     Guitar Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/brands" end>
-                    <MdOutlineWarehouse aria-hidden="true" />
                     Brand Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/luthiers" end>
-                    <MdOutlineWarehouse aria-hidden="true" />
                     Luthier Manager
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/admin/guitarists" end>
-                    <MdOutlinePerson2 aria-hidden="true" />
                     Guitarist Manager
                   </NavLink>
                 </li>
