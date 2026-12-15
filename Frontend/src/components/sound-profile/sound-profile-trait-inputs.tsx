@@ -24,10 +24,6 @@ export function SoundProfileTraitInputs({
   return (
     <fieldset disabled={disabled} className={styles.traitInputs}>
       <legend className={styles.visuallyHidden}>Your trait ratings</legend>
-      <p id={`${id}-hint`}>
-        Click a scale or use arrow keys to rate. Press Space to select the
-        current value; Reset leaves a trait unanswered.
-      </p>
       {soundProfileTraits.map((trait) => (
         <Controller
           key={trait.key}
@@ -83,7 +79,7 @@ export function SoundProfileTraitInputs({
                           ? 'Unanswered'
                           : `${getSoundProfileDisplayValue(field.value)}, ${trait.low} to ${trait.high}`
                       }
-                      aria-describedby={`${id}-${trait.key}-scale ${hintId} ${id}-hint`}
+                      aria-describedby={`${id}-${trait.key}-scale ${hintId}`}
                       onChange={(event) =>
                         change(Number(event.currentTarget.value) + 5)
                       }
