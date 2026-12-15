@@ -47,6 +47,7 @@ export function EntityLookup<T extends LookupReference>({
   error,
   disabled = false,
   placeholder = `Search ${label.toLowerCase()} by name or #ID...`,
+  collapsedPlaceholder,
   isOptionDisabled,
   name,
   selectRef,
@@ -68,6 +69,7 @@ export function EntityLookup<T extends LookupReference>({
   error: Error | null;
   disabled?: boolean;
   placeholder?: string;
+  collapsedPlaceholder?: string;
   isOptionDisabled?: (option: T) => boolean;
   name?: string;
   selectRef?: (instance: SelectInstance<T> | null) => void;
@@ -114,7 +116,7 @@ export function EntityLookup<T extends LookupReference>({
         </p>
       )}
       <Select<T>
-        openMenuOnFocus={focusOnMount}
+        openMenuOnFocus={focusOnMount || collapsedPlaceholder !== undefined}
         {...(name === undefined ? {} : { name })}
         ref={assignRef}
         {...(onBlur ? { onBlur } : {})}
@@ -135,7 +137,13 @@ export function EntityLookup<T extends LookupReference>({
         }}
         menuIsOpen={listOpen}
         onMenuOpen={() => setMenuOpen(true)}
-        onMenuClose={() => setMenuOpen(false)}
+        onMenuClose={() => {
+          setMenuOpen(false);
+          if (collapsedPlaceholder !== undefined) {
+            setDraft('');
+            setValidationError(null);
+          }
+        }}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
           if (options.length > 0 && !searchError) {
@@ -177,7 +185,12 @@ export function EntityLookup<T extends LookupReference>({
         blurInputOnSelect={false}
         tabSelectsValue={!inlineMenu}
         isDisabled={disabled}
-        placeholder={placeholder}
+        controlShouldRenderValue={
+          collapsedPlaceholder === undefined || !listOpen
+        }
+        placeholder={
+          !listOpen ? (collapsedPlaceholder ?? placeholder) : placeholder
+        }
         loadingMessage={() => 'Loading...'}
         noOptionsMessage={() =>
           message ?? (matches ? `No ${plural} found.` : 'Press Enter to search')
