@@ -5,11 +5,14 @@ import {
   MaterialFormForMaterial,
   MaterialFormForConstructionGrade,
 } from '@/features/materials/components/material-form';
+import type { EditorMode } from '@/types/entities';
 
 export default function EditMaterial({
   resource,
+  mode,
 }: {
   resource: MaterialResource;
+  mode: EditorMode;
 }) {
   return (
     <EntityEditor
@@ -19,7 +22,7 @@ export default function EditMaterial({
           ? MaterialFormForMaterial
           : MaterialFormForConstructionGrade
       }
-      mode="edit"
+      mode={mode}
     />
   );
 }
