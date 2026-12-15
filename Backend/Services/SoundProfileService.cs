@@ -80,7 +80,7 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
       if (!account.Moderator
         && await context.ModerationSettings.AnyAsync(s => s.ReviewsPaused, cancellationToken))
         return ServiceResult<bool>.Failure(403, "New or replacement review text is temporarily paused.");
-      await profiles.SaveReviewAsync(guitarId, actorId, input.Review.Trim(), cancellationToken);
+      await profiles.SaveReviewAsync(guitarId, actorId, MultilineText.Normalize(input.Review), cancellationToken);
       return ServiceResult<bool>.Success(200, true);
     }, cancellationToken);
 
