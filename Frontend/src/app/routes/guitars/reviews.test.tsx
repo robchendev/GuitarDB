@@ -9,13 +9,13 @@ import {
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { soundProfileKeys } from '@/features/guitars/api/sound-profile-query-keys';
+import type { SoundProfileVote } from '@/features/guitars/types/sound-profile';
+import { queryClient } from '@/lib/react-query';
 import {
   emptySoundProfile,
   soundProfileValuesSchema,
-  type SoundProfileVote,
-} from '@/features/guitars/types/sound-profile';
-import { soundProfileKeys } from '@/features/guitars/api/sound-profile-query-keys';
-import { queryClient } from '@/lib/react-query';
+} from '@/lib/sound-profile/values';
 import { getSession, setCurrentUser } from '@/stores/session';
 import {
   guitar,

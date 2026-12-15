@@ -1,0 +1,41 @@
+.preferenceEditor {
+  display: grid;
+  gap: 12px;
+  max-width: 70ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.activity {
+  display: grid;
+  gap: 12px;
+}
+
+.activityList {
+  display: grid;
+  gap: 12px;
+  max-width: 70ch;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+
+  li {
+    display: grid;
+    gap: 6px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--color-panel);
+  }
+
+  time {
+    color: var(--fgColor-muted);
+    font-size: 0.875rem;
+  }
+}
+
+.excerpt {
+  white-space: pre-wrap;
+}

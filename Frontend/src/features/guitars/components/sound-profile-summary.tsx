@@ -1,15 +1,16 @@
 import { useState } from 'react';
 
+import { SoundProfileBar } from '@/components/sound-profile/sound-profile-bar';
+import { SoundProfileTraitRow } from '@/components/sound-profile/sound-profile-trait-row';
+import traitStyles from '@/components/sound-profile/sound-profile-traits.module.css';
 import actions from '@/components/ui/actions.module.css';
-
 import {
   getSoundProfileDisplayValue,
   soundProfileTraits,
-} from '../constants/sound-profile-traits';
+} from '@/lib/sound-profile/traits';
+
 import type { SoundProfileSummary as Summary } from '../types/sound-profile';
 
-import { SoundProfileBar } from './sound-profile-bar';
-import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profiles.module.css';
 
 export function SoundProfileSummary({ summary }: { summary: Summary }) {
@@ -33,7 +34,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
           </button>
         ))}
       </div>
-      <div className={styles.summary} aria-live="polite">
+      <div className={traitStyles.summary} aria-live="polite">
         {soundProfileTraits.map((trait) => {
           const { key, low, high } = trait;
           const aggregate = summary[key];
@@ -48,7 +49,7 @@ export function SoundProfileSummary({ summary }: { summary: Summary }) {
               key={key}
               trait={trait}
               action={
-                <p className={styles.summaryValue}>
+                <p className={traitStyles.summaryValue}>
                   <span>
                     {value === null ? 'No ratings' : value.toFixed(1)}
                   </span>

@@ -1,4 +1,4 @@
-import styles from './sound-profiles.module.css';
+import styles from './sound-profile-traits.module.css';
 
 export function SoundProfileBar({
   value,
