@@ -2,6 +2,7 @@ import { createElement, type ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 
 import type { MaterialResource } from '@/features/materials/types/material';
+import type { EditorMode } from '@/types/entities';
 
 const resources: MaterialResource[] = [
   'materials',
@@ -33,8 +34,19 @@ export const materialReadRoutes = [
   ),
 ];
 
-export const materialEditorRoutes = [
-  ...route('/create', () => import('./create')),
-  ...route('/:id/edit', () => import('./edit')),
-  ...route('/:id/revisions/:revisionId/edit', () => import('./edit-revision')),
-];
+const editorModes = [
+  ['/create', 'create'],
+  ['/:id/edit', 'edit'],
+  ['/:id/revisions/:revisionId/edit', 'revision'],
+] as const satisfies readonly (readonly [string, EditorMode])[];
+
+export const materialEditorRoutes: RouteObject[] = resources.flatMap(
+  (resource) =>
+    editorModes.map(([suffix, mode]) => ({
+      path: `${resource}${suffix}`,
+      lazy: async () => {
+        const { default: Editor } = await import('./edit');
+        return { Component: () => createElement(Editor, { resource, mode }) };
+      },
+    })),
+);
