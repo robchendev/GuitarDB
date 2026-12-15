@@ -41,7 +41,7 @@ it('requires a named confirmation modal and refreshes options after deletion', a
     });
   const user = userEvent.setup();
   const { router } = renderRoute(
-    <MaterialDetails />,
+    <MaterialDetails resource="materials" />,
     '/materials/42',
     '/materials/:id',
     [{ path: '/materials', element: <h1>Materials</h1> }],
@@ -97,7 +97,11 @@ it('keeps referenced-material failures in the modal without losing the lookup', 
     ),
   );
   const user = userEvent.setup();
-  renderRoute(<MaterialDetails />, '/materials/42', '/materials/:id');
+  renderRoute(
+    <MaterialDetails resource="materials" />,
+    '/materials/42',
+    '/materials/:id',
+  );
   await user.click(
     await screen.findByRole('button', { name: 'Delete material' }),
   );
