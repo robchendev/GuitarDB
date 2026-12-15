@@ -3,7 +3,6 @@ import type {
   BrandRevisionReference,
   GuitarRevisionReference,
   LuthierRevisionReference,
-  MaterialRevisionReference,
   PickupRevisionReference,
   StringSetRevisionReference,
   GuitaristRevisionReference,
@@ -42,15 +41,12 @@ export function luthierRevisionPath(snapshot: LuthierRevisionReference) {
   return `/luthiers/${snapshot.luthierId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
-export function materialRevisionPath(snapshot: MaterialRevisionReference) {
-  return `/materials/${snapshot.materialId ?? 'new'}/revisions/${snapshot.id}`;
-}
-
-export function constructionGradeRevisionPath(
+export function materialRevisionPath(
+  resource: 'materials' | 'material-construction-grades',
   entityId: number | null,
   revisionId: number,
 ) {
-  return `/material-construction-grades/${entityId ?? 'new'}/revisions/${revisionId}`;
+  return `/${resource}/${entityId ?? 'new'}/revisions/${revisionId}`;
 }
 
 export function pickupRevisionPath(snapshot: PickupRevisionReference) {
