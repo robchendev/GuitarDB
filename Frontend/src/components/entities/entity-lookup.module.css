@@ -25,7 +25,8 @@
 }
 
 .controlDisabled {
-  background: var(--color-panel);
+  border-color: var(--borderColor-muted);
+  background: color-mix(in srgb, var(--color-surface) 82%, var(--color-panel));
   color: var(--fgColor-muted);
 }
 
