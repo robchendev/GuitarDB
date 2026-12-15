@@ -23,14 +23,14 @@ public static class ServiceResultExtensions
     return result.ToActionResult();
   }
 
-  public static IActionResult ToHistoryActionResult(this ServiceResult<RevisionHistory> result, HttpResponse response, string entityType)
+  public static IActionResult ToHistoryActionResult(this ServiceResult<RevisionHistory> result, HttpResponse response, string entityType, bool encodeName = false)
   {
     if (!result.IsSuccess)
       return result.ToActionResult();
 
     var history = result.Data ?? throw new InvalidOperationException("Revision history is missing.");
     response.AddPaginationHeader(history.Revisions);
-    response.Headers.Append($"{entityType}-Name", history.EntityName);
+    response.Headers.Append($"{entityType}-Name", encodeName ? Uri.EscapeDataString(history.EntityName) : history.EntityName);
     response.Headers.AccessControlExposeHeaders = $"Pagination, {entityType}-Name";
     return new ObjectResult(history.Revisions) { StatusCode = result.StatusCode };
   }

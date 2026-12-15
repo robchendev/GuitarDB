@@ -30,12 +30,12 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<StringSet> StringSets { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
   public DbSet<Guitarist> Guitarists { get; set; }
+  public DbSet<Material> Materials { get; set; }
 
   // catalog entities (do not have navigation nor revision)
   public DbSet<GuitarBodyShape> GuitarBodyShapes { get; set; }
   public DbSet<GuitarBracingType> GuitarBracingTypes { get; set; }
   public DbSet<GuitarType> GuitarTypes { get; set; }
-  public DbSet<Material> Materials { get; set; }
   public DbSet<MaterialConstruction> MaterialConstructions { get; set; }
   public DbSet<MaterialGrade> MaterialGrades { get; set; }
   public DbSet<Country> Countries { get; set; }
@@ -63,6 +63,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<StringSetRevision> StringSetRevisions { get; set; }
   public DbSet<BrandRevision> BrandRevisions { get; set; }
   public DbSet<GuitaristRevision> GuitaristRevisions { get; set; }
+  public DbSet<MaterialRevision> MaterialRevisions { get; set; }
 
   protected override void OnModelCreating(ModelBuilder builder)
   {

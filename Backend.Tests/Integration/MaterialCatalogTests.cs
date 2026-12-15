@@ -24,9 +24,8 @@ public sealed class MaterialCatalogTests : ApiTest
     using var normal = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
     using var admin = await Member("Administrator", "Admin");
-    var material = await Read<CatalogExcerptDto>(await admin.PostAsJsonAsync("/api/materialcatalog/materials",
-      new { name = "Unused material" }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
-    var path = $"/api/materialcatalog/materials/{material.Id}";
+    var materialId = await CreateMaterial(admin, "Unused material");
+    var path = $"/api/materials/{materialId}";
     await Status(await Anonymous.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     await Status(await normal.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await Status(await moderator.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
@@ -34,8 +33,6 @@ public sealed class MaterialCatalogTests : ApiTest
     await Status(await admin.DeleteAsync(path, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
     var options = await Read<System.Text.Json.JsonElement>(await Anonymous.GetAsync("/api/guitars/specifications", TestContext.Current.CancellationToken));
     Assert.Empty(options.GetProperty("materials").EnumerateArray());
-    await Status(await admin.DeleteAsync("/api/materialcatalog/materialConstructions/1", TestContext.Current.CancellationToken), HttpStatusCode.MethodNotAllowed);
-    await Status(await admin.DeleteAsync("/api/materialcatalog/materialGrades/1", TestContext.Current.CancellationToken), HttpStatusCode.MethodNotAllowed);
   }
 
   [Theory]
@@ -49,8 +46,7 @@ public sealed class MaterialCatalogTests : ApiTest
       "BridgeMaterialId", "BindingMaterialId", "SaddleMaterialId", "NutMaterialId", "BridgePinMaterialId"
     })
     {
-      var material = await Read<CatalogExcerptDto>(await admin.PostAsJsonAsync("/api/materialcatalog/materials",
-        new { name = property }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
+      var materialId = await CreateMaterial(admin, property);
       await InDatabase(async db =>
       {
         BaseGuitarEntity entity;
@@ -63,25 +59,24 @@ public sealed class MaterialCatalogTests : ApiTest
         }
         else entity = new Guitar { Name = property };
         db.Add(entity);
-        db.Entry(entity).Property(property).CurrentValue = material.Id;
+        db.Entry(entity).Property(property).CurrentValue = materialId;
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
       });
-      var response = await admin.DeleteAsync($"/api/materialcatalog/materials/{material.Id}", TestContext.Current.CancellationToken);
+      var response = await admin.DeleteAsync($"/api/materials/{materialId}", TestContext.Current.CancellationToken);
       await Status(response, HttpStatusCode.Conflict);
       Assert.Contains("referenced by a guitar or revision", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
       await InDatabase(async db =>
       {
-        Assert.True(await db.Materials.AnyAsync(m => m.Id == material.Id, TestContext.Current.CancellationToken));
+        Assert.True(await db.Materials.AnyAsync(m => m.Id == materialId, TestContext.Current.CancellationToken));
         var query = revision
           ? db.GuitarRevisions.Where(g => g.Name == property).Select(g => EF.Property<int?>(g, property))
           : db.Guitars.Where(g => g.Name == property).Select(g => EF.Property<int?>(g, property));
-        Assert.Equal(material.Id, await query.SingleAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(materialId, await query.SingleAsync(TestContext.Current.CancellationToken));
       });
     }
   }
 
   [Theory]
-  [InlineData("materials")]
   [InlineData("materialConstructions")]
   [InlineData("materialGrades")]
   public async Task Add_and_rename_require_administration_and_preserve_IDs_and_catalog_options(string type)
@@ -111,7 +106,6 @@ public sealed class MaterialCatalogTests : ApiTest
   }
 
   [Theory]
-  [InlineData("materials")]
   [InlineData("materialConstructions")]
   [InlineData("materialGrades")]
   public async Task Names_are_validated_and_duplicates_are_trimmed_case_insensitive_and_scoped(string type)
@@ -129,7 +123,7 @@ public sealed class MaterialCatalogTests : ApiTest
       TestContext.Current.CancellationToken), HttpStatusCode.Created);
     await Status(await admin.PutAsJsonAsync($"{path}/{second.Id}",
       new { name = " MASTER " }, TestContext.Current.CancellationToken), HttpStatusCode.Conflict);
-    var otherType = type == "materials" ? "materialGrades" : "materials";
+    var otherType = type == "materialConstructions" ? "materialGrades" : "materialConstructions";
     await Read<CatalogExcerptDto>(await admin.PostAsJsonAsync($"/api/materialcatalog/{otherType}",
       new { name = "Master" }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
     await Status(await admin.PutAsJsonAsync($"{path}/999999", new { name = "Missing" }, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
@@ -137,10 +131,8 @@ public sealed class MaterialCatalogTests : ApiTest
   }
 
   [Theory]
-  [InlineData("materials", false)]
   [InlineData("materialConstructions", false)]
   [InlineData("materialGrades", false)]
-  [InlineData("materials", true)]
   [InlineData("materialConstructions", true)]
   [InlineData("materialGrades", true)]
   public async Task Concurrent_adds_or_renames_cannot_commit_duplicate_normalized_names(string type, bool rename)
@@ -177,27 +169,28 @@ public sealed class MaterialCatalogTests : ApiTest
   {
     using var author = await Member();
     using var admin = await Member("Administrator", "Admin");
-    var material = await Read<CatalogExcerptDto>(await admin.PostAsJsonAsync("/api/materialcatalog/materials",
-      new { name = "Original material" }, TestContext.Current.CancellationToken), HttpStatusCode.Created);
-    var snapshot = await Submit(author, "guitars", new { name = "Material guitar", comment = "Initial proposal", topMaterialId = material.Id });
+    var materialId = await CreateMaterial(admin, "Original material");
+    var snapshot = await Submit(author, "guitars", new { name = "Material guitar", comment = "Initial proposal", topMaterialId = materialId });
     var guitarId = (await ReadEntity(admin, "guitars", snapshot)).GetProperty("id").GetInt32();
-    await Read<CatalogExcerptDto>(await admin.PutAsJsonAsync($"/api/materialcatalog/materials/{material.Id}",
-      new { name = "Correct material" }, TestContext.Current.CancellationToken));
+    await Submit(admin, "materials", new { name = "Correct material", comment = "Correct the name" }, materialId);
     var current = await Read<System.Text.Json.JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", TestContext.Current.CancellationToken));
     var historical = await Read<System.Text.Json.JsonElement>(await Anonymous.GetAsync(
       $"/api/guitars/revisions/{snapshot.GetProperty("id")}", TestContext.Current.CancellationToken));
     foreach (var record in new[] { current, historical })
     {
-      Assert.Equal(material.Id, record.GetProperty("topMaterial").GetProperty("id").GetInt32());
+      Assert.Equal(materialId, record.GetProperty("topMaterial").GetProperty("id").GetInt32());
       Assert.Equal("Correct material", record.GetProperty("topMaterial").GetProperty("name").GetString());
     }
     await InDatabase(async db =>
     {
-      Assert.Equal(material.Id, (await db.Guitars.SingleAsync(TestContext.Current.CancellationToken)).TopMaterialId);
-      Assert.Equal(material.Id, (await db.GuitarRevisions.SingleAsync(TestContext.Current.CancellationToken)).TopMaterialId);
-      Assert.Single(await db.RevisionMetadatas.ToListAsync(TestContext.Current.CancellationToken));
+      Assert.Equal(materialId, (await db.Guitars.SingleAsync(TestContext.Current.CancellationToken)).TopMaterialId);
+      Assert.Equal(materialId, (await db.GuitarRevisions.SingleAsync(TestContext.Current.CancellationToken)).TopMaterialId);
+      Assert.Equal(2, await db.MaterialRevisions.CountAsync(TestContext.Current.CancellationToken));
     });
   }
+
+  private static async Task<int> CreateMaterial(HttpClient author, string name)
+    => (await Submit(author, "materials", new { name, comment = "Initial material" })).GetProperty("materialId").GetInt32();
 
   private sealed class WriteBarrier : DbCommandInterceptor
   {

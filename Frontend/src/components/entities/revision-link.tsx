@@ -4,6 +4,7 @@ import {
   brandRevisionPath,
   guitaristRevisionPath,
   luthierRevisionPath,
+  materialRevisionPath,
   pickupRevisionPath,
   revisionPath,
   stringSetRevisionPath,
@@ -23,6 +24,7 @@ export function RevisionLink({
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
     revision.entityType !== 'Luthier' &&
+    revision.entityType !== 'Material' &&
     revision.entityType !== 'Pickup' &&
     revision.entityType !== 'String set' &&
     revision.entityType !== 'Guitarist'
@@ -42,26 +44,34 @@ export function RevisionLink({
       </span>
     );
   const path =
-    revision.entityType === 'Brand'
-      ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
-      : revision.entityType === 'Luthier'
-        ? luthierRevisionPath({ luthierId: revision.entityId, id: revision.id })
-        : revision.entityType === 'Guitarist'
-          ? guitaristRevisionPath({
-              guitaristId: revision.entityId,
+    revision.entityType === 'Material'
+      ? materialRevisionPath({ materialId: revision.entityId, id: revision.id })
+      : revision.entityType === 'Brand'
+        ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
+        : revision.entityType === 'Luthier'
+          ? luthierRevisionPath({
+              luthierId: revision.entityId,
               id: revision.id,
             })
-          : revision.entityType === 'Pickup'
-            ? pickupRevisionPath({
-                pickupId: revision.entityId,
+          : revision.entityType === 'Guitarist'
+            ? guitaristRevisionPath({
+                guitaristId: revision.entityId,
                 id: revision.id,
               })
-            : revision.entityType === 'String set'
-              ? stringSetRevisionPath({
-                  stringSetId: revision.entityId,
+            : revision.entityType === 'Pickup'
+              ? pickupRevisionPath({
+                  pickupId: revision.entityId,
                   id: revision.id,
                 })
-              : revisionPath({ guitarId: revision.entityId, id: revision.id });
+              : revision.entityType === 'String set'
+                ? stringSetRevisionPath({
+                    stringSetId: revision.entityId,
+                    id: revision.id,
+                  })
+                : revisionPath({
+                    guitarId: revision.entityId,
+                    id: revision.id,
+                  });
   return (
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}

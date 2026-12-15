@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 export const materialCatalogs = {
-  materials: 'Materials',
   materialConstructions: 'Material constructions',
   materialGrades: 'Material grades',
 } as const;

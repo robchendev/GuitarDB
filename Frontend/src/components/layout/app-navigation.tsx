@@ -269,6 +269,12 @@ export function AppNavigation({
               </NavLink>
             </li>
             <li>
+              <NavLink to="/materials" end>
+                <MdOutlineWarehouse aria-hidden="true" />
+                Materials
+              </NavLink>
+            </li>
+            <li>
               <NavLink to="/pickups" end>
                 <MdOutlineWarehouse aria-hidden="true" />
                 Pickups
@@ -307,7 +313,7 @@ export function AppNavigation({
                 <li>
                   <NavLink to="/admin/materials" end>
                     <MdOutlineWarehouse aria-hidden="true" />
-                    Material catalog
+                    Material constructions and grades
                   </NavLink>
                 </li>
                 <li>

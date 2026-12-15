@@ -154,26 +154,6 @@ namespace Backend.Migrations
                     b.ToTable("guitar_types", (string)null);
                 });
 
-            modelBuilder.Entity("Backend.Entities.Catalog.Material", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.HasKey("Id")
-                        .HasName("pk_materials");
-
-                    b.ToTable("materials", (string)null);
-                });
-
             modelBuilder.Entity("Backend.Entities.Catalog.MaterialConstruction", b =>
                 {
                     b.Property<int>("Id")
@@ -978,6 +958,43 @@ namespace Backend.Migrations
                     b.ToTable("luthiers", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.Material", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_locked");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_materials");
+
+                    b.ToTable("materials", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.ModerationAudit", b =>
                 {
                     b.Property<int>("Id")
@@ -1576,6 +1593,35 @@ namespace Backend.Migrations
                         .HasDatabaseName("ix_luthier_revisions_luthier_id");
 
                     b.ToTable("luthier_revisions", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.MaterialRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<int?>("MaterialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("material_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_material_revisions");
+
+                    b.HasIndex("MaterialId")
+                        .HasDatabaseName("ix_material_revisions_material_id");
+
+                    b.ToTable("material_revisions", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
@@ -2388,12 +2434,12 @@ namespace Backend.Migrations
                         .HasForeignKey("BackMaterialGradeId")
                         .HasConstraintName("fk_guitars_material_grades_back_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BackMaterial")
+                    b.HasOne("Backend.Entities.Material", "BackMaterial")
                         .WithMany()
                         .HasForeignKey("BackMaterialId")
                         .HasConstraintName("fk_guitars_materials_back_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BindingMaterial")
+                    b.HasOne("Backend.Entities.Material", "BindingMaterial")
                         .WithMany()
                         .HasForeignKey("BindingMaterialId")
                         .HasConstraintName("fk_guitars_materials_binding_material_id");
@@ -2413,12 +2459,12 @@ namespace Backend.Migrations
                         .HasForeignKey("BridgeMaterialGradeId")
                         .HasConstraintName("fk_guitars_material_grades_bridge_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BridgeMaterial")
+                    b.HasOne("Backend.Entities.Material", "BridgeMaterial")
                         .WithMany()
                         .HasForeignKey("BridgeMaterialId")
                         .HasConstraintName("fk_guitars_materials_bridge_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BridgePinMaterial")
+                    b.HasOne("Backend.Entities.Material", "BridgePinMaterial")
                         .WithMany()
                         .HasForeignKey("BridgePinMaterialId")
                         .HasConstraintName("fk_guitars_materials_bridge_pin_material_id");
@@ -2438,7 +2484,7 @@ namespace Backend.Migrations
                         .HasForeignKey("FingerboardMaterialGradeId")
                         .HasConstraintName("fk_guitars_material_grades_fingerboard_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "FingerboardMaterial")
+                    b.HasOne("Backend.Entities.Material", "FingerboardMaterial")
                         .WithMany()
                         .HasForeignKey("FingerboardMaterialId")
                         .HasConstraintName("fk_guitars_materials_fingerboard_material_id");
@@ -2474,17 +2520,17 @@ namespace Backend.Migrations
                         .HasForeignKey("NeckMaterialGradeId")
                         .HasConstraintName("fk_guitars_material_grades_neck_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "NeckMaterial")
+                    b.HasOne("Backend.Entities.Material", "NeckMaterial")
                         .WithMany()
                         .HasForeignKey("NeckMaterialId")
                         .HasConstraintName("fk_guitars_materials_neck_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "NutMaterial")
+                    b.HasOne("Backend.Entities.Material", "NutMaterial")
                         .WithMany()
                         .HasForeignKey("NutMaterialId")
                         .HasConstraintName("fk_guitars_materials_nut_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "SaddleMaterial")
+                    b.HasOne("Backend.Entities.Material", "SaddleMaterial")
                         .WithMany()
                         .HasForeignKey("SaddleMaterialId")
                         .HasConstraintName("fk_guitars_materials_saddle_material_id");
@@ -2499,7 +2545,7 @@ namespace Backend.Migrations
                         .HasForeignKey("SidesMaterialGradeId")
                         .HasConstraintName("fk_guitars_material_grades_sides_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "SidesMaterial")
+                    b.HasOne("Backend.Entities.Material", "SidesMaterial")
                         .WithMany()
                         .HasForeignKey("SidesMaterialId")
                         .HasConstraintName("fk_guitars_materials_sides_material_id");
@@ -2519,7 +2565,7 @@ namespace Backend.Migrations
                         .HasForeignKey("TopMaterialGradeId")
                         .HasConstraintName("fk_guitars_material_grades_top_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "TopMaterial")
+                    b.HasOne("Backend.Entities.Material", "TopMaterial")
                         .WithMany()
                         .HasForeignKey("TopMaterialId")
                         .HasConstraintName("fk_guitars_materials_top_material_id");
@@ -3008,12 +3054,12 @@ namespace Backend.Migrations
                         .HasForeignKey("BackMaterialGradeId")
                         .HasConstraintName("fk_guitar_revisions_material_grades_back_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BackMaterial")
+                    b.HasOne("Backend.Entities.Material", "BackMaterial")
                         .WithMany()
                         .HasForeignKey("BackMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_back_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BindingMaterial")
+                    b.HasOne("Backend.Entities.Material", "BindingMaterial")
                         .WithMany()
                         .HasForeignKey("BindingMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_binding_material_id");
@@ -3033,12 +3079,12 @@ namespace Backend.Migrations
                         .HasForeignKey("BridgeMaterialGradeId")
                         .HasConstraintName("fk_guitar_revisions_material_grades_bridge_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BridgeMaterial")
+                    b.HasOne("Backend.Entities.Material", "BridgeMaterial")
                         .WithMany()
                         .HasForeignKey("BridgeMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_bridge_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "BridgePinMaterial")
+                    b.HasOne("Backend.Entities.Material", "BridgePinMaterial")
                         .WithMany()
                         .HasForeignKey("BridgePinMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_bridge_pin_material_id");
@@ -3058,7 +3104,7 @@ namespace Backend.Migrations
                         .HasForeignKey("FingerboardMaterialGradeId")
                         .HasConstraintName("fk_guitar_revisions_material_grades_fingerboard_material_grade");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "FingerboardMaterial")
+                    b.HasOne("Backend.Entities.Material", "FingerboardMaterial")
                         .WithMany()
                         .HasForeignKey("FingerboardMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_fingerboard_material_id");
@@ -3106,17 +3152,17 @@ namespace Backend.Migrations
                         .HasForeignKey("NeckMaterialGradeId")
                         .HasConstraintName("fk_guitar_revisions_material_grades_neck_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "NeckMaterial")
+                    b.HasOne("Backend.Entities.Material", "NeckMaterial")
                         .WithMany()
                         .HasForeignKey("NeckMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_neck_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "NutMaterial")
+                    b.HasOne("Backend.Entities.Material", "NutMaterial")
                         .WithMany()
                         .HasForeignKey("NutMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_nut_material_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "SaddleMaterial")
+                    b.HasOne("Backend.Entities.Material", "SaddleMaterial")
                         .WithMany()
                         .HasForeignKey("SaddleMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_saddle_material_id");
@@ -3131,7 +3177,7 @@ namespace Backend.Migrations
                         .HasForeignKey("SidesMaterialGradeId")
                         .HasConstraintName("fk_guitar_revisions_material_grades_sides_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "SidesMaterial")
+                    b.HasOne("Backend.Entities.Material", "SidesMaterial")
                         .WithMany()
                         .HasForeignKey("SidesMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_sides_material_id");
@@ -3151,7 +3197,7 @@ namespace Backend.Migrations
                         .HasForeignKey("TopMaterialGradeId")
                         .HasConstraintName("fk_guitar_revisions_material_grades_top_material_grade_id");
 
-                    b.HasOne("Backend.Entities.Catalog.Material", "TopMaterial")
+                    b.HasOne("Backend.Entities.Material", "TopMaterial")
                         .WithMany()
                         .HasForeignKey("TopMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_top_material_id");
@@ -3521,6 +3567,26 @@ namespace Backend.Migrations
                     b.Navigation("RevisionMetadata");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.MaterialRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
+                        .WithOne("MaterialRevision")
+                        .HasForeignKey("Backend.Entities.Revision.MaterialRevision", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_material_revisions_revision_metadatas_id");
+
+                    b.HasOne("Backend.Entities.Material", "Material")
+                        .WithMany("Revisions")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_material_revisions_materials_material_id");
+
+                    b.Navigation("Material");
+
+                    b.Navigation("RevisionMetadata");
+                });
+
             modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
                 {
                     b.HasOne("Backend.Entities.Brand", "Brand")
@@ -3774,6 +3840,11 @@ namespace Backend.Migrations
                     b.Navigation("Revisions");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Material", b =>
+                {
+                    b.Navigation("Revisions");
+                });
+
             modelBuilder.Entity("Backend.Entities.Pickup", b =>
                 {
                     b.Navigation("Revisions");
@@ -3788,6 +3859,8 @@ namespace Backend.Migrations
                     b.Navigation("GuitaristRevision");
 
                     b.Navigation("LuthierRevision");
+
+                    b.Navigation("MaterialRevision");
 
                     b.Navigation("PickupRevision");
 

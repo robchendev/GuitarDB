@@ -3,6 +3,8 @@ namespace Backend.Data.Seed;
 using System.Text.Json;
 using Backend.Entities;
 using Backend.Entities.Catalog;
+using Backend.Entities.Revision;
+using Backend.Enums;
 using Backend.Common;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -55,8 +57,28 @@ public class Seed
 
   public static async Task SeedMaterialOptionsAsync(DataContext context)
   {
-    await AddMissingOptionsAsync(context.Materials, "Materials.json", material => material.Name);
     await AddMissingOptionsAsync(context.MaterialGrades, "MaterialGrades.json", grade => grade.Name);
+    await context.SaveChangesAsync();
+  }
+
+  public static async Task SeedMaterialsAsync(DataContext context)
+  {
+    // Do not reinsert defaults after someone renames or deletes an entry.
+    if (await context.Materials.AnyAsync() || await context.MaterialRevisions.AnyAsync())
+      return;
+
+    await SeedTable<Material>(context, "Materials.json");
+    var materials = await context.Materials.OrderBy(m => m.Id).ToListAsync();
+    var baselines = materials.Select(_ => new RevisionMetadata
+    {
+      Status = RevisionStatus.Committed,
+      Version = 1,
+      Comment = "Initial material seed"
+    }).ToArray();
+    context.RevisionMetadatas.AddRange(baselines);
+    await context.SaveChangesAsync();
+    context.MaterialRevisions.AddRange(materials.Zip(baselines, (material, metadata) =>
+      new MaterialRevision(metadata.Id) { MaterialId = material.Id, Name = material.Name }));
     await context.SaveChangesAsync();
   }
 

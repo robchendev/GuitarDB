@@ -15,9 +15,9 @@ import {
 import { renderRoute } from '@/testing/render';
 
 import { MaterialCatalogManager } from './material-catalog-manager';
+import { MaterialDetails } from './material-details';
 
 it.each([
-  ['materials', 'Materials'],
   ['materialConstructions', 'Material constructions'],
   ['materialGrades', 'Material grades'],
 ] as const)(
@@ -139,9 +139,10 @@ it('validates blank input, blocks duplicate submissions while pending and retain
   );
 });
 
-it('requires the admin Danger Zone toggle and a named modal, then refreshes options after deletion', async () => {
+it('requires a named confirmation modal and refreshes options after deletion', async () => {
   setCurrentUser(sessionUser(['Admin']));
-  const lookup = { id: 42, name: 'Unused material' };
+  const lookup = { id: 42, name: 'Unused material', description: null };
+  queryClient.setQueryData(['materials', 'detail', 42], lookup);
   queryClient.setQueryData(['guitar-specifications'], {
     ...specificationOptions,
     materials: [lookup],
@@ -151,25 +152,25 @@ it('requires the admin Danger Zone toggle and a named modal, then refreshes opti
     .mocked(globalThis.fetch)
     .mockImplementation((input, options) => {
       if (options?.method === 'DELETE') {
-        expect(requestUrl(input)).toContain(
-          '/api/materialcatalog/materials/42',
-        );
+        expect(requestUrl(input)).toContain('/api/materials/42');
         return pending.promise;
       }
-      return Promise.resolve(json({ ...specificationOptions, materials: [] }));
+      if (requestUrl(input).endsWith('/guitars/specifications'))
+        return Promise.resolve(
+          json({ ...specificationOptions, materials: [] }),
+        );
+      if (requestUrl(input).includes('/moderation/entities/Material/42'))
+        return Promise.resolve(json({ isLocked: false, rowVersion: 1 }));
+      return Promise.resolve(json(lookup));
     });
   const user = userEvent.setup();
-  renderRoute(<MaterialCatalogManager />);
-  const toggle = screen.getByRole('checkbox', {
-    name: 'Danger Zone: enable material deletion',
-  });
-  expect(
-    screen.queryByRole('button', { name: 'Delete Unused material (#42)' }),
-  ).not.toBeInTheDocument();
-  await user.click(toggle);
-  const opener = screen.getByRole('button', {
-    name: 'Delete Unused material (#42)',
-  });
+  const { router } = renderRoute(
+    <MaterialDetails />,
+    '/materials/42',
+    '/materials/:id',
+    [{ path: '/materials', element: <h1>Materials</h1> }],
+  );
+  const opener = await screen.findByRole('button', { name: 'Delete material' });
   await user.click(opener);
   expect(
     screen.getByRole('dialog', {
@@ -177,84 +178,61 @@ it('requires the admin Danger Zone toggle and a named modal, then refreshes opti
     }),
   ).toBeVisible();
   expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
-  expect(fetch).not.toHaveBeenCalled();
+  const deletions = () =>
+    fetch.mock.calls.filter(([, options]) => options?.method === 'DELETE');
+  expect(deletions()).toHaveLength(0);
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(opener).toHaveFocus();
   await user.click(opener);
-  await user.click(screen.getByRole('button', { name: 'Delete material' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.click(dialog.getByRole('button', { name: 'Delete material' }));
   await waitFor(() =>
     expect(
-      screen.getByRole('button', { name: 'Delete material' }),
+      dialog.getByRole('button', { name: 'Delete material' }),
     ).toBeDisabled(),
   );
   expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
-  await user.click(screen.getByRole('button', { name: 'Delete material' }));
-  expect(fetch).toHaveBeenCalledOnce();
+  await user.click(dialog.getByRole('button', { name: 'Delete material' }));
+  expect(deletions()).toHaveLength(1);
   pending.resolve(new Response(null, { status: 204 }));
-  expect(await screen.findByText('No lookup options yet.')).toBeVisible();
-  await waitFor(() =>
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-  );
-  expect(toggle).not.toBeChecked();
+  expect(
+    await screen.findByRole('heading', { name: 'Materials' }),
+  ).toBeVisible();
+  expect(router.state.location.pathname).toBe('/materials');
+  expect(
+    queryClient.getQueryState(['guitar-specifications'])?.isInvalidated,
+  ).toBe(true);
 });
 
 it('keeps referenced-material failures in the modal without losing the lookup', async () => {
   setCurrentUser(sessionUser(['Admin']));
-  queryClient.setQueryData(['guitar-specifications'], {
-    ...specificationOptions,
-    materials: [{ id: 42, name: 'Referenced material' }],
-  });
-  vi.mocked(fetch).mockResolvedValue(
-    json(
-      'This material is referenced by a guitar or revision and cannot be deleted.',
-      409,
+  const lookup = { id: 42, name: 'Referenced material', description: null };
+  queryClient.setQueryData(['materials', 'detail', 42], lookup);
+  vi.mocked(fetch).mockImplementation((input, options) =>
+    Promise.resolve(
+      options?.method === 'DELETE'
+        ? json(
+            'This material is referenced by a guitar or revision and cannot be deleted.',
+            409,
+          )
+        : requestUrl(input).includes('/moderation/entities/Material/42')
+          ? json({ isLocked: false, rowVersion: 1 })
+          : json(lookup),
     ),
   );
   const user = userEvent.setup();
-  renderRoute(<MaterialCatalogManager />);
+  renderRoute(<MaterialDetails />, '/materials/42', '/materials/:id');
   await user.click(
-    screen.getByRole('checkbox', {
-      name: 'Danger Zone: enable material deletion',
-    }),
+    await screen.findByRole('button', { name: 'Delete material' }),
   );
-  await user.click(
-    screen.getByRole('button', { name: 'Delete Referenced material (#42)' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Delete material' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(
+  const dialog = within(screen.getByRole('dialog'));
+  await user.click(dialog.getByRole('button', { name: 'Delete material' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent(
     'referenced by a guitar or revision',
   );
   expect(screen.getByRole('dialog')).toBeVisible();
   expect(
-    screen.getByRole('cell', { name: 'Referenced material' }),
+    screen.getByRole('heading', { name: 'Referenced material' }),
   ).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Delete material' })).toBeEnabled();
-});
-
-it('does not expose deletion for moderators or for constructions and grades', async () => {
-  setCurrentUser(sessionUser(['Moderator']));
-  queryClient.setQueryData(['guitar-specifications'], specificationOptions);
-  const user = userEvent.setup();
-  renderRoute(<MaterialCatalogManager />);
-  expect(
-    screen.queryByRole('checkbox', { name: /Danger Zone/ }),
-  ).not.toBeInTheDocument();
-  setCurrentUser(sessionUser(['Admin']));
-  expect(
-    await screen.findByRole('checkbox', { name: /Danger Zone/ }),
-  ).toBeVisible();
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Catalog' }),
-    'materialGrades',
-  );
-  expect(
-    screen.queryByRole('checkbox', { name: /Danger Zone/ }),
-  ).not.toBeInTheDocument();
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Catalog' }),
-    'materialConstructions',
-  );
-  expect(
-    screen.queryByRole('checkbox', { name: /Danger Zone/ }),
-  ).not.toBeInTheDocument();
+  expect(dialog.getByRole('button', { name: 'Delete material' })).toBeEnabled();
 });
