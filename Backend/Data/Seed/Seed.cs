@@ -55,9 +55,12 @@ public class Seed
     await context.SaveChangesAsync();
   }
 
-  public static async Task SeedMaterialOptionsAsync(DataContext context)
+  public static async Task SeedMaterialGradesAsync(DataContext context)
   {
-    await AddMissingOptionsAsync(context.MaterialGrades, "MaterialGrades.json", grade => grade.Name);
+    var names = (await context.MaterialGrades.Select(grade => grade.Name).ToListAsync())
+      .Select(name => name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var grades = await LoadSeedDataAsync<MaterialGrade>("MaterialGrades.json");
+    context.MaterialGrades.AddRange(grades.Where(grade => names.Add(grade.Name.Trim())));
     await context.SaveChangesAsync();
   }
 
@@ -80,13 +83,6 @@ public class Seed
     context.MaterialRevisions.AddRange(materials.Zip(baselines, (material, metadata) =>
       new MaterialRevision(metadata.Id) { MaterialId = material.Id, Name = material.Name }));
     await context.SaveChangesAsync();
-  }
-
-  private static async Task AddMissingOptionsAsync<T>(DbSet<T> optionsSet, string file, Func<T, string> name) where T : class
-  {
-    var names = (await optionsSet.AsNoTracking().ToListAsync()).Select(option => name(option).Trim())
-      .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    optionsSet.AddRange((await LoadSeedDataAsync<T>(file)).Where(option => names.Add(name(option).Trim())));
   }
 
   public static async Task SeedTable<T>(DataContext context, string seedFileName) where T : class

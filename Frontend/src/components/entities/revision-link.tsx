@@ -44,28 +44,28 @@ export function RevisionLink({
       </span>
     );
   const path =
-    revision.entityType === 'Material'
-      ? materialRevisionPath({ materialId: revision.entityId, id: revision.id })
-      : revision.entityType === 'Brand'
-        ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
-        : revision.entityType === 'Luthier'
-          ? luthierRevisionPath({
-              luthierId: revision.entityId,
+    revision.entityType === 'Brand'
+      ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
+      : revision.entityType === 'Luthier'
+        ? luthierRevisionPath({ luthierId: revision.entityId, id: revision.id })
+        : revision.entityType === 'Guitarist'
+          ? guitaristRevisionPath({
+              guitaristId: revision.entityId,
               id: revision.id,
             })
-          : revision.entityType === 'Guitarist'
-            ? guitaristRevisionPath({
-                guitaristId: revision.entityId,
+          : revision.entityType === 'Pickup'
+            ? pickupRevisionPath({
+                pickupId: revision.entityId,
                 id: revision.id,
               })
-            : revision.entityType === 'Pickup'
-              ? pickupRevisionPath({
-                  pickupId: revision.entityId,
+            : revision.entityType === 'String set'
+              ? stringSetRevisionPath({
+                  stringSetId: revision.entityId,
                   id: revision.id,
                 })
-              : revision.entityType === 'String set'
-                ? stringSetRevisionPath({
-                    stringSetId: revision.entityId,
+              : revision.entityType === 'Material'
+                ? materialRevisionPath({
+                    materialId: revision.entityId,
                     id: revision.id,
                   })
                 : revisionPath({
