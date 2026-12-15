@@ -155,7 +155,7 @@ const materialDetails: EntityField<Guitar>[] = guitarMaterialFields.map(
       value: (record) => {
         const material = record[key];
         return material ? (
-          <Link to={`${path}/${material.id}`}>{lookupLabel(material)}</Link>
+          <Link to={`${path}/${material.id}`}>{material.name}</Link>
         ) : null;
       },
     };
