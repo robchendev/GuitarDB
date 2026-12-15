@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { materialRevisionPath } from '@/config/paths';
 import { revisionFieldLabels } from '@/constants/revision-field-labels';
 import { draftOptions } from '@/lib/drafts';
 import type { EntityFormProps } from '@/types/entities';
@@ -23,11 +24,6 @@ import type {
 import { materialDefinitions } from './material-definition';
 
 const schema = createRevisionContentSchema(revisionFieldLabels);
-const hints = {
-  name: 'Enter the common name.',
-  description: 'Optional. Use plain text.',
-  comment: 'Explain what changed and why.',
-};
 
 type FormProps = EntityFormProps<Material, MaterialRevision>;
 
@@ -99,13 +95,13 @@ function MaterialForm({
             markSubmitted();
             toast.success('Revision committed.');
             void navigate(
-              `/${resource}/${snapshot.entryId ?? 'new'}/revisions/${snapshot.id}`,
+              materialRevisionPath(resource, snapshot.entryId, snapshot.id),
             );
           },
         });
       }}
     >
-      <RevisionFields labels={revisionFieldLabels} hints={hints} />
+      <RevisionFields labels={revisionFieldLabels} />
     </EntityForm>
   );
 }

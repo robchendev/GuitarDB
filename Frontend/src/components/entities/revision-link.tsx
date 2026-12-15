@@ -2,7 +2,6 @@ import { Link } from 'react-router';
 
 import {
   brandRevisionPath,
-  constructionGradeRevisionPath,
   guitaristRevisionPath,
   luthierRevisionPath,
   materialRevisionPath,
@@ -66,12 +65,14 @@ export function RevisionLink({
                   id: revision.id,
                 })
               : revision.entityType === 'Material'
-                ? materialRevisionPath({
-                    materialId: revision.entityId,
-                    id: revision.id,
-                  })
+                ? materialRevisionPath(
+                    'materials',
+                    revision.entityId,
+                    revision.id,
+                  )
                 : revision.entityType === 'Construction / Grade'
-                  ? constructionGradeRevisionPath(
+                  ? materialRevisionPath(
+                      'material-construction-grades',
                       revision.entityId,
                       revision.id,
                     )
