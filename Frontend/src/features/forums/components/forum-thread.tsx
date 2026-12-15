@@ -51,9 +51,7 @@ export function ForumThread({ id }: { id: number }) {
         </>
       }
     >
-      {thread && (
-        <Discussion key={id} endpoint={`forums/threads/${id}/posts`} />
-      )}
+      {thread && <Discussion key={id} target={`forums/threads/${id}`} />}
     </EntityDetails>
   );
 }

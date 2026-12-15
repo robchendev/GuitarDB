@@ -21,10 +21,10 @@ import styles from './forums.module.css';
 import { PostEditor } from './post-editor';
 
 export function Discussion({
-  endpoint,
+  target,
   reviewScope,
 }: {
-  endpoint: string;
+  target: string;
   reviewScope?: readonly unknown[];
 }) {
   const { user, roles } = useAuth();
@@ -34,6 +34,8 @@ export function Discussion({
   const navigate = useNavigate();
   const page = boundedInteger(search.get('p'), 1, 1, 2_147_483_647);
   const anchor = routeId(search.get('post') ?? undefined);
+  const isReview = reviewScope !== undefined;
+  const endpoint = `${target}/${isReview ? 'comments' : 'posts'}`;
   const scope = reviewScope ?? ['forum-posts'];
   const query = useQuery(
     discussionQuery(scope, endpoint, page, anchor, user?.id ?? null, moderator),
@@ -43,7 +45,6 @@ export function Discussion({
   const [editing, setEditing] = useState<DiscussionPost | null>(null);
   const [deleting, setDeleting] = useState<DiscussionPost | null>(null);
   const [replyTo, setReplyTo] = useState<DiscussionPost | null>(null);
-  const isReview = reviewScope !== undefined;
   const dateFormat = isReview ? 'short-month' : 'numeric';
   const deleteThread = !isReview && deleting?.number === 1;
   const focused = anchor && result?.posts.find((post) => post.id === anchor);
@@ -83,6 +84,7 @@ export function Discussion({
                 onClick={() =>
                   change.mutate({
                     kind: 'follow',
+                    target,
                     following: !result.isFollowing,
                   })
                 }

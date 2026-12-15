@@ -12,7 +12,7 @@ const idSchema = z.object({ id: z.number().int().positive() });
 type Change =
   | { kind: 'topic'; input: TopicInput }
   | { kind: 'reply'; input: PostInput & { replyToId: number | null } }
-  | { kind: 'follow'; following: boolean }
+  | { kind: 'follow'; target: string; following: boolean }
   | {
       kind: 'edit';
       postId: number;
@@ -43,7 +43,7 @@ export function useChangeDiscussion(
       }
 
       if (change.kind === 'follow') {
-        await request(`${endpoint}/follow`, z.undefined(), {
+        await request(`${change.target}/subscription`, z.undefined(), {
           method: change.following ? 'PUT' : 'DELETE',
         });
         assertCurrentSession(user.token);

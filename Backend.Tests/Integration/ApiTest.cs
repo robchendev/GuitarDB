@@ -141,10 +141,10 @@ public abstract class ApiTest : IAsyncLifetime
     return Assert.Single(users, user => string.Equals(user.Username, username, StringComparison.OrdinalIgnoreCase));
   }
 
-  protected static Task<HttpResponseMessage> EditRoles(HttpClient actor, UserWithRolesDto user, string roles)
-    => actor.PostAsJsonAsync(
-      $"/api/admin/edit-roles/{Uri.EscapeDataString(user.Username!)}?roles={Uri.EscapeDataString(roles)}",
-      new { userId = user.Id, user.ConcurrencyStamp }, TestContext.Current.CancellationToken);
+  protected static Task<HttpResponseMessage> EditRoles(HttpClient actor, UserWithRolesDto user, params string[] roles)
+    => actor.PutAsJsonAsync(
+      $"/api/admin/users/{Uri.EscapeDataString(user.Username!)}/roles",
+      new { userId = user.Id, user.ConcurrencyStamp, roles }, TestContext.Current.CancellationToken);
 
   protected static async Task<T> Read<T>(HttpResponseMessage response, HttpStatusCode status = HttpStatusCode.OK)
   {
@@ -170,7 +170,7 @@ public abstract class ApiTest : IAsyncLifetime
 
   protected static async Task<JsonElement> Submit(HttpClient author, string type, object? content = null, int? entityId = null)
     => await Read<JsonElement>(await author.PostAsJsonAsync(
-      entityId == null ? $"/api/{type}/create" : $"/api/{type}/{entityId}/create-revision", content ?? Content(), cancellationToken: TestContext.Current.CancellationToken));
+      entityId == null ? $"/api/{type}" : $"/api/{type}/{entityId}/revisions", content ?? Content(), cancellationToken: TestContext.Current.CancellationToken));
 
   protected static async Task<JsonElement> ReadEntity(HttpClient client, string type, JsonElement snapshot, int? entityId = null)
   {

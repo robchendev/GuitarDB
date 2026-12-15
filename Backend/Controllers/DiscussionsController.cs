@@ -14,8 +14,10 @@ namespace Backend.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class DiscussionsController(DiscussionService discussions) : ControllerBase
 {
-  private const string ThreadPosts = "forums/threads/{threadId:int}/posts";
-  private const string ReviewComments = "reviews/{reviewId:int}/comments";
+  private const string ThreadResource = "forums/threads/{threadId:int}";
+  private const string ReviewResource = "reviews/{reviewId:int}";
+  private const string ThreadPosts = ThreadResource + "/posts";
+  private const string ReviewComments = ReviewResource + "/comments";
   private DiscussionActor Actor => new(UserClaimsUtils.GetUserIdOrNull(User), ApplicationRoles.CanModerate(User));
   private static DiscussionTarget Target(int? threadId, int? reviewId)
     => reviewId is int review ? new(review, true) : new(threadId!.Value, false);
@@ -49,14 +51,14 @@ public class DiscussionsController(DiscussionService discussions) : ControllerBa
     => (await discussions.ReplyAsync(Target(threadId, reviewId), input, Actor, ct)).ToActionResult();
 
   [Authorize]
-  [HttpPut(ThreadPosts + "/follow")]
-  [HttpPut(ReviewComments + "/follow")]
+  [HttpPut(ThreadResource + "/subscription")]
+  [HttpPut(ReviewResource + "/subscription")]
   public async Task<IActionResult> Follow([FromRoute] int? threadId, [FromRoute] int? reviewId, CancellationToken ct)
     => (await discussions.SetFollowingAsync(Target(threadId, reviewId), Actor, true, ct)).ToActionResult();
 
   [Authorize]
-  [HttpDelete(ThreadPosts + "/follow")]
-  [HttpDelete(ReviewComments + "/follow")]
+  [HttpDelete(ThreadResource + "/subscription")]
+  [HttpDelete(ReviewResource + "/subscription")]
   public async Task<IActionResult> Unfollow([FromRoute] int? threadId, [FromRoute] int? reviewId, CancellationToken ct)
     => (await discussions.SetFollowingAsync(Target(threadId, reviewId), Actor, false, ct)).ToActionResult();
 

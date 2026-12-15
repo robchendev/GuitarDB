@@ -21,7 +21,7 @@ public class StringSetsController(IStringSetService stringSets) : BaseApiControl
     => (await stringSets.GetByIdAsync(id)).ToActionResult();
 
   [Authorize]
-  [HttpPost("create")]
+  [HttpPost]
   public async Task<IActionResult> CreateInitialRevision(StringSetCreateRevisionDto input, [FromQuery] bool draft = false)
   {
     input.SaveAsDraft = draft;
@@ -29,7 +29,7 @@ public class StringSetsController(IStringSetService stringSets) : BaseApiControl
   }
 
   [Authorize]
-  [HttpPost("{id:int}/create-revision")]
+  [HttpPost("{id:int}/revisions")]
   public async Task<IActionResult> CreateRevision(int id, StringSetCreateRevisionDto input, [FromQuery] bool draft = false)
   {
     input.SaveAsDraft = draft;
@@ -52,7 +52,7 @@ public class StringSetsController(IStringSetService stringSets) : BaseApiControl
     => (await stringSets.GetRevisionSnapshotAsync(revisionId, Actor)).ToActionResult();
 
   [Authorize]
-  [HttpPatch("revisions/{revisionId:int}/edit")]
+  [HttpPatch("revisions/{revisionId:int}")]
   public async Task<IActionResult> UpdateRevision(int revisionId, StringSetCreateRevisionDto input, [FromQuery] bool submit = false)
   {
     input.SubmitDraft = submit;

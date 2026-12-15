@@ -25,12 +25,9 @@ public class AdminService(UserManager<User> userManager, DataContext context, IU
     return users;
   }
 
-  public async Task<ServiceResult<List<string>>> EditRolesAsync(string username, string roles, EditRolesInput input, ClaimsPrincipal currentUserClaims)
+  public async Task<ServiceResult<List<string>>> EditRolesAsync(string username, EditRolesInput input, ClaimsPrincipal currentUserClaims)
   {
-    if (string.IsNullOrEmpty(roles)) return ServiceResult<List<string>>.Failure(400, "Must select at least one role");
-
-    var selectedRoles = roles == "Empty" ? [] : roles.Split(",").ToArray();
-
+    var selectedRoles = input.Roles;
     var allowedRoles = ApplicationRoles.All.ToHashSet(StringComparer.Ordinal);
     if (allowedRoles.Count < selectedRoles.Length) return ServiceResult<List<string>>.Failure(400, "Too many roles were selected");
 

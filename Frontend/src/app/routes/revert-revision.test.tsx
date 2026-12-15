@@ -212,7 +212,7 @@ describe('reverting historical revisions', () => {
       );
       expect(writes).toHaveLength(1);
       expect(requestUrl(writes[0]?.[0])).toContain(
-        `/api/${resource}/7/create-revision`,
+        `/api/${resource}/7/revisions`,
       );
       expect(requestBody(writes[0]?.[1])).toEqual({
         ...input,
@@ -258,9 +258,7 @@ describe('reverting historical revisions', () => {
     const saved = fetch.mock.calls.find(
       ([, options]) => options?.method === 'POST',
     );
-    expect(requestUrl(saved?.[0])).toContain(
-      '/brands/7/create-revision?draft=true',
-    );
+    expect(requestUrl(saved?.[0])).toContain('/brands/7/revisions?draft=true');
     expect(requestBody(saved?.[1])).toEqual({
       baseRevisionId: 30,
       name: historical.name,
@@ -274,7 +272,7 @@ describe('reverting historical revisions', () => {
       ([, options]) => options?.method === 'PATCH',
     );
     expect(requestUrl(submitted?.[0])).toContain(
-      '/brands/revisions/31/edit?submit=true',
+      '/brands/revisions/31?submit=true',
     );
     expect(requestBody(submitted?.[1])).toMatchObject({
       baseRevisionId: 30,

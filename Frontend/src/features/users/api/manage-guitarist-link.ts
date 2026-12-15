@@ -21,15 +21,17 @@ export function useManageGuitaristLink() {
           : change.action === 'request'
             ? 'requests'
             : change.action === 'review'
-              ? `requests/${change.id}/review`
+              ? `requests/${change.id}`
               : `users/${change.userId}${change.action === 'remove' ? `/${change.guitaristId}` : ''}`;
       const result = await request(`guitarist-links/${path}`, z.number(), {
         method:
           change.action === 'remove'
             ? 'DELETE'
-            : change.action === 'request' || change.action === 'review'
+            : change.action === 'request'
               ? 'POST'
-              : 'PUT',
+              : change.action === 'review'
+                ? 'PATCH'
+                : 'PUT',
         ...(change.action === 'remove' ? {} : { body: JSON.stringify(change) }),
       });
       assertCurrentSession(token);
