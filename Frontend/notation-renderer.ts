@@ -50,6 +50,43 @@ var textEffectInfo = {`,
     'this._noteString = n.isDead ? "X" : fret.toString();',
   ],
   [
+    '\t_trillNoteStringWidth = 0;\n\tisEmpty = false;',
+    '\t_trillNoteStringWidth = 0;\n\tfretWidth = 0;\n\tisEmpty = false;',
+  ],
+  [
+    '\t\t\tthis.noteStringWidth = textMeasures.measureText(canvas, this._noteString + (hasTrill ? " " : "")).width;',
+    `\t\t\tthis.noteStringWidth = textMeasures.measureText(canvas, this._noteString + (hasTrill ? " " : "")).width;
+\t\t\tthis.fretWidth = hasTrill ? textMeasures.measureText(canvas, this._noteString).width : this.noteStringWidth;`,
+  ],
+  [
+    '\tnoteStringWidth = 0;\n\t/**\n\t* The note glyphs in the order they were added.',
+    '\tnoteStringWidth = 0;\n\t_alignFrets = false;\n\t/**\n\t* The note glyphs in the order they were added.',
+  ],
+  [
+    `\t\t\t\t\tpos += n.noteStringWidth / 2;
+\t\t\t\t\tbreak;
+\t\t\t\tcase 2: pos += this.width;`,
+    `\t\t\t\t\tpos += (this._alignFrets ? n.fretWidth : n.noteStringWidth) / 2;
+\t\t\t\t\tbreak;
+\t\t\t\tcase 2: pos += this._alignFrets ? n.width : this.width;`,
+  ],
+  [
+    '\t\t\tthis.noteStringWidth = noteStringWidth;',
+    `\t\t\tthis.noteStringWidth = noteStringWidth;
+\t\t\tthis._alignFrets = this._notes.some(g =>
+\t\t\t\t!g.isEmpty && g.note.isStringed && !g.note.isDead && g._trillNoteString?.startsWith("<"));
+\t\t\tif (this._alignFrets) {
+\t\t\t\tfor (const g of this._notes) {
+\t\t\t\t\tg.x = (noteStringWidth - g.fretWidth) / 2;
+\t\t\t\t\tw = Math.max(w, g.x + g.width);
+\t\t\t\t}
+\t\t\t}`,
+  ],
+  [
+    '\t\t\t\tg.paintCentered(cx, cy, canvas, w);',
+    '\t\t\t\tg.paintCentered(cx, cy, canvas, this._alignFrets ? g.width : w);',
+  ],
+  [
     '\t\tif (bottomGap < 0) return 4;',
     `\t\tif (bottomGap < 0) {
 \t\t\tconst mainHeads = mainGroup.correctNotes.concat(mainGroup.displacedNotes ?? []);
