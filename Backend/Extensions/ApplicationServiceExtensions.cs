@@ -51,6 +51,9 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IGuitarRepository, GuitarRepository>();
     services.AddScoped<ISoundProfileRepository, SoundProfileRepository>();
     services.AddScoped<DiscussionRepository>();
+    services.AddScoped<TutorialRepository>();
+    services.AddScoped<TutorialService>();
+    services.AddScoped<TutorialTagService>();
     services.AddScoped<DiscussionNotificationRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IPickupRepository, PickupRepository>();
@@ -83,6 +86,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<DiscussionNotificationService>();
     services.AddScoped<GuitaristLinkService>();
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
+    services.AddRevisionContent<Tutorial, TutorialRevision, TutorialCreateRevisionDto, TutorialRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
     services.AddRevisionContent<Pickup, PickupRevision, PickupCreateRevisionDto, PickupRevisionContent>();

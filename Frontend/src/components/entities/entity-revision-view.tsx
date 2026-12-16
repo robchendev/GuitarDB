@@ -120,7 +120,14 @@ export function EntityRevisionView<R extends EntityRevision>({
     label: string;
     value: (revision: EntityRevision) => ReactNode;
   }[] = [
-    { label: 'Revision ID', value: (revision) => revision.id },
+    ...(entity.showIds === false
+      ? []
+      : [
+          {
+            label: 'Revision ID',
+            value: (revision: EntityRevision) => revision.id,
+          },
+        ]),
     { label: 'Version', value: (revision) => revision.version },
     {
       label: 'Author',
@@ -158,12 +165,16 @@ export function EntityRevisionView<R extends EntityRevision>({
       label: entity.fieldLabels.name,
       value: (revision) => revision.name,
     },
-    {
-      key: 'description',
-      label: entity.fieldLabels.description,
-      value: (revision) => revision.description,
-      multiline: true,
-    },
+    ...(!entity.omitDescription
+      ? [
+          {
+            key: 'description',
+            label: entity.fieldLabels.description,
+            value: (revision: R) => revision.description,
+            multiline: true,
+          },
+        ]
+      : []),
     ...entity.revisionFields,
   ];
   const textRows = fields.map((field) => {
@@ -187,11 +198,17 @@ export function EntityRevisionView<R extends EntityRevision>({
       <EntityFrame entity={entity} id={entityId} />
       <header className={styles.heading}>
         <div>
-          <h1>Revision #{snapshot.id}</h1>
+          <h1>
+            {entity.showIds === false
+              ? `Revision ${snapshot.version === null ? snapshot.status : `v${snapshot.version}`}`
+              : `Revision #${snapshot.id}`}
+          </h1>
           <p className={styles.context}>
             {entityId === null
               ? `New ${entity.label.toLowerCase()} proposal`
-              : `${entity.label} #${entityId}`}
+              : entity.showIds === false
+                ? `${entity.label}: ${snapshot.name}`
+                : `${entity.label} #${entityId}`}
             {' · '}
             {newer.status}
             {ready && revertible && (

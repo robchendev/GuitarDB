@@ -13,7 +13,7 @@ import type {
 import styles from './filter-tree-search.module.css';
 
 export function FilterLookup({
-  definition: { label, Options },
+  definition: { label, Options, valueType, showIds = true },
   value,
   onChange,
   onDismiss,
@@ -50,6 +50,23 @@ export function FilterLookup({
     return () => document.removeEventListener('pointerdown', dismissOutside);
   }, [close, open]);
 
+  if (valueType === 'date') {
+    return (
+      <label>
+        {label}
+        <input
+          type="date"
+          value={typeof value === 'string' ? value.slice(0, 10) : ''}
+          onChange={(event) => {
+            const date = event.currentTarget.value;
+            onChange(date ? `${date}T00:00:00Z` : null);
+            if (date) onDismiss?.(false);
+          }}
+        />
+      </label>
+    );
+  }
+
   return (
     <Options open={open} query={query} value={value}>
       {({
@@ -62,14 +79,17 @@ export function FilterLookup({
         refresh,
         retry,
       }) => {
+        const selection = name ?? (showIds ? `#${value}` : undefined);
         const caption =
-          value === null ? label : `${label}: ${name ?? `#${value}`}`;
+          value === null || selection === undefined
+            ? label
+            : `${label}: ${selection}`;
         const hasError = error !== null || selectedError !== null;
         const feedback =
           selectedError?.message ??
           (query === null ? error?.message : undefined) ??
           (value !== null && selectedResolved && name === undefined
-            ? `${label} #${value} was not found.`
+            ? `${label}${showIds ? ` #${value}` : ''} was not found.`
             : null);
         return (
           <div
@@ -154,6 +174,8 @@ export function FilterLookup({
                   query={query}
                   onSearch={setQuery}
                   results={results}
+                  groupBy={(option) => option.group}
+                  showIds={showIds}
                   pending={pending}
                   error={error}
                   focusOnMount

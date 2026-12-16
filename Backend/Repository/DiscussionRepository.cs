@@ -42,6 +42,12 @@ public class DiscussionRepository(DataContext context)
 
   public async Task<DiscussionLocation?> FindAsync(DiscussionTarget target, DiscussionActor actor, CancellationToken ct, bool includeFollow = false)
   {
+    if (target.IsTutorial)
+      return await context.Tutorials.Where(tutorial => tutorial.Id == target.Id
+        && (!tutorial.IsHidden || actor.CanModerate)
+        && tutorial.Revisions.Any(revision => revision.RevisionMetadata.Status == Enums.RevisionStatus.Committed))
+        .Select(tutorial => new DiscussionLocation(tutorial.Id, false, tutorial.IsHidden, false, true))
+        .SingleOrDefaultAsync(ct);
     var followed = includeFollow && actor.Id.HasValue;
     if (!target.IsReview)
       return await Threads(actor.CanModerate).Where(thread => thread.Id == target.Id)
@@ -74,9 +80,10 @@ public class DiscussionRepository(DataContext context)
         """, ct);
   }
 
-  private IQueryable<DiscussionPost> Posts(DiscussionLocation location) => location.IsReview
-    ? context.ReviewComments.Where(post => post.ReviewId == location.Id)
-    : context.ForumPosts.Where(post => post.ThreadId == location.Id);
+  private IQueryable<DiscussionPost> Posts(DiscussionLocation location) => location.IsTutorial
+    ? context.TutorialComments.Where(post => post.TutorialId == location.Id)
+    : location.IsReview ? context.ReviewComments.Where(post => post.ReviewId == location.Id)
+      : context.ForumPosts.Where(post => post.ThreadId == location.Id);
 
   public async Task<DiscussionPageDto?> GetPostsAsync(DiscussionLocation location, int page, int? postId,
     int pageSize, DiscussionActor actor, CancellationToken ct)
@@ -104,7 +111,7 @@ public class DiscussionRepository(DataContext context)
           ? posts.Where(parent => parent.Id == post.ReplyToId).Select(parent => (int?)parent.Number).FirstOrDefault()
           : null))
       .ToListAsync(ct);
-    await AddMentionLinksAsync(items, ct);
+    if (!location.IsTutorial) await AddMentionLinksAsync(items, ct);
     return new DiscussionPageDto(items, page, totalPages, count,
       actor.Id.HasValue && !location.IsHidden, actor.Id.HasValue && actor.CanModerate, location.IsFollowing);
   }
@@ -138,7 +145,13 @@ public class DiscussionRepository(DataContext context)
   {
     var number = (await Posts(location).MaxAsync(post => (int?)post.Number, ct) ?? 0) + 1;
     DiscussionPost post;
-    if (location.IsReview)
+    if (location.IsTutorial)
+    {
+      var comment = new TutorialComment { TutorialId = location.Id, AuthorId = authorId, Body = body, Number = number, ReplyToId = replyToId };
+      context.TutorialComments.Add(comment);
+      post = comment;
+    }
+    else if (location.IsReview)
     {
       var comment = new ReviewComment { ReviewId = location.Id, AuthorId = authorId, Body = body, Number = number, ReplyToId = replyToId };
       context.ReviewComments.Add(comment);
@@ -170,5 +183,5 @@ public class DiscussionRepository(DataContext context)
   }
 }
 
-public record DiscussionLocation(int Id, bool IsReview, bool IsHidden, bool IsFollowing);
+public record DiscussionLocation(int Id, bool IsReview, bool IsHidden, bool IsFollowing, bool IsTutorial = false);
 public record ReplyTarget(int? AuthorId);

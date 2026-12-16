@@ -56,6 +56,8 @@ export function EntityLookup<T extends LookupReference>({
   focusOnMount = false,
   inlineMenu = false,
   maxSearchLength = 100,
+  groupBy,
+  showIds = true,
 }: {
   label: string;
   staticLabel?: boolean;
@@ -78,6 +80,8 @@ export function EntityLookup<T extends LookupReference>({
   focusOnMount?: boolean;
   inlineMenu?: boolean;
   maxSearchLength?: number;
+  groupBy?: (option: T) => string | undefined;
+  showIds?: boolean;
 }) {
   const id = useId();
   const select = useRef<SelectInstance<T>>(null);
@@ -100,6 +104,19 @@ export function EntityLookup<T extends LookupReference>({
   const message = searchError ?? fieldError;
   const options =
     matches && !pending && !error ? (results ?? []).slice(0, 20) : [];
+  const groups = new Map<string | undefined, T[]>();
+  for (const option of options) {
+    const key = groupBy?.(option);
+    const entries = groups.get(key) ?? [];
+    entries.push(option);
+    groups.set(key, entries);
+  }
+  const groupedOptions = groupBy
+    ? [...groups].flatMap<T | { label: string; options: T[] }>(
+        ([label, entries]) =>
+          label === undefined ? entries : [{ label, options: entries }],
+      )
+    : options;
   const listOpen = menuOpen && (!inlineMenu || options.length > 0);
   const showLookupStatus = inlineMenu && !message && options.length === 0;
   const lookupStatus = matches
@@ -181,9 +198,9 @@ export function EntityLookup<T extends LookupReference>({
           setValidationError(null);
           onSearch(search);
         }}
-        options={options}
+        options={groupedOptions}
         isLoading={matches && pending}
-        getOptionLabel={lookupLabel}
+        getOptionLabel={showIds ? lookupLabel : (option) => option.name}
         getOptionValue={lookupKey}
         filterOption={null}
         {...(isOptionDisabled ? { isOptionDisabled } : {})}
@@ -196,7 +213,8 @@ export function EntityLookup<T extends LookupReference>({
           collapsedPlaceholder === undefined || !listOpen
         }
         placeholder={
-          (listOpen ? undefined : collapsedPlaceholder) ?? 'Name or #ID'
+          (listOpen ? undefined : collapsedPlaceholder) ??
+          (showIds ? 'Name or #ID' : 'Name')
         }
         loadingMessage={() => 'Loading...'}
         noOptionsMessage={() =>
@@ -245,6 +263,8 @@ export function EntityLookup<T extends LookupReference>({
           dropdownIndicator: () => styles.indicator ?? '',
           menu: () => styles.menu ?? '',
           menuList: () => styles.list ?? '',
+          group: () => styles.group ?? '',
+          groupHeading: () => styles.groupHeading ?? '',
           option: ({ isFocused, isSelected, isDisabled }) =>
             `${styles.option}${isFocused ? ` ${styles.optionFocused}` : ''}${isSelected ? ` ${styles.optionSelected}` : ''}${isDisabled ? ` ${styles.optionDisabled}` : ''}`,
           loadingMessage: () => styles.message ?? '',
