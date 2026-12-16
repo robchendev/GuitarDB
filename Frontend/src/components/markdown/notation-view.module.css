@@ -2,6 +2,14 @@
   isolation: isolate;
   min-width: 0;
   max-width: 100%;
+
+  &:not([data-playing]) :global(.at-cursors) {
+    visibility: hidden;
+  }
+
+  :global(.at-cursor-beat) {
+    background: #0969da;
+  }
 }
 
 .controls {
