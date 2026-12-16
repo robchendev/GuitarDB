@@ -1043,6 +1043,55 @@ namespace Backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Entities.NotationScore", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BarCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("bar_count");
+
+                    b.Property<byte[]>("CompressedData")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("compressed_data");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<int>("FormatVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("format_version");
+
+                    b.Property<int>("NoteCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("note_count");
+
+                    b.Property<int>("TrackCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("track_count");
+
+                    b.Property<int>("UncompressedBytes")
+                        .HasColumnType("integer")
+                        .HasColumnName("uncompressed_bytes");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notation_scores");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_notation_scores_created_by_id");
+
+                    b.ToTable("notation_scores", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.Pickup", b =>
                 {
                     b.Property<int>("Id")
@@ -2109,6 +2158,25 @@ namespace Backend.Migrations
                     b.ToTable("tutorial_likes", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.TutorialNotationReference", b =>
+                {
+                    b.Property<int>("TutorialRevisionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutorial_revision_id");
+
+                    b.Property<Guid>("NotationScoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notation_score_id");
+
+                    b.HasKey("TutorialRevisionId", "NotationScoreId")
+                        .HasName("pk_tutorial_notation_references");
+
+                    b.HasIndex("NotationScoreId")
+                        .HasDatabaseName("ix_tutorial_notation_references_notation_score_id");
+
+                    b.ToTable("tutorial_notation_references", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.TutorialTag", b =>
                 {
                     b.Property<int>("Id")
@@ -3157,6 +3225,17 @@ namespace Backend.Migrations
                     b.Navigation("Actor");
                 });
 
+            modelBuilder.Entity("Backend.Entities.NotationScore", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_notation_scores_users_created_by_id");
+
+                    b.Navigation("CreatedBy");
+                });
+
             modelBuilder.Entity("Backend.Entities.Pickup", b =>
                 {
                     b.HasOne("Backend.Entities.Brand", "Brand")
@@ -3944,6 +4023,27 @@ namespace Backend.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Backend.Entities.TutorialNotationReference", b =>
+                {
+                    b.HasOne("Backend.Entities.NotationScore", "NotationScore")
+                        .WithMany("References")
+                        .HasForeignKey("NotationScoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_notation_references_notation_scores_notation_score");
+
+                    b.HasOne("Backend.Entities.Revision.TutorialRevision", "TutorialRevision")
+                        .WithMany("NotationReferences")
+                        .HasForeignKey("TutorialRevisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_notation_references_tutorial_revisions_tutorial_re");
+
+                    b.Navigation("NotationScore");
+
+                    b.Navigation("TutorialRevision");
+                });
+
             modelBuilder.Entity("Backend.Entities.TutorialTag", b =>
                 {
                     b.HasOne("Backend.Entities.TutorialTag", "Parent")
@@ -4140,6 +4240,11 @@ namespace Backend.Migrations
                     b.Navigation("Revisions");
                 });
 
+            modelBuilder.Entity("Backend.Entities.NotationScore", b =>
+                {
+                    b.Navigation("References");
+                });
+
             modelBuilder.Entity("Backend.Entities.Pickup", b =>
                 {
                     b.Navigation("Revisions");
@@ -4164,6 +4269,11 @@ namespace Backend.Migrations
                     b.Navigation("StringSetRevision");
 
                     b.Navigation("TutorialRevision");
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.TutorialRevision", b =>
+                {
+                    b.Navigation("NotationReferences");
                 });
 
             modelBuilder.Entity("Backend.Entities.Role", b =>

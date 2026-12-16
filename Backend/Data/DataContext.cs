@@ -31,6 +31,8 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<TutorialLike> TutorialLikes { get; set; }
   public DbSet<TutorialComment> TutorialComments { get; set; }
   public DbSet<TutorialImportRecord> TutorialImportRecords { get; set; }
+  public DbSet<NotationScore> NotationScores { get; set; }
+  public DbSet<TutorialNotationReference> TutorialNotationReferences { get; set; }
   public DbSet<Pickup> Pickups { get; set; }
   public DbSet<StringSet> StringSets { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
