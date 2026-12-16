@@ -31,7 +31,7 @@ public static partial class TutorialMarkdown
       .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase)).ToArray();
     if (notation.Length > 20) return "A tutorial can contain at most 20 notation blocks.";
     if (notation.Any(block => !HasValidNotationOptions(block)))
-      return "Tab options must be playback=false or header=false, without duplicates.";
+      return "Tab options must be playback=false, header=false, wrist-thump=true or thumb-slap=true, without duplicates.";
     if (notation.Any(block => !Guid.TryParseExact(block.Lines.ToString().Trim(), "D", out _)))
       return "Tab blocks must contain a valid notation score ID.";
     return null;
@@ -48,7 +48,7 @@ public static partial class TutorialMarkdown
   {
     var flags = (block.Arguments ?? "").Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
     return flags.Distinct(StringComparer.Ordinal).Count() == flags.Length
-      && flags.All(flag => flag is "playback=false" or "header=false");
+      && flags.All(flag => flag is "playback=false" or "header=false" or "wrist-thump=true" or "thumb-slap=true");
   }
 
   public static bool IsHttps(string? value)

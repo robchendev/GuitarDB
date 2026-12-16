@@ -18,6 +18,10 @@ import actions from '@/components/ui/actions.module.css';
 
 import type { Notation } from './notation-api';
 import type { NotationOptions } from './notation-options';
+import {
+  addNotationPercussion,
+  followNotationPlayback,
+} from './notation-playback';
 import styles from './notation-view.module.css';
 
 function disablePlayer(renderer: AlphaTabApi) {
@@ -85,6 +89,7 @@ export function NotationView({
       role.staff.showStandardNotation = standard && role.standard;
       role.staff.showTablature = tab && role.tab;
     }
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const renderer = new AlphaTabApi(element, {
       core: {
         useWorkers: false,
@@ -98,10 +103,28 @@ export function NotationView({
       },
       player: {
         playerMode: PlayerMode.Disabled,
-        enableCursor: false,
+        enableCursor: options.playback,
+        enableAnimatedBeatCursor: !reducedMotion.matches,
         enableUserInteraction: false,
         scrollMode: ScrollMode.Off,
       },
+    });
+    const updateCursorMotion = () => {
+      renderer.settings.player.enableAnimatedBeatCursor =
+        !reducedMotion.matches;
+      renderer.updateSettings();
+    };
+    reducedMotion.addEventListener('change', updateCursorMotion);
+    const stopFollowing = followNotationPlayback(renderer, element);
+    renderer.midiLoad.on((file) => {
+      if (!options.wristThump && !options.thumbSlap) return;
+      const lookup = renderer.tickCache;
+      if (!lookup) throw new Error('Playback timing is unavailable.');
+      addNotationPercussion(file, score, lookup, {
+        playback: options.playback,
+        wristThump: options.wristThump,
+        thumbSlap: options.thumbSlap,
+      });
     });
     api.current = renderer;
     playRequested.current = false;
@@ -165,10 +188,20 @@ export function NotationView({
       api.current = null;
       playRequested.current = false;
       clearTimeout(playbackTimer.current);
+      stopFollowing();
+      reducedMotion.removeEventListener('change', updateCursorMotion);
       renderer.stop();
       renderer.destroy();
     };
-  }, [notation, standard, tab, options.header, options.playback]);
+  }, [
+    notation,
+    standard,
+    tab,
+    options.header,
+    options.playback,
+    options.wristThump,
+    options.thumbSlap,
+  ]);
 
   async function togglePlayback() {
     const renderer = api.current;
@@ -214,7 +247,7 @@ export function NotationView({
   }
 
   return (
-    <figure className={styles.notation}>
+    <figure className={styles.notation} data-playing={playing || undefined}>
       <div className={styles.controls}>
         {options.playback && (
           <button
@@ -275,6 +308,34 @@ export function NotationView({
                 }
               />
               Score header
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.wristThump}
+                disabled={!options.playback}
+                onChange={(event) =>
+                  onOptionsChange({
+                    ...options,
+                    wristThump: event.currentTarget.checked,
+                  })
+                }
+              />
+              Wrist thump sound
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.thumbSlap}
+                disabled={!options.playback}
+                onChange={(event) =>
+                  onOptionsChange({
+                    ...options,
+                    thumbSlap: event.currentTarget.checked,
+                  })
+                }
+              />
+              Thumb slap sound
             </label>
           </>
         )}
