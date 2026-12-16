@@ -131,9 +131,12 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
     screen.getByRole('textbox', { name: 'Title' }),
     'Fingerstyle basics',
   );
-  fireEvent.change(screen.getByRole('textbox', { name: 'Body' }), {
-    target: { value: tutorial.body },
-  });
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
+    {
+      target: { value: tutorial.body },
+    },
+  );
   await user.click(
     await screen.findByRole('checkbox', { name: 'Fingerstyle' }),
   );
