@@ -63,6 +63,31 @@ describe('EntityRevisionView', () => {
     );
   });
 
+  it('hyperlinks the entity name when IDs are hidden', () => {
+    render(
+      <MemoryRouter>
+        <EntityRevisionView
+          entity={{ ...entity, showIds: false }}
+          entityId={7}
+          snapshot={snapshot}
+          older={undefined}
+          newer={snapshot}
+          compared={false}
+          changes={undefined}
+          editable={false}
+          ready
+        />
+      </MemoryRouter>,
+    );
+
+    const entityLink = screen.getByRole('link', { name: snapshot.name });
+    expect(entityLink).toHaveAttribute('href', '/guitars/7');
+    expect(entityLink.closest('p')).toHaveTextContent(
+      /^Guitar: 114ce · Committed$/,
+    );
+    expect(screen.queryByRole('link', { name: '#7' })).not.toBeInTheDocument();
+  });
+
   it('renders new entity proposals without an entity ID link', () => {
     const draft: EntityRevision = {
       ...snapshot,
