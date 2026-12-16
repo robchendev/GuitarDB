@@ -55,6 +55,15 @@ public static class NotationImporter
     if (score == null) throw new ValidationException("The notation file contains no score.");
     adapter?.Restore(score);
     score.BackingTrack = null;
+    score.Title = "";
+    score.SubTitle = "";
+    score.Artist = "";
+    score.Album = "";
+    score.Words = "";
+    score.Music = "";
+    score.Copyright = "";
+    score.Tab = "";
+    score.Style?.HeaderAndFooter.Clear();
     var staves = score.Tracks.SelectMany(t => t.Staves).ToArray();
     var beats = staves.SelectMany(s => s.Bars).SelectMany(b => b.Voices).SelectMany(v => v.Beats).ToArray();
     var notes = beats.Sum(b => b.Notes.Count);

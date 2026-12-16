@@ -49,17 +49,24 @@ const components: Components = {
         .trim();
       const reference = notationReference(id, code.data?.meta);
       const start = node?.position?.start.offset;
+      const end = node?.position?.end.offset;
       if (reference)
         return (
           <Suspense fallback={<p role="status">Loading notation...</p>}>
             <NotationBlock
-              id={id}
+              id={reference.id}
               options={reference.options}
               onOptionsChange={
-                editing && start !== undefined
+                editing && start !== undefined && end !== undefined
                   ? (next) => {
                       editing.onChange(
-                        updateNotationOptions(body, start, next),
+                        updateNotationOptions(
+                          body,
+                          start,
+                          end,
+                          reference.id,
+                          next,
+                        ),
                       );
                     }
                   : undefined

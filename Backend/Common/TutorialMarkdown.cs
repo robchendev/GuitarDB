@@ -30,26 +30,39 @@ public static partial class TutorialMarkdown
     var notation = document.Descendants<FencedCodeBlock>()
       .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase)).ToArray();
     if (notation.Length > 20) return "A tutorial can contain at most 20 notation blocks.";
-    if (notation.Any(block => !HasValidNotationOptions(block)))
+    if (notation.Any(block => !TryNotationId(block, out _)))
       return "Invalid Tab options.";
-    if (notation.Any(block => !Guid.TryParseExact(block.Lines.ToString().Trim(), "D", out _)))
-      return "Tab blocks must contain a valid notation score ID.";
     return null;
   }
 
   public static HashSet<Guid> NotationIds(string body)
     => Markdown.Parse(body, Pipeline).Descendants<FencedCodeBlock>()
       .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase))
-      .Where(HasValidNotationOptions)
-      .Select(block => Guid.TryParseExact(block.Lines.ToString().Trim(), "D", out var id) ? (Guid?)id : null)
+      .Select(block => TryNotationId(block, out var id) ? (Guid?)id : null)
       .OfType<Guid>().ToHashSet();
 
-  private static bool HasValidNotationOptions(FencedCodeBlock block)
+  private static bool TryNotationId(FencedCodeBlock block, out Guid id)
   {
-    var flags = (block.Arguments ?? "").Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-    return flags.Distinct(StringComparer.Ordinal).Count() == flags.Length
-      && !(flags.Contains("standard=false") && flags.Contains("tab=false"))
-      && flags.All(flag => flag is "standard=false" or "tab=false" or "playback=false" or "header=false" or "wrist-thump=true" or "thumb-slap=true");
+    id = default;
+    if (!string.IsNullOrWhiteSpace(block.Arguments)) return false;
+    var keys = new HashSet<string>(StringComparer.Ordinal);
+    foreach (var raw in block.Lines.ToString().Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+    {
+      var line = raw.Trim();
+      if (line.Length == 0) continue;
+      var colon = line.IndexOf(':');
+      if (colon < 0) return false;
+      var key = line[..colon].TrimEnd(' ', '\t');
+      var value = line[(colon + 1)..].TrimStart(' ', '\t');
+      if (!keys.Add(key)) return false;
+      if (key == "id")
+      {
+        if (value.Length != 36 || !Guid.TryParseExact(value, "D", out id)) return false;
+      }
+      else if (key is not ("wrist-thump" or "thumb-slap") || value is not ("enabled" or "disabled"))
+        return false;
+    }
+    return keys.Contains("id");
   }
 
   public static bool IsHttps(string? value)

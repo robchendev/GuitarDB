@@ -128,20 +128,24 @@ export function MarkdownEditor({
           )}
           {settingsOpen && (
             <NotationSettings
-              id={reference.id}
               options={reference.options}
               onChange={(options) => {
                 const next = updateNotationOptions(
                   value,
                   reference.start,
+                  reference.end,
+                  reference.id,
                   options,
                 );
-                const newline = value.indexOf('\n', reference.start);
-                const openingEnd = newline < 0 ? value.length : newline;
                 const adjust = (position: number) =>
-                  position >= openingEnd
+                  position >= reference.end
                     ? position + next.length - value.length
-                    : position;
+                    : position > reference.start
+                      ? Math.min(
+                          position,
+                          reference.end + next.length - value.length,
+                        )
+                      : position;
                 if (textarea.current)
                   selection.current = {
                     start: adjust(textarea.current.selectionStart),

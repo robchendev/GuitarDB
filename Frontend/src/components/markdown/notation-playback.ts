@@ -6,9 +6,9 @@ export function addNotationPercussion(
   file: midi.MidiFile,
   score: model.Score,
   lookup: midi.MidiTickLookup,
-  options: Pick<NotationOptions, 'playback' | 'wristThump' | 'thumbSlap'>,
+  options: NotationOptions,
 ) {
-  if (!options.playback || (!options.wristThump && !options.thumbSlap)) return;
+  if (!options.wristThump && !options.thumbSlap) return;
   const triggers = new Map<number, { beat: model.Beat; key: number }[]>();
   for (const track of score.tracks)
     for (const staff of track.staves)
