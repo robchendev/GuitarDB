@@ -204,11 +204,19 @@ export function EntityRevisionView<R extends EntityRevision>({
               : `Revision #${snapshot.id}`}
           </h1>
           <p className={styles.context}>
-            {entityId === null
-              ? `New ${entity.label.toLowerCase()} proposal`
-              : entity.showIds === false
-                ? `${entity.label}: ${snapshot.name}`
-                : `${entity.label} #${entityId}`}
+            {entityId === null ? (
+              `New ${entity.label.toLowerCase()} proposal`
+            ) : entity.showIds === false ? (
+              <>
+                {entity.label}:{' '}
+                <Link to={`${entity.path}/${entityId}`}>{snapshot.name}</Link>
+              </>
+            ) : (
+              <>
+                {entity.label}{' '}
+                <Link to={`${entity.path}/${entityId}`}>#{entityId}</Link>
+              </>
+            )}
             {' · '}
             {newer.status}
             {ready && revertible && (
