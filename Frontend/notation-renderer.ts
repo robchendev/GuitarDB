@@ -112,14 +112,31 @@ var textEffectInfo = {`,
 }`,
   ],
   [
+    '\t\tthis._scaleToWidth(system, shouldJustify ? this._maxWidth : system.width);',
+    `\t\tlet width = shouldJustify ? this._maxWidth : system.width;
+\t\tif (!this.shouldApplyBarScale) {
+\t\t\tconst minimumShare = Math.max(0, ...system.masterBarsRenderers.flatMap(group =>
+\t\t\t\tgroup.renderers.map(renderer => group.maxContentWidth > 0
+\t\t\t\t\t? (renderer.fixedOverhead + renderer.layoutingInfo.minVoiceWidth - group.maxFixedOverhead) / group.maxContentWidth
+\t\t\t\t\t: 0)));
+\t\t\twidth = Math.max(width, system.accoladeWidth + system.totalFixedOverhead + minimumShare * system.totalContentWidth);
+\t\t}
+\t\tthis._scaleToWidth(system, width);`,
+  ],
+  [
+    '\t\targs.width = this.scaledWidth;\n\t\targs.height = height;\n\t\targs.firstMasterBarIndex = system.firstBarIndex;',
+    `\t\targs.width = Math.max(this.scaledWidth, system.x + system.width + this.pagePadding[2]);
+\t\targs.totalWidth = args.width;
+\t\targs.height = height;
+\t\targs.firstMasterBarIndex = system.firstBarIndex;`,
+  ],
+  [
     '\t\te.totalWidth = this.layout.width;\n\t\te.renderResult = this.canvas.onRenderFinished();',
     `\t\te.totalWidth = this.layout.width;
 \t\tconst systems = this.layout._systems ?? [];
 \t\tconst padding = this.layout.pagePadding ?? [0, 0, 0, 0];
-\t\te.minimumReadableWidth = Math.max(640, ...systems.map(system =>
-\t\t\tpadding[0] + padding[2] + system.accoladeWidth +
-\t\t\tMath.max(0, ...system.masterBarsRenderers.flatMap(group => group.renderers.map(renderer =>
-\t\t\t\trenderer.fixedOverhead + renderer.layoutingInfo.minVoiceWidth)))));
+\t\te.totalWidth = Math.max(e.totalWidth, ...systems.map(system =>
+\t\t\t(system.x + system.width + padding[2]) * this.settings.display.scale));
 \t\te.renderResult = this.canvas.onRenderFinished();`,
   ],
 ];
@@ -133,12 +150,26 @@ function patch(source: string) {
   return source;
 }
 
+function patchEntry(source: string) {
+  const before = 'new URL("./alphaTab.worklet.mjs", import.meta.url)';
+  if (source.split(before).length !== 2)
+    throw new Error('The pinned alphaTab worklet entry no longer matches.');
+  // The unbundled worklet imports core relatively, so it cannot be inlined as a data URL.
+  return `import workletUrl from '@coderline/alphatab/worklet?worker&url';\n${source.replace(before, 'workletUrl')}`;
+}
+
 export function notationRenderer(): Plugin {
   const packageRoot = new URL(
     './node_modules/@coderline/alphatab/',
     import.meta.url,
   );
   const files = new Map([
+    [
+      'alphaTab.mjs',
+      patchEntry(
+        readFileSync(new URL('dist/alphaTab.mjs', packageRoot), 'utf8'),
+      ),
+    ],
     [
       'alphaTab.core.mjs',
       patch(
@@ -150,6 +181,10 @@ export function notationRenderer(): Plugin {
       'Bravura-OFL.txt',
       readFileSync(new URL('dist/font/Bravura-OFL.txt', packageRoot), 'utf8'),
     ],
+    [
+      'Sonivox-NOTICE.txt',
+      readFileSync(new URL('dist/soundfont/LICENSE', packageRoot), 'utf8'),
+    ],
   ]);
   return {
     name: 'notation-renderer',
@@ -157,6 +192,8 @@ export function notationRenderer(): Plugin {
     transform(source, id) {
       if (id.split('?')[0]?.endsWith('/alphaTab.core.mjs'))
         return { code: patch(source), map: null };
+      if (id.split('?')[0]?.endsWith('/alphaTab.mjs'))
+        return { code: patchEntry(source), map: null };
     },
     configureServer(server) {
       server.middlewares.use('/notation-source/', (request, response, next) => {

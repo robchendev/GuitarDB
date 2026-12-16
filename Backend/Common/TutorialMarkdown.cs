@@ -30,6 +30,8 @@ public static partial class TutorialMarkdown
     var notation = document.Descendants<FencedCodeBlock>()
       .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase)).ToArray();
     if (notation.Length > 20) return "A tutorial can contain at most 20 notation blocks.";
+    if (notation.Any(block => !HasValidNotationOptions(block)))
+      return "Tab options must be playback=false or header=false, without duplicates.";
     if (notation.Any(block => !Guid.TryParseExact(block.Lines.ToString().Trim(), "D", out _)))
       return "Tab blocks must contain a valid notation score ID.";
     return null;
@@ -38,8 +40,16 @@ public static partial class TutorialMarkdown
   public static HashSet<Guid> NotationIds(string body)
     => Markdown.Parse(body, Pipeline).Descendants<FencedCodeBlock>()
       .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase))
+      .Where(HasValidNotationOptions)
       .Select(block => Guid.TryParseExact(block.Lines.ToString().Trim(), "D", out var id) ? (Guid?)id : null)
       .OfType<Guid>().ToHashSet();
+
+  private static bool HasValidNotationOptions(FencedCodeBlock block)
+  {
+    var flags = (block.Arguments ?? "").Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+    return flags.Distinct(StringComparer.Ordinal).Count() == flags.Length
+      && flags.All(flag => flag is "playback=false" or "header=false");
+  }
 
   public static bool IsHttps(string? value)
     => value is { Length: > 0 and <= 2048 } && !value.Any(char.IsWhiteSpace)

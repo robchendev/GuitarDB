@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { createContext, lazy, Suspense, useContext } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
+import { notationInfo, parseNotationOptions } from './notation-options';
 import { httpsUrl, youtubeVideoId } from './youtube';
 
 const NotationBlock = lazy(() =>
@@ -9,6 +10,11 @@ const NotationBlock = lazy(() =>
     default: module.NotationBlock,
   })),
 );
+
+const NotationEditingContext = createContext<{
+  body: string;
+  onChange: (body: string) => void;
+} | null>(null);
 
 const components: Components = {
   a: ({ href, children }) =>
@@ -23,7 +29,9 @@ const components: Components = {
     typeof src === 'string' && src && alt?.trim() ? (
       <img src={src} alt={alt} loading="lazy" />
     ) : null,
-  pre: ({ children, node }) => {
+  pre: function MarkdownPre({ children, node }) {
+    const editing = useContext(NotationEditingContext);
+    const body = editing?.body ?? '';
     const code = node?.children[0];
     if (
       code?.type === 'element' &&
@@ -39,14 +47,33 @@ const components: Components = {
         .map((child) => child.value)
         .join('')
         .trim();
+      const options = parseNotationOptions(code.data?.meta);
+      const start = node?.position?.start.offset;
+      const newline = start === undefined ? -1 : body.indexOf('\n', start);
+      const end = newline === -1 ? body.length : newline;
+      const opening = start === undefined ? '' : body.slice(start, end);
+      const fence = opening.match(/^(`{3,}|~{3,})/)?.[0];
       if (
+        options &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           id,
         )
       )
         return (
           <Suspense fallback={<p role="status">Loading notation...</p>}>
-            <NotationBlock id={id} />
+            <NotationBlock
+              id={id}
+              options={options}
+              onOptionsChange={
+                editing && start !== undefined && fence
+                  ? (next) => {
+                      editing.onChange(
+                        `${body.slice(0, start)}${fence}${notationInfo(next)}${opening.endsWith('\r') ? '\r' : ''}${body.slice(end)}`,
+                      );
+                    }
+                  : undefined
+              }
+            />
           </Suspense>
         );
     }
@@ -84,16 +111,26 @@ const components: Components = {
   },
 };
 
-export function MarkdownBody({ body }: { body: string }) {
+export function MarkdownBody({
+  body,
+  onNotationChange,
+}: {
+  body: string;
+  onNotationChange?: (body: string) => void;
+}) {
   return (
-    <div className={styles.body}>
-      <ReactMarkdown
-        skipHtml
-        urlTransform={(value) => httpsUrl(value)?.href ?? ''}
-        components={components}
-      >
-        {body}
-      </ReactMarkdown>
-    </div>
+    <NotationEditingContext.Provider
+      value={onNotationChange ? { body, onChange: onNotationChange } : null}
+    >
+      <div className={styles.body}>
+        <ReactMarkdown
+          skipHtml
+          urlTransform={(value) => httpsUrl(value)?.href ?? ''}
+          components={components}
+        >
+          {body}
+        </ReactMarkdown>
+      </div>
+    </NotationEditingContext.Provider>
   );
 }
