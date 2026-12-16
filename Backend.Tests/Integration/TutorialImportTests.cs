@@ -9,7 +9,7 @@ namespace Backend.Tests.Integration;
 public sealed class TutorialImportTests
 {
   [Fact]
-  public async Task Published_techniques_import_as_valid_committed_snapshots_with_media_and_attribution()
+  public async Task Published_techniques_import_as_valid_committed_snapshots_with_media()
   {
     await using var database = new TestDatabase();
     await database.CreateAsync();
@@ -31,7 +31,8 @@ public sealed class TutorialImportTests
       Assert.Null(TutorialMarkdown.Validate(tutorial.Body));
       Assert.Contains("```youtube\nhttps://www.youtube.com/watch?v=", tutorial.Body);
       Assert.Contains("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", tutorial.Body);
-      Assert.Contains($"Source: [My Guitardex]({tutorial.SourceUrl}).", tutorial.Body);
+      Assert.DoesNotContain("Source: [My Guitardex]", tutorial.Body);
+      Assert.Contains($"/blob/{tutorial.SourceRevision}/dynamic/techniques/", tutorial.SourceUrl!);
       Assert.InRange(tutorial.CreatedAt, started, DateTime.UtcNow);
       Assert.Contains(tutorial.Tags, tag => tag.Name == "Fingerstyle");
       Assert.Equal(2, tutorial.Tags.Count);
@@ -41,7 +42,7 @@ public sealed class TutorialImportTests
       Assert.Equal(RevisionStatus.Committed, snapshot.RevisionMetadata.Status);
       Assert.Equal(1, snapshot.RevisionMetadata.Version);
       Assert.Null(snapshot.RevisionMetadata.CreatedById);
-      Assert.Contains(tutorial.SourceUrl!, snapshot.RevisionMetadata.Comment);
+      Assert.Equal("Initial revision", snapshot.RevisionMetadata.Comment);
     });
     var thumbSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:1");
     Assert.Equal("Thumb Slap", thumbSlap.Name);
@@ -50,6 +51,8 @@ public sealed class TutorialImportTests
     var strum = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:13");
     Assert.Contains("[nail attack](https://guitardex.com/t/12)", strum.Body);
     Assert.Contains("fret wire (the metal strips on your fretboard)", thumbSlap.Body);
+    var harpHarmonic = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:9");
+    Assert.EndsWith("This frees up your ring finger to be used on playing the normally picked notes.", harpHarmonic.Body);
     var technique = await read.TutorialTags.Include(tag => tag.Parent).SingleAsync(tag => tag.Name == "Technique");
     Assert.Null(technique.ParentId);
     Assert.True(technique.IsGroupOnly);
