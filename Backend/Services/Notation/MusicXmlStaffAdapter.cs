@@ -87,6 +87,8 @@ internal sealed class MusicXmlStaffAdapter
       {
         var target = score.Tracks[track].Staves[staff];
         var role = roles[track][staff];
+        if (role.Tab && target.Tuning.Count == 0)
+          throw new ValidationException("MusicXML TAB staves must specify string tuning.");
         target.ShowTablature = role.Tab;
         target.ShowStandardNotation = !role.Tab;
         target.StandardNotationLineCount = role.Lines;
