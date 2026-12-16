@@ -56,11 +56,16 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       var brandIds = context.Brands.Where(b => b.Name.ToLower().Contains(word)).Select(b => b.Id);
       query = query.Where(r => r.Name.ToLower().Contains(word) || (r.BrandId != null && brandIds.Contains(r.BrandId.Value)));
     }
-    return query
-    .OrderByDescending(r => r.Name.ToLower() == search || words.Contains(r.Name.ToLower()))
-    .ThenByDescending(r => words.Any(w => r.Name.ToLower().Contains(w)))
-    .ThenByDescending(r => r.Id)
-    .Take(20).Select(e => new GuitarOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name }).ToListAsync();
+    var ordered = words.Count == 0
+      ? query.OrderByDescending(r => r.Id)
+      : query
+        .OrderByDescending(r => r.Name.ToLower() == search || words.Contains(r.Name.ToLower()))
+        .ThenByDescending(r => words.Any(w => r.Name.ToLower().Contains(w)))
+        .ThenByDescending(r => r.Id);
+    return ordered
+      .Take(20)
+      .Select(e => new GuitarOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name })
+      .ToListAsync();
   }
 
   private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
