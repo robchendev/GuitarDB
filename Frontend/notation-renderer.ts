@@ -1,0 +1,178 @@
+import { readFileSync } from 'node:fs';
+
+import type { Plugin } from 'vite';
+
+const replacements: readonly (readonly [string, string])[] = [
+  [
+    'var textEffectInfo = {',
+    `class BeatTextGlyph extends TextGlyph {
+\tdoLayout() {
+\t\tsuper.doLayout();
+\t\tconst advance = Math.max(this.font.size * 1.5, ...this._lineHeights);
+\t\tthis._lineHeights = this._lines.map(() => advance);
+\t\tthis.height = advance * this._lines.length + this.font.size * 0.5;
+\t\tthis.width += this.font.size * 0.5;
+\t}
+}
+var textEffectInfo = {`,
+  ],
+  [
+    `\teffectId: "EffectText",
+\tnotationElement: 34,
+\thideOnMultiTrack: false,
+\tsizingMode: 1,
+\toverlayRodPolicy: 1,
+\tshouldCreateGlyph: (_renderer, beat) => {
+\t\treturn !!beat.text;
+\t},
+\tcreateNewGlyph: (renderer, beat) => {
+\t\treturn new TextGlyph(0, 0, beat.text, renderer.resources.elementFonts.get(34), 0);
+\t},`,
+    `\teffectId: "EffectText",
+\tnotationElement: 34,
+\thideOnMultiTrack: false,
+\tsizingMode: 1,
+\toverlayRodPolicy: 1,
+\tcontributesToBeatSpacing: true,
+\tshouldCreateGlyph: (_renderer, beat) => {
+\t\tif (!beat.text) return false;
+\t\treturn !beat.voice.bar.voices.some(voice =>
+\t\t\tvoice.index < beat.voice.index && voice.beats.some(other =>
+\t\t\t\tother.displayStart === beat.displayStart &&
+\t\t\t\tother.graceType === beat.graceType && other.text === beat.text));
+\t},
+\tcreateNewGlyph: (renderer, beat) => {
+\t\treturn new BeatTextGlyph(0, 0, beat.text, renderer.resources.elementFonts.get(34), 0);
+\t},`,
+  ],
+  [
+    'this._noteString = n.isDead ? "x" : fret.toString();',
+    'this._noteString = n.isDead ? "X" : fret.toString();',
+  ],
+  [
+    '\t\tif (bottomGap < 0) return 4;',
+    `\t\tif (bottomGap < 0) {
+\t\t\tconst mainHeads = mainGroup.correctNotes.concat(mainGroup.displacedNotes ?? []);
+\t\t\tconst otherHeads = thisGroup.correctNotes.concat(thisGroup.displacedNotes ?? []);
+\t\t\treturn mainHeads.some(a => otherHeads.some(b =>
+\t\t\t\tMath.abs(a.steps - b.steps) <= 1 || Math.abs(a.y - b.y) < (a.height + b.height) / 2)) ? 4 : 0;
+\t\t}`,
+  ],
+  [
+    '\t\tthis.onTimeX = noteGroup.correctNotesMinX + noteGroup.correctNotesWidth / 2;',
+    `\t\tthis.onTimeX = noteGroup.correctNotesMinX + noteGroup.correctNotesWidth / 2;
+\t\tconst info = this._noteHeadInfo;
+\t\tif (info?._isFinished && this.beat?.graceType === 0 && !noteGroup.displacedNotes &&
+\t\t\t!info.upGroup?.multiVoiceShiftX && !info.downGroup?.multiVoiceShiftX &&
+\t\t\tnoteGroup.correctNotes.some(g => g instanceof DiamondNoteHeadGlyph)) {
+\t\t\tconst ordinary = noteGroup.correctNotes.filter(g =>
+\t\t\t\tg instanceof NoteHeadGlyph && [57506, 57507, 57508].includes(g.symbol));
+\t\t\tif (ordinary.length > 0) {
+\t\t\t\tconst center = ordinary[0].x + ordinary[0].width / 2;
+\t\t\t\tif (ordinary.every(g => Math.abs(g.x + g.width / 2 - center) < 0.01)) this.onTimeX = center;
+\t\t\t}
+\t\t}`,
+  ],
+  [
+    `class DeadNoteHeadGlyph extends NoteHeadGlyphBase {
+\tconstructor(x, y, isGrace) {
+\t\tsuper(x, y, isGrace, 57514);
+\t}
+}`,
+    `class DeadNoteHeadGlyph extends NoteHeadGlyphBase {
+\tconstructor(x, y, isGrace) {
+\t\tsuper(x, y, isGrace, 57514);
+\t}
+\tpaint(cx, cy, canvas) {
+\t\tif (this.width === 0 && this.height === 0) return;
+\t\tconst color = canvas.color;
+\t\tconst lineWidth = canvas.lineWidth;
+\t\tconst thickness = this.renderer.smuflMetrics.stemThickness * this.glyphScale;
+\t\tif (this.centerOnStem) this.center = true;
+\t\tconst x = cx + this.x + this.offsetX - (this.center ? this.width / 2 : 0);
+\t\tconst y = cy + this.y + this.offsetY;
+\t\tconst left = x + thickness / 2;
+\t\tconst right = x + this.width - thickness / 2;
+\t\tconst top = y - this.height / 2 + thickness / 2;
+\t\tconst bottom = y + this.height / 2 - thickness / 2;
+\t\ttry {
+\t\t\tcanvas.color = this.colorOverride ?? color;
+\t\t\tcanvas.lineWidth = thickness;
+\t\t\tcanvas.beginPath();
+\t\t\tcanvas.moveTo(left, top);
+\t\t\tcanvas.lineTo(right, bottom);
+\t\t\tcanvas.moveTo(left, bottom);
+\t\t\tcanvas.lineTo(right, top);
+\t\t\tcanvas.stroke();
+\t\t} finally {
+\t\t\tcanvas.color = color;
+\t\t\tcanvas.lineWidth = lineWidth;
+\t\t}
+\t}
+}`,
+  ],
+  [
+    '\t\te.totalWidth = this.layout.width;\n\t\te.renderResult = this.canvas.onRenderFinished();',
+    `\t\te.totalWidth = this.layout.width;
+\t\tconst systems = this.layout._systems ?? [];
+\t\tconst padding = this.layout.pagePadding ?? [0, 0, 0, 0];
+\t\te.minimumReadableWidth = Math.max(640, ...systems.map(system =>
+\t\t\tpadding[0] + padding[2] + system.accoladeWidth +
+\t\t\tMath.max(0, ...system.masterBarsRenderers.flatMap(group => group.renderers.map(renderer =>
+\t\t\t\trenderer.fixedOverhead + renderer.layoutingInfo.minVoiceWidth)))));
+\t\te.renderResult = this.canvas.onRenderFinished();`,
+  ],
+];
+
+function patch(source: string) {
+  for (const [before, after] of replacements) {
+    if (source.split(before).length !== 2)
+      throw new Error('The pinned alphaTab renderer patch no longer matches.');
+    source = source.replace(before, after);
+  }
+  return source;
+}
+
+export function notationRenderer(): Plugin {
+  const packageRoot = new URL(
+    './node_modules/@coderline/alphatab/',
+    import.meta.url,
+  );
+  const files = new Map([
+    [
+      'alphaTab.core.mjs',
+      patch(
+        readFileSync(new URL('dist/alphaTab.core.mjs', packageRoot), 'utf8'),
+      ),
+    ],
+    ['MPL-2.0.txt', readFileSync(new URL('LICENSE', packageRoot), 'utf8')],
+    [
+      'Bravura-OFL.txt',
+      readFileSync(new URL('dist/font/Bravura-OFL.txt', packageRoot), 'utf8'),
+    ],
+  ]);
+  return {
+    name: 'notation-renderer',
+    enforce: 'pre',
+    transform(source, id) {
+      if (id.split('?')[0]?.endsWith('/alphaTab.core.mjs'))
+        return { code: patch(source), map: null };
+    },
+    configureServer(server) {
+      server.middlewares.use('/notation-source/', (request, response, next) => {
+        const source = files.get(request.url?.slice(1) ?? '');
+        if (source === undefined) return next();
+        response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        response.end(source);
+      });
+    },
+    generateBundle() {
+      for (const [name, source] of files)
+        this.emitFile({
+          type: 'asset',
+          fileName: `notation-source/${name}`,
+          source,
+        });
+    },
+  };
+}

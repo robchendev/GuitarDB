@@ -1,7 +1,14 @@
+import { lazy, Suspense } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
 import { httpsUrl, youtubeVideoId } from './youtube';
+
+const NotationBlock = lazy(() =>
+  import('./notation-block').then((module) => ({
+    default: module.NotationBlock,
+  })),
+);
 
 const components: Components = {
   a: ({ href, children }) =>
@@ -18,6 +25,31 @@ const components: Components = {
     ) : null,
   pre: ({ children, node }) => {
     const code = node?.children[0];
+    if (
+      code?.type === 'element' &&
+      code.tagName === 'code' &&
+      Array.isArray(code.properties.className) &&
+      code.properties.className.some(
+        (name) =>
+          typeof name === 'string' && name.toLowerCase() === 'language-tab',
+      )
+    ) {
+      const id = code.children
+        .filter((child) => child.type === 'text')
+        .map((child) => child.value)
+        .join('')
+        .trim();
+      if (
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          id,
+        )
+      )
+        return (
+          <Suspense fallback={<p role="status">Loading notation...</p>}>
+            <NotationBlock id={id} />
+          </Suspense>
+        );
+    }
     if (
       code?.type === 'element' &&
       code.tagName === 'code' &&
