@@ -52,13 +52,15 @@ export function GuitaristLinkList({
   const offset = (currentPage - 1) * 20;
   const editable = Boolean(extra || onRemove || onRestore);
   const searchable = entries.length > 20 || Boolean(search);
+  const filterLabel =
+    label.toLowerCase() === 'guitars'
+      ? `Filter ${label.toLowerCase()} by name, brand, or #ID`
+      : `Filter ${label.toLowerCase()} by name or #ID`;
   return (
     <div className={editable ? undefined : styles.compact}>
       {searchable && (
         <div className={field.control}>
-          <label htmlFor={searchId}>
-            Filter {label.toLowerCase()} by name or #ID
-          </label>
+          <label htmlFor={searchId}>{filterLabel}</label>
           <input
             id={searchId}
             className={field.input}

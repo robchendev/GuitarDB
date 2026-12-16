@@ -5,6 +5,7 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace Backend.Repository;
 
@@ -43,9 +44,29 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => FilterTreeQuery.PageAsync(context, parameters,
       string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => Project(query));
 
-  public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
-    => RelationshipLookup.ReadAsync(context.Guitars.Select(e => new RelationshipOptionDto { Id = e.Id, Name = e.Name }),
-      parameters.Name, parameters.Id);
+  public Task<List<GuitarOptionDto>> LookupAsync(
+    EntityDirectoryParams parameters)
+  {
+    var search = (parameters.Name ?? "").Trim().ToLowerInvariant();
+    var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w != "-").Take(5).ToList();
+    var query = context.Guitars.AsQueryable();
+    if (parameters.Id != null) query = query.Where(r => r.Id == parameters.Id);
+    foreach (var word in words)
+    {
+      var brandIds = context.Brands.Where(b => b.Name.ToLower().Contains(word)).Select(b => b.Id);
+      query = query.Where(r => r.Name.ToLower().Contains(word) || (r.BrandId != null && brandIds.Contains(r.BrandId.Value)));
+    }
+    var ordered = words.Count == 0
+      ? query.OrderByDescending(r => r.Id)
+      : query
+        .OrderByDescending(r => r.Name.ToLower() == search || words.Contains(r.Name.ToLower()))
+        .ThenByDescending(r => words.Any(w => r.Name.ToLower().Contains(w)))
+        .ThenByDescending(r => r.Id);
+    return ordered
+      .Take(20)
+      .Select(e => new GuitarOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name })
+      .ToListAsync();
+  }
 
   private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
     => query.Select(g => new GuitarDto
