@@ -83,6 +83,7 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
     => type switch
     {
       "Guitar" => ReadLockAsync<Guitar>(id),
+      "Tutorial" => ReadLockAsync<Tutorial>(id),
       "Brand" => ReadLockAsync<Brand>(id),
       "Luthier" => ReadLockAsync<Luthier>(id),
       "Material" => ReadLockAsync<Material>(id),
@@ -147,6 +148,7 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
     => type switch
     {
       "Guitar" => await context.Guitars.SingleOrDefaultAsync(e => e.Id == id),
+      "Tutorial" => await context.Tutorials.SingleOrDefaultAsync(e => e.Id == id),
       "Brand" => await context.Brands.SingleOrDefaultAsync(e => e.Id == id),
       "Luthier" => await context.Luthiers.SingleOrDefaultAsync(e => e.Id == id),
       "Material" => await context.Materials.SingleOrDefaultAsync(e => e.Id == id),

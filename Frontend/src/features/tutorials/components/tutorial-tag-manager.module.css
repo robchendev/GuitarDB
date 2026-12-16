@@ -1,0 +1,106 @@
+.manager {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 70rem;
+  min-width: 0;
+
+  h1 {
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
+  align-items: start;
+  gap: 2rem;
+
+  @media (max-width: 48rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tree {
+  list-style: none;
+  padding: 0;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding-block: 0.375rem;
+  }
+
+  .groupRow {
+    margin-block-start: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+.tagName {
+  overflow-wrap: anywhere;
+
+  span {
+    color: var(--fgColor-muted);
+    font-weight: 400;
+    font-size: 0.875rem;
+  }
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.editor {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  fieldset {
+    display: grid;
+    gap: 1rem;
+  }
+}
+
+.parent {
+  display: grid;
+  gap: 0.25rem;
+
+  select {
+    width: 100%;
+    min-height: 2.125rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--control-border);
+  }
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+
+  input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--color-focus);
+  }
+}
+
+.confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

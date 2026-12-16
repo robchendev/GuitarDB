@@ -82,8 +82,12 @@ export function EntityDetails<
         metadata={
           record && (
             <>
-              <dt>ID</dt>
-              <dd>{record.id}</dd>
+              {entity.showIds !== false && (
+                <>
+                  <dt>ID</dt>
+                  <dd>{record.id}</dd>
+                </>
+              )}
               <Field label={entity.fieldLabels.name} value={record.name} />
               {entity.detailFields.map((field) => (
                 <Field
@@ -110,18 +114,21 @@ export function EntityDetails<
             : undefined
         }
       >
-        {record && (
-          <>
-            <h2>{entity.fieldLabels.description}</h2>
-            {paragraphs.length ? (
-              paragraphs.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))
-            ) : (
-              <p>{'\u2014'}</p>
-            )}
-          </>
-        )}
+        {record &&
+          (entity.renderContent ? (
+            entity.renderContent(record)
+          ) : (
+            <>
+              <h2>{entity.fieldLabels.description}</h2>
+              {paragraphs.length ? (
+                paragraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))
+              ) : (
+                <p>{'\u2014'}</p>
+              )}
+            </>
+          ))}
       </Details>
       {record && children?.(record)}
       {record && <EntityEditingMode type={entity.label} id={record.id} />}

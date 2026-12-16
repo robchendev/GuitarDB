@@ -1,0 +1,43 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { request } from '@/lib/api-client';
+import { assertCurrentSession, getSession } from '@/stores/session';
+import type { EditorMode } from '@/types/entities';
+
+import { tutorialRevisionSchema, type TutorialInput } from '../types/tutorial';
+
+export function useSaveTutorial(
+  mode: EditorMode,
+  id: number | null,
+  rowVersion: number | undefined,
+) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: TutorialInput & { baseRevisionId?: number }) => {
+      const token = getSession().user?.token;
+      if (mode === 'revision' && rowVersion === undefined)
+        throw new Error('Revision version is missing. Reload before editing.');
+      const path =
+        mode === 'create'
+          ? 'tutorials'
+          : mode === 'edit'
+            ? `tutorials/${id}/revisions`
+            : `tutorials/revisions/${id}`;
+      const result = await request(path, tutorialRevisionSchema, {
+        method: mode === 'revision' ? 'PATCH' : 'POST',
+        body: JSON.stringify({
+          ...input,
+          ...(mode === 'revision' && { rowVersion }),
+        }),
+      });
+      assertCurrentSession(token);
+      return result.data;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ['tutorials'] }),
+        cache.invalidateQueries({ queryKey: ['revisions'] }),
+      ]);
+    },
+  });
+}

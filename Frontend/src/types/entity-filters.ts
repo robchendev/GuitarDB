@@ -13,6 +13,7 @@ export type FilterOption = {
   id: FilterValue;
   name: string;
   brand?: string | null | undefined;
+  group?: string;
 };
 export type FilterOptionState = {
   results: FilterOption[] | undefined;
@@ -34,8 +35,9 @@ export type FilterOptionsProps = {
 export type FilterField = {
   key: string;
   label: string;
-  valueType: 'id' | 'country';
+  valueType: 'id' | 'country' | 'date';
   pickerLabel?: string;
+  showIds?: boolean;
   quick?: boolean;
   Options: ComponentType<FilterOptionsProps>;
 };

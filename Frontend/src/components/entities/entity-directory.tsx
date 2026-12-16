@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
@@ -31,9 +31,11 @@ export function EntityDirectoryPage<
 >({
   entity,
   management,
+  toolbar,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
   management?: EntityManagement;
+  toolbar?: ReactNode;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
@@ -62,13 +64,15 @@ export function EntityDirectoryPage<
     name: pagination.search.get('n') ?? '',
     ...(filterGroup && { filters: filterGroup }),
   };
-  const validName = params.name.length <= 100;
+  const maximumNameLength = entity.nameMaxLength ?? 100;
+  const validName = params.name.length <= maximumNameLength;
   const valid = validName && (!filterState || 'group' in filterState);
   const result = entity.useDirectory(params, valid, !management);
   return (
     <>
       <EntityDirectoryView
         entity={entity}
+        toolbar={toolbar}
         items={management || valid ? result.data?.items : undefined}
         {...(management
           ? { onSelect: setSelected, onPageSize: pagination.setPageSize }
@@ -90,7 +94,7 @@ export function EntityDirectoryPage<
               key={fields ? params.name : location.search}
               label={entity.fieldLabels.name}
               initial={params.name}
-              maxLength={100}
+              maxLength={maximumNameLength}
               variant="directory"
               onSearch={(name) =>
                 fields
@@ -133,7 +137,7 @@ export function EntityDirectoryPage<
               <ErrorPanel
                 error={
                   new Error(
-                    `${entity.fieldLabels.name} cannot be more than 100 characters long.${management ? '' : ' Correct the search to continue.'}`,
+                    `${entity.fieldLabels.name} cannot be more than ${maximumNameLength} characters long.${management ? '' : ' Correct the search to continue.'}`,
                   )
                 }
               />
