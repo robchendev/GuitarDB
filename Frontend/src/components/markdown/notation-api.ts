@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
 
 import { request } from '@/lib/api-client';
+import { useAuth } from '@/lib/auth';
 import { assertCurrentSession, getSession } from '@/stores/session';
 
 const metadataSchema = z.object({
@@ -17,7 +19,30 @@ export const notationSchema = z.object({
   score: z
     .object({
       masterbars: z.array(z.unknown()).min(1).max(1024),
-      tracks: z.array(z.unknown()).min(1).max(16),
+      tracks: z
+        .array(
+          z
+            .object({
+              staves: z
+                .array(
+                  z
+                    .object({
+                      showstandardnotation: z.boolean().default(true),
+                      showtablature: z.boolean().default(true),
+                      ispercussion: z.boolean().default(false),
+                      stringtuning: z
+                        .object({ tunings: z.array(z.number()).default([]) })
+                        .passthrough()
+                        .default({ tunings: [] }),
+                    })
+                    .passthrough(),
+                )
+                .min(1),
+            })
+            .passthrough(),
+        )
+        .min(1)
+        .max(16),
     })
     .passthrough(),
 });
@@ -40,4 +65,14 @@ export async function uploadNotation(file: File, signal: AbortSignal) {
 export async function getNotation(id: string, signal: AbortSignal) {
   return (await request(`notationScores/${id}`, notationSchema, { signal }))
     .data;
+}
+
+export function useNotation(id: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['notation', id, user?.id ?? null],
+    queryFn: ({ signal }) => getNotation(id, signal),
+    staleTime: Infinity,
+    retry: false,
+  });
 }

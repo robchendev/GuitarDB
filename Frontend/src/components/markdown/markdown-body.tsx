@@ -2,7 +2,7 @@ import { createContext, lazy, Suspense, useContext } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
-import { notationInfo, parseNotationOptions } from './notation-options';
+import { notationReference, updateNotationOptions } from './notation-options';
 import { httpsUrl, youtubeVideoId } from './youtube';
 
 const NotationBlock = lazy(() =>
@@ -47,28 +47,19 @@ const components: Components = {
         .map((child) => child.value)
         .join('')
         .trim();
-      const options = parseNotationOptions(code.data?.meta);
+      const reference = notationReference(id, code.data?.meta);
       const start = node?.position?.start.offset;
-      const newline = start === undefined ? -1 : body.indexOf('\n', start);
-      const end = newline === -1 ? body.length : newline;
-      const opening = start === undefined ? '' : body.slice(start, end);
-      const fence = opening.match(/^(`{3,}|~{3,})/)?.[0];
-      if (
-        options &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          id,
-        )
-      )
+      if (reference)
         return (
           <Suspense fallback={<p role="status">Loading notation...</p>}>
             <NotationBlock
               id={id}
-              options={options}
+              options={reference.options}
               onOptionsChange={
-                editing && start !== undefined && fence
+                editing && start !== undefined
                   ? (next) => {
                       editing.onChange(
-                        `${body.slice(0, start)}${fence}${notationInfo(next)}${opening.endsWith('\r') ? '\r' : ''}${body.slice(end)}`,
+                        updateNotationOptions(body, start, next),
                       );
                     }
                   : undefined
