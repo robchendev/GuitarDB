@@ -1,0 +1,26 @@
+.body {
+  overflow-wrap: anywhere;
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  figure {
+    margin-inline: 0;
+  }
+
+  iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+  }
+
+  figcaption {
+    white-space: pre-wrap;
+  }
+
+  pre {
+    overflow-x: auto;
+  }
+}
