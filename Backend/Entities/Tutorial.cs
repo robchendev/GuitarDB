@@ -25,6 +25,7 @@ public class TutorialTag
 {
   public int Id { get; set; }
   public string Name { get; set; } = string.Empty;
+  public bool IsGroupOnly { get; set; }
   public int? ParentId { get; set; }
   public TutorialTag? Parent { get; set; }
   public ICollection<TutorialTag> Children { get; set; } = [];

@@ -15,7 +15,7 @@ public static class TutorialImport
   [
     ("Style", null),
     ("Fingerstyle", "Style"),
-    ("Technique", "Style"),
+    ("Technique", null),
     ("Bluegrass", "Style"),
     ("Generic", "Style"),
     ("Electric", "Style"),
@@ -46,7 +46,7 @@ public static class TutorialImport
     foreach (var (name, parent) in DefaultTags)
     {
       if (tags.ContainsKey(name)) continue;
-      var tag = new TutorialTag { Name = name, Parent = parent == null ? null : tags[parent] };
+      var tag = new TutorialTag { Name = name, Parent = parent == null ? null : tags[parent], IsGroupOnly = name is "Style" or "Technique" };
       context.TutorialTags.Add(tag);
       tags.Add(name, tag);
     }

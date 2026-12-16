@@ -16,8 +16,22 @@ public class TutorialService(
   IRevisionContent<Tutorial, TutorialRevision, TutorialCreateRevisionDto> content,
   ILogger<TutorialService> logger)
 {
-  public Task<PagedList<TutorialDto>> GetAllAsync(TutorialSearchParams parameters, RevisionActor actor)
-    => repository.GetAllAsync(parameters, actor.UserId, actor.IsModerator);
+  public async Task<ServiceResult<PagedList<TutorialDto>>> GetAllAsync(TutorialSearchParams parameters, RevisionActor actor)
+  {
+    if (parameters.Filters is { } filters)
+    {
+      var ids = TagFilters(filters).ToArray();
+      if (await context.TutorialTags.AnyAsync(tag => tag.IsGroupOnly && ids.Contains(tag.Id)))
+        return ServiceResult<PagedList<TutorialDto>>.Failure(400, "Tag groups cannot be used as tutorial filters.");
+    }
+    return ServiceResult<PagedList<TutorialDto>>.Success(200,
+      await repository.GetAllAsync(parameters, actor.UserId, actor.IsModerator));
+  }
+
+  private static IEnumerable<int> TagFilters(FilterNode node)
+    => node is FilterCondition condition
+      ? condition.Field == "tagId" ? [condition.Value.GetInt32()] : []
+      : ((FilterGroup)node).Items.SelectMany(TagFilters);
   public async Task<ServiceResult<TutorialDto>> GetByIdAsync(int id, RevisionActor actor)
     => await repository.GetByIdAsync(id, actor.UserId, actor.IsModerator) is { } tutorial
       ? ServiceResult<TutorialDto>.Success(200, tutorial) : ServiceResult<TutorialDto>.Failure(404, "Tutorial not found.");

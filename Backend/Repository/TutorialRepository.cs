@@ -23,7 +23,7 @@ public class TutorialRepository(DataContext context)
       Body = t.Body,
       BaseRevisionId = t.Revisions.Where(r => r.RevisionMetadata.Status == RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault(),
-      Tags = t.Tags.OrderBy(tag => tag.Name).ThenBy(tag => tag.Id).Select(tag => new TutorialTagDto(tag.Id, tag.Name, tag.ParentId)).ToList(),
+      Tags = t.Tags.OrderBy(tag => tag.Name).ThenBy(tag => tag.Id).Select(tag => new TutorialTagDto(tag.Id, tag.Name, tag.ParentId, tag.IsGroupOnly)).ToList(),
       CreatedAt = t.CreatedAt,
       CreatedById = t.CreatedById,
       CreatedBy = t.CreatedBy == null ? null : t.CreatedBy.UserName,
@@ -49,8 +49,7 @@ public class TutorialRepository(DataContext context)
     }
     if (parameters.Filters is { } group)
     {
-      var tree = await context.TutorialTags.Select(t => new TutorialTagDto(t.Id, t.Name, t.ParentId)).ToListAsync();
-      query = query.Where(BuildPredicate(group, tree));
+      query = query.Where(BuildPredicate(group));
     }
     var since = parameters.Sort switch
     {
@@ -65,14 +64,14 @@ public class TutorialRepository(DataContext context)
     return await PagedList<TutorialDto>.CreateAsync(Project(ordered, userId), parameters.Page, parameters.PageSize);
   }
 
-  private static Expression<Func<Tutorial, bool>> BuildPredicate(FilterNode node, List<TutorialTagDto> tree)
+  private static Expression<Func<Tutorial, bool>> BuildPredicate(FilterNode node)
   {
     if (node is FilterCondition condition)
     {
       if (condition.Field == "tagId")
       {
-        var ids = Descendants(tree, condition.Value.GetInt32()).ToArray();
-        return t => t.Tags.Any(tag => ids.Contains(tag.Id));
+        var id = condition.Value.GetInt32();
+        return t => t.Tags.Any(tag => tag.Id == id);
       }
       var date = TutorialSearchParams.ReadDate(condition.Value.GetString())!.Value;
       return condition.Field == "createdAfter" ? t => t.CreatedAt >= date : t => t.CreatedAt <= date;
@@ -82,7 +81,7 @@ public class TutorialRepository(DataContext context)
     var first = true;
     foreach (var child in group.Items)
     {
-      var predicate = BuildPredicate(child, tree);
+      var predicate = BuildPredicate(child);
       if (first) { result = predicate; first = false; continue; }
       var right = new ReplaceParameter(predicate.Parameters[0], result.Parameters[0]).Visit(predicate.Body)!;
       result = Expression.Lambda<Func<Tutorial, bool>>(group.Operator == FilterOperator.And
@@ -116,7 +115,7 @@ public class TutorialRepository(DataContext context)
         TutorialId = r.TutorialId,
         Name = r.Name,
         Body = r.Body,
-        Tags = r.Tags.OrderBy(t => t.Name).ThenBy(t => t.Id).Select(t => new TutorialTagDto(t.Id, t.Name, t.ParentId)).ToList(),
+        Tags = r.Tags.OrderBy(t => t.Name).ThenBy(t => t.Id).Select(t => new TutorialTagDto(t.Id, t.Name, t.ParentId, t.IsGroupOnly)).ToList(),
         Version = r.RevisionMetadata.Version,
         ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
         RowVersion = r.RevisionMetadata.RowVersion,

@@ -2118,6 +2118,10 @@ namespace Backend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsGroupOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_group_only");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
