@@ -53,6 +53,7 @@ export const tutorialDefinition: EntityDefinition<
   fieldLabels: tutorialFieldLabels,
   omitDescription: true,
   showIds: false,
+  showNameField: false,
   nameMaxLength: 200,
   get: getTutorialQueryOptions,
   revision: getTutorialRevisionQueryOptions,
