@@ -22,7 +22,9 @@ function Editor({ initial = '' }: { initial?: string }) {
 it('preserves typed multiline Markdown while editing the body', async () => {
   const user = userEvent.setup();
   render(<Editor />);
-  const body = screen.getByRole('textbox', { name: 'Body' });
+  const body = screen.getByRole('textbox', {
+    name: 'Body (markdown supported)',
+  });
   await user.type(body, 'Intro text.{Enter}{Enter}Closing text.');
   expect(body).toHaveValue('Intro text.\n\nClosing text.');
   await user.click(screen.getByText('Preview'));
@@ -34,7 +36,7 @@ it('inserts captioned video and an image at the body selection while preserving 
   const user = userEvent.setup();
   render(<Editor initial="Before. selected After." />);
   const body = screen.getByRole<HTMLTextAreaElement>('textbox', {
-    name: 'Body',
+    name: 'Body (markdown supported)',
   });
   body.focus();
   body.setSelectionRange(8, 16);
@@ -92,9 +94,9 @@ it('shows invalid media fields without changing the body, then accepts corrected
   await user.click(screen.getByRole('button', { name: 'Insert image' }));
   expect(screen.getByText('Invalid HTTPS image URL.')).toBeVisible();
   expect(screen.getByText('Alternative text is required.')).toBeVisible();
-  expect(screen.getByRole('textbox', { name: 'Body' })).toHaveValue(
-    'Keep this text.',
-  );
+  expect(
+    screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
+  ).toHaveValue('Keep this text.');
   fireEvent.change(screen.getByRole('textbox', { name: 'Image URL' }), {
     target: { value: 'https://example.com/diagram.png' },
   });

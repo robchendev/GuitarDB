@@ -80,7 +80,7 @@ export function MarkdownEditor({
   return (
     <div className={styles.editor}>
       <TextArea
-        label="Body"
+        label="Body (markdown supported)"
         rows={12}
         maxLength={maxLength}
         required
