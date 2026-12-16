@@ -11,6 +11,16 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
     GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitars_pickups", "GuitarId");
+    builder.ToTable(table =>
+    {
+      foreach (var part in new[] { "fingerboard", "neck", "top", "back", "sides", "bridge" })
+      {
+        table.HasCheckConstraint($"ck_{part}_material",
+          $"{part}_material_id IS NOT NULL OR {part}_material_construction_grade_id IS NULL");
+      }
+    });
+    builder.HasOne(g => g.StringSet).WithMany(s => s.Guitars)
+      .HasForeignKey(g => g.StringSetId).OnDelete(DeleteBehavior.ClientSetNull);
 
     builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
     builder.HasIndex("NormalizedName", nameof(Guitar.BrandId))

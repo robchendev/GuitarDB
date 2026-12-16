@@ -30,7 +30,7 @@ describe('post-authentication destinations', () => {
     '/users/Author/revisions?status=Pending#history',
     '/settings',
     '/moderation',
-    '/admin/materials',
+    '/material-construction-grades/1/edit',
     '/admin/users',
   ])('retains the supported application destination %s', (path) => {
     expect(safeRedirect(path)).toBe(path);

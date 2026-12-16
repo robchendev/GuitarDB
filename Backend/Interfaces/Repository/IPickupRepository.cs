@@ -8,7 +8,7 @@ public interface IPickupRepository
 {
   Task<PickupDto?> GetByIdAsync(int id);
   Task<PagedList<PickupDto>> GetAllAsync(EntityDirectoryParams parameters);
-  Task<bool> ExistsAsync(string maker, string name, int? excludeId);
+  Task<bool> ExistsAsync(int brandId, string name, int? excludeId);
   Task<bool> AllExistAsync(IReadOnlyCollection<int> ids);
   Task<bool> DeleteAsync(int id);
   Task<PickupRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null);

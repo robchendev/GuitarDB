@@ -8,6 +8,7 @@ import {
 import type { EntityDefinition, EntityField } from '@/types/entities';
 import type { FilterCategory } from '@/types/entity-filters';
 import { pickupLabel, type PickupExcerpt } from '@/types/pickup';
+import { stringSetLabel } from '@/types/string-set';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -79,6 +80,17 @@ const pickups: EntityField<Guitar> = {
   }),
 };
 
+const stringSet: EntityField<Guitar> = {
+  key: 'stringSet',
+  label: 'Installed string set',
+  value: ({ stringSet }) =>
+    stringSet ? (
+      <Link to={`/string-sets/${stringSet.id}`}>
+        {stringSetLabel(stringSet)}
+      </Link>
+    ) : null,
+};
+
 const specifications: EntityField<Guitar>[] = [
   {
     key: 'guitarType',
@@ -133,6 +145,22 @@ const materials: EntityField<Guitar>[] = guitarMaterialFields.map(
     value: (record) => lookupLabel(record[key]),
   }),
 );
+const materialDetails: EntityField<Guitar>[] = guitarMaterialFields.map(
+  ({ key, options }) => {
+    const path =
+      options === 'materials' ? '/materials' : '/material-construction-grades';
+    return {
+      key,
+      label: guitarFieldLabels[key],
+      value: (record) => {
+        const material = record[key];
+        return material ? (
+          <Link to={`${path}/${material.id}`}>{material.name}</Link>
+        ) : null;
+      },
+    };
+  },
+);
 
 const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
   ...cachedFilter(
@@ -143,7 +171,7 @@ const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
     (catalog) => catalog[options],
   ),
   pickerLabel: guitarFieldLabels[key].replace(
-    / (material|construction|grade)$/,
+    / (material|construction \/ grade)$/,
     '',
   ),
 }));
@@ -170,8 +198,7 @@ const specificationFilters = [
 ];
 const materialCategories: FilterCategory[] = [
   { key: 'materials', label: 'Material' },
-  { key: 'materialConstructions', label: 'Construction' },
-  { key: 'materialGrades', label: 'Grade' },
+  { key: 'materialConstructionGrades', label: 'Construction / Grade' },
 ].map(({ key, label }) => ({
   key,
   label,
@@ -229,8 +256,11 @@ export const guitarDefinition: EntityDefinition<
   ],
   detailFields: [brand, luthier, country],
   detailSections: [
-    { title: 'Specifications', fields: [...specifications, pickups] },
-    { title: 'Materials', fields: materials },
+    {
+      title: 'Specifications',
+      fields: [...specifications, pickups, stringSet],
+    },
+    { title: 'Materials', fields: materialDetails },
   ],
   revisionFields: [
     {
@@ -244,6 +274,7 @@ export const guitarDefinition: EntityDefinition<
     country,
     ...specifications,
     pickups,
+    stringSet,
     ...materials,
   ],
 };

@@ -46,7 +46,9 @@ const fields = [
   ),
   field('luthierId', 'Luthier', [{ id: 1, name: 'Andreas Cuntz' }], true),
   field('topMaterialId', 'Top material', [{ id: 1, name: 'Indian Rosewood' }]),
-  field('topMaterialGradeId', 'Top grade', [{ id: 1, name: 'AAA' }]),
+  field('topMaterialConstructionGradeId', 'Top construction / grade', [
+    { id: 1, name: 'Solid AAA' },
+  ]),
 ];
 
 const group: FilterGroup = {

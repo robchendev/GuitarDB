@@ -54,19 +54,23 @@ public static class HostExtensions
       await Seed.SeedTable<GuitarType>(context, "GuitarTypes.json");
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
-      await Seed.SeedTable<Material>(context, "Materials.json");
-      await Seed.SeedTable<MaterialConstruction>(context, "MaterialConstructions.json");
-      await Seed.SeedTable<MaterialGrade>(context, "MaterialGrades.json");
+      await Seed.SeedMaterialsAsync(context);
       await Seed.SeedTable<Brand>(context, "Brands.json");
       await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");
+      await Seed.SeedTable<StringSet>(context, "StringSets.json");
+      await Seed.SeedTable<StringSetRevision>(context, "StringSetRevisions.json");
       await Seed.SeedTable<Luthier>(context, "Luthiers.json");
       await Seed.SeedTable<LuthierRevision>(context, "LuthierRevisions.json");
       await Seed.SeedTable<Guitar>(context, "Guitars.json");
       await Seed.SeedTable<GuitarRevision>(context, "GuitarRevisions.json");
     }
+    else
+    {
+      await Seed.SeedMaterialsAsync(context);
+    }
 
     await Seed.SeedCountriesAsync(context);
-    await Seed.SeedMaterialOptionsAsync(context);
+    await Seed.SeedMaterialConstructionGradesAsync(context);
     if (seedStagingSamples)
       await StagingSampleData.InitializeAsync(context);
 
@@ -76,5 +80,5 @@ public static class HostExtensions
   private static async Task<bool> HasEntriesOrUsersAsync(DataContext context)
     => await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
       || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync()
-      || await context.Guitarists.AnyAsync();
+      || await context.Guitarists.AnyAsync() || await context.Pickups.AnyAsync() || await context.StringSets.AnyAsync();
 }

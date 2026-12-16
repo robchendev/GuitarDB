@@ -80,11 +80,6 @@ function RelationshipList<TKey extends QueryKey>({
     setSelected(items);
     onChange(items.filter((item) => !item.removed));
   };
-
-  const placeholder =
-    singular === 'guitar'
-      ? `Search ${singular} by name, brand or #ID...`
-      : `Search ${singular} by name or #ID...`;
   return (
     <fieldset>
       <legend>{label}</legend>
@@ -102,7 +97,6 @@ function RelationshipList<TKey extends QueryKey>({
         isOptionDisabled={(item) => selectedIds.has(lookupKey(item))}
         pending={result.isFetching}
         error={result.error}
-        placeholder={placeholder}
         onSelect={(item) => {
           if (item && !selectedIds.has(lookupKey(item))) {
             const existing = selected.some(

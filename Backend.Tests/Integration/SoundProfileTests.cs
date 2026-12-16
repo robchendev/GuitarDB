@@ -549,7 +549,7 @@ public sealed class SoundProfileTests : ApiTest
     {
       await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/review", new { review = invalid }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
       var mine = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
-      Assert.Equal(maximum, mine.Review);
+      Assert.Equal("a b", mine.Review);
     }
     await SaveReview(author, guitar, " x ");
     Assert.Equal("x", (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!.Review);

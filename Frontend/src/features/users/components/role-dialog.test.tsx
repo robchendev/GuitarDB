@@ -83,11 +83,11 @@ describe('role editing', () => {
   });
 
   it.each([
-    ['clear roles', false, 'Empty', []],
-    ['select Admin', true, 'Admin', ['Admin']],
+    ['clear roles', false, []],
+    ['select Admin', true, ['Admin']],
   ] as const)(
     'uses the server role contract to %s and blocks repeat submissions',
-    async (_, admin, parameter, result) => {
+    async (_, admin, roles) => {
       setCurrentUser(sessionUser(['Admin']));
       const user = userEvent.setup();
       const pending = deferred<Response>();
@@ -104,14 +104,14 @@ describe('role editing', () => {
       expect(fetch).toHaveBeenCalledTimes(1);
       const request = vi.mocked(fetch).mock.calls[0];
       const url = new URL(requestUrl(request?.[0]));
-      expect(url.pathname).toBe('/api/admin/edit-roles/Target');
-      expect(url.searchParams.get('roles')).toBe(parameter);
-      expect(request?.[1]?.method).toBe('POST');
+      expect(url.pathname).toBe('/api/admin/users/Target/roles');
+      expect(request?.[1]?.method).toBe('PUT');
       expect(requestBody(request?.[1])).toEqual({
         userId: target.id,
         concurrencyStamp: target.concurrencyStamp,
+        roles,
       });
-      pending.resolve(json(result));
+      pending.resolve(json(roles));
       expect(await screen.findByText('Dialog closed')).toBeVisible();
     },
   );

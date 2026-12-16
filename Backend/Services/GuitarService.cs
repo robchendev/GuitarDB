@@ -82,6 +82,8 @@ public class GuitarService(
       diff.Changes["description"] = new Change { Old = oldRevision.Description, New = newRevision.Description };
     if (oldRevision.Brand?.Id != newRevision.Brand?.Id)
       diff.Changes["brand"] = new Change { Old = oldRevision.Brand, New = newRevision.Brand };
+    if (oldRevision.StringSet?.Id != newRevision.StringSet?.Id)
+      diff.Changes["stringSet"] = new Change { Old = oldRevision.StringSet, New = newRevision.StringSet };
     if (oldRevision.Country?.Id != newRevision.Country?.Id)
       diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
     if (oldRevision.Luthier?.Id != newRevision.Luthier?.Id)
@@ -108,23 +110,17 @@ public class GuitarService(
       diff.Changes["pickups"] = new Change { Old = removedPickups, New = addedPickups };
 
     MaterialChange("fingerboardMaterial", oldRevision.FingerboardMaterial, newRevision.FingerboardMaterial);
-    MaterialChange("fingerboardMaterialConstruction", oldRevision.FingerboardMaterialConstruction, newRevision.FingerboardMaterialConstruction);
-    MaterialChange("fingerboardMaterialGrade", oldRevision.FingerboardMaterialGrade, newRevision.FingerboardMaterialGrade);
+    MaterialChange("fingerboardMaterialConstructionGrade", oldRevision.FingerboardMaterialConstructionGrade, newRevision.FingerboardMaterialConstructionGrade);
     MaterialChange("neckMaterial", oldRevision.NeckMaterial, newRevision.NeckMaterial);
-    MaterialChange("neckMaterialConstruction", oldRevision.NeckMaterialConstruction, newRevision.NeckMaterialConstruction);
-    MaterialChange("neckMaterialGrade", oldRevision.NeckMaterialGrade, newRevision.NeckMaterialGrade);
+    MaterialChange("neckMaterialConstructionGrade", oldRevision.NeckMaterialConstructionGrade, newRevision.NeckMaterialConstructionGrade);
     MaterialChange("topMaterial", oldRevision.TopMaterial, newRevision.TopMaterial);
-    MaterialChange("topMaterialConstruction", oldRevision.TopMaterialConstruction, newRevision.TopMaterialConstruction);
-    MaterialChange("topMaterialGrade", oldRevision.TopMaterialGrade, newRevision.TopMaterialGrade);
+    MaterialChange("topMaterialConstructionGrade", oldRevision.TopMaterialConstructionGrade, newRevision.TopMaterialConstructionGrade);
     MaterialChange("backMaterial", oldRevision.BackMaterial, newRevision.BackMaterial);
-    MaterialChange("backMaterialConstruction", oldRevision.BackMaterialConstruction, newRevision.BackMaterialConstruction);
-    MaterialChange("backMaterialGrade", oldRevision.BackMaterialGrade, newRevision.BackMaterialGrade);
+    MaterialChange("backMaterialConstructionGrade", oldRevision.BackMaterialConstructionGrade, newRevision.BackMaterialConstructionGrade);
     MaterialChange("sidesMaterial", oldRevision.SidesMaterial, newRevision.SidesMaterial);
-    MaterialChange("sidesMaterialConstruction", oldRevision.SidesMaterialConstruction, newRevision.SidesMaterialConstruction);
-    MaterialChange("sidesMaterialGrade", oldRevision.SidesMaterialGrade, newRevision.SidesMaterialGrade);
+    MaterialChange("sidesMaterialConstructionGrade", oldRevision.SidesMaterialConstructionGrade, newRevision.SidesMaterialConstructionGrade);
     MaterialChange("bridgeMaterial", oldRevision.BridgeMaterial, newRevision.BridgeMaterial);
-    MaterialChange("bridgeMaterialConstruction", oldRevision.BridgeMaterialConstruction, newRevision.BridgeMaterialConstruction);
-    MaterialChange("bridgeMaterialGrade", oldRevision.BridgeMaterialGrade, newRevision.BridgeMaterialGrade);
+    MaterialChange("bridgeMaterialConstructionGrade", oldRevision.BridgeMaterialConstructionGrade, newRevision.BridgeMaterialConstructionGrade);
     MaterialChange("bindingMaterial", oldRevision.BindingMaterial, newRevision.BindingMaterial);
     MaterialChange("saddleMaterial", oldRevision.SaddleMaterial, newRevision.SaddleMaterial);
     MaterialChange("nutMaterial", oldRevision.NutMaterial, newRevision.NutMaterial);

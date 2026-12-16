@@ -37,9 +37,9 @@ public sealed class RevisionTests : ApiTest
     var history = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/{type}/{id}/revisions", Ct));
     Assert.Equal(2, history.Length);
     Assert.All(history, r => Assert.Equal("Committed", r.GetProperty("status").GetString()));
-    await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{first.GetProperty("id")}/edit",
+    await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{first.GetProperty("id")}",
       Content(), Ct), HttpStatusCode.NotFound);
-    await Status(await author.PostAsJsonAsync($"/api/{type}/{id}/create-revision", new
+    await Status(await author.PostAsJsonAsync($"/api/{type}/{id}/revisions", new
     {
       name = "Stale edit",
       comment = "Stale update",
@@ -57,7 +57,7 @@ public sealed class RevisionTests : ApiTest
   {
     using var author = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
-    var draft = await Read<JsonElement>(await author.PostAsJsonAsync($"/api/{type}/create?draft=true",
+    var draft = await Read<JsonElement>(await author.PostAsJsonAsync($"/api/{type}?draft=true",
       Content("Private name"), Ct));
     var draftId = draft.GetProperty("id").GetInt32();
     Assert.Equal("Draft", draft.GetProperty("status").GetString());
@@ -65,13 +65,13 @@ public sealed class RevisionTests : ApiTest
       await Status(await reader.GetAsync($"/api/{type}/revisions/{draftId}", Ct), HttpStatusCode.NotFound);
     var recent = await Read<JsonElement[]>(await Anonymous.GetAsync("/api/revisions/recent", Ct));
     Assert.DoesNotContain(recent, r => r.GetProperty("id").GetInt32() == draftId);
-    await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}/edit",
+    await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}",
       Content("Missing draft token"), Ct), HttpStatusCode.BadRequest);
-    var saved = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}/edit",
+    var saved = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}",
       Content("Private name", rowVersion: draft.GetProperty("rowVersion").GetUInt32()), Ct));
-    await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}/edit",
+    await Status(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}",
       Content("Stale save", rowVersion: draft.GetProperty("rowVersion").GetUInt32()), Ct), HttpStatusCode.Conflict);
-    var published = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}/edit?submit=true",
+    var published = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/{type}/revisions/{draftId}?submit=true",
       Content("Published name", rowVersion: saved.GetProperty("rowVersion").GetUInt32()), Ct));
     Assert.Equal(draftId, published.GetProperty("id").GetInt32());
     Assert.Equal("Committed", published.GetProperty("status").GetString());
@@ -90,19 +90,19 @@ public sealed class RevisionTests : ApiTest
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/entities/Brand/{id}",
       entityLock with { IsLocked = true }, Ct), HttpStatusCode.OK);
     var input = new { name = "Locked update", comment = "Explain change", baseRevisionId = initial.GetProperty("id").GetInt32() };
-    var blocked = await author.PostAsJsonAsync($"/api/brands/{id}/create-revision", input, Ct);
+    var blocked = await author.PostAsJsonAsync($"/api/brands/{id}/revisions", input, Ct);
     Assert.False(blocked.IsSuccessStatusCode);
-    var draft = await Read<JsonElement>(await author.PostAsJsonAsync($"/api/brands/{id}/create-revision?draft=true", input, Ct));
+    var draft = await Read<JsonElement>(await author.PostAsJsonAsync($"/api/brands/{id}/revisions?draft=true", input, Ct));
     await InDatabase(async db =>
     {
       (await db.Users.SingleAsync(u => u.UserName == "Author", Ct)).CanEdit = false;
       (await db.ModerationSettings.SingleAsync(Ct)).EditingPaused = true;
       await db.SaveChangesAsync(Ct);
     });
-    var saved = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/brands/revisions/{draft.GetProperty("id")}/edit",
+    var saved = await Read<JsonElement>(await author.PatchAsJsonAsync($"/api/brands/revisions/{draft.GetProperty("id")}",
       Content("Retained private work", rowVersion: draft.GetProperty("rowVersion").GetUInt32()), Ct));
     Assert.Equal("Draft", saved.GetProperty("status").GetString());
-    Assert.False((await author.PatchAsJsonAsync($"/api/brands/revisions/{draft.GetProperty("id")}/edit?submit=true",
+    Assert.False((await author.PatchAsJsonAsync($"/api/brands/revisions/{draft.GetProperty("id")}?submit=true",
       Content("Retained private work", rowVersion: saved.GetProperty("rowVersion").GetUInt32()), Ct)).IsSuccessStatusCode);
     var correction = await Submit(moderator, "brands", new
     {
@@ -140,14 +140,14 @@ public sealed class RevisionTests : ApiTest
   public async Task Invalid_content_leaves_public_entities_and_history_unchanged(string type)
   {
     using var author = await Member();
-    await Status(await author.PostAsJsonAsync($"/api/{type}/create", new
+    await Status(await author.PostAsJsonAsync($"/api/{type}", new
     {
       name = "Invalid country",
       comment = "Invalid",
       countryId = "ZZ"
     }, Ct), HttpStatusCode.BadRequest);
     await InDatabase(async db => Assert.Equal(0, await db.RevisionMetadatas.CountAsync(Ct)));
-    await Status(await author.PostAsJsonAsync($"/api/{type}/create",
+    await Status(await author.PostAsJsonAsync($"/api/{type}",
       new { name = "", comment = "Invalid" }, Ct), HttpStatusCode.BadRequest);
   }
 

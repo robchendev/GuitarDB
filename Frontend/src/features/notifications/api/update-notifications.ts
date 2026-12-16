@@ -9,13 +9,18 @@ import {
   notificationSettingsSchema,
 } from './get-notifications';
 
-async function update(userId: number, endpoint: string, value?: object) {
+async function update(
+  userId: number,
+  endpoint: string,
+  method: 'PATCH' | 'PUT',
+  value: object,
+) {
   const user = getSession().user;
   if (!user || user.id !== userId)
     throw new Error('Sign in with the same account before continuing.');
   await request(endpoint, z.undefined(), {
-    method: 'PUT',
-    ...(value && { body: JSON.stringify(value) }),
+    method,
+    body: JSON.stringify(value),
   });
   assertCurrentSession(user.token);
 }
@@ -26,7 +31,9 @@ export function useReadNotification(userId: number) {
     mutationFn: (id: number | 'all') =>
       update(
         userId,
-        id === 'all' ? 'notifications/read' : `notifications/${id}/read`,
+        id === 'all' ? 'notifications' : `notifications/${id}`,
+        'PATCH',
+        { isRead: true },
       ),
     onSuccess: async () => {
       await Promise.all([
@@ -43,7 +50,7 @@ export function useSaveNotificationSettings(userId: number) {
     mutationFn: async (
       settings: z.infer<typeof notificationSettingsSchema>,
     ) => {
-      await update(userId, 'notifications/settings', settings);
+      await update(userId, 'notifications/settings', 'PUT', settings);
       return settings;
     },
     onSuccess: (settings) =>

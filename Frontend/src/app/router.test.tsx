@@ -320,7 +320,7 @@ it('submitting an edit refreshes active revision history without publishing the 
     .mockImplementation((input, options) => {
       const url = new URL(requestUrl(input));
       if (
-        url.pathname === '/api/guitars/7/create-revision' &&
+        url.pathname === '/api/guitars/7/revisions' &&
         options?.method === 'POST'
       ) {
         submitted = true;

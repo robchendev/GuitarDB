@@ -10,8 +10,13 @@
   box-shadow: var(--shadow-dialog);
 
   &[open] {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 20px;
+  }
+
+  > button {
+    align-self: flex-start;
   }
 
   &::backdrop {

@@ -75,7 +75,7 @@ describe('guitar submission', () => {
         await screen.findByRole('link', { name: 'Open saved draft' }),
       ).toHaveAttribute('href', '/guitars/7/revisions/31/edit');
       expect(requestUrl(fetch.mock.calls[0]?.[0])).toContain(
-        '/api/guitars/7/create-revision?draft=true',
+        '/api/guitars/7/revisions?draft=true',
       );
       expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
         description: 'Original paragraph private work',
@@ -137,7 +137,7 @@ describe('guitar submission', () => {
     await user.click(screen.getByRole('button', { name: 'Create guitar' }));
     expect(fetch).toHaveBeenCalledOnce();
     const [url, options] = fetch.mock.calls[0]!;
-    expect(requestUrl(url)).toContain('/api/guitars/create');
+    expect(new URL(requestUrl(url)).pathname).toBe('/api/guitars');
     expect(options?.method).toBe('POST');
     expect(requestBody(options)).toEqual({
       ...guitarSpecificationInput,
@@ -354,7 +354,7 @@ describe('guitar submission', () => {
     await user.click(lookup);
     await user.keyboard('{Backspace}');
     expect(lookup).toHaveValue('');
-    expect(screen.getByText('Search brand by name or #ID...')).toBeVisible();
+    expect(lookup).toHaveAccessibleDescription('Name or #ID');
     expect(submit).toBeEnabled();
     await user.type(
       screen.getByRole('textbox', { name: 'Edit summary' }),
@@ -466,7 +466,7 @@ describe('guitar submission', () => {
     await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     const [url, options] = fetch.mock.calls[0]!;
-    expect(requestUrl(url)).toContain('/api/guitars/7/create-revision');
+    expect(new URL(requestUrl(url)).pathname).toBe('/api/guitars/7/revisions');
     expect(options?.method).toBe('POST');
     expect(requestBody(options)).toEqual({
       ...guitarSpecificationInput,

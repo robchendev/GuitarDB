@@ -4,6 +4,7 @@ import type {
   GuitarRevisionReference,
   LuthierRevisionReference,
   PickupRevisionReference,
+  StringSetRevisionReference,
   GuitaristRevisionReference,
 } from '@/types/revisions';
 
@@ -40,8 +41,20 @@ export function luthierRevisionPath(snapshot: LuthierRevisionReference) {
   return `/luthiers/${snapshot.luthierId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
+export function materialRevisionPath(
+  resource: 'materials' | 'material-construction-grades',
+  entityId: number | null,
+  revisionId: number,
+) {
+  return `/${resource}/${entityId ?? 'new'}/revisions/${revisionId}`;
+}
+
 export function pickupRevisionPath(snapshot: PickupRevisionReference) {
   return `/pickups/${snapshot.pickupId ?? 'new'}/revisions/${snapshot.id}`;
+}
+
+export function stringSetRevisionPath(snapshot: StringSetRevisionReference) {
+  return `/string-sets/${snapshot.stringSetId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
 export function guitaristRevisionPath(snapshot: GuitaristRevisionReference) {
@@ -58,16 +71,18 @@ export function safeRedirect(value: string | null) {
     /^\/guitars\/[1-9]\d*\/reviews\/[1-9]\d*\/?$/,
     /^\/brands(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/(?:materials|material-construction-grades)(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/pickups(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/string-sets(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
-    /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions))?)?\/?$/,
+    /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions|sound-profile-votes|forum-posts|reviews))?)?\/?$/,
     /^\/drafts\/?$/,
     /^\/recent-changes\/?$/,
     /^\/forums(?:\/(?:new|threads\/[1-9]\d*))?\/?$/,
     /^\/notifications\/?$/,
     /^\/moderation\/?$/,
     /^\/settings(?:\/guitarist-link)?\/?$/,
-    /^\/admin(?:\/(?:users|guitars|materials|server-error))?\/?$/,
+    /^\/admin(?:\/(?:users|guitars|server-error))?\/?$/,
     /^\/admin\/verifications\/?$/,
   ];
   if (
