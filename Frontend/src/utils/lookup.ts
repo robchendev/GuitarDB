@@ -26,10 +26,11 @@ export function matchesLookup(option: LookupReference, query: string) {
       String(option.id).toLowerCase() === search.slice(1).trim()
     );
   }
-
-  return (
-    option.name.toLowerCase().includes(search) ||
-    (option.brand != null &&
-      String(option.brand).toLowerCase().includes(search))
+  const words = search.split(' ').filter((w) => w !== '' && w !== '-');
+  return words.every(
+    (word) =>
+      option.name.toLowerCase().includes(word) ||
+      (option.brand != null &&
+        String(option.brand).toLowerCase().includes(word)),
   );
 }
