@@ -5,6 +5,7 @@ import { TextInput } from '@/components/ui/form/text-input';
 import actions from '@/components/ui/actions.module.css';
 
 import { MarkdownBody } from './markdown-body';
+import { NotationUpload } from './notation-upload';
 import { httpsUrl, youtubeVideoId } from './youtube';
 import styles from './markdown-editor.module.css';
 
@@ -34,6 +35,7 @@ export function MarkdownEditor({
   const [videoError, setVideoError] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [altError, setAltError] = useState(false);
+  const [previewed, setPreviewed] = useState(false);
 
   useLayoutEffect(() => {
     if (caret.current === null) return;
@@ -71,6 +73,7 @@ export function MarkdownEditor({
         }}
         error={error}
       />
+      <NotationUpload insert={insert} />
       <details className={styles.disclosure}>
         <summary>Insert media</summary>
         <div className={styles.media}>
@@ -153,9 +156,14 @@ export function MarkdownEditor({
           </div>
         </div>
       </details>
-      <details className={styles.disclosure}>
+      <details
+        className={styles.disclosure}
+        onToggle={(event) => {
+          if (event.currentTarget.open) setPreviewed(true);
+        }}
+      >
         <summary>Preview</summary>
-        <MarkdownBody body={value} />
+        {previewed && <MarkdownBody body={value} />}
       </details>
     </div>
   );
