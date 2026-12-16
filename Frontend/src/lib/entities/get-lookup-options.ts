@@ -7,6 +7,7 @@ import { lookupSearchParams } from '@/utils/lookup';
 export const relationshipOptionSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
+  brand: z.string().nullable().optional(),
 });
 
 export type RelationshipOption = z.infer<typeof relationshipOptionSchema>;

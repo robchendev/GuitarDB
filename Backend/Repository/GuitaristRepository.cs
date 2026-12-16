@@ -50,7 +50,8 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
         Name = l.Guitar.Name,
         IsPrimary = l.IsPrimary,
         StartDate = l.StartDate,
-        EndDate = l.EndDate
+        EndDate = l.EndDate,
+        Brand = l.Guitar.Brand == null ? null : l.Guitar.Brand.Name
       }).ToList(),
       Brands = g.Brands.OrderBy(l => l.BrandId).Select(l => new GuitaristRelationshipDto
       {
@@ -98,7 +99,8 @@ public class GuitaristRepository(DataContext context) : IGuitaristRepository
           Name = l.Guitar.Name,
           IsPrimary = l.IsPrimary,
           StartDate = l.StartDate,
-          EndDate = l.EndDate
+          EndDate = l.EndDate,
+          Brand = l.Guitar.Brand == null ? null : l.Guitar.Brand.Name
         }).ToList(),
         Brands = r.Brands.OrderBy(l => l.BrandId).Select(l => new GuitaristRelationshipDto
         {
