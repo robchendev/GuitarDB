@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { TextArea } from '@/components/ui/form/text-area';
 import { TextInput } from '@/components/ui/form/text-input';
@@ -6,6 +6,9 @@ import actions from '@/components/ui/actions.module.css';
 
 import { MarkdownBody } from './markdown-body';
 import { NotationUpload } from './notation-upload';
+import { updateNotationOptions } from './notation-options';
+import { notationReferences } from './notation-references';
+import { NotationSettings } from './notation-settings';
 import { httpsUrl, youtubeVideoId } from './youtube';
 import styles from './markdown-editor.module.css';
 
@@ -28,6 +31,16 @@ export function MarkdownEditor({
 }) {
   const textarea = useRef<HTMLTextAreaElement | null>(null);
   const caret = useRef<number | null>(null);
+  const selection = useRef<{
+    start: number;
+    end: number;
+    scroll: number;
+  } | null>(null);
+  const references = useMemo(() => notationReferences(value), [value]);
+  const [activeTab, setActiveTab] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const selectedTab = Math.min(activeTab, references.length - 1);
+  const reference = references[selectedTab];
   const [videoUrl, setVideoUrl] = useState('');
   const [caption, setCaption] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -38,6 +51,14 @@ export function MarkdownEditor({
   const [previewed, setPreviewed] = useState(false);
 
   useLayoutEffect(() => {
+    if (selection.current && textarea.current) {
+      textarea.current.setSelectionRange(
+        selection.current.start,
+        selection.current.end,
+      );
+      textarea.current.scrollTop = selection.current.scroll;
+      selection.current = null;
+    }
     if (caret.current === null) return;
     textarea.current?.focus();
     textarea.current?.setSelectionRange(caret.current, caret.current);
@@ -66,6 +87,13 @@ export function MarkdownEditor({
         name={name}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
+        onSelect={(event) => {
+          const position = event.currentTarget.selectionStart;
+          const index = references.findIndex(
+            (block) => position >= block.start && position <= block.end,
+          );
+          if (index >= 0) setActiveTab(index);
+        }}
         onBlur={onBlur}
         ref={(element) => {
           textarea.current = element;
@@ -74,6 +102,58 @@ export function MarkdownEditor({
         error={error}
       />
       <NotationUpload insert={insert} />
+      {reference && (
+        <details
+          className={styles.disclosure}
+          onToggle={(event) => setSettingsOpen(event.currentTarget.open)}
+        >
+          <summary>Tab settings</summary>
+          {references.length > 1 && (
+            <label>
+              Tab block
+              <select
+                aria-label="Tab block"
+                value={selectedTab}
+                onChange={(event) =>
+                  setActiveTab(Number(event.currentTarget.value))
+                }
+              >
+                {references.map((block, index) => (
+                  <option key={block.start} value={index}>
+                    Tab {index + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {settingsOpen && (
+            <NotationSettings
+              id={reference.id}
+              options={reference.options}
+              onChange={(options) => {
+                const next = updateNotationOptions(
+                  value,
+                  reference.start,
+                  options,
+                );
+                const newline = value.indexOf('\n', reference.start);
+                const openingEnd = newline < 0 ? value.length : newline;
+                const adjust = (position: number) =>
+                  position >= openingEnd
+                    ? position + next.length - value.length
+                    : position;
+                if (textarea.current)
+                  selection.current = {
+                    start: adjust(textarea.current.selectionStart),
+                    end: adjust(textarea.current.selectionEnd),
+                    scroll: textarea.current.scrollTop,
+                  };
+                onChange(next);
+              }}
+            />
+          )}
+        </details>
+      )}
       <details className={styles.disclosure}>
         <summary>Insert media</summary>
         <div className={styles.media}>

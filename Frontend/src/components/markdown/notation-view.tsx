@@ -19,6 +19,8 @@ import { Z_INDEX_RECORD } from '@/config/z-index-record';
 
 import type { Notation } from './notation-api';
 import type { NotationOptions } from './notation-options';
+import { NotationOptionsControls } from './notation-options-controls';
+import { notationStaffRoles } from './notation-staves';
 import {
   addNotationPercussion,
   followNotationPlayback,
@@ -52,8 +54,19 @@ export function NotationView({
   const playbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const [standard, setStandard] = useState(true);
-  const [tab, setTab] = useState(true);
+  const initialVisibility = `${options.standard}:${options.tab}`;
+  const [visibility, setVisibility] = useState({
+    defaults: initialVisibility,
+    standard: options.standard,
+    tab: options.tab,
+  });
+  if (visibility.defaults !== initialVisibility)
+    setVisibility({
+      defaults: initialVisibility,
+      standard: options.standard,
+      tab: options.tab,
+    });
+  const { standard, tab } = visibility;
   const [available, setAvailable] = useState({ standard: true, tab: true });
   const [error, setError] = useState('');
   const [rendering, setRendering] = useState(true);
@@ -81,28 +94,13 @@ export function NotationView({
         new model.HeaderFooterStyle('', false),
       );
     }
-    const roles = score.tracks.flatMap((track) => {
-      const paired =
-        track.staves.some(
-          (staff) => staff.showTablature && !staff.showStandardNotation,
-        ) &&
-        track.staves.some(
-          (staff) => staff.showStandardNotation && !staff.showTablature,
-        );
-      return track.staves.map((staff) => ({
-        staff,
-        standard: paired ? staff.showStandardNotation : true,
-        tab: paired
-          ? staff.showTablature
-          : staff.tuning.length > 0 && !staff.isPercussion,
-      }));
-    });
+    const roles = notationStaffRoles(score.tracks);
     const hasStandard = roles.some((role) => role.standard);
     const hasTab = roles.some((role) => role.tab);
     setAvailable({ standard: hasStandard, tab: hasTab });
     for (const role of roles) {
-      role.staff.showStandardNotation = standard && role.standard;
-      role.staff.showTablature = tab && role.tab;
+      role.staff.showStandardNotation = (standard || !hasTab) && role.standard;
+      role.staff.showTablature = (tab || !hasStandard) && role.tab;
     }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const renderer = new AlphaTabApi(element, {
@@ -382,86 +380,19 @@ export function NotationView({
             <span role="status">{playbackLabel}</span>
           </button>
         )}
-        <label>
-          <input
-            type="checkbox"
-            checked={standard && available.standard}
-            disabled={
-              !available.standard || (standard && !(tab && available.tab))
-            }
-            onChange={(event) => setStandard(event.currentTarget.checked)}
-          />
-          Standard notation
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={tab && available.tab}
-            disabled={
-              !available.tab || (tab && !(standard && available.standard))
-            }
-            onChange={(event) => setTab(event.currentTarget.checked)}
-          />
-          TAB
-        </label>
-        {onOptionsChange && (
-          <>
-            <label>
-              <input
-                type="checkbox"
-                checked={options.playback}
-                onChange={(event) =>
-                  onOptionsChange({
-                    ...options,
-                    playback: event.currentTarget.checked,
-                  })
-                }
-              />
-              Playback
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={options.header}
-                onChange={(event) =>
-                  onOptionsChange({
-                    ...options,
-                    header: event.currentTarget.checked,
-                  })
-                }
-              />
-              Score header
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={options.wristThump}
-                disabled={!options.playback}
-                onChange={(event) =>
-                  onOptionsChange({
-                    ...options,
-                    wristThump: event.currentTarget.checked,
-                  })
-                }
-              />
-              Wrist thump sound
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={options.thumbSlap}
-                disabled={!options.playback}
-                onChange={(event) =>
-                  onOptionsChange({
-                    ...options,
-                    thumbSlap: event.currentTarget.checked,
-                  })
-                }
-              />
-              Thumb slap sound
-            </label>
-          </>
-        )}
+        <NotationOptionsControls
+          options={{ ...options, standard, tab }}
+          available={available}
+          editing={!!onOptionsChange}
+          onChange={(next) => {
+            setVisibility({
+              defaults: initialVisibility,
+              standard: next.standard,
+              tab: next.tab,
+            });
+            onOptionsChange?.(next);
+          }}
+        />
       </div>
       {error && <p role="alert">{error}</p>}
       {audioError && <p role="alert">{audioError}</p>}
