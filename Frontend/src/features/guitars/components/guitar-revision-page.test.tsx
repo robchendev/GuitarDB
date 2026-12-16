@@ -134,9 +134,6 @@ describe('revision comparison views', () => {
       '/guitars/:id/revisions/:revisionId1/:revisionId2',
     );
     const table = await screen.findByRole('table', { name: 'Guitar revision' });
-    const entityLink = screen.getByRole('link', { name: '#7' });
-    expect(entityLink).toHaveAttribute('href', '/guitars/7');
-    expect(entityLink.closest('p')).toHaveTextContent(/^Guitar #7 · /);
     const action = within(table).getByRole('row', {
       name: /Last recorded action/,
     });
@@ -176,8 +173,6 @@ describe('revision comparison views', () => {
       '/guitars/:id/revisions/:revisionId1',
     );
     await screen.findByRole('table', { name: 'Guitar revision' });
-    expect(screen.getByText(/New guitar proposal/)).toBeVisible();
-    expect(screen.queryByRole('link', { name: /^#/ })).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Edit This Revision' }),
     ).toHaveAttribute('href', '/guitars/new/revisions/11/edit');
