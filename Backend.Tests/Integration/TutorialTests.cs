@@ -71,33 +71,46 @@ public sealed class TutorialTests : ApiTest
   }
 
   [Fact]
-  public async Task Tag_tree_crud_validates_cycles_names_and_descendant_AND_OR_date_filters()
+  public async Task Tag_groups_organize_exact_assignments_and_AND_OR_date_filters()
   {
     using var author = await Member();
     using var moderator = await Member("Moderator", "Moderator");
     await Status(await author.PostAsJsonAsync("/api/tutorialtags", new { name = "Style" }, Ct), HttpStatusCode.Forbidden);
-    var parent = await Tag("Style");
+    var parent = await Tag("Style", group: true);
     var child = await Tag("Fingerstyle", parent.Id);
     var other = await Tag("Basics");
+    var technique = await Tag("Technique", group: true);
     var first = await Publish(author, Content(tags: [child.Id, other.Id]));
     var second = await Publish(author, Content("Chords", tags: [other.Id]));
     await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
       new { name = parent.Name, parentId = child.Id }, Ct), HttpStatusCode.BadRequest);
     await Status(await moderator.PostAsJsonAsync("/api/tutorialtags", new { name = "fingerstyle" }, Ct), HttpStatusCode.Conflict);
+    await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
+      new { name = "Picking", parentId = other.Id }, Ct), HttpStatusCode.BadRequest);
     var moved = await Read<TutorialTagDto>(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
-      new { name = "Picking", parentId = other.Id }, Ct));
-    Assert.Equal(other.Id, moved.ParentId);
+      new { name = "Picking", parentId = technique.Id }, Ct));
+    Assert.Equal(technique.Id, moved.ParentId);
     Assert.Equal("Picking", moved.Name);
     await Read<TutorialTagDto>(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
       new { name = "Picking", parentId = parent.Id }, Ct));
     await Status(await moderator.DeleteAsync($"/api/tutorialtags/{parent.Id}", Ct), HttpStatusCode.Conflict);
     await Status(await moderator.DeleteAsync($"/api/tutorialtags/{child.Id}", Ct), HttpStatusCode.Conflict);
-    var and = await Filter("and", new { field = "tagId", value = parent.Id }, new { field = "tagId", value = other.Id });
+    await Status(await author.PostAsJsonAsync("/api/tutorials", Content(tags: [parent.Id]), Ct), HttpStatusCode.BadRequest);
+    await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true", Content(tags: [technique.Id]), Ct), HttpStatusCode.BadRequest);
+    await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
+      new { name = child.Name, parentId = parent.Id, isGroupOnly = true }, Ct), HttpStatusCode.Conflict);
+    await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
+      new { name = parent.Name, isGroupOnly = false }, Ct), HttpStatusCode.Conflict);
+    await Status(await Anonymous.GetAsync("/api/tutorials?filters=" + Uri.EscapeDataString(JsonSerializer.Serialize(
+      new { @operator = "and", items = new[] { new { @operator = "or", items = new[] { new { field = "tagId", value = parent.Id } } } } })), Ct),
+      HttpStatusCode.BadRequest);
+    Assert.Equal(first.TutorialId, Assert.Single(await Filter("and", new { field = "tagId", value = child.Id })).Id);
+    var and = await Filter("and", new { field = "tagId", value = child.Id }, new { field = "tagId", value = other.Id });
     Assert.Equal(first.TutorialId, Assert.Single(and).Id);
-    var or = await Filter("or", new { field = "tagId", value = parent.Id }, new { field = "tagId", value = other.Id });
+    var or = await Filter("or", new { field = "tagId", value = child.Id }, new { field = "tagId", value = other.Id });
     Assert.Equal(2, or.Length);
     Assert.Contains(or, t => t.Id == second.TutorialId);
-    var dated = await Filter("and", new { field = "tagId", value = parent.Id },
+    var dated = await Filter("and", new { field = "tagId", value = child.Id },
       new { field = "createdAfter", value = DateTime.UtcNow.AddDays(-1).ToString("O") });
     Assert.Equal(first.TutorialId, Assert.Single(dated).Id);
     Assert.Empty(await Filter("and", new { field = "createdBefore", value = "2000-01-01T00:00:00Z" }));
@@ -105,8 +118,8 @@ public sealed class TutorialTests : ApiTest
     await Status(await moderator.DeleteAsync($"/api/tutorialtags/{disposable.Id}", Ct), HttpStatusCode.NoContent);
     Assert.DoesNotContain(await Read<TutorialTagDto[]>(await Anonymous.GetAsync("/api/tutorialtags", Ct)), t => t.Id == disposable.Id);
 
-    async Task<TutorialTagDto> Tag(string name, int? parentId = null)
-      => await Read<TutorialTagDto>(await moderator.PostAsJsonAsync("/api/tutorialtags", new { name, parentId }, Ct), HttpStatusCode.Created);
+    async Task<TutorialTagDto> Tag(string name, int? parentId = null, bool group = false)
+      => await Read<TutorialTagDto>(await moderator.PostAsJsonAsync("/api/tutorialtags", new { name, parentId, isGroupOnly = group }, Ct), HttpStatusCode.Created);
     async Task<TutorialDto[]> Filter(string op, params object[] items)
       => await Read<TutorialDto[]>(await Anonymous.GetAsync("/api/tutorials?filters=" +
         Uri.EscapeDataString(JsonSerializer.Serialize(new { @operator = op, items })), Ct));

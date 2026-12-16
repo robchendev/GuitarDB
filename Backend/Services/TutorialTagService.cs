@@ -13,7 +13,7 @@ public class TutorialTagService(DataContext context)
 {
   public Task<List<TutorialTagDto>> GetAllAsync()
     => context.TutorialTags.OrderBy(t => t.Name).ThenBy(t => t.Id)
-      .Select(t => new TutorialTagDto(t.Id, t.Name, t.ParentId)).ToListAsync();
+      .Select(t => new TutorialTagDto(t.Id, t.Name, t.ParentId, t.IsGroupOnly)).ToListAsync();
 
   public async Task<ServiceResult<TutorialTagDto>> SaveAsync(int? id, TutorialTagInput input, RevisionActor actor)
   {
@@ -32,18 +32,27 @@ public class TutorialTagService(DataContext context)
         return ServiceResult<TutorialTagDto>.Failure(400, "Parent tag not found.");
       if (id.HasValue && input.ParentId.HasValue && TutorialRepository.Descendants(tree, id.Value).Contains(input.ParentId.Value))
         return ServiceResult<TutorialTagDto>.Failure(400, "A tag cannot be moved under itself or its descendants.");
+      if (input.ParentId.HasValue && !tree.Single(t => t.Id == input.ParentId).IsGroupOnly)
+        return ServiceResult<TutorialTagDto>.Failure(400, "Only tag groups can contain tags.");
+      if (id.HasValue && !input.IsGroupOnly && tree.Any(t => t.ParentId == id))
+        return ServiceResult<TutorialTagDto>.Failure(409, "Groups with children cannot become assignable tags.");
       if (tree.Any(t => t.Id != id && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
         return ServiceResult<TutorialTagDto>.Failure(409, "A tutorial tag with that name already exists.");
-      var before = new { tag.Name, tag.ParentId };
+      if (id.HasValue && input.IsGroupOnly && !tag.IsGroupOnly
+        && (await context.Tutorials.AnyAsync(t => t.Tags.Any(value => value.Id == id))
+          || await context.TutorialRevisions.AnyAsync(t => t.Tags.Any(value => value.Id == id))))
+        return ServiceResult<TutorialTagDto>.Failure(409, "Tags assigned to tutorials or revisions cannot become groups.");
+      var before = new { tag.Name, tag.ParentId, tag.IsGroupOnly };
       tag.Name = name;
       tag.ParentId = input.ParentId;
+      tag.IsGroupOnly = input.IsGroupOnly;
       if (id == null) context.TutorialTags.Add(tag);
       await context.SaveChangesAsync();
       ModerationService.Record(context, actorId, id == null ? "Create tag" : "Update tag", "TutorialTag", tag.Id,
-        before, new { tag.Name, tag.ParentId });
+        before, new { tag.Name, tag.ParentId, tag.IsGroupOnly });
       await context.SaveChangesAsync();
       await tx.CommitAsync();
-      return ServiceResult<TutorialTagDto>.Success(id == null ? 201 : 200, new(tag.Id, tag.Name, tag.ParentId));
+      return ServiceResult<TutorialTagDto>.Success(id == null ? 201 : 200, new(tag.Id, tag.Name, tag.ParentId, tag.IsGroupOnly));
     }
     catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex)
       || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })

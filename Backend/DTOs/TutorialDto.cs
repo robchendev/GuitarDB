@@ -4,7 +4,7 @@ using Backend.DTOs.Interfaces;
 
 namespace Backend.DTOs;
 
-public record TutorialTagDto(int Id, string Name, int? ParentId);
+public record TutorialTagDto(int Id, string Name, int? ParentId, bool IsGroupOnly = false);
 
 public class TutorialTagInput
 {
@@ -12,6 +12,7 @@ public class TutorialTagInput
   public required string Name { get; set; }
   [Range(1, int.MaxValue)]
   public int? ParentId { get; set; }
+  public bool IsGroupOnly { get; set; }
 }
 
 public class TutorialCreateRevisionDto : BaseRevisionDto

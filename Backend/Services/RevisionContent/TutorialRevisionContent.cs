@@ -43,6 +43,8 @@ public class TutorialRevisionContent(DataContext context)
       || input.TagIds.Distinct().Count() != input.TagIds.Count)
       return "Tag IDs must be positive, unique, and contain at most 100 entries.";
     tags = await context.TutorialTags.Where(t => input.TagIds.Contains(t.Id)).ToListAsync();
+    if (tags.Any(tag => tag.IsGroupOnly))
+      return "Tag groups cannot be assigned to tutorials.";
     return tags.Count == input.TagIds.Count ? null : "One or more tutorial tags do not exist.";
   }
 

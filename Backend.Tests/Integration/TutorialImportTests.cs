@@ -51,7 +51,9 @@ public sealed class TutorialImportTests
     Assert.Contains("[nail attack](https://guitardex.com/t/12)", strum.Body);
     Assert.Contains("fret wire (the metal strips on your fretboard)", thumbSlap.Body);
     var technique = await read.TutorialTags.Include(tag => tag.Parent).SingleAsync(tag => tag.Name == "Technique");
-    Assert.Equal("Style", technique.Parent?.Name);
+    Assert.Null(technique.ParentId);
+    Assert.True(technique.IsGroupOnly);
+    Assert.True((await read.TutorialTags.SingleAsync(tag => tag.Name == "Style")).IsGroupOnly);
     var percussion = await read.TutorialTags.Include(tag => tag.Parent).SingleAsync(tag => tag.Name == "Percussion");
     Assert.Equal(technique.Id, percussion.ParentId);
   }
