@@ -1,0 +1,165 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Controller, useFormContext } from 'react-hook-form';
+import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router';
+
+import { EntityForm } from '@/components/entities/entity-form';
+import { QueryFeedback } from '@/components/entities/query-feedback';
+import { MarkdownEditor } from '@/components/markdown/markdown-editor';
+import { TextInput } from '@/components/ui/form/text-input';
+import { TextArea } from '@/components/ui/form/text-area';
+import { draftOptions } from '@/lib/drafts';
+
+import { tutorialTagsQueryOptions, tagTreeOptions } from '../api/get-tags';
+import { useSaveTutorial } from '../api/save-tutorial';
+import {
+  tutorialInputSchema,
+  type TutorialInput,
+  type TutorialFormProps,
+} from '../types/tutorial';
+
+function TutorialFields() {
+  const {
+    register,
+    control,
+    formState: { errors },
+  } = useFormContext<TutorialInput>();
+  const tags = useQuery(tutorialTagsQueryOptions());
+  return (
+    <>
+      <TextInput
+        label="Title"
+        maxLength={200}
+        required
+        {...register('name')}
+        error={errors.name?.message}
+      />
+      <Controller
+        control={control}
+        name="body"
+        render={({ field }) => (
+          <MarkdownEditor
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            name={field.name}
+            inputRef={field.ref}
+            error={errors.body?.message}
+            maxLength={100_000}
+          />
+        )}
+      />
+      <fieldset>
+        <legend>Tags</legend>
+        <QueryFeedback query={tags} />
+        <Controller
+          control={control}
+          name="tagIds"
+          render={({ field }) => (
+            <>
+              {tagTreeOptions(tags.data ?? []).map((tag) => (
+                <label key={tag.id}>
+                  <input
+                    type="checkbox"
+                    checked={field.value.includes(tag.id)}
+                    onChange={(event) =>
+                      field.onChange(
+                        event.currentTarget.checked
+                          ? [...field.value, tag.id]
+                          : field.value.filter((id) => id !== tag.id),
+                      )
+                    }
+                  />
+                  {tag.name}
+                </label>
+              ))}
+            </>
+          )}
+        />
+      </fieldset>
+      <TextArea
+        label="Edit summary"
+        rows={3}
+        maxLength={300}
+        required
+        {...register('comment')}
+        error={errors.comment?.message}
+      />
+    </>
+  );
+}
+
+export function TutorialForm({
+  mode,
+  id,
+  initial,
+  reload,
+  reloading,
+  revertVersion,
+}: TutorialFormProps) {
+  const [loaded] = useState(initial);
+  const mutation = useSaveTutorial(
+    mode,
+    id,
+    loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined,
+  );
+  const navigate = useNavigate();
+  return (
+    <EntityForm<TutorialInput>
+      label="Tutorial"
+      mode={mode}
+      id={id}
+      revertVersion={revertVersion}
+      schema={tutorialInputSchema}
+      draft={draftOptions<TutorialInput>(
+        'tutorials',
+        mode,
+        loaded,
+        loaded && 'tutorialId' in loaded
+          ? loaded.tutorialId
+          : mode === 'edit'
+            ? id
+            : null,
+      )}
+      defaultValues={{
+        name: loaded?.name ?? '',
+        body: loaded?.body ?? '',
+        tagIds: loaded?.tags.map((tag) => tag.id) ?? [],
+        comment:
+          revertVersion !== undefined
+            ? `Revert to version ${revertVersion}`
+            : mode === 'create'
+              ? 'Initial revision'
+              : loaded && 'comment' in loaded
+                ? loaded.comment
+                : '',
+      }}
+      unchanged={(values) =>
+        loaded !== null &&
+        values.name === loaded.name &&
+        values.body === loaded.body &&
+        JSON.stringify([...values.tagIds].sort()) ===
+          JSON.stringify(loaded.tags.map((tag) => tag.id).sort()) &&
+        (!('comment' in loaded) || values.comment === loaded.comment)
+      }
+      pending={mutation.isPending}
+      error={mutation.error}
+      reload={reload}
+      reloading={reloading}
+      onSubmit={(input, markSubmitted) =>
+        mutation.mutate(input, {
+          onSuccess: (snapshot) => {
+            markSubmitted();
+            toast.success('Revision committed.');
+            void navigate(
+              `/tutorials/${snapshot.tutorialId ?? 'new'}/revisions/${snapshot.id}`,
+            );
+          },
+        })
+      }
+    >
+      <TutorialFields />
+    </EntityForm>
+  );
+}

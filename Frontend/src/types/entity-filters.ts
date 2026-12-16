@@ -30,7 +30,7 @@ export type FilterOptionsProps = {
 export type FilterField = {
   key: string;
   label: string;
-  valueType: 'id' | 'country';
+  valueType: 'id' | 'country' | 'date';
   pickerLabel?: string;
   quick?: boolean;
   Options: ComponentType<FilterOptionsProps>;

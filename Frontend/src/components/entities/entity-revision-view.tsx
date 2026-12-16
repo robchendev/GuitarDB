@@ -158,12 +158,16 @@ export function EntityRevisionView<R extends EntityRevision>({
       label: entity.fieldLabels.name,
       value: (revision) => revision.name,
     },
-    {
-      key: 'description',
-      label: entity.fieldLabels.description,
-      value: (revision) => revision.description,
-      multiline: true,
-    },
+    ...(!entity.omitDescription
+      ? [
+          {
+            key: 'description',
+            label: entity.fieldLabels.description,
+            value: (revision: R) => revision.description,
+            multiline: true,
+          },
+        ]
+      : []),
     ...entity.revisionFields,
   ];
   const textRows = fields.map((field) => {

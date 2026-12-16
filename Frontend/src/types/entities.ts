@@ -56,6 +56,8 @@ export type EntityFrame = {
   path: string;
   fieldLabels: RevisionFieldLabels;
   navigation?: (id: number) => ReactNode;
+  omitDescription?: boolean;
+  nameMaxLength?: number;
 };
 export type EntityManagement = {
   useDelete: () => UseMutationResult<void, Error, number>;
@@ -88,6 +90,7 @@ export type EntityDefinition<
   revisionContent: (revision: R) => T;
   directoryFields: EntityField<DirectoryRecord>[];
   detailFields: EntityField<T>[];
+  renderContent?: (record: T) => ReactNode;
   detailSections?: { title: string; fields: EntityField<T>[] }[];
   revisionFields: EntityField<R>[];
 };
