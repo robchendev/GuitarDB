@@ -19,6 +19,7 @@ namespace Backend.Migrations
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    is_group_only = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     parent_id = table.Column<int>(type: "integer", nullable: true),
                     normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true)
                 },

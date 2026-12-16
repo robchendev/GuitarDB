@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261216010800_TutorialTagGroups")]
-    partial class TutorialTagGroups
+    [Migration("20261216033631_AddTutorials")]
+    partial class AddTutorials
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
