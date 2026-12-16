@@ -39,6 +39,9 @@ public class TutorialRevisionContent(DataContext context)
     if (input.Body == null || input.Body.Length > 100_000 || (!draft && string.IsNullOrWhiteSpace(input.Body)))
       return "Body must contain between 1 and 100000 characters.";
     if (TutorialMarkdown.Validate(input.Body) is { } mediaError) return mediaError;
+    var scores = TutorialMarkdown.NotationIds(input.Body);
+    if (await context.NotationScores.CountAsync(score => scores.Contains(score.Id)) != scores.Count)
+      return "One or more notation scores do not exist.";
     if (input.TagIds == null || input.TagIds.Count > 100 || input.TagIds.Any(id => id <= 0)
       || input.TagIds.Distinct().Count() != input.TagIds.Count)
       return "Tag IDs must be positive, unique, and contain at most 100 entries.";
@@ -65,6 +68,11 @@ public class TutorialRevisionContent(DataContext context)
     revision.Name = input.Name.Trim();
     revision.Body = MultilineText.Normalize(input.Body);
     SetTags(revision, tags);
+    var scores = TutorialMarkdown.NotationIds(input.Body);
+    foreach (var reference in revision.NotationReferences.Where(reference => !scores.Contains(reference.NotationScoreId)).ToList())
+      revision.NotationReferences.Remove(reference);
+    foreach (var id in scores.Where(id => revision.NotationReferences.All(reference => reference.NotationScoreId != id)))
+      revision.NotationReferences.Add(new TutorialNotationReference { NotationScoreId = id });
   }
   private static void SetTags(BaseTutorialEntity entity, IEnumerable<TutorialTag> values)
   {

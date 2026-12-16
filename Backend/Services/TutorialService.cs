@@ -13,6 +13,7 @@ namespace Backend.Services;
 
 public class TutorialService(
   TutorialRepository repository, DataContext context, IRevisionService revisions,
+  NotationScoreRepository scores,
   IRevisionContent<Tutorial, TutorialRevision, TutorialCreateRevisionDto> content,
   ILogger<TutorialService> logger)
 {
@@ -39,12 +40,18 @@ public class TutorialService(
     => EntityDeletion.DeleteAsync(context, logger, "Tutorial", id, repository.DeleteAsync);
 
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateInitialRevisionAsync(TutorialCreateRevisionDto input, RevisionActor actor)
-    => await (await revisions.SubmitAsync(content, null, input, actor))
+  {
+    if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
+      return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
+    return await (await revisions.SubmitAsync(content, null, input, actor))
       .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId, actor.IsModerator));
+  }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor)
   {
     if (await repository.GetByIdAsync(id, actor.UserId, actor.IsModerator) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Tutorial not found.");
+    if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
+      return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
     return await (await revisions.SubmitAsync(content, id, input, actor))
       .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId, actor.IsModerator));
   }
@@ -52,6 +59,8 @@ public class TutorialService(
   {
     if (await repository.GetRevisionSnapshotAsync(id, actor.UserId, actor.IsModerator) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Private draft not found.");
+    if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
+      return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
     return await (await revisions.EditAsync(content, id, input, actor))
       .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId, actor.IsModerator));
   }
