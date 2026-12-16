@@ -32,6 +32,7 @@ export type FilterField = {
   label: string;
   valueType: 'id' | 'country' | 'date';
   pickerLabel?: string;
+  showIds?: boolean;
   quick?: boolean;
   Options: ComponentType<FilterOptionsProps>;
 };
