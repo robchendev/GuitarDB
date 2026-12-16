@@ -43,7 +43,7 @@ it('preserves nested tag filters when changing the like ranking', async () => {
   const filters = {
     operator: 'and',
     items: [
-      { field: 'tagId', value: 2 },
+      { field: 'tagId', value: 3 },
       {
         operator: 'or',
         items: [{ field: 'createdAfter', value: '2026-12-01T00:00:00Z' }],
@@ -68,6 +68,11 @@ it('preserves nested tag filters when changing the like ranking', async () => {
   expect(
     await screen.findByRole('link', { name: tutorial.name }),
   ).toBeVisible();
+  await user.click(
+    await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
+  );
+  await user.keyboard('{Enter}');
+  await user.click(await screen.findByRole('option', { name: 'Fingerstyle' }));
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Sort' }),
     'likes7d',
@@ -170,6 +175,7 @@ it('enables publishing when an existing tutorial title or tags change', async ()
     '/tutorials/:id/edit',
   );
   const title = await screen.findByRole('textbox', { name: 'Title' });
+  expect(screen.getByRole('heading', { name: 'Edit Tutorial' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeDisabled();
   await user.clear(title);
   await user.type(title, 'Updated tutorial');
@@ -288,6 +294,10 @@ it('renders both rich bodies in a revision comparison', async () => {
     'https://www.youtube-nocookie.com/embed/abcdefghijk',
   );
   expect(screen.getByText('practice')).toHaveProperty('tagName', 'STRONG');
+  expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
+  expect(
+    screen.getByText(`Tutorial: ${tutorial.name} · Committed`),
+  ).toBeVisible();
 });
 
 it('renames and moves a tag while excluding its descendants as parents', async () => {

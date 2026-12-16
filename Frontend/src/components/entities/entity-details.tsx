@@ -82,8 +82,12 @@ export function EntityDetails<
         metadata={
           record && (
             <>
-              <dt>ID</dt>
-              <dd>{record.id}</dd>
+              {entity.showIds !== false && (
+                <>
+                  <dt>ID</dt>
+                  <dd>{record.id}</dd>
+                </>
+              )}
               <Field label={entity.fieldLabels.name} value={record.name} />
               {entity.detailFields.map((field) => (
                 <Field

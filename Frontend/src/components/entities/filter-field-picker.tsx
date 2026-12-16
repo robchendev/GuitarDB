@@ -24,7 +24,7 @@ import styles from './filter-tree-search.module.css';
 type Entry = FilterCategory | FilterField;
 
 function FieldValues({
-  field: { label, Options, valueType },
+  field: { label, Options, valueType, showIds = true },
   onSelect,
 }: {
   field: FilterField;
@@ -58,6 +58,7 @@ function FieldValues({
           onSearch={setQuery}
           results={results}
           groupBy={(option) => option.group}
+          showIds={showIds}
           pending={pending}
           error={error}
           focusOnMount

@@ -40,6 +40,7 @@ export function EntityForm<
   children,
   draft,
   revertVersion,
+  showIds = true,
 }: {
   label: string;
   mode: EditorMode;
@@ -58,6 +59,7 @@ export function EntityForm<
   children: ReactNode;
   draft?: DraftOptions<Input> | undefined;
   revertVersion?: number | undefined;
+  showIds?: boolean;
 }) {
   const headingId = useId();
   const form = useForm<Input, unknown, Output>({
@@ -105,8 +107,8 @@ export function EntityForm<
     mode === 'create'
       ? `${action} ${subject}`
       : mode === 'edit'
-        ? `Edit ${label} (ID: ${id})`
-        : `Edit ${label} Revision (Revision ID: ${id})`;
+        ? `Edit ${label}${showIds ? ` (ID: ${id})` : ''}`
+        : `Edit ${label} Revision${showIds ? ` (Revision ID: ${id})` : ''}`;
   return (
     <FormProvider {...form}>
       <form

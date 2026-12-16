@@ -134,6 +134,7 @@ export function TutorialForm({
   return (
     <EntityForm<TutorialInput>
       label="Tutorial"
+      showIds={false}
       mode={mode}
       id={id}
       revertVersion={revertVersion}
