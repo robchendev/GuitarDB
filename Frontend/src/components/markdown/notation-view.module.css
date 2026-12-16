@@ -3,7 +3,7 @@
   min-width: 0;
   max-width: 100%;
 
-  &:not([data-playing]) :global(.at-cursors) {
+  &:not([data-cursor-visible]) :global(.at-cursors) {
     visibility: hidden;
   }
 
@@ -25,7 +25,15 @@
   }
 }
 
+.notation[data-playback] .controls {
+  position: sticky;
+  top: var(--sticky-header-height, 0px);
+  padding-block: 0.375rem;
+  background: var(--color-page);
+}
+
 .viewport {
+  isolation: isolate;
   max-width: 100%;
   overflow: auto;
   background: white;

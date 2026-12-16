@@ -15,12 +15,14 @@ import fontUrl from '@coderline/alphatab/font/Bravura.woff2?url';
 import { useEffect, useRef, useState } from 'react';
 
 import actions from '@/components/ui/actions.module.css';
+import { Z_INDEX_RECORD } from '@/config/z-index-record';
 
 import type { Notation } from './notation-api';
 import type { NotationOptions } from './notation-options';
 import {
   addNotationPercussion,
   followNotationPlayback,
+  notationBeatSelection,
 } from './notation-playback';
 import styles from './notation-view.module.css';
 
@@ -40,8 +42,13 @@ export function NotationView({
   onOptionsChange?: ((options: NotationOptions) => void) | undefined;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const api = useRef<AlphaTabApi | null>(null);
   const playRequested = useRef(false);
+  const startPlayback = useRef<(() => void) | null>(null);
+  const selectedBeat = useRef<model.Beat | null>(null);
+  const advancing = useRef(false);
+  const startTick = useRef(0);
   const playbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -51,6 +58,8 @@ export function NotationView({
   const [error, setError] = useState('');
   const [rendering, setRendering] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const [cursorVisible, setCursorVisible] = useState(false);
+  const [playbackAdvancing, setPlaybackAdvancing] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [audioError, setAudioError] = useState('');
 
@@ -58,6 +67,12 @@ export function NotationView({
     const element = container.current;
     if (!element) return;
     let active = true;
+    let midiLoaded = false;
+    let starting = false;
+    selectedBeat.current = null;
+    advancing.current = false;
+    setCursorVisible(false);
+    setPlaybackAdvancing(false);
     const score = model.JsonConverter.jsObjectToScore(notation.score);
     if (!options.header) {
       score.style ??= new model.ScoreStyle();
@@ -104,18 +119,103 @@ export function NotationView({
       player: {
         playerMode: PlayerMode.Disabled,
         enableCursor: options.playback,
-        enableAnimatedBeatCursor: !reducedMotion.matches,
+        enableAnimatedBeatCursor: false,
         enableUserInteraction: false,
         scrollMode: ScrollMode.Off,
       },
     });
     const updateCursorMotion = () => {
-      renderer.settings.player.enableAnimatedBeatCursor =
-        !reducedMotion.matches;
+      const animate = advancing.current && !reducedMotion.matches;
+      if (renderer.settings.player.enableAnimatedBeatCursor === animate) return;
+      renderer.settings.player.enableAnimatedBeatCursor = animate;
       renderer.updateSettings();
     };
     reducedMotion.addEventListener('change', updateCursorMotion);
-    const stopFollowing = followNotationPlayback(renderer, element);
+    const stopFollowing = followNotationPlayback(
+      renderer,
+      element,
+      () => advancing.current,
+      controls.current,
+    );
+    const selectedTick = () => {
+      const beat = selectedBeat.current;
+      const lookup = renderer.tickCache;
+      return beat && lookup
+        ? lookup.getMasterBarStart(beat.voice.bar.masterBar) +
+            (lookup.getRelativeBeatPlaybackRange(beat)?.startTick ??
+              beat.playbackStart)
+        : null;
+    };
+    const seekSelected = () => {
+      const tick = selectedTick();
+      if (tick === null || !midiLoaded) return;
+      if (!advancing.current) startTick.current = tick;
+      renderer.tickPosition = tick;
+      renderer.uiFacade.beginInvoke(() =>
+        renderer.uiFacade.beginInvoke(() => {
+          if (active) setCursorVisible(true);
+        }),
+      );
+    };
+    const stopSelecting = options.playback
+      ? notationBeatSelection(renderer, element, (beat) => {
+          selectedBeat.current = beat;
+          if (renderer.settings.player.playerMode === PlayerMode.Disabled) {
+            midiLoaded = false;
+            renderer.settings.player.soundFont = null;
+            renderer.settings.player.playerMode = PlayerMode.EnabledSynthesizer;
+            renderer.updateSettings();
+          }
+          seekSelected();
+        })
+      : undefined;
+    startPlayback.current = () => {
+      if (starting) return;
+      starting = true;
+      startTick.current = selectedTick() ?? renderer.tickPosition;
+      seekSelected();
+      renderer.player?.output.activate();
+      // Let native paused-seek cursor updates finish before starting its clock.
+      renderer.uiFacade.beginInvoke(() =>
+        renderer.uiFacade.beginInvoke(() => {
+          if (!active || !playRequested.current) return;
+          if (!renderer.play()) {
+            starting = false;
+            playRequested.current = false;
+            clearTimeout(playbackTimer.current);
+            setLoadingAudio(false);
+            setAudioError('Playback could not start.');
+          }
+        }),
+      );
+    };
+    renderer.midiLoaded.on(() => {
+      midiLoaded = true;
+      seekSelected();
+    });
+    renderer.playerPositionChanged.on((event) => {
+      if (
+        active &&
+        !event.isSeek &&
+        renderer.playerState === synth.PlayerState.Playing &&
+        event.currentTick > startTick.current &&
+        !advancing.current
+      ) {
+        advancing.current = true;
+        updateCursorMotion();
+        playRequested.current = false;
+        clearTimeout(playbackTimer.current);
+        setLoadingAudio(false);
+        setCursorVisible(true);
+        setPlaybackAdvancing(true);
+      }
+    });
+    renderer.playedBeatChanged.on((beat) => {
+      if (active && advancing.current) selectedBeat.current = beat;
+    });
+    renderer.playerFinished.on(() => {
+      if (active) selectedBeat.current = null;
+    });
     renderer.midiLoad.on((file) => {
       if (!options.wristThump && !options.thumbSlap) return;
       const lookup = renderer.tickCache;
@@ -171,13 +271,18 @@ export function NotationView({
     });
     renderer.playerReady.on(() => {
       if (!active || !playRequested.current) return;
-      clearTimeout(playbackTimer.current);
-      playRequested.current = false;
-      setLoadingAudio(false);
-      if (!renderer.play()) setAudioError('Playback could not start.');
+      startPlayback.current?.();
     });
     renderer.playerStateChanged.on((event) => {
-      if (active) setPlaying(event.state === synth.PlayerState.Playing);
+      if (!active) return;
+      const running = event.state === synth.PlayerState.Playing;
+      setPlaying(running);
+      if (!running) {
+        starting = false;
+        advancing.current = false;
+        updateCursorMotion();
+        setPlaybackAdvancing(false);
+      }
     });
     renderer.renderScore(
       score,
@@ -186,9 +291,11 @@ export function NotationView({
     return () => {
       active = false;
       api.current = null;
+      startPlayback.current = null;
       playRequested.current = false;
       clearTimeout(playbackTimer.current);
       stopFollowing();
+      stopSelecting?.();
       reducedMotion.removeEventListener('change', updateCursorMotion);
       renderer.stop();
       renderer.destroy();
@@ -212,7 +319,8 @@ export function NotationView({
       return;
     }
     if (renderer.isReadyForPlayback) {
-      if (!renderer.play()) setAudioError('Playback could not start.');
+      playRequested.current = true;
+      startPlayback.current?.();
       return;
     }
     try {
@@ -246,17 +354,32 @@ export function NotationView({
     }
   }
 
+  const playbackLabel = loadingAudio
+    ? 'Loading SoundFont'
+    : playing
+      ? 'Pause'
+      : 'Play';
   return (
-    <figure className={styles.notation} data-playing={playing || undefined}>
-      <div className={styles.controls}>
+    <figure
+      className={styles.notation}
+      data-playback={options.playback || undefined}
+      data-playing={playbackAdvancing || undefined}
+      data-cursor-visible={cursorVisible || undefined}
+    >
+      <div
+        ref={controls}
+        className={styles.controls}
+        style={{ zIndex: Z_INDEX_RECORD.navigation }}
+      >
         {options.playback && (
           <button
             type="button"
             className={actions.secondary}
             disabled={rendering || loadingAudio || !!error}
+            aria-label={playbackLabel}
             onClick={() => void togglePlayback()}
           >
-            {loadingAudio ? 'Loading audio...' : playing ? 'Pause' : 'Play'}
+            <span role="status">{playbackLabel}</span>
           </button>
         )}
         <label>

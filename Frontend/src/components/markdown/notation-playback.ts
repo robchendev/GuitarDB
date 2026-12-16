@@ -64,21 +64,26 @@ export function addNotationPercussion(
 export function followNotationPlayback(
   renderer: AlphaTabApi,
   element: HTMLElement,
+  isAdvancing: () => boolean,
+  controls: HTMLElement | null,
 ) {
   let frame = 0;
   const follow = () => {
     frame = 0;
-    if (renderer.playerState !== synth.PlayerState.Playing) return;
+    if (!isAdvancing() || renderer.playerState !== synth.PlayerState.Playing)
+      return;
     const cursor = element.querySelector<HTMLElement>('.at-cursor-beat');
     const viewport = element.parentElement;
     if (!cursor || !viewport) return;
     const bounds = cursor.getBoundingClientRect();
     const visible = viewport.getBoundingClientRect();
-    const top =
-      Number.parseFloat(
-        getComputedStyle(element).getPropertyValue('--sticky-header-height'),
-      ) + 12;
-    const topEdge = Number.isFinite(top) ? top : 12;
+    const header = Number.parseFloat(
+      getComputedStyle(element).getPropertyValue('--sticky-header-height'),
+    );
+    const top = Number.isFinite(header) ? header : 0;
+    const bar = controls?.getBoundingClientRect();
+    const topEdge =
+      Math.max(top, bar ? Math.min(bar.bottom, top + bar.height) : top) + 12;
     const y =
       bounds.top < topEdge
         ? bounds.top - topEdge
@@ -95,7 +100,11 @@ export function followNotationPlayback(
     if (Math.abs(x) > 1) viewport.scrollBy({ left: x, behavior: 'instant' });
   };
   const schedule = () => {
-    if (!frame && renderer.playerState === synth.PlayerState.Playing)
+    if (
+      !frame &&
+      isAdvancing() &&
+      renderer.playerState === synth.PlayerState.Playing
+    )
       frame = requestAnimationFrame(follow);
   };
   const dispose = () => {
@@ -110,4 +119,68 @@ export function followNotationPlayback(
   };
   renderer.playerPositionChanged.on(schedule);
   return dispose;
+}
+
+export function notationBeatSelection(
+  renderer: AlphaTabApi,
+  element: HTMLElement,
+  select: (beat: model.Beat) => void,
+) {
+  let pointer: { id: number; x: number; y: number } | null = null;
+  const down = (event: PointerEvent) => {
+    if (event.isPrimary && event.button === 0)
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+  const cancel = () => {
+    pointer = null;
+  };
+  const move = (event: PointerEvent) => {
+    if (
+      pointer &&
+      Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 5
+    )
+      cancel();
+  };
+  const up = (event: PointerEvent) => {
+    const pressed = pointer;
+    cancel();
+    if (!pressed || pressed.id !== event.pointerId || event.button !== 0)
+      return;
+    const rect = element.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const system = renderer.renderer.boundsLookup?.staffSystems.find(
+      ({ realBounds: bounds }) => y >= bounds.y && y <= bounds.y + bounds.h,
+    );
+    const beats =
+      system?.bars.flatMap((bar) => bar.bars.flatMap((staff) => staff.beats)) ??
+      [];
+    const nearest = beats.reduce<(typeof beats)[number] | undefined>(
+      (closest, beat) => {
+        if (!closest) return beat;
+        const distance = Math.abs(beat.onNotesX - x);
+        const previous = Math.abs(closest.onNotesX - x);
+        return distance < previous ||
+          (distance === previous &&
+            Math.abs(beat.realBounds.y + beat.realBounds.h / 2 - y) <
+              Math.abs(closest.realBounds.y + closest.realBounds.h / 2 - y))
+          ? beat
+          : closest;
+      },
+      undefined,
+    );
+    if (nearest) select(nearest.beat);
+  };
+  element.addEventListener('pointerdown', down);
+  element.addEventListener('pointermove', move);
+  element.addEventListener('pointerup', up);
+  element.addEventListener('pointercancel', cancel);
+  element.addEventListener('pointerleave', cancel);
+  return () => {
+    element.removeEventListener('pointerdown', down);
+    element.removeEventListener('pointermove', move);
+    element.removeEventListener('pointerup', up);
+    element.removeEventListener('pointercancel', cancel);
+    element.removeEventListener('pointerleave', cancel);
+  };
 }
