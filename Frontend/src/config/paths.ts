@@ -66,6 +66,8 @@ export function safeRedirect(value: string | null) {
   const url = new URL(value, window.location.origin);
   const routes = [
     /^\/$/,
+    /^\/tutorials(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/moderation\/tutorial-tags\/?$/,
     /^\/guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitars\/[1-9]\d*\/(?:sound-profiles|reviews)\/?$/,
     /^\/guitars\/[1-9]\d*\/reviews\/[1-9]\d*\/?$/,

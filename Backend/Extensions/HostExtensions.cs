@@ -73,6 +73,7 @@ public static class HostExtensions
     await Seed.SeedMaterialConstructionGradesAsync(context);
     if (seedStagingSamples)
       await StagingSampleData.InitializeAsync(context);
+    await TutorialImport.InitializeAsync(context);
 
     await transaction.CommitAsync();
   }

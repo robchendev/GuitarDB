@@ -59,6 +59,15 @@ function readGroup(
       )
         return { error: `Invalid value for the ${definition.label} filter.` };
       items.push({ field, value });
+    } else if (definition.valueType === 'date') {
+      if (
+        typeof value !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T00:00:00Z$/.test(value) ||
+        !Number.isFinite(Date.parse(value)) ||
+        new Date(value).toISOString().slice(0, 10) !== value.slice(0, 10)
+      )
+        return { error: `Invalid value for the ${definition.label} filter.` };
+      items.push({ field, value });
     } else {
       if (typeof value !== 'string' || !/^[a-z]{2}$/i.test(value))
         return { error: `Invalid value for the ${definition.label} filter.` };

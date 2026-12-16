@@ -11,6 +11,7 @@ export function EntityDirectory({
   title,
   action,
   search,
+  toolbar,
   page,
   pageSize,
   pagination,
@@ -27,6 +28,7 @@ export function EntityDirectory({
   title: string;
   action?: ReactNode;
   search: ReactNode;
+  toolbar?: ReactNode;
   page: number;
   pageSize: number;
   pagination: Pagination | undefined;
@@ -50,6 +52,7 @@ export function EntityDirectory({
         {action && <div className={styles.action}>{action}</div>}
       </div>
       {search}
+      {toolbar}
       <div className={styles.pagination}>
         <PaginationControls
           page={displayedPage}

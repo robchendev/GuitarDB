@@ -1718,6 +1718,37 @@ namespace Backend.Migrations
                     b.ToTable("string_set_revisions", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.TutorialRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(100000)
+                        .HasColumnType("character varying(100000)")
+                        .HasColumnName("body");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int?>("TutorialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutorial_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tutorial_revisions");
+
+                    b.HasIndex("TutorialId")
+                        .HasDatabaseName("ix_tutorial_revisions_tutorial_id");
+
+                    b.ToTable("tutorial_revisions", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -1897,6 +1928,227 @@ namespace Backend.Migrations
                         .HasDatabaseName("ix_string_sets_brand_id_normalized_name");
 
                     b.ToTable("string_sets", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.Tutorial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(100000)
+                        .HasColumnType("character varying(100000)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_locked");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("source_key");
+
+                    b.Property<string>("SourceRevision")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("source_revision");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("source_url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tutorials");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_tutorials_created_at");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_tutorials_created_by_id");
+
+                    b.HasIndex("SourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tutorials_source_key");
+
+                    b.ToTable("tutorials", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AuthorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<int?>("ReplyToId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reply_to_id");
+
+                    b.Property<int>("TutorialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutorial_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tutorial_comments");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_tutorial_comments_author_id");
+
+                    b.HasIndex("ReplyToId")
+                        .HasDatabaseName("ix_tutorial_comments_reply_to_id");
+
+                    b.HasIndex("TutorialId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tutorial_comments_tutorial_id_number");
+
+                    b.ToTable("tutorial_comments", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialImportRecord", b =>
+                {
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("source_key");
+
+                    b.Property<int?>("TutorialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutorial_id");
+
+                    b.HasKey("SourceKey")
+                        .HasName("pk_tutorial_import_records");
+
+                    b.HasIndex("TutorialId")
+                        .HasDatabaseName("ix_tutorial_import_records_tutorial_id");
+
+                    b.ToTable("tutorial_import_records", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialLike", b =>
+                {
+                    b.Property<int>("TutorialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutorial_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("TutorialId", "UserId")
+                        .HasName("pk_tutorial_likes");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_tutorial_likes_created_at");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_tutorial_likes_user_id");
+
+                    b.ToTable("tutorial_likes", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialTag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsGroupOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_group_only");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("parent_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tutorial_tags");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tutorial_tags_normalized_name");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_tutorial_tags_parent_id");
+
+                    b.ToTable("tutorial_tags", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>
@@ -2266,6 +2518,44 @@ namespace Backend.Migrations
                         .HasName("pk_asp_net_user_tokens");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("TutorialRevisionTags", b =>
+                {
+                    b.Property<int>("TagsId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tags_id");
+
+                    b.Property<int>("TutorialRevisionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutorial_revision_id");
+
+                    b.HasKey("TagsId", "TutorialRevisionId")
+                        .HasName("pk_tutorial_revision_tags");
+
+                    b.HasIndex("TutorialRevisionId")
+                        .HasDatabaseName("ix_tutorial_revision_tags_tutorial_revision_id");
+
+                    b.ToTable("tutorial_revision_tags", (string)null);
+                });
+
+            modelBuilder.Entity("TutorialTagLinks", b =>
+                {
+                    b.Property<int>("TagsId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tags_id");
+
+                    b.Property<int>("TutorialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutorial_id");
+
+                    b.HasKey("TagsId", "TutorialId")
+                        .HasName("pk_tutorial_tag_links");
+
+                    b.HasIndex("TutorialId")
+                        .HasDatabaseName("ix_tutorial_tag_links_tutorial_id");
+
+                    b.ToTable("tutorial_tag_links", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Brand", b =>
@@ -3534,6 +3824,26 @@ namespace Backend.Migrations
                     b.Navigation("StringSet");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.TutorialRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
+                        .WithOne("TutorialRevision")
+                        .HasForeignKey("Backend.Entities.Revision.TutorialRevision", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_revisions_revision_metadatas_id");
+
+                    b.HasOne("Backend.Entities.Tutorial", "Tutorial")
+                        .WithMany("Revisions")
+                        .HasForeignKey("TutorialId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tutorial_revisions_tutorials_tutorial_id");
+
+                    b.Navigation("RevisionMetadata");
+
+                    b.Navigation("Tutorial");
+                });
+
             modelBuilder.Entity("Backend.Entities.SoundProfileVote", b =>
                 {
                     b.HasOne("Backend.Entities.Guitar", "Guitar")
@@ -3563,6 +3873,86 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_string_sets_brands_brand_id");
 
                     b.Navigation("Brand");
+                });
+
+            modelBuilder.Entity("Backend.Entities.Tutorial", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tutorials_users_created_by_id");
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialComment", b =>
+                {
+                    b.HasOne("Backend.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tutorial_comments_users_author_id");
+
+                    b.HasOne("Backend.Entities.TutorialComment", null)
+                        .WithMany()
+                        .HasForeignKey("ReplyToId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tutorial_comments_tutorial_comments_reply_to_id");
+
+                    b.HasOne("Backend.Entities.Tutorial", "Tutorial")
+                        .WithMany("Comments")
+                        .HasForeignKey("TutorialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_comments_tutorials_tutorial_id");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Tutorial");
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialImportRecord", b =>
+                {
+                    b.HasOne("Backend.Entities.Tutorial", "Tutorial")
+                        .WithMany()
+                        .HasForeignKey("TutorialId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tutorial_import_records_tutorials_tutorial_id");
+
+                    b.Navigation("Tutorial");
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialLike", b =>
+                {
+                    b.HasOne("Backend.Entities.Tutorial", "Tutorial")
+                        .WithMany("Likes")
+                        .HasForeignKey("TutorialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_likes_tutorials_tutorial_id");
+
+                    b.HasOne("Backend.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_likes_users_user_id");
+
+                    b.Navigation("Tutorial");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialTag", b =>
+                {
+                    b.HasOne("Backend.Entities.TutorialTag", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tutorial_tags_tutorial_tags_parent_id");
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>
@@ -3645,6 +4035,40 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_asp_net_user_tokens_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("TutorialRevisionTags", b =>
+                {
+                    b.HasOne("Backend.Entities.TutorialTag", null)
+                        .WithMany()
+                        .HasForeignKey("TagsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_revision_tags_tutorial_tags_tags_id");
+
+                    b.HasOne("Backend.Entities.Revision.TutorialRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TutorialRevisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_revision_tags_tutorial_revisions_tutorial_revision");
+                });
+
+            modelBuilder.Entity("TutorialTagLinks", b =>
+                {
+                    b.HasOne("Backend.Entities.TutorialTag", null)
+                        .WithMany()
+                        .HasForeignKey("TagsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_tag_links_tutorial_tags_tags_id");
+
+                    b.HasOne("Backend.Entities.Tutorial", null)
+                        .WithMany()
+                        .HasForeignKey("TutorialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tutorial_tag_links_tutorials_tutorial_id");
                 });
 
             modelBuilder.Entity("Backend.Entities.Brand", b =>
@@ -3738,6 +4162,8 @@ namespace Backend.Migrations
                     b.Navigation("PickupRevision");
 
                     b.Navigation("StringSetRevision");
+
+                    b.Navigation("TutorialRevision");
                 });
 
             modelBuilder.Entity("Backend.Entities.Role", b =>
@@ -3750,6 +4176,20 @@ namespace Backend.Migrations
                     b.Navigation("Guitars");
 
                     b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("Backend.Entities.Tutorial", b =>
+                {
+                    b.Navigation("Comments");
+
+                    b.Navigation("Likes");
+
+                    b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("Backend.Entities.TutorialTag", b =>
+                {
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("Backend.Entities.User", b =>

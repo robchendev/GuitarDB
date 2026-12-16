@@ -23,9 +23,15 @@ import { PostEditor } from './post-editor';
 export function Discussion({
   target,
   reviewScope,
+  allowFollow = true,
+  plainText = false,
+  editMethod = 'PUT',
 }: {
   target: string;
   reviewScope?: readonly unknown[];
+  allowFollow?: boolean;
+  plainText?: boolean;
+  editMethod?: 'PUT' | 'PATCH';
 }) {
   const { user, roles } = useAuth();
   const moderator = canModerate(roles);
@@ -41,7 +47,7 @@ export function Discussion({
     discussionQuery(scope, endpoint, page, anchor, user?.id ?? null, moderator),
   );
   const result = query.data;
-  const change = useChangeDiscussion(endpoint, scope, user?.id);
+  const change = useChangeDiscussion(endpoint, scope, user?.id, editMethod);
   const [editing, setEditing] = useState<DiscussionPost | null>(null);
   const [deleting, setDeleting] = useState<DiscussionPost | null>(null);
   const [replyTo, setReplyTo] = useState<DiscussionPost | null>(null);
@@ -75,7 +81,7 @@ export function Discussion({
       <QueryFeedback query={query} loading="Loading posts…" />
       {result && !query.isError && (
         <>
-          {(result.canReply || result.isFollowing) && (
+          {allowFollow && (result.canReply || result.isFollowing) && (
             <div>
               <button
                 className={actions.secondary}
@@ -171,7 +177,9 @@ export function Discussion({
               ) : (
                 post.body !== null && (
                   <p className={styles.body}>
-                    {renderBody(post.body, post.mentions)}
+                    {plainText
+                      ? post.body
+                      : renderBody(post.body, post.mentions)}
                   </p>
                 )
               )}
