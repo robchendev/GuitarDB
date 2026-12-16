@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import actions from '@/components/ui/actions.module.css';
 
 import { uploadNotation } from './notation-api';
+import { defaultNotationOptions, notationInfo } from './notation-options';
 import styles from './markdown-editor.module.css';
 
 const NotationBlock = lazy(() =>
@@ -20,6 +21,7 @@ export function NotationUpload({
   const [id, setId] = useState('');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [options, setOptions] = useState(defaultNotationOptions);
   useEffect(() => () => controller.current?.abort(), []);
 
   async function upload(file: File) {
@@ -69,13 +71,17 @@ export function NotationUpload({
       {id && (
         <>
           <Suspense fallback={<p role="status">Loading notation...</p>}>
-            <NotationBlock id={id} />
+            <NotationBlock
+              id={id}
+              options={options}
+              onOptionsChange={setOptions}
+            />
           </Suspense>
           <button
             type="button"
             className={actions.secondary}
             onClick={() => {
-              insert(`\`\`\`tab\n${id}\n\`\`\``);
+              insert(`\`\`\`${notationInfo(options)}\n${id}\n\`\`\``);
               setId('');
             }}
           >

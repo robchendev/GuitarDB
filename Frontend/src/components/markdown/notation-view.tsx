@@ -4,32 +4,64 @@ import {
   LayoutMode,
   LogLevel,
   NotationElement,
+  PlayerMode,
+  ScrollMode,
   StaveProfile,
   SystemsLayoutMode,
   model,
+  synth,
 } from '@coderline/alphatab';
 import fontUrl from '@coderline/alphatab/font/Bravura.woff2?url';
 import { useEffect, useRef, useState } from 'react';
 
+import actions from '@/components/ui/actions.module.css';
+
 import type { Notation } from './notation-api';
+import type { NotationOptions } from './notation-options';
 import styles from './notation-view.module.css';
 
-export function NotationView({ notation }: { notation: Notation }) {
+function disablePlayer(renderer: AlphaTabApi) {
+  renderer.stop();
+  renderer.settings.player.playerMode = PlayerMode.Disabled;
+  renderer.updateSettings();
+}
+
+export function NotationView({
+  notation,
+  options,
+  onOptionsChange,
+}: {
+  notation: Notation;
+  options: NotationOptions;
+  onOptionsChange?: ((options: NotationOptions) => void) | undefined;
+}) {
   const container = useRef<HTMLDivElement>(null);
+  const api = useRef<AlphaTabApi | null>(null);
+  const playRequested = useRef(false);
+  const playbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const [standard, setStandard] = useState(true);
   const [tab, setTab] = useState(true);
   const [available, setAvailable] = useState({ standard: true, tab: true });
   const [error, setError] = useState('');
   const [rendering, setRendering] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [loadingAudio, setLoadingAudio] = useState(false);
+  const [audioError, setAudioError] = useState('');
 
   useEffect(() => {
     const element = container.current;
     if (!element) return;
     let active = true;
-    let frame = 0;
-    let minimumWidth = 640;
-    element.style.minWidth = `${minimumWidth}px`;
     const score = model.JsonConverter.jsObjectToScore(notation.score);
+    if (!options.header) {
+      score.style ??= new model.ScoreStyle();
+      score.style.headerAndFooter.set(
+        model.ScoreSubElement.Transcriber,
+        new model.HeaderFooterStyle('', false),
+      );
+    }
     const roles = score.tracks.flatMap((track) => {
       const paired =
         track.staves.some(
@@ -65,11 +97,30 @@ export function NotationView({ notation }: { notation: Notation }) {
         systemsLayoutMode: SystemsLayoutMode.Automatic,
       },
       player: {
-        enablePlayer: false,
+        playerMode: PlayerMode.Disabled,
         enableCursor: false,
         enableUserInteraction: false,
+        scrollMode: ScrollMode.Off,
       },
     });
+    api.current = renderer;
+    playRequested.current = false;
+    setPlaying(false);
+    setLoadingAudio(false);
+    setAudioError('');
+    for (const element of [
+      NotationElement.ScoreTitle,
+      NotationElement.ScoreSubTitle,
+      NotationElement.ScoreArtist,
+      NotationElement.ScoreAlbum,
+      NotationElement.ScoreWords,
+      NotationElement.ScoreMusic,
+      NotationElement.ScoreWordsAndMusic,
+      NotationElement.ScoreCopyright,
+      NotationElement.GuitarTuning,
+      NotationElement.ChordDiagrams,
+    ])
+      renderer.settings.notation.elements.set(element, options.header);
     renderer.settings.display.resources.elementFonts.set(
       NotationElement.EffectText,
       model.Font.withFamilyList(['Arial', 'sans-serif'], 12),
@@ -80,38 +131,30 @@ export function NotationView({ notation }: { notation: Notation }) {
     renderer.renderStarted.on(() => {
       if (active) setRendering(true);
     });
-    renderer.renderFinished.on((result) => {
-      if (!active) return;
-      if (
-        !('minimumReadableWidth' in result) ||
-        typeof result.minimumReadableWidth !== 'number' ||
-        !Number.isFinite(result.minimumReadableWidth)
-      ) {
-        setError('The notation renderer is incompatible.');
-        return;
-      }
-      const next = Math.max(
-        minimumWidth,
-        Math.ceil(result.minimumReadableWidth),
-      );
-      if (next > minimumWidth) {
-        minimumWidth = next;
-        const before = element.clientWidth;
-        element.style.minWidth = `${next}px`;
-        if (element.clientWidth !== before)
-          frame = requestAnimationFrame(() => {
-            if (active) renderer.render();
-          });
-      }
-    });
     renderer.postRenderFinished.on(() => {
       if (active) setRendering(false);
     });
     renderer.error.on(() => {
       if (active) {
-        setError('The notation could not be rendered.');
+        if (playRequested.current) {
+          disablePlayer(renderer);
+          setAudioError('Playback audio could not be loaded.');
+        } else setError('The notation could not be rendered or played.');
         setRendering(false);
+        playRequested.current = false;
+        clearTimeout(playbackTimer.current);
+        setLoadingAudio(false);
       }
+    });
+    renderer.playerReady.on(() => {
+      if (!active || !playRequested.current) return;
+      clearTimeout(playbackTimer.current);
+      playRequested.current = false;
+      setLoadingAudio(false);
+      if (!renderer.play()) setAudioError('Playback could not start.');
+    });
+    renderer.playerStateChanged.on((event) => {
+      if (active) setPlaying(event.state === synth.PlayerState.Playing);
     });
     renderer.renderScore(
       score,
@@ -119,14 +162,70 @@ export function NotationView({ notation }: { notation: Notation }) {
     );
     return () => {
       active = false;
-      cancelAnimationFrame(frame);
+      api.current = null;
+      playRequested.current = false;
+      clearTimeout(playbackTimer.current);
+      renderer.stop();
       renderer.destroy();
     };
-  }, [notation, standard, tab]);
+  }, [notation, standard, tab, options.header, options.playback]);
+
+  async function togglePlayback() {
+    const renderer = api.current;
+    if (!renderer || !options.playback || playRequested.current) return;
+    setAudioError('');
+    if (playing) {
+      renderer.pause();
+      return;
+    }
+    if (renderer.isReadyForPlayback) {
+      if (!renderer.play()) setAudioError('Playback could not start.');
+      return;
+    }
+    try {
+      playRequested.current = true;
+      setLoadingAudio(true);
+      playbackTimer.current = setTimeout(() => {
+        playRequested.current = false;
+        disablePlayer(renderer);
+        setLoadingAudio(false);
+        setAudioError('Playback could not start.');
+      }, 15000);
+      renderer.settings.player.soundFont = null;
+      renderer.settings.player.playerMode = PlayerMode.EnabledSynthesizer;
+      renderer.updateSettings();
+      if (!renderer.player) throw new Error('Playback is unavailable.');
+      renderer.player.output.activate();
+      const { default: soundFontUrl } = await import(
+        '@coderline/alphatab/soundfont/sonivox.sf3?url'
+      );
+      if (api.current !== renderer || !playRequested.current) return;
+      renderer.settings.player.soundFont = soundFontUrl;
+      if (renderer.player.isReady && !renderer.loadSoundFont(soundFontUrl))
+        throw new Error('Playback audio is unavailable.');
+    } catch {
+      if (api.current !== renderer) return;
+      playRequested.current = false;
+      clearTimeout(playbackTimer.current);
+      disablePlayer(renderer);
+      setLoadingAudio(false);
+      setAudioError('Playback could not start.');
+    }
+  }
 
   return (
     <figure className={styles.notation}>
       <div className={styles.controls}>
+        {options.playback && (
+          <button
+            type="button"
+            className={actions.secondary}
+            disabled={rendering || loadingAudio || !!error}
+            onClick={() => void togglePlayback()}
+          >
+            {loadingAudio ? 'Loading audio...' : playing ? 'Pause' : 'Play'}
+          </button>
+        )}
         <label>
           <input
             type="checkbox"
@@ -149,8 +248,39 @@ export function NotationView({ notation }: { notation: Notation }) {
           />
           TAB
         </label>
+        {onOptionsChange && (
+          <>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.playback}
+                onChange={(event) =>
+                  onOptionsChange({
+                    ...options,
+                    playback: event.currentTarget.checked,
+                  })
+                }
+              />
+              Playback
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.header}
+                onChange={(event) =>
+                  onOptionsChange({
+                    ...options,
+                    header: event.currentTarget.checked,
+                  })
+                }
+              />
+              Score header
+            </label>
+          </>
+        )}
       </div>
       {error && <p role="alert">{error}</p>}
+      {audioError && <p role="alert">{audioError}</p>}
       {rendering && !error && <p role="status">Rendering notation...</p>}
       <div
         className={styles.viewport}

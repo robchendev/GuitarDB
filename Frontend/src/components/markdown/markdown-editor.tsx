@@ -163,7 +163,7 @@ export function MarkdownEditor({
         }}
       >
         <summary>Preview</summary>
-        {previewed && <MarkdownBody body={value} />}
+        {previewed && <MarkdownBody body={value} onNotationChange={onChange} />}
       </details>
     </div>
   );
