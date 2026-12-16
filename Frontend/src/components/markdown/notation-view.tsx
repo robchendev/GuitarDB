@@ -461,12 +461,6 @@ export function NotationView({
       >
         <div ref={container} />
       </div>
-      <a
-        className={styles.source}
-        href={`${import.meta.env.BASE_URL}notation-source/alphaTab.core.mjs`}
-      >
-        Renderer source
-      </a>
     </figure>
   );
 }

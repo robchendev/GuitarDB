@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import type { Plugin } from 'vite';
 
+import { notationSourceArchive } from './notation-source.ts';
+
 const replacements: readonly (readonly [string, string])[] = [
   [
     'var textEffectInfo = {',
@@ -200,18 +202,28 @@ export function notationRenderer(): Plugin {
     './node_modules/@coderline/alphatab/',
     import.meta.url,
   );
-  const files = new Map([
+  const core = readFileSync(
+    new URL('dist/alphaTab.core.mjs', packageRoot),
+    'utf8',
+  );
+  const notice = core.match(/^\/\*![\s\S]*?\*\//)?.[0];
+  if (!notice)
+    throw new Error('The pinned alphaTab copyright notice is missing.');
+  const files = new Map<string, string | Uint8Array>([
     [
       'alphaTab.mjs',
       patchEntry(
         readFileSync(new URL('dist/alphaTab.mjs', packageRoot), 'utf8'),
       ),
     ],
+    ['alphaTab.core.mjs', patch(core)],
     [
-      'alphaTab.core.mjs',
-      patch(
-        readFileSync(new URL('dist/alphaTab.core.mjs', packageRoot), 'utf8'),
-      ),
+      'alphaTab.worker.mjs',
+      readFileSync(new URL('dist/alphaTab.worker.mjs', packageRoot), 'utf8'),
+    ],
+    [
+      'alphaTab.worklet.mjs',
+      readFileSync(new URL('dist/alphaTab.worklet.mjs', packageRoot), 'utf8'),
     ],
     ['MPL-2.0.txt', readFileSync(new URL('LICENSE', packageRoot), 'utf8')],
     [
@@ -222,7 +234,16 @@ export function notationRenderer(): Plugin {
       'Sonivox-NOTICE.txt',
       readFileSync(new URL('dist/soundfont/LICENSE', packageRoot), 'utf8'),
     ],
+    [
+      'Apache-2.0.txt',
+      readFileSync(
+        new URL('./node_modules/typescript/LICENSE.txt', import.meta.url),
+        'utf8',
+      ),
+    ],
+    ['alphaTab-NOTICE.txt', notice],
   ]);
+  files.set('alphaTab-1.9.0-source.tgz', notationSourceArchive(files));
   return {
     name: 'notation-renderer',
     enforce: 'pre',
@@ -236,7 +257,12 @@ export function notationRenderer(): Plugin {
       server.middlewares.use('/notation-source/', (request, response, next) => {
         const source = files.get(request.url?.slice(1) ?? '');
         if (source === undefined) return next();
-        response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        response.setHeader(
+          'Content-Type',
+          request.url?.endsWith('.tgz')
+            ? 'application/gzip'
+            : 'text/plain; charset=utf-8',
+        );
         response.end(source);
       });
     },
