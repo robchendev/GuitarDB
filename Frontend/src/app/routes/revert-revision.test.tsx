@@ -52,9 +52,26 @@ const historical = {
   country: { id: 'US', name: 'United States' },
   numberOfStrings: 12,
   pickups: [
-    { id: 8, maker: 'Fishman', name: 'Rare Earth', type: 'Magnetic' },
-    { id: 9, maker: 'LR Baggs', name: 'Element', type: 'Piezo' },
+    {
+      id: 8,
+      brand: { id: 17, name: 'Fishman' },
+      name: 'Rare Earth',
+      type: 'Magnetic',
+    },
+    {
+      id: 9,
+      brand: { id: 18, name: 'LR Baggs' },
+      name: 'Element',
+      type: 'Piezo',
+    },
   ],
+  stringSet: {
+    id: 4,
+    name: 'EJ16',
+    brand: { id: 19, name: "D'Addario" },
+    gauge: 'Light (.012-.053)',
+    wrapMaterial: 'Phosphor Bronze',
+  },
   scaleLength: 632.46,
   isLeftHanded: false,
   gender: 2,
@@ -91,6 +108,7 @@ const editors = [
       luthierId: null,
       numberOfStrings: 12,
       pickupIds: [8, 9],
+      stringSetId: 4,
       scaleLength: 632.46,
       isLeftHanded: false,
     },
@@ -194,7 +212,7 @@ describe('reverting historical revisions', () => {
       );
       expect(writes).toHaveLength(1);
       expect(requestUrl(writes[0]?.[0])).toContain(
-        `/api/${resource}/7/create-revision`,
+        `/api/${resource}/7/revisions`,
       );
       expect(requestBody(writes[0]?.[1])).toEqual({
         ...input,
@@ -240,9 +258,7 @@ describe('reverting historical revisions', () => {
     const saved = fetch.mock.calls.find(
       ([, options]) => options?.method === 'POST',
     );
-    expect(requestUrl(saved?.[0])).toContain(
-      '/brands/7/create-revision?draft=true',
-    );
+    expect(requestUrl(saved?.[0])).toContain('/brands/7/revisions?draft=true');
     expect(requestBody(saved?.[1])).toEqual({
       baseRevisionId: 30,
       name: historical.name,
@@ -256,7 +272,7 @@ describe('reverting historical revisions', () => {
       ([, options]) => options?.method === 'PATCH',
     );
     expect(requestUrl(submitted?.[0])).toContain(
-      '/brands/revisions/31/edit?submit=true',
+      '/brands/revisions/31?submit=true',
     );
     expect(requestBody(submitted?.[1])).toMatchObject({
       baseRevisionId: 30,

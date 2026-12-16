@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { catalogExcerptSchema } from '@/types/catalog';
 import { pickupExcerptSchema } from '@/types/pickup';
+import { stringSetExcerptSchema } from '@/types/string-set';
 
 export const guitarSchema = z.object({
   id: z.number().int().positive(),
@@ -20,24 +21,19 @@ export const guitarSchema = z.object({
   isLeftHanded: z.boolean().nullable(),
   weightGrams: z.number().int().positive().nullable(),
   pickups: z.array(pickupExcerptSchema).optional(),
+  stringSet: stringSetExcerptSchema.nullable().optional(),
   fingerboardMaterial: catalogExcerptSchema.nullable(),
-  fingerboardMaterialConstruction: catalogExcerptSchema.nullable(),
-  fingerboardMaterialGrade: catalogExcerptSchema.nullable(),
+  fingerboardMaterialConstructionGrade: catalogExcerptSchema.nullable(),
   neckMaterial: catalogExcerptSchema.nullable(),
-  neckMaterialConstruction: catalogExcerptSchema.nullable(),
-  neckMaterialGrade: catalogExcerptSchema.nullable(),
+  neckMaterialConstructionGrade: catalogExcerptSchema.nullable(),
   topMaterial: catalogExcerptSchema.nullable(),
-  topMaterialConstruction: catalogExcerptSchema.nullable(),
-  topMaterialGrade: catalogExcerptSchema.nullable(),
+  topMaterialConstructionGrade: catalogExcerptSchema.nullable(),
   backMaterial: catalogExcerptSchema.nullable(),
-  backMaterialConstruction: catalogExcerptSchema.nullable(),
-  backMaterialGrade: catalogExcerptSchema.nullable(),
+  backMaterialConstructionGrade: catalogExcerptSchema.nullable(),
   sidesMaterial: catalogExcerptSchema.nullable(),
-  sidesMaterialConstruction: catalogExcerptSchema.nullable(),
-  sidesMaterialGrade: catalogExcerptSchema.nullable(),
+  sidesMaterialConstructionGrade: catalogExcerptSchema.nullable(),
   bridgeMaterial: catalogExcerptSchema.nullable(),
-  bridgeMaterialConstruction: catalogExcerptSchema.nullable(),
-  bridgeMaterialGrade: catalogExcerptSchema.nullable(),
+  bridgeMaterialConstructionGrade: catalogExcerptSchema.nullable(),
   bindingMaterial: catalogExcerptSchema.nullable(),
   saddleMaterial: catalogExcerptSchema.nullable(),
   nutMaterial: catalogExcerptSchema.nullable(),

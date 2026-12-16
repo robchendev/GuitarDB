@@ -8,7 +8,7 @@ export default function GuitarReviewRoute() {
       renderComments={(reviewId, guitarId) => (
         <Discussion
           key={reviewId}
-          endpoint={`reviews/${reviewId}/comments`}
+          target={`reviews/${reviewId}`}
           reviewScope={[...soundProfileKeys.all(guitarId), 'comments']}
         />
       )}

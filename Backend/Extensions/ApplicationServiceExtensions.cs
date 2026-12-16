@@ -47,30 +47,36 @@ public static class ApplicationServiceExtensions
 
     // Dependency Injection Registration
     services.AddScoped<IUserRepository, UserRepository>();
+    services.AddScoped<UserProfileRepository>();
     services.AddScoped<IGuitarRepository, GuitarRepository>();
     services.AddScoped<ISoundProfileRepository, SoundProfileRepository>();
     services.AddScoped<DiscussionRepository>();
     services.AddScoped<DiscussionNotificationRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IPickupRepository, PickupRepository>();
+    services.AddScoped<IStringSetRepository, StringSetRepository>();
     services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
     services.AddScoped<ICountryRepository, CountryRepository>();
-    services.AddScoped<IMaterialCatalogRepository, MaterialCatalogRepository>();
+    services.AddScoped<MaterialRepository>();
+    services.AddScoped<MaterialConstructionGradeRepository>();
     services.AddScoped<IRevisionMetadataRepository, RevisionMetadataRepository>();
 
     services.AddScoped<ITokenService, TokenService>(); // create once per http request
     services.AddScoped<IUserService, UserService>();
+    services.AddScoped<UserProfileService>();
     services.AddScoped<IAccountService, AccountService>();
     services.AddScoped<IAdminService, AdminService>();
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ISoundProfileService, SoundProfileService>();
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IPickupService, PickupService>();
+    services.AddScoped<IStringSetService, StringSetService>();
     services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();
     services.AddScoped<ICountryService, CountryService>();
-    services.AddScoped<IMaterialCatalogService, MaterialCatalogService>();
+    services.AddScoped<MaterialService>();
+    services.AddScoped<MaterialConstructionGradeService>();
     services.AddScoped<IRevisionService, RevisionService>();
     services.AddScoped<ModerationService>();
     services.AddScoped<DiscussionService>();
@@ -80,7 +86,10 @@ public static class ApplicationServiceExtensions
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
     services.AddRevisionContent<Pickup, PickupRevision, PickupCreateRevisionDto, PickupRevisionContent>();
+    services.AddRevisionContent<StringSet, StringSetRevision, StringSetCreateRevisionDto, StringSetRevisionContent>();
     services.AddRevisionContent<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto, GuitaristRevisionContent>();
+    services.AddRevisionContent<Material, MaterialRevision, MaterialCreateRevisionDto, MaterialRevisionContent>();
+    services.AddRevisionContent<MaterialConstructionGrade, MaterialConstructionGradeRevision, MaterialConstructionGradeCreateRevisionDto, MaterialConstructionGradeRevisionContent>();
 
     // API Documentation
     services.AddSwaggerGen(c =>

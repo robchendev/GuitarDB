@@ -19,10 +19,10 @@ export function useSaveBrand(
       const token = getSession().user?.token;
       const path =
         mode === 'create'
-          ? 'brands/create'
+          ? 'brands'
           : mode === 'edit'
-            ? `brands/${id}/create-revision`
-            : `brands/revisions/${id}/edit`;
+            ? `brands/${id}/revisions`
+            : `brands/revisions/${id}`;
       if (mode === 'revision' && rowVersion === undefined)
         throw new Error('Revision version is missing. Reload before editing.');
       const result = await request(path, brandRevisionSchema, {

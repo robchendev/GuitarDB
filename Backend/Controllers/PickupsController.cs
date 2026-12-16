@@ -20,7 +20,7 @@ public class PickupsController(IPickupService pickups) : BaseApiController
     => (await pickups.GetByIdAsync(id)).ToActionResult();
 
   [Authorize]
-  [HttpPost("create")]
+  [HttpPost]
   public async Task<IActionResult> CreateInitialRevision(PickupCreateRevisionDto input, [FromQuery] bool draft = false)
   {
     input.SaveAsDraft = draft;
@@ -28,7 +28,7 @@ public class PickupsController(IPickupService pickups) : BaseApiController
   }
 
   [Authorize]
-  [HttpPost("{id:int}/create-revision")]
+  [HttpPost("{id:int}/revisions")]
   public async Task<IActionResult> CreateRevision(int id, PickupCreateRevisionDto input, [FromQuery] bool draft = false)
   {
     input.SaveAsDraft = draft;
@@ -51,7 +51,7 @@ public class PickupsController(IPickupService pickups) : BaseApiController
     => (await pickups.GetRevisionSnapshotAsync(revisionId, Actor)).ToActionResult();
 
   [Authorize]
-  [HttpPatch("revisions/{revisionId:int}/edit")]
+  [HttpPatch("revisions/{revisionId:int}")]
   public async Task<IActionResult> UpdateRevision(int revisionId, PickupCreateRevisionDto input, [FromQuery] bool submit = false)
   {
     input.SubmitDraft = submit;

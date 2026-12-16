@@ -50,8 +50,8 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   }
 
   public Task<PagedList<GuitarReviewExcerptDto>> GetReviewExcerptsAsync(int guitarId, SoundProfileParams parameters, bool moderator)
-    => PagedList<GuitarReviewExcerptDto>.CreateAsync(context.GuitarReviews
-      .Where(v => v.GuitarId == guitarId && (moderator || !v.IsHidden))
+    => PagedList<GuitarReviewExcerptDto>.CreateAsync(context.GuitarReviews.VisibleReviews(moderator)
+      .Where(v => v.GuitarId == guitarId)
       .OrderByDescending(v => v.UpdatedAt).ThenByDescending(v => v.UserId)
       .Select(v => new GuitarReviewExcerptDto
       {
@@ -101,7 +101,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   private IQueryable<SoundProfileVoteDto> Project(int guitarId, bool includeHidden)
   {
     var votes = context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId);
-    var reviews = context.GuitarReviews.Where(review => review.GuitarId == guitarId && (includeHidden || !review.IsHidden));
+    var reviews = context.GuitarReviews.VisibleReviews(includeHidden).Where(review => review.GuitarId == guitarId);
     var contributors = votes.Select(vote => vote.UserId).Union(reviews.Select(review => review.UserId));
     return from userId in contributors
            join user in context.Users on userId equals user.Id

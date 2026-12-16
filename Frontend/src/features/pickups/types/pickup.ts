@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { relationshipOptionSchema } from '@/lib/entities/get-lookup-options';
 import type { EntityFormProps } from '@/types/entities';
 import { pickupExcerptSchema, pickupTypeSchema } from '@/types/pickup';
 import {
@@ -11,7 +12,7 @@ export const pickupFieldLabels = {
   name: 'Model',
   description: 'Description',
   comment: 'Edit summary',
-  maker: 'Maker',
+  brand: 'Brand',
   type: 'Pickup type',
 };
 
@@ -45,7 +46,7 @@ export const pickupDiffSchema = z.object({
     comment: change(z.string()),
     name: change(z.string()).optional(),
     description: change(z.string()).optional(),
-    maker: change(z.string()).optional(),
+    brand: change(relationshipOptionSchema).optional(),
     type: change(pickupTypeSchema).optional(),
   }),
 });
@@ -54,7 +55,9 @@ export type PickupDiff = z.infer<typeof pickupDiffSchema>;
 export const pickupFormSchema = createRevisionContentSchema(
   pickupFieldLabels,
 ).extend({
-  maker: z.string().trim().min(1, 'Enter a maker.').max(100),
+  brand: relationshipOptionSchema
+    .nullable()
+    .refine((value): boolean => value !== null, 'Select a brand.'),
   type: z
     .union([pickupTypeSchema, z.literal('')])
     .refine((type): boolean => type !== '', 'Select a pickup type.'),
@@ -63,9 +66,10 @@ export const pickupFormSchema = createRevisionContentSchema(
 export type PickupValues = z.infer<typeof pickupFormSchema>;
 export type PickupFormProps = EntityFormProps<Pickup, PickupRevision>;
 
-export function pickupInput(values: PickupValues) {
+export function pickupInput({ brand, ...values }: PickupValues) {
   return {
     ...values,
+    brandId: brand?.id ?? null,
     type: values.type === '' ? null : values.type,
   };
 }

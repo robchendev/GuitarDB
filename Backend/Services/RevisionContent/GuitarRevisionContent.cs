@@ -37,21 +37,28 @@ public class GuitarRevisionContent(
       ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
       ?? await ValidateMaterialsAsync(input)
-      ?? await ValidatePickupsAsync(input.PickupIds);
+      ?? await ValidatePickupsAsync(input.PickupIds)
+      ?? await ValidateStringSetAsync(input.StringSetId);
 
   public async Task<string?> ValidateDraftAsync(GuitarCreateRevisionDto input, Guitar? entity)
     => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id, true)
       ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
       ?? await ValidateMaterialsAsync(input, true)
-      ?? await ValidatePickupsAsync(input.PickupIds);
+      ?? await ValidatePickupsAsync(input.PickupIds)
+      ?? await ValidateStringSetAsync(input.StringSetId);
 
   public async Task<string?> ValidateCommitAsync(GuitarRevision revision)
     => await ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId)
       ?? await ValidateSpecificationsAsync(revision.GuitarTypeId, revision.GuitarBodyShapeId, revision.GuitarBracingTypeId,
         revision.NumberOfStrings, revision.NumberOfFrets, revision.ScaleLength, revision.WeightGrams)
       ?? await ValidateMaterialsAsync(revision)
-      ?? await ValidatePickupsAsync(revision.Pickups.Select(p => p.PickupId).ToArray());
+      ?? await ValidatePickupsAsync(revision.Pickups.Select(p => p.PickupId).ToArray())
+      ?? await ValidateStringSetAsync(revision.StringSetId);
+
+  private async Task<string?> ValidateStringSetAsync(int? stringSetId)
+    => stringSetId is int id && !await context.StringSets.AnyAsync(s => s.Id == id)
+      ? $"String set ID {id} does not exist." : null;
 
   private async Task<string?> ValidatePickupsAsync(int[] ids)
   {
@@ -67,18 +74,15 @@ public class GuitarRevisionContent(
     var selections = GuitarMaterialContent.Selections(content);
     foreach (var selection in selections)
     {
-      if (!draft && selection.Material == null && (selection.Construction != null || selection.Grade != null))
-        return $"{selection.Part} material is required when construction or grade is specified.";
+      if (!draft && selection.Material == null && selection.ConstructionGrade != null)
+        return $"{selection.Part} material is required when construction / grade is specified.";
     }
     var materials = selections.Select(s => s.Material).OfType<int>().Distinct().ToArray();
-    var constructions = selections.Select(s => s.Construction).OfType<int>().Distinct().ToArray();
-    var grades = selections.Select(s => s.Grade).OfType<int>().Distinct().ToArray();
+    var constructionGrades = selections.Select(s => s.ConstructionGrade).OfType<int>().Distinct().ToArray();
     if (materials.Length > 0 && !await guitars.MaterialsExistAsync(materials))
       return "One or more material IDs do not exist.";
-    if (constructions.Length > 0 && !await guitars.MaterialConstructionsExistAsync(constructions))
-      return "One or more material construction IDs do not exist.";
-    if (grades.Length > 0 && !await guitars.MaterialGradesExistAsync(grades))
-      return "One or more material grade IDs do not exist.";
+    if (constructionGrades.Length > 0 && !await guitars.MaterialConstructionGradesExistAsync(constructionGrades))
+      return "One or more construction / grade IDs do not exist.";
     return null;
   }
 
@@ -143,6 +147,7 @@ public class GuitarRevisionContent(
       || content.IsLeftHanded != input.IsLeftHanded
       || content.WeightGrams != input.WeightGrams
       || GuitarMaterialContent.HasChanges(content, input)
+      || content.StringSetId != input.StringSetId
       || !content.Pickups.Select(p => p.PickupId).ToHashSet().SetEquals(input.PickupIds);
 
   public GuitarRevision CreateSnapshot(int metadataId, Guitar? entity, GuitarCreateRevisionDto input)
@@ -172,6 +177,7 @@ public class GuitarRevisionContent(
     revision.WeightGrams = input.WeightGrams;
     GuitarMaterialContent.Copy(input, revision);
     SyncPickups(revision.Pickups, input.PickupIds);
+    revision.StringSetId = input.StringSetId;
   }
 
   public Guitar CreateEntity(GuitarRevision revision)
@@ -198,6 +204,7 @@ public class GuitarRevisionContent(
     entity.WeightGrams = revision.WeightGrams;
     GuitarMaterialContent.Copy(revision, entity);
     SyncPickups(entity.Pickups, revision.Pickups.Select(p => p.PickupId));
+    entity.StringSetId = revision.StringSetId;
   }
 
   private static void SyncPickups(ICollection<GuitarPickup> links, IEnumerable<int> ids)

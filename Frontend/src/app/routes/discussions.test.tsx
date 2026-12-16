@@ -12,7 +12,8 @@ import { renderRoute } from '@/testing/render';
 import Shell from './root';
 
 it('focuses the linked post when reopening a cached discussion', async () => {
-  const endpoint = 'forums/threads/1/posts';
+  const target = 'forums/threads/1';
+  const endpoint = `${target}/posts`;
   const path = '/forums/threads/1?post=7#post-7';
   const discussion = {
     page: 1,
@@ -52,7 +53,7 @@ it('focuses the linked post when reopening a cached discussion', async () => {
       children: [
         {
           path: '/forums/threads/:id',
-          element: <Discussion endpoint={endpoint} />,
+          element: <Discussion target={target} />,
         },
       ],
     },

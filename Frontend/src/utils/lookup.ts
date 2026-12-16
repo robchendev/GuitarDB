@@ -34,3 +34,13 @@ export function matchesLookup(option: LookupReference, query: string) {
         String(option.brand).toLowerCase().includes(word)),
   );
 }
+
+export function lookupSearchParams(query: string) {
+  const search = query.trim();
+  if (!search.startsWith('#')) return new URLSearchParams({ name: search });
+
+  const id = search.slice(1).trim();
+  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2_147_483_647)
+    throw new Error('Use # followed by a positive whole-number ID.');
+  return new URLSearchParams({ id });
+}

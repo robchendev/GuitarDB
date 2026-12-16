@@ -5,7 +5,7 @@ namespace Backend.DTOs;
 public class PickupExcerptDto : IHasId
 {
   public required int Id { get; set; }
-  public required string Maker { get; set; }
+  public BrandExcerptDto? Brand { get; set; }
   public required string Name { get; set; }
   public required string Type { get; set; }
 }

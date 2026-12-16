@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { soundProfileValuesSchema } from './sound-profile';
+import { soundProfileValuesSchema } from '@/lib/sound-profile/values';
 
 export const reviewMaxLength = 10_000;
 export const reviewValuesSchema = z.object({

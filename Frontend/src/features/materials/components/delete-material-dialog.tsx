@@ -4,16 +4,16 @@ import toast from 'react-hot-toast';
 import { ErrorPanel } from '@/components/errors/error-panel';
 import actions from '@/components/ui/actions.module.css';
 import { Modal } from '@/components/ui/dialog/modal';
-import type { CatalogExcerpt } from '@/types/catalog';
 
 import { useDeleteMaterial } from '../api/delete-material';
+import type { Material } from '../types/material';
 
 export function DeleteMaterialDialog({
   material,
   close,
   onDeleted,
 }: {
-  material: CatalogExcerpt;
+  material: Material;
   close: () => void;
   onDeleted: () => void;
 }) {

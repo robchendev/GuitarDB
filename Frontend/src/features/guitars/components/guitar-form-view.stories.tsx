@@ -11,6 +11,7 @@ import {
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { entityFieldHints } from '@/constants/entity-field-hints';
 import { ApiError } from '@/utils/errors';
+import { matchesLookup } from '@/utils/lookup';
 import { guitarSpecificationInput } from '@/testing/fixtures';
 
 import { guitarFieldLabels } from '../constants/field-labels';
@@ -56,13 +57,10 @@ function PreviewCountry() {
       label={guitarFieldLabels.country}
       hint={entityFieldHints.guitar.country}
       plural="countries"
-      placeholder="Search for a country..."
       selected={selected}
       query={query}
       onSearch={setQuery}
-      results={countries.filter((country) =>
-        country.name.toLowerCase().includes(query.toLowerCase()),
-      )}
+      results={countries.filter((country) => matchesLookup(country, query))}
       pending={false}
       error={null}
       onSelect={(country) => {
@@ -111,9 +109,7 @@ function PreviewLookup({
           ? undefined
           : lookupState === 'empty'
             ? []
-            : options.filter((option) =>
-                option.name.toLowerCase().includes(lookup.toLowerCase()),
-              )
+            : options.filter((option) => matchesLookup(option, lookup))
       }
       onSearch={setLookup}
       onSelect={(option) => {
@@ -172,6 +168,7 @@ export function GuitarFormPreview(props: PreviewProps) {
     brandSearch: mode === 'create' ? '' : brands[0]!.name,
     luthierSearch: maker?.name ?? '',
     pickups: [],
+    stringSet: null,
     countryId: mode === 'create' ? null : 'US',
     guitarTypeId: null,
     guitarBodyShapeId: null,

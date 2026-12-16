@@ -6,11 +6,14 @@ import { useNavigate } from 'react-router';
 import { revisionPath } from '@/config/paths';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
+import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { entityFieldHints } from '@/constants/entity-field-hints';
 import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
 import { getLuthiersQueryOptions } from '@/lib/entities/get-luthiers';
+import { getStringSetLookupQueryOptions } from '@/lib/entities/get-string-sets';
 import { draftOptions } from '@/lib/drafts';
+import { stringSetLabel } from '@/types/string-set';
 
 import { useSaveGuitar } from '../api/save-guitar';
 import { guitarFieldLabels } from '../constants/field-labels';
@@ -53,9 +56,10 @@ export function GuitarForm({
           : mode === 'edit'
             ? id
             : null,
-        ({ pickups, ...values }) => ({
+        ({ pickups, stringSet, ...values }) => ({
           ...values,
           pickupIds: pickups.map(({ id }) => id),
+          stringSetId: stringSet?.id ?? null,
           brandSearch: undefined,
           luthierSearch: undefined,
         }),
@@ -76,6 +80,9 @@ export function GuitarForm({
         luthierId: loaded?.luthier?.id ?? null,
         luthierSearch: loaded?.luthier?.name ?? '',
         pickups: loaded?.pickups ?? [],
+        stringSet: loaded?.stringSet
+          ? { id: loaded.stringSet.id, name: stringSetLabel(loaded.stringSet) }
+          : null,
         countryId: loaded?.country?.id ?? null,
         guitarTypeId: loaded?.guitarType?.id ?? null,
         guitarBodyShapeId: loaded?.guitarBodyShape?.id ?? null,
@@ -86,29 +93,23 @@ export function GuitarForm({
         isLeftHanded: loaded?.isLeftHanded ?? null,
         weightGrams: loaded?.weightGrams ?? null,
         fingerboardMaterialId: loaded?.fingerboardMaterial?.id ?? null,
-        fingerboardMaterialConstructionId:
-          loaded?.fingerboardMaterialConstruction?.id ?? null,
-        fingerboardMaterialGradeId:
-          loaded?.fingerboardMaterialGrade?.id ?? null,
+        fingerboardMaterialConstructionGradeId:
+          loaded?.fingerboardMaterialConstructionGrade?.id ?? null,
         neckMaterialId: loaded?.neckMaterial?.id ?? null,
-        neckMaterialConstructionId:
-          loaded?.neckMaterialConstruction?.id ?? null,
-        neckMaterialGradeId: loaded?.neckMaterialGrade?.id ?? null,
+        neckMaterialConstructionGradeId:
+          loaded?.neckMaterialConstructionGrade?.id ?? null,
         topMaterialId: loaded?.topMaterial?.id ?? null,
-        topMaterialConstructionId: loaded?.topMaterialConstruction?.id ?? null,
-        topMaterialGradeId: loaded?.topMaterialGrade?.id ?? null,
+        topMaterialConstructionGradeId:
+          loaded?.topMaterialConstructionGrade?.id ?? null,
         backMaterialId: loaded?.backMaterial?.id ?? null,
-        backMaterialConstructionId:
-          loaded?.backMaterialConstruction?.id ?? null,
-        backMaterialGradeId: loaded?.backMaterialGrade?.id ?? null,
+        backMaterialConstructionGradeId:
+          loaded?.backMaterialConstructionGrade?.id ?? null,
         sidesMaterialId: loaded?.sidesMaterial?.id ?? null,
-        sidesMaterialConstructionId:
-          loaded?.sidesMaterialConstruction?.id ?? null,
-        sidesMaterialGradeId: loaded?.sidesMaterialGrade?.id ?? null,
+        sidesMaterialConstructionGradeId:
+          loaded?.sidesMaterialConstructionGrade?.id ?? null,
         bridgeMaterialId: loaded?.bridgeMaterial?.id ?? null,
-        bridgeMaterialConstructionId:
-          loaded?.bridgeMaterialConstruction?.id ?? null,
-        bridgeMaterialGradeId: loaded?.bridgeMaterialGrade?.id ?? null,
+        bridgeMaterialConstructionGradeId:
+          loaded?.bridgeMaterialConstructionGrade?.id ?? null,
         bindingMaterialId: loaded?.bindingMaterial?.id ?? null,
         saddleMaterialId: loaded?.saddleMaterial?.id ?? null,
         nutMaterialId: loaded?.nutMaterial?.id ?? null,
@@ -133,6 +134,7 @@ export function GuitarForm({
         values.weightGrams === (loaded?.weightGrams ?? null) &&
         values.pickups.length === loadedPickupIds.size &&
         values.pickups.every(({ id }) => loadedPickupIds.has(id)) &&
+        values.stringSet?.id === loaded.stringSet?.id &&
         guitarMaterialFields.every(
           ({ key }) => values[`${key}Id`] === (loaded?.[key]?.id ?? null),
         )
@@ -150,6 +152,7 @@ export function GuitarForm({
           brandId: input.brandId,
           luthierId: input.luthierId,
           pickupIds: input.pickups.map(({ id }) => id),
+          stringSetId: input.stringSet?.id ?? null,
           countryId: input.countryId,
           guitarTypeId: input.guitarTypeId,
           guitarBodyShapeId: input.guitarBodyShapeId,
@@ -160,24 +163,22 @@ export function GuitarForm({
           isLeftHanded: input.isLeftHanded,
           weightGrams: input.weightGrams,
           fingerboardMaterialId: input.fingerboardMaterialId,
-          fingerboardMaterialConstructionId:
-            input.fingerboardMaterialConstructionId,
-          fingerboardMaterialGradeId: input.fingerboardMaterialGradeId,
+          fingerboardMaterialConstructionGradeId:
+            input.fingerboardMaterialConstructionGradeId,
           neckMaterialId: input.neckMaterialId,
-          neckMaterialConstructionId: input.neckMaterialConstructionId,
-          neckMaterialGradeId: input.neckMaterialGradeId,
+          neckMaterialConstructionGradeId:
+            input.neckMaterialConstructionGradeId,
           topMaterialId: input.topMaterialId,
-          topMaterialConstructionId: input.topMaterialConstructionId,
-          topMaterialGradeId: input.topMaterialGradeId,
+          topMaterialConstructionGradeId: input.topMaterialConstructionGradeId,
           backMaterialId: input.backMaterialId,
-          backMaterialConstructionId: input.backMaterialConstructionId,
-          backMaterialGradeId: input.backMaterialGradeId,
+          backMaterialConstructionGradeId:
+            input.backMaterialConstructionGradeId,
           sidesMaterialId: input.sidesMaterialId,
-          sidesMaterialConstructionId: input.sidesMaterialConstructionId,
-          sidesMaterialGradeId: input.sidesMaterialGradeId,
+          sidesMaterialConstructionGradeId:
+            input.sidesMaterialConstructionGradeId,
           bridgeMaterialId: input.bridgeMaterialId,
-          bridgeMaterialConstructionId: input.bridgeMaterialConstructionId,
-          bridgeMaterialGradeId: input.bridgeMaterialGradeId,
+          bridgeMaterialConstructionGradeId:
+            input.bridgeMaterialConstructionGradeId,
           bindingMaterialId: input.bindingMaterialId,
           saddleMaterialId: input.saddleMaterialId,
           nutMaterialId: input.nutMaterialId,
@@ -218,6 +219,18 @@ export function GuitarForm({
         />
         <GuitarSpecifications initial={loaded} />
         <GuitarPickupsField />
+        <Controller<Values, 'stringSet'>
+          name="stringSet"
+          render={({ field }) => (
+            <RelationshipPicker
+              label="Installed string set"
+              plural="string sets"
+              value={field.value}
+              onChange={field.onChange}
+              queryOptions={getStringSetLookupQueryOptions}
+            />
+          )}
+        />
         <GuitarMaterials initial={loaded} />
       </RevisionFields>
     </EntityForm>

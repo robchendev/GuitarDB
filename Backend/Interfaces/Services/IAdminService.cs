@@ -17,9 +17,8 @@ public interface IAdminService
   /// Overwrites a user's roles
   /// </summary>
   /// <param name="username">The user's username.</param>
-  /// <param name="roles">The new roles to set for the user.</param>
-  /// <param name="input">The user's ID and concurrency stamp from the role list.</param>
+  /// <param name="input">The replacement roles and the user's ID and concurrency stamp from the role list.</param>
   /// <param name="currentUserClaims">The username of the authorized user that edits the roles.</param>
   /// <returns>List of roles.</returns>
-  Task<ServiceResult<List<string>>> EditRolesAsync(string username, string roles, EditRolesInput input, ClaimsPrincipal currentUserClaims);
+  Task<ServiceResult<List<string>>> EditRolesAsync(string username, EditRolesInput input, ClaimsPrincipal currentUserClaims);
 }

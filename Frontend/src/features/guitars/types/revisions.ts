@@ -4,6 +4,7 @@ import { revisionMetadataSchema } from '@/types/revisions';
 
 import { catalogExcerptSchema } from '@/types/catalog';
 import { pickupExcerptSchema } from '@/types/pickup';
+import { stringSetExcerptSchema } from '@/types/string-set';
 
 import { guitarSchema } from './guitar';
 
@@ -48,24 +49,20 @@ export const guitarDiffSchema = z.object({
     isLeftHanded: change(z.boolean()).optional(),
     weightGrams: change(z.number().int()).optional(),
     pickups: change(z.array(pickupExcerptSchema)).optional(),
+    stringSet: change(stringSetExcerptSchema).optional(),
     fingerboardMaterial: change(catalogExcerptSchema).optional(),
-    fingerboardMaterialConstruction: change(catalogExcerptSchema).optional(),
-    fingerboardMaterialGrade: change(catalogExcerptSchema).optional(),
+    fingerboardMaterialConstructionGrade:
+      change(catalogExcerptSchema).optional(),
     neckMaterial: change(catalogExcerptSchema).optional(),
-    neckMaterialConstruction: change(catalogExcerptSchema).optional(),
-    neckMaterialGrade: change(catalogExcerptSchema).optional(),
+    neckMaterialConstructionGrade: change(catalogExcerptSchema).optional(),
     topMaterial: change(catalogExcerptSchema).optional(),
-    topMaterialConstruction: change(catalogExcerptSchema).optional(),
-    topMaterialGrade: change(catalogExcerptSchema).optional(),
+    topMaterialConstructionGrade: change(catalogExcerptSchema).optional(),
     backMaterial: change(catalogExcerptSchema).optional(),
-    backMaterialConstruction: change(catalogExcerptSchema).optional(),
-    backMaterialGrade: change(catalogExcerptSchema).optional(),
+    backMaterialConstructionGrade: change(catalogExcerptSchema).optional(),
     sidesMaterial: change(catalogExcerptSchema).optional(),
-    sidesMaterialConstruction: change(catalogExcerptSchema).optional(),
-    sidesMaterialGrade: change(catalogExcerptSchema).optional(),
+    sidesMaterialConstructionGrade: change(catalogExcerptSchema).optional(),
     bridgeMaterial: change(catalogExcerptSchema).optional(),
-    bridgeMaterialConstruction: change(catalogExcerptSchema).optional(),
-    bridgeMaterialGrade: change(catalogExcerptSchema).optional(),
+    bridgeMaterialConstructionGrade: change(catalogExcerptSchema).optional(),
     bindingMaterial: change(catalogExcerptSchema).optional(),
     saddleMaterial: change(catalogExcerptSchema).optional(),
     nutMaterial: change(catalogExcerptSchema).optional(),

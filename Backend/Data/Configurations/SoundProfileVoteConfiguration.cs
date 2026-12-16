@@ -16,12 +16,6 @@ public class SoundProfileVoteConfiguration : IEntityTypeConfiguration<SoundProfi
     builder.HasOne(v => v.User).WithMany().HasForeignKey(v => v.UserId)
       .OnDelete(DeleteBehavior.Cascade);
     builder.HasIndex(v => new { v.GuitarId, v.UserId }).IsUnique();
-    builder.ToTable(table =>
-    {
-      foreach (var column in new[] { "tone", "sustain", "attack", "note_separation", "overtones", "fullness", "dynamic_range", "acoustic_volume" })
-        table.HasCheckConstraint($"ck_sound_profile_votes_{column}", $"{column} BETWEEN 0 AND 10");
-      table.HasCheckConstraint("ck_sound_profile_votes_answered",
-        "COALESCE(tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume) IS NOT NULL");
-    });
+    builder.ToTable(table => table.AddSoundProfileChecks("sound_profile_votes"));
   }
 }

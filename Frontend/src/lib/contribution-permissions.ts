@@ -31,6 +31,12 @@ export function useContributionPermissions() {
   });
 }
 
+export function entityLockPath(type: string, id: number | null) {
+  const resource =
+    type === 'Construction / Grade' ? 'MaterialConstructionGrade' : type;
+  return `moderation/entities/${resource}/${id}`;
+}
+
 export function entityLockQueryOptions(type: string, id: number | null) {
   return queryOptions({
     queryKey: ['entity-lock', type, id],
@@ -38,7 +44,7 @@ export function entityLockQueryOptions(type: string, id: number | null) {
     staleTime: 15_000,
     queryFn: async ({ signal }) =>
       (
-        await request(`moderation/entities/${type}/${id}`, entityLockSchema, {
+        await request(entityLockPath(type, id), entityLockSchema, {
           signal,
           anonymous: true,
         })

@@ -29,10 +29,11 @@ public abstract class BaseGuitarEntity : IGuitarMaterials
   public int? NumberOfFrets { get; set; }
   public decimal? ScaleLength { get; set; } // e.g. 650mm,
   public ICollection<GuitarPickup> Pickups { get; set; } = [];
+  public int? StringSetId { get; set; }
+  public StringSet? StringSet { get; set; }
   public bool? IsLeftHanded { get; set; }
   public int? WeightGrams { get; set; }
 
-  // Materials: If MaterialConstruction or MaterialGrade exists, then Material must exist.
   // Enforce this programmatically and on a DB level
 
   // SHARED MATERIAL INFO 
@@ -40,52 +41,40 @@ public abstract class BaseGuitarEntity : IGuitarMaterials
   // FINGERBOARD
   public int? FingerboardMaterialId { get; set; }
   public Material? FingerboardMaterial { get; set; }
-  public int? FingerboardMaterialConstructionId { get; set; }
-  public MaterialConstruction? FingerboardMaterialConstruction { get; set; }
-  public int? FingerboardMaterialGradeId { get; set; }
-  public MaterialGrade? FingerboardMaterialGrade { get; set; }
+  public int? FingerboardMaterialConstructionGradeId { get; set; }
+  public MaterialConstructionGrade? FingerboardMaterialConstructionGrade { get; set; }
 
   // NECK
   public int? NeckMaterialId { get; set; }
   public Material? NeckMaterial { get; set; }
-  public int? NeckMaterialConstructionId { get; set; }
-  public MaterialConstruction? NeckMaterialConstruction { get; set; }
-  public int? NeckMaterialGradeId { get; set; }
-  public MaterialGrade? NeckMaterialGrade { get; set; }
+  public int? NeckMaterialConstructionGradeId { get; set; }
+  public MaterialConstructionGrade? NeckMaterialConstructionGrade { get; set; }
 
   // ACOUSTIC MATERIAL INFO
 
   // TOP
   public int? TopMaterialId { get; set; }
   public Material? TopMaterial { get; set; }
-  public int? TopMaterialConstructionId { get; set; }
-  public MaterialConstruction? TopMaterialConstruction { get; set; }
-  public int? TopMaterialGradeId { get; set; }
-  public MaterialGrade? TopMaterialGrade { get; set; }
+  public int? TopMaterialConstructionGradeId { get; set; }
+  public MaterialConstructionGrade? TopMaterialConstructionGrade { get; set; }
 
   // BACK
   public int? BackMaterialId { get; set; }
   public Material? BackMaterial { get; set; }
-  public int? BackMaterialConstructionId { get; set; }
-  public MaterialConstruction? BackMaterialConstruction { get; set; }
-  public int? BackMaterialGradeId { get; set; }
-  public MaterialGrade? BackMaterialGrade { get; set; }
+  public int? BackMaterialConstructionGradeId { get; set; }
+  public MaterialConstructionGrade? BackMaterialConstructionGrade { get; set; }
 
   // SIDES
   public int? SidesMaterialId { get; set; }
   public Material? SidesMaterial { get; set; }
-  public int? SidesMaterialConstructionId { get; set; }
-  public MaterialConstruction? SidesMaterialConstruction { get; set; }
-  public int? SidesMaterialGradeId { get; set; }
-  public MaterialGrade? SidesMaterialGrade { get; set; }
+  public int? SidesMaterialConstructionGradeId { get; set; }
+  public MaterialConstructionGrade? SidesMaterialConstructionGrade { get; set; }
 
   // BRIDGE
   public int? BridgeMaterialId { get; set; }
   public Material? BridgeMaterial { get; set; }
-  public int? BridgeMaterialConstructionId { get; set; }
-  public MaterialConstruction? BridgeMaterialConstruction { get; set; }
-  public int? BridgeMaterialGradeId { get; set; }
-  public MaterialGrade? BridgeMaterialGrade { get; set; }
+  public int? BridgeMaterialConstructionGradeId { get; set; }
+  public MaterialConstructionGrade? BridgeMaterialConstructionGrade { get; set; }
 
   // BINDING
   public int? BindingMaterialId { get; set; }

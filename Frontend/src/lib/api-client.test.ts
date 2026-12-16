@@ -23,11 +23,10 @@ describe('HTTP boundary', () => {
     const fetch = vi
       .mocked(globalThis.fetch)
       .mockResolvedValue(json({ id: 7 }));
-    const response = await request(
-      'guitars/create',
-      z.object({ id: z.number() }),
-      { method: 'POST', body: '{"name":"Model"}' },
-    );
+    const response = await request('guitars', z.object({ id: z.number() }), {
+      method: 'POST',
+      body: '{"name":"Model"}',
+    });
     expect(response.data).toEqual({ id: 7 });
     const options = fetch.mock.calls[0]?.[1];
     expect(new Headers(options?.headers).get('Authorization')).toBe(

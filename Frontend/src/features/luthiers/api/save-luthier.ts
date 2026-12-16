@@ -19,10 +19,10 @@ export function useSaveLuthier(
       const token = getSession().user?.token;
       const path =
         mode === 'create'
-          ? 'luthiers/create'
+          ? 'luthiers'
           : mode === 'edit'
-            ? `luthiers/${id}/create-revision`
-            : `luthiers/revisions/${id}/edit`;
+            ? `luthiers/${id}/revisions`
+            : `luthiers/revisions/${id}`;
       if (mode === 'revision' && rowVersion === undefined)
         throw new Error('Revision version is missing. Reload before editing.');
       const result = await request(path, luthierRevisionSchema, {
