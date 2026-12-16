@@ -1,0 +1,66 @@
+import { z } from 'zod';
+
+import type { EntityFormProps } from '@/types/entities';
+import { revisionMetadataSchema } from '@/types/revisions';
+
+export const tutorialTagSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  parentId: z.number().int().positive().nullable(),
+  isGroupOnly: z.boolean().default(false),
+});
+export type TutorialTag = z.infer<typeof tutorialTagSchema>;
+
+const contentSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  body: z.string(),
+  tags: tutorialTagSchema.array(),
+  description: z.null().default(null),
+});
+
+export const tutorialSchema = contentSchema.extend({
+  baseRevisionId: z.number().int().positive().nullable().optional(),
+  createdAt: z.string().nullable(),
+  createdById: z.number().int().nullable(),
+  createdBy: z.string().nullable(),
+  likeCount: z.number().int().nonnegative(),
+  isLiked: z.boolean(),
+  isHidden: z.boolean(),
+  rowVersion: z.number().int().nonnegative(),
+});
+export type Tutorial = z.infer<typeof tutorialSchema>;
+
+export const tutorialRevisionSchema = contentSchema.extend({
+  ...revisionMetadataSchema.shape,
+  tutorialId: z.number().int().positive().nullable(),
+  rowVersion: z.number().int().nonnegative(),
+  createdById: z.number().int().nullable(),
+  updatedBy: z.string().nullable(),
+});
+export type TutorialRevision = z.infer<typeof tutorialRevisionSchema>;
+
+const change = <T>(schema: z.ZodType<T>) =>
+  z.object({ old: schema.nullable(), new: schema.nullable() });
+export const tutorialDiffSchema = z.object({
+  rowVersion: z.number().int().nonnegative(),
+  changes: z
+    .object({
+      id: change(z.number().int()),
+    })
+    .catchall(z.unknown()),
+});
+export type TutorialDiff = z.infer<typeof tutorialDiffSchema>;
+
+export const tutorialInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  body: z
+    .string()
+    .min(1)
+    .max(100_000)
+    .refine((value) => value.trim().length > 0),
+  tagIds: z.number().int().positive().array(),
+  comment: z.string().trim().min(1).max(300),
+});
+export type TutorialInput = z.infer<typeof tutorialInputSchema>;
+export type TutorialFormProps = EntityFormProps<Tutorial, TutorialRevision>;

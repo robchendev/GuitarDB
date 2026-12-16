@@ -281,6 +281,9 @@ export function AppNavigation({
               <NavLink to="/forums">Forums</NavLink>
             </li>
             <li>
+              <NavLink to="/tutorials">Tutorials</NavLink>
+            </li>
+            <li>
               <NavLink to="/users" end>
                 Users
               </NavLink>
@@ -330,6 +333,11 @@ export function AppNavigation({
             <div className={styles.adminSection}>
               <h3>Moderation</h3>
               <ul>
+                <li>
+                  <NavLink to="/moderation/tutorial-tags">
+                    Tutorial tags
+                  </NavLink>
+                </li>
                 <li>
                   <NavLink to="/moderation" end>
                     Moderation controls

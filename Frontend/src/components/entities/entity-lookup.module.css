@@ -78,6 +78,21 @@
   overflow-wrap: anywhere;
 }
 
+.groupHeading {
+  padding: 8px 8px 4px;
+  font-weight: 600;
+}
+
+.group {
+  & + & {
+    margin-block-start: 8px;
+  }
+
+  .option {
+    padding-inline-start: 24px;
+  }
+}
+
 .optionFocused {
   background: var(--bgColor-accent-muted);
 }
