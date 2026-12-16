@@ -59,6 +59,36 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate replace to="/guitars" /> },
           {
+            path: 'tutorials',
+            lazy: async () => ({
+              Component: (await import('./routes/tutorials/tutorials')).default,
+            }),
+          },
+          {
+            path: 'tutorials/:id',
+            lazy: async () => ({
+              Component: (await import('./routes/tutorials/tutorial')).default,
+            }),
+          },
+          {
+            path: 'tutorials/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/tutorials/history')).default,
+            }),
+          },
+          {
+            path: 'tutorials/:id/revisions/:revisionId1',
+            lazy: async () => ({
+              Component: (await import('./routes/tutorials/revision')).default,
+            }),
+          },
+          {
+            path: 'tutorials/:id/revisions/:revisionId1/:revisionId2',
+            lazy: async () => ({
+              Component: (await import('./routes/tutorials/revision')).default,
+            }),
+          },
+          {
             path: 'forums',
             lazy: async () => ({
               Component: (await import('./routes/forums/index')).default,
@@ -223,6 +253,26 @@ const router = createBrowserRouter([
             element: <RequireAuth keepEditorOpen />,
             children: [
               ...materialEditorRoutes,
+              {
+                path: 'tutorials/create',
+                lazy: async () => ({
+                  Component: (await import('./routes/tutorials/create'))
+                    .default,
+                }),
+              },
+              {
+                path: 'tutorials/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/tutorials/edit')).default,
+                }),
+              },
+              {
+                path: 'tutorials/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/tutorials/edit-revision'))
+                    .default,
+                }),
+              },
               {
                 path: 'pickups/create',
                 lazy: async () => ({
@@ -477,6 +527,13 @@ const router = createBrowserRouter([
             path: 'moderation',
             element: <RequireModerator />,
             children: [
+              {
+                path: 'tutorial-tags',
+                lazy: async () => ({
+                  Component: (await import('./routes/moderation/tutorial-tags'))
+                    .default,
+                }),
+              },
               {
                 index: true,
                 lazy: async () => ({

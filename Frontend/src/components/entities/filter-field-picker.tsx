@@ -24,13 +24,26 @@ import styles from './filter-tree-search.module.css';
 type Entry = FilterCategory | FilterField;
 
 function FieldValues({
-  field: { label, Options },
+  field: { label, Options, valueType },
   onSelect,
 }: {
   field: FilterField;
   onSelect: (value: FilterOption['id']) => void;
 }) {
   const [query, setQuery] = useState<string | null>(null);
+  if (valueType === 'date')
+    return (
+      <label>
+        {label}
+        <input
+          type="date"
+          onChange={(event) => {
+            if (event.currentTarget.value)
+              onSelect(`${event.currentTarget.value}T00:00:00Z`);
+          }}
+        />
+      </label>
+    );
   return (
     <Options open query={query} value={null}>
       {({ results, pending, error }) => (

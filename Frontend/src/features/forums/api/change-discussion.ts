@@ -25,6 +25,7 @@ export function useChangeDiscussion(
   endpoint: string,
   scope: readonly unknown[],
   actorId: number | undefined,
+  editMethod: 'PUT' | 'PATCH' = 'PUT',
 ) {
   const cache = useQueryClient();
   return useMutation({
@@ -57,7 +58,7 @@ export function useChangeDiscussion(
         change.kind === 'delete'
           ? { method: 'DELETE' }
           : {
-              method: 'PUT',
+              method: change.kind === 'edit' ? editMethod : 'PUT',
               body: write(
                 change.kind === 'edit'
                   ? change.input

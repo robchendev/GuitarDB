@@ -13,7 +13,7 @@ import type {
 import styles from './filter-tree-search.module.css';
 
 export function FilterLookup({
-  definition: { label, Options },
+  definition: { label, Options, valueType },
   value,
   onChange,
   onDismiss,
@@ -49,6 +49,23 @@ export function FilterLookup({
     document.addEventListener('pointerdown', dismissOutside);
     return () => document.removeEventListener('pointerdown', dismissOutside);
   }, [close, open]);
+
+  if (valueType === 'date') {
+    return (
+      <label>
+        {label}
+        <input
+          type="date"
+          value={typeof value === 'string' ? value.slice(0, 10) : ''}
+          onChange={(event) => {
+            const date = event.currentTarget.value;
+            onChange(date ? `${date}T00:00:00Z` : null);
+            if (date) onDismiss?.(false);
+          }}
+        />
+      </label>
+    );
+  }
 
   return (
     <Options open={open} query={query} value={value}>
