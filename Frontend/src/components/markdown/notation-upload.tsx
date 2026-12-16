@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import actions from '@/components/ui/actions.module.css';
 
 import { uploadNotation } from './notation-api';
-import { defaultNotationOptions, notationInfo } from './notation-options';
+import { defaultNotationOptions, notationText } from './notation-options';
 import styles from './markdown-editor.module.css';
 
 const NotationBlock = lazy(() =>
@@ -81,7 +81,7 @@ export function NotationUpload({
             type="button"
             className={actions.secondary}
             onClick={() => {
-              insert(`\`\`\`${notationInfo(options)}\n${id}\n\`\`\``);
+              insert(`\`\`\`tab\n${notationText(id, options)}\n\`\`\``);
               setId('');
             }}
           >

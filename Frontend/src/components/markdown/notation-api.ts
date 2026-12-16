@@ -19,30 +19,7 @@ export const notationSchema = z.object({
   score: z
     .object({
       masterbars: z.array(z.unknown()).min(1).max(1024),
-      tracks: z
-        .array(
-          z
-            .object({
-              staves: z
-                .array(
-                  z
-                    .object({
-                      showstandardnotation: z.boolean().default(true),
-                      showtablature: z.boolean().default(true),
-                      ispercussion: z.boolean().default(false),
-                      stringtuning: z
-                        .object({ tunings: z.array(z.number()).default([]) })
-                        .passthrough()
-                        .default({ tunings: [] }),
-                    })
-                    .passthrough(),
-                )
-                .min(1),
-            })
-            .passthrough(),
-        )
-        .min(1)
-        .max(16),
+      tracks: z.array(z.unknown()).min(1).max(16),
     })
     .passthrough(),
 });
