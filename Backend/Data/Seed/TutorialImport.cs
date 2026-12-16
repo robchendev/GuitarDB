@@ -69,7 +69,7 @@ public static class TutorialImport
         Name = entry.Name,
         Body = entry.Body,
         TagIds = entry.Tags.Select(name => tags[name].Id).ToList(),
-        Comment = $"Imported from My Guitardex: {entry.SourceUrl}"
+        Comment = "Initial revision"
       };
       if (await content.ValidateAsync(input, null) is { } validationError)
         throw new InvalidOperationException($"Tutorial import rejected {entry.SourceKey}: {validationError}");
