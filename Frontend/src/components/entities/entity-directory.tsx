@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
@@ -31,9 +31,11 @@ export function EntityDirectoryPage<
 >({
   entity,
   management,
+  toolbar,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
   management?: EntityManagement;
+  toolbar?: ReactNode;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
@@ -70,6 +72,7 @@ export function EntityDirectoryPage<
     <>
       <EntityDirectoryView
         entity={entity}
+        toolbar={toolbar}
         items={management || valid ? result.data?.items : undefined}
         {...(management
           ? { onSelect: setSelected, onPageSize: pagination.setPageSize }

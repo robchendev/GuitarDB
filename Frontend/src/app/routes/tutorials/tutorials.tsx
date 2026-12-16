@@ -7,6 +7,8 @@ import { useAuth } from '@/lib/auth';
 import { canModerate } from '@/utils/roles';
 import type { DirectorySearchParams } from '@/types/entity-filters';
 
+import styles from './tutorials.module.css';
+
 function useSortedTutorials(
   params: DirectorySearchParams,
   enabled: boolean,
@@ -26,28 +28,34 @@ export default function TutorialsRoute() {
   const { roles } = useAuth();
   const sort = search.get('sort') ?? 'newest';
   return (
-    <>
-      <label>
-        Sort
-        <select
-          value={sort}
-          onChange={(event) => {
-            const next = new URLSearchParams(search);
-            next.set('sort', event.currentTarget.value);
-            next.delete('p');
-            setSearch(next);
-          }}
-        >
-          <option value="newest">Newest</option>
-          <option value="likes">Likes · all time</option>
-          <option value="likes24h">Likes · 24 hours</option>
-          <option value="likes7d">Likes · 7 days</option>
-        </select>
-      </label>
-      {canModerate(roles) && (
-        <Link to="/moderation/tutorial-tags">Manage tutorial tags</Link>
-      )}
-      <EntityDirectoryPage entity={directoryDefinition} />
-    </>
+    <div className={styles.directory}>
+      <EntityDirectoryPage
+        entity={directoryDefinition}
+        toolbar={
+          <div className={styles.toolbar}>
+            {canModerate(roles) && (
+              <Link to="/moderation/tutorial-tags">Manage tutorial tags</Link>
+            )}
+            <label>
+              Sort
+              <select
+                value={sort}
+                onChange={(event) => {
+                  const next = new URLSearchParams(search);
+                  next.set('sort', event.currentTarget.value);
+                  next.delete('p');
+                  setSearch(next);
+                }}
+              >
+                <option value="newest">Newest</option>
+                <option value="likes">Likes · all time</option>
+                <option value="likes24h">Likes · 24 hours</option>
+                <option value="likes7d">Likes · 7 days</option>
+              </select>
+            </label>
+          </div>
+        }
+      />
+    </div>
   );
 }

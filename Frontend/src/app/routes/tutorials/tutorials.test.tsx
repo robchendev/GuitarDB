@@ -21,7 +21,7 @@ import TutorialRevisionRoute from './revision';
 import TutorialTagsRoute from '../moderation/tutorial-tags';
 
 const tags = [
-  { id: 2, name: 'Technique', parentId: null },
+  { id: 2, name: 'Technique', parentId: null, isGroupOnly: true },
   { id: 3, name: 'Fingerstyle', parentId: 2 },
 ];
 const tutorial = {
@@ -130,7 +130,7 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
     target: { value: tutorial.body },
   });
   await user.click(
-    await screen.findByRole('checkbox', { name: '— Fingerstyle' }),
+    await screen.findByRole('checkbox', { name: 'Fingerstyle' }),
   );
   await user.click(screen.getByText('Preview'));
   expect(screen.getByTitle('Right hand')).toHaveAttribute(
@@ -177,7 +177,7 @@ it('enables publishing when an existing tutorial title or tags change', async ()
   await user.clear(title);
   await user.type(title, tutorial.name);
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeDisabled();
-  await user.click(screen.getByRole('checkbox', { name: '— Fingerstyle' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Fingerstyle' }));
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeEnabled();
 });
 
@@ -190,6 +190,8 @@ it('renders the public body and plaintext comments, and toggles a like without s
   let liked = false;
   vi.mocked(fetch).mockImplementation((input, options) => {
     const url = new URL(requestUrl(input));
+    if (url.pathname === '/api/tutorialtags')
+      return Promise.resolve(json(tags));
     if (url.pathname === '/api/tutorials/7/like') {
       liked = options?.method === 'PUT';
       return Promise.resolve(new Response(null, { status: 204 }));
@@ -321,7 +323,11 @@ it('renames and moves a tag while excluding its descendants as parents', async (
   await user.type(name, 'Playing technique');
   await user.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() =>
-    expect(updated).toEqual({ name: 'Playing technique', parentId: null }),
+    expect(updated).toEqual({
+      name: 'Playing technique',
+      parentId: null,
+      isGroupOnly: false,
+    }),
   );
   expect(
     await screen.findByRole('heading', { name: 'Create tag' }),

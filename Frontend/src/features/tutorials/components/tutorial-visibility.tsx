@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
+import actions from '@/components/ui/actions.module.css';
 import { request } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { assertCurrentSession, getSession } from '@/stores/session';
@@ -39,6 +40,7 @@ export function TutorialVisibility({ tutorial }: { tutorial: Tutorial }) {
     <div>
       {tutorial.isHidden && <strong>Hidden</strong>}
       <button
+        className={actions.secondary}
         type="button"
         disabled={mutation.isPending || conflict}
         onClick={() => mutation.mutate()}
@@ -48,6 +50,7 @@ export function TutorialVisibility({ tutorial }: { tutorial: Tutorial }) {
       {mutation.error && <ErrorPanel error={mutation.error} />}
       {conflict && (
         <button
+          className={actions.secondary}
           type="button"
           onClick={() => {
             void cache
