@@ -51,14 +51,20 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
   public Task<List<GuitarOptionDto>> LookupAsync(
     EntityDirectoryParams parameters)
   {
-    var query = context.Guitars.Select(e => new GuitarOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name });
+    var search = (parameters.Name ?? "").Trim().ToLowerInvariant();
+    var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w != "-").Take(5).ToList();
+    var query = context.Guitars.AsQueryable();
     if (parameters.Id != null) query = query.Where(r => r.Id == parameters.Id);
-    if (!string.IsNullOrWhiteSpace(parameters.Name))
+    foreach (var word in words)
     {
-      var normalized = parameters.Name.Trim().ToLowerInvariant();
-      query = query.Where(r => r.Name.ToLower().Contains(normalized) || r.Brand != null && r.Brand.ToLower().Contains(normalized));
+      var brandIds = context.Brands.Where(b => b.Name.ToLower().Contains(word)).Select(b => b.Id);
+      query = query.Where(r => r.Name.ToLower().Contains(word) || (r.BrandId != null && brandIds.Contains(r.BrandId.Value)));
     }
-    return query.OrderByDescending(r => r.Id).Take(20).ToListAsync();
+    return query
+    .OrderByDescending(r => r.Name.ToLower() == search || words.Contains(r.Name.ToLower()))
+    .ThenByDescending(r => words.Any(w => r.Name.ToLower().Contains(w)))
+    .ThenByDescending(r => r.Id)
+    .Take(20).Select(e => new GuitarOptionDto { Id = e.Id, Name = e.Name, Brand = e.Brand == null ? null : e.Brand.Name }).ToListAsync();
   }
 
   private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
