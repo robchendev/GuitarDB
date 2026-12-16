@@ -7,6 +7,7 @@ export const tutorialTagSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
   parentId: z.number().int().positive().nullable(),
+  isGroupOnly: z.boolean().default(false),
 });
 export type TutorialTag = z.infer<typeof tutorialTagSchema>;
 

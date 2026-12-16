@@ -57,6 +57,7 @@ function FieldValues({
           query={query}
           onSearch={setQuery}
           results={results}
+          groupBy={(option) => option.group}
           pending={pending}
           error={error}
           focusOnMount

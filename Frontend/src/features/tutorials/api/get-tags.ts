@@ -17,12 +17,21 @@ export function tagTreeOptions(
   tags: TutorialTag[],
   parentId: number | null = null,
   ancestors: number[] = [],
-): TutorialTag[] {
+): (TutorialTag & { depth: number })[] {
   return tags
     .filter((tag) => tag.parentId === parentId && !ancestors.includes(tag.id))
     .sort((a, b) => a.name.localeCompare(b.name))
     .flatMap((tag) => [
-      { ...tag, name: `${'— '.repeat(ancestors.length)}${tag.name}` },
+      { ...tag, depth: ancestors.length },
       ...tagTreeOptions(tags, tag.id, [...ancestors, tag.id]),
     ]);
+}
+
+export function selectableTutorialTags(tags: TutorialTag[]) {
+  return tagTreeOptions(tags)
+    .filter((tag) => !tag.isGroupOnly)
+    .map((tag) => {
+      const parent = tags.find((value) => value.id === tag.parentId);
+      return { ...tag, ...(parent ? { group: parent.name } : {}) };
+    });
 }

@@ -11,13 +11,18 @@ import { TextInput } from '@/components/ui/form/text-input';
 import { TextArea } from '@/components/ui/form/text-area';
 import { draftOptions } from '@/lib/drafts';
 
-import { tutorialTagsQueryOptions, tagTreeOptions } from '../api/get-tags';
+import {
+  tutorialTagsQueryOptions,
+  selectableTutorialTags,
+} from '../api/get-tags';
 import { useSaveTutorial } from '../api/save-tutorial';
 import {
   tutorialInputSchema,
   type TutorialInput,
   type TutorialFormProps,
 } from '../types/tutorial';
+
+import styles from './tutorial-form.module.css';
 
 function TutorialFields() {
   const {
@@ -26,6 +31,15 @@ function TutorialFields() {
     formState: { errors },
   } = useFormContext<TutorialInput>();
   const tags = useQuery(tutorialTagsQueryOptions());
+  const groups = new Map<
+    string | undefined,
+    ReturnType<typeof selectableTutorialTags>
+  >();
+  for (const tag of selectableTutorialTags(tags.data ?? [])) {
+    const entries = groups.get(tag.group) ?? [];
+    entries.push(tag);
+    groups.set(tag.group, entries);
+  }
   return (
     <>
       <TextInput
@@ -57,24 +71,36 @@ function TutorialFields() {
           control={control}
           name="tagIds"
           render={({ field }) => (
-            <>
-              {tagTreeOptions(tags.data ?? []).map((tag) => (
-                <label key={tag.id}>
-                  <input
-                    type="checkbox"
-                    checked={field.value.includes(tag.id)}
-                    onChange={(event) =>
-                      field.onChange(
-                        event.currentTarget.checked
-                          ? [...field.value, tag.id]
-                          : field.value.filter((id) => id !== tag.id),
-                      )
-                    }
-                  />
-                  {tag.name}
-                </label>
+            <div className={styles.tagGroups}>
+              {[...groups].map(([group, entries]) => (
+                <div
+                  key={group ?? 'ungrouped'}
+                  className={styles.tagGroup}
+                  role="group"
+                  aria-label={group}
+                >
+                  {group && <h3>{group}</h3>}
+                  <div className={styles.choices}>
+                    {entries.map((tag) => (
+                      <label key={tag.id}>
+                        <input
+                          type="checkbox"
+                          checked={field.value.includes(tag.id)}
+                          onChange={(event) =>
+                            field.onChange(
+                              event.currentTarget.checked
+                                ? [...field.value, tag.id]
+                                : field.value.filter((id) => id !== tag.id),
+                            )
+                          }
+                        />
+                        {tag.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
               ))}
-            </>
+            </div>
           )}
         />
       </fieldset>
@@ -125,7 +151,9 @@ export function TutorialForm({
       defaultValues={{
         name: loaded?.name ?? '',
         body: loaded?.body ?? '',
-        tagIds: loaded?.tags.map((tag) => tag.id) ?? [],
+        tagIds:
+          loaded?.tags.filter((tag) => !tag.isGroupOnly).map((tag) => tag.id) ??
+          [],
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`

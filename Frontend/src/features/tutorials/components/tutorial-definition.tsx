@@ -9,7 +9,10 @@ import { useTutorials } from '../api/get-tutorials';
 import { getTutorialRevisionQueryOptions } from '../api/get-revision';
 import { getTutorialDiffQueryOptions } from '../api/get-revision-diff';
 import { getTutorialHistoryQueryOptions } from '../api/get-revision-history';
-import { tutorialTagsQueryOptions, tagTreeOptions } from '../api/get-tags';
+import {
+  tutorialTagsQueryOptions,
+  selectableTutorialTags,
+} from '../api/get-tags';
 import type {
   Tutorial,
   TutorialRevision,
@@ -61,7 +64,7 @@ export const tutorialDefinition: EntityDefinition<
       'Tag',
       'id',
       tutorialTagsQueryOptions,
-      tagTreeOptions,
+      selectableTutorialTags,
       true,
     ),
     ...dateFields,
@@ -84,7 +87,10 @@ export const tutorialDefinition: EntityDefinition<
     { key: 'likeCount', label: 'Likes', value: (record) => record.likeCount },
   ],
   detailFields: [
-    tags,
+    {
+      ...tags,
+      value: (record) => <TutorialTags tags={record.tags} showGroups />,
+    },
     {
       key: 'createdAt',
       label: 'Created',
