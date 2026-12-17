@@ -8,6 +8,8 @@ import {
   ScrollMode,
   StaveProfile,
   SystemsLayoutMode,
+  exporter,
+  midi,
   model,
   synth,
 } from '@coderline/alphatab';
@@ -24,8 +26,11 @@ import { getNotationSoundFont } from './notation-soundfont';
 import { deferNotationResize } from './notation-resize';
 import {
   addNotationPercussion,
+  claimNotationPlayback,
   followNotationPlayback,
   notationBeatSelection,
+  notationResumeTick,
+  releaseNotationPlayback,
 } from './notation-playback';
 import styles from './notation-view.module.css';
 
@@ -38,9 +43,11 @@ function disablePlayer(renderer: AlphaTabApi) {
 export function NotationView({
   notation,
   options,
+  allowDownload = false,
 }: {
   notation: Notation;
   options: NotationOptions;
+  allowDownload?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
@@ -52,6 +59,9 @@ export function NotationView({
   const selectedBeat = useRef<model.Beat | null>(null);
   const advancing = useRef(false);
   const startTick = useRef(0);
+  const changeDisplay = useRef<
+    ((standard: boolean, tab: boolean) => void) | null
+  >(null);
   const playbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -75,6 +85,7 @@ export function NotationView({
   const [playbackAdvancing, setPlaybackAdvancing] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [audioError, setAudioError] = useState('');
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     const element = container.current;
@@ -82,6 +93,8 @@ export function NotationView({
     let active = true;
     let midiLoaded = false;
     let starting = false;
+    let resumeTick: number | null = null;
+    let noteStarts: number[] = [];
     let pendingSoundFont: { bytes: Uint8Array; request: number } | undefined;
     selectedBeat.current = null;
     advancing.current = false;
@@ -109,10 +122,6 @@ export function NotationView({
     const hasStandard = roles.some((role) => role.standard);
     const hasTab = roles.some((role) => role.tab);
     setAvailable({ standard: hasStandard, tab: hasTab });
-    for (const role of roles) {
-      role.staff.showStandardNotation = (standard || !hasTab) && role.standard;
-      role.staff.showTablature = (tab || !hasStandard) && role.tab;
-    }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const renderer = new AlphaTabApi(element, {
       core: {
@@ -134,6 +143,14 @@ export function NotationView({
       },
     });
     const stopResizing = deferNotationResize(renderer, element);
+    changeDisplay.current = (standard, tab) => {
+      for (const role of roles) {
+        role.staff.showStandardNotation =
+          (standard || !hasTab) && role.standard;
+        role.staff.showTablature = (tab || !hasStandard) && role.tab;
+      }
+      renderer.render();
+    };
     const applySoundFont = () => {
       if (
         !active ||
@@ -206,8 +223,9 @@ export function NotationView({
     startPlayback.current = () => {
       if (starting) return;
       starting = true;
-      startTick.current = selectedTick() ?? renderer.tickPosition;
-      seekSelected();
+      startTick.current = selectedTick() ?? resumeTick ?? renderer.tickPosition;
+      renderer.tickPosition = startTick.current;
+      selectedBeat.current = null;
       renderer.player?.output.activate();
       // Let native paused-seek cursor updates finish before starting its clock.
       renderer.uiFacade.beginInvoke(() =>
@@ -232,9 +250,20 @@ export function NotationView({
         active &&
         !event.isSeek &&
         renderer.playerState === synth.PlayerState.Playing &&
+        event.currentTick > startTick.current
+      ) {
+        const tick = notationResumeTick(noteStarts, event.currentTick);
+        if (tick !== null) resumeTick = tick;
+        selectedBeat.current = null;
+      }
+      if (
+        active &&
+        !event.isSeek &&
+        renderer.playerState === synth.PlayerState.Playing &&
         event.currentTick > startTick.current &&
         !advancing.current
       ) {
+        claimNotationPlayback(renderer, element.ownerDocument);
         advancing.current = true;
         updateCursorMotion();
         playRequested.current = false;
@@ -244,26 +273,31 @@ export function NotationView({
         setPlaybackAdvancing(true);
       }
     });
-    renderer.playedBeatChanged.on((beat) => {
-      if (active && advancing.current) selectedBeat.current = beat;
-    });
     renderer.playerFinished.on(() => {
-      if (active) selectedBeat.current = null;
+      if (active) {
+        selectedBeat.current = null;
+        resumeTick = null;
+      }
     });
     renderer.midiLoad.on((file) => {
-      if (!options.wristThump && !options.thumbSlap) return;
       const lookup = renderer.tickCache;
       if (!lookup) throw new Error('Playback timing is unavailable.');
       addNotationPercussion(file, score, lookup, {
         wristThump: options.wristThump,
         thumbSlap: options.thumbSlap,
       });
+      noteStarts = file.events.flatMap((event) =>
+        event instanceof midi.NoteOnEvent && event.noteVelocity > 0
+          ? [event.tick - file.tickShift]
+          : [],
+      );
     });
     api.current = renderer;
     playRequested.current = false;
     setPlaying(false);
     setLoadingAudio(false);
     setAudioError('');
+    setDownloadError('');
     for (const element of [
       NotationElement.ScoreTitle,
       NotationElement.ScoreSubTitle,
@@ -311,6 +345,7 @@ export function NotationView({
       const running = event.state === synth.PlayerState.Playing;
       setPlaying(running);
       if (!running) {
+        releaseNotationPlayback(renderer, element.ownerDocument);
         starting = false;
         advancing.current = false;
         updateCursorMotion();
@@ -324,6 +359,8 @@ export function NotationView({
     return () => {
       active = false;
       api.current = null;
+      changeDisplay.current = null;
+      releaseNotationPlayback(renderer, element.ownerDocument);
       startPlayback.current = null;
       loadSoundFont.current = null;
       pendingSoundFont = undefined;
@@ -337,7 +374,38 @@ export function NotationView({
       renderer.stop();
       renderer.destroy();
     };
+  }, [notation, options.wristThump, options.thumbSlap]);
+
+  useEffect(() => {
+    changeDisplay.current?.(standard, tab);
   }, [notation, standard, tab, options.wristThump, options.thumbSlap]);
+
+  function download() {
+    setDownloadError('');
+    let url: string | undefined;
+    let link: HTMLAnchorElement | undefined;
+    try {
+      const score = model.JsonConverter.jsObjectToScore(notation.score);
+      const bytes = new exporter.Gp7Exporter().export(score);
+      url = URL.createObjectURL(
+        new Blob([new Uint8Array(bytes)], { type: 'application/octet-stream' }),
+      );
+      link = document.createElement('a');
+      link.href = url;
+      link.download = 'notation.gp';
+      document.body.append(link);
+      link.click();
+    } catch {
+      setDownloadError('The Guitar Pro file could not be downloaded.');
+    } finally {
+      link?.remove();
+      // The browser must consume the click before the URL is released.
+      if (url) {
+        const downloadUrl = url;
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      }
+    }
+  }
 
   async function togglePlayback() {
     const renderer = api.current;
@@ -442,9 +510,19 @@ export function NotationView({
           />
           TAB
         </label>
+        {allowDownload && (
+          <button
+            type="button"
+            className={actions.secondary}
+            onClick={download}
+          >
+            Download Guitar Pro
+          </button>
+        )}
       </div>
       {error && <p role="alert">{error}</p>}
       {audioError && <p role="alert">{audioError}</p>}
+      {downloadError && <p role="alert">{downloadError}</p>}
       {rendering && !error && <p role="status">Rendering notation...</p>}
       <div
         className={styles.viewport}
