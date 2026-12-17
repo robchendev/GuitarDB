@@ -1,11 +1,49 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MarkdownBody } from './markdown-body';
 import { youtubeVideoId } from './youtube';
 
+vi.mock('./notation-block', () => ({
+  NotationBlock: ({ id, options }: { id: string; options: unknown }) => (
+    <figure aria-label={`Notation ${id}`}>{JSON.stringify(options)}</figure>
+  ),
+}));
+
 describe('MarkdownBody', () => {
-  it('renders text on both sides of captioned inline video blocks', () => {
+  it('keeps ID fences routed through the lazy notation renderer with their options', async () => {
+    const id = '11111111-1111-1111-1111-111111111111';
+    render(
+      <MarkdownBody
+        body={`Before notation.\n\n\`\`\`Tab\nid: ${id}\nwrist-thump: enabled\nthumb-slap: disabled\n\`\`\`\n\nAfter notation.`}
+      />,
+    );
+    expect(
+      await screen.findByRole('figure', { name: `Notation ${id}` }),
+    ).toHaveTextContent('{"wristThump":true,"thumbSlap":false}');
+    expect(screen.getByText('Before notation.')).toBeInTheDocument();
+    expect(screen.getByText('After notation.')).toBeInTheDocument();
+  });
+
+  it('recognizes mixed-case legacy video fences', () => {
+    render(
+      <MarkdownBody
+        body={
+          '```YouTube\nhttps://www.youtube.com/watch?v=abcdefghijk\nPractice slowly\n```'
+        }
+      />,
+    );
+    expect(screen.getByTitle('Practice slowly')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk',
+    );
+    expect(screen.getByText('Practice slowly')).toHaveProperty(
+      'tagName',
+      'FIGCAPTION',
+    );
+  });
+
+  it('renders captioned video, formatted text and HTTPS images', () => {
     const body =
       'Before **practice**.\n\n```youtube\nhttps://youtu.be/abcdefghijk\nPractice slowly\n```\n\nAfter practice.\n\n![Fingering](https://example.com/fingering.png)';
     const { rerender } = render(<MarkdownBody body={body} />);

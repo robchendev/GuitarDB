@@ -20,6 +20,12 @@ export function RevisionLink({
   compare?: boolean;
   edit?: boolean;
 }) {
+  const label =
+    revision.entityType === 'Tutorial'
+      ? revision.version === null
+        ? 'Draft'
+        : `v${revision.version}`
+      : `r${revision.id}`;
   if (
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
@@ -42,46 +48,46 @@ export function RevisionLink({
   )
     return (
       <span>
-        r{revision.id} ({revision.entityType.toLowerCase()} deleted)
+        {label} ({revision.entityType.toLowerCase()} deleted)
       </span>
     );
   const path =
-    revision.entityType === 'Tutorial'
-      ? `/tutorials/${revision.entityId ?? 'new'}/revisions/${revision.id}`
-      : revision.entityType === 'Brand'
-        ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
-        : revision.entityType === 'Luthier'
-          ? luthierRevisionPath({
-              luthierId: revision.entityId,
+    revision.entityType === 'Brand'
+      ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
+      : revision.entityType === 'Luthier'
+        ? luthierRevisionPath({
+            luthierId: revision.entityId,
+            id: revision.id,
+          })
+        : revision.entityType === 'Guitarist'
+          ? guitaristRevisionPath({
+              guitaristId: revision.entityId,
               id: revision.id,
             })
-          : revision.entityType === 'Guitarist'
-            ? guitaristRevisionPath({
-                guitaristId: revision.entityId,
+          : revision.entityType === 'Pickup'
+            ? pickupRevisionPath({
+                pickupId: revision.entityId,
                 id: revision.id,
               })
-            : revision.entityType === 'Pickup'
-              ? pickupRevisionPath({
-                  pickupId: revision.entityId,
+            : revision.entityType === 'String set'
+              ? stringSetRevisionPath({
+                  stringSetId: revision.entityId,
                   id: revision.id,
                 })
-              : revision.entityType === 'String set'
-                ? stringSetRevisionPath({
-                    stringSetId: revision.entityId,
-                    id: revision.id,
-                  })
-                : revision.entityType === 'Material'
+              : revision.entityType === 'Material'
+                ? materialRevisionPath(
+                    'materials',
+                    revision.entityId,
+                    revision.id,
+                  )
+                : revision.entityType === 'Construction / Grade'
                   ? materialRevisionPath(
-                      'materials',
+                      'material-construction-grades',
                       revision.entityId,
                       revision.id,
                     )
-                  : revision.entityType === 'Construction / Grade'
-                    ? materialRevisionPath(
-                        'material-construction-grades',
-                        revision.entityId,
-                        revision.id,
-                      )
+                  : revision.entityType === 'Tutorial'
+                    ? `/tutorials/${revision.entityId ?? 'new'}/revisions/${revision.id}`
                     : revisionPath({
                         guitarId: revision.entityId,
                         id: revision.id,
@@ -90,7 +96,7 @@ export function RevisionLink({
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
     >
-      r{revision.id}
+      {label}
     </Link>
   );
 }

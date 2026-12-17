@@ -13,15 +13,11 @@ function TagLinks({ tags }: { tags: TutorialTag[] }) {
   return tags.map((tag, index) => (
     <span key={tag.id}>
       {index > 0 && ', '}
-      {tag.isGroupOnly ? (
-        tag.name
-      ) : (
-        <Link
-          to={`/tutorials?${new URLSearchParams({ filters: serializeFilterTree({ operator: 'and', items: [{ field: 'tagId', value: tag.id }] }) })}`}
-        >
-          {tag.name}
-        </Link>
-      )}
+      <Link
+        to={`/tutorials?${new URLSearchParams({ filters: serializeFilterTree({ operator: 'and', items: [{ field: 'tagId', value: tag.id }] }) })}`}
+      >
+        {tag.name}
+      </Link>
     </span>
   ));
 }

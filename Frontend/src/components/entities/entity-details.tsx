@@ -116,21 +116,19 @@ export function EntityDetails<
             : undefined
         }
       >
-        {record &&
-          (entity.renderContent ? (
-            entity.renderContent(record)
-          ) : (
-            <>
-              <h2>{entity.fieldLabels.description}</h2>
-              {paragraphs.length ? (
-                paragraphs.map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))
-              ) : (
-                <p>{'\u2014'}</p>
-              )}
-            </>
-          ))}
+        {record && entity.renderContent?.(record)}
+        {record && !entity.renderContent && (
+          <>
+            <h2>{entity.fieldLabels.description}</h2>
+            {paragraphs.length ? (
+              paragraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))
+            ) : (
+              <p>{'\u2014'}</p>
+            )}
+          </>
+        )}
       </Details>
       {record && children?.(record)}
       {record && <EntityEditingMode type={entity.label} id={record.id} />}

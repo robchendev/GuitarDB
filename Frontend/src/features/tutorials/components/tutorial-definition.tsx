@@ -81,7 +81,6 @@ export const tutorialDefinition: EntityDefinition<
     baseRevisionId: revision.id,
     likeCount: 0,
     isLiked: false,
-    isHidden: false,
   }),
   directoryFields: [
     tags,
