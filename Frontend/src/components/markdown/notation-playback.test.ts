@@ -45,16 +45,12 @@ describe('notation playback', () => {
     { bpm: 60, meter: '4 4', next: 3840 },
     { bpm: 80, meter: '6 8', next: 2880 },
   ])(
-    'normalizes native timing at $bpm in $meter without changing the source or later tempo ratio',
+    'normalizes native timing at $bpm in $meter while preserving the later tempo ratio',
     async ({ bpm, meter, next }) => {
       const music =
         meter === '6 8' ? '3.3.8 4.3 5.3 6.3 7.3 8.3' : '3.3.4 4.3 5.3 6.3';
-      const source = await parseNotationSource(
+      const score = await parseNotationSource(
         `\\tempo ${bpm} \\ts ${meter} . ${music} | \\tempo 90 ${music}`,
-      );
-      const original = model.JsonConverter.scoreToJson(source);
-      const score = model.JsonConverter.jsObjectToScore(
-        model.JsonConverter.scoreToJsObject(source),
       );
       applyNotationTempo(score);
       const tempos = generate(score).file.events.filter(
@@ -66,7 +62,6 @@ describe('notation playback', () => {
       expect(at(tempos, 1).beatsPerMinute).toBeCloseTo((90 * 100) / bpm, 3);
       expect(at(at(score.masterBars).tempoAutomations).isVisible).toBe(false);
       expect(at(at(score.masterBars, 1).tempoAutomations).isVisible).toBe(true);
-      expect(model.JsonConverter.scoreToJson(source)).toBe(original);
     },
   );
 

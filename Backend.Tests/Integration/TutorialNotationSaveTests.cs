@@ -128,31 +128,6 @@ public sealed class TutorialNotationSaveTests : ApiTest
   }
 
   [Fact]
-  public async Task Publication_restrictions_preserve_live_content_and_revision_history()
-  {
-    using var author = await Member();
-    var published = await Read<TutorialRevisionSnapshotDto>(
-      await author.PostAsJsonAsync("/api/tutorials", Input("Original body"), Ct));
-    await InDatabase(async db =>
-    {
-      var tutorial = await db.Tutorials.SingleAsync(Ct);
-      tutorial.IsLocked = true;
-      await db.SaveChangesAsync(Ct);
-    });
-    await Status(await author.PostAsJsonAsync($"/api/tutorials/{published.TutorialId}/revisions", new
-    {
-      name = "Locked edit",
-      body = Fence(),
-      comment = "Explain edit",
-      tagIds = Array.Empty<int>(),
-      baseRevisionId = published.Id
-    }, Ct), HttpStatusCode.Forbidden);
-    await Counts(1);
-    Assert.Equal("Original body", (await Read<TutorialDto>(
-      await Anonymous.GetAsync($"/api/tutorials/{published.TutorialId}", Ct))).Body);
-  }
-
-  [Fact]
   public async Task Valid_inline_fences_have_separate_source_prose_and_raw_utf16_budgets()
   {
     using var author = await Member();

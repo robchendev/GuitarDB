@@ -248,7 +248,7 @@ it('renders the public body and plaintext comments, and toggles a like without s
   ).not.toBeInTheDocument();
 });
 
-it('preserves Markdown source on both sides of a revision comparison', async () => {
+it('renders stored Markdown source in a revision comparison', async () => {
   const newer = {
     ...tutorial,
     id: 12,
@@ -291,16 +291,14 @@ it('preserves Markdown source on both sides of a revision comparison', async () 
     '/tutorials/7/revisions/12/11',
     '/tutorials/:id/revisions/:revisionId1/:revisionId2',
   );
-  const before = await screen.findByText(
+  await screen.findByText(
     (_, element) =>
       element?.tagName === 'PRE' && element.textContent === older.body,
   );
-  const after = screen.getByText(
+  screen.getByText(
     (_, element) =>
       element?.tagName === 'PRE' && element.textContent === newer.body,
   );
-  expect(before.textContent).toBe(older.body);
-  expect(after.textContent).toBe(newer.body);
   expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
   expect(
     screen.getByText(`Tutorial: ${tutorial.name} · Committed`),
