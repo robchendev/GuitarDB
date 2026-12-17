@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using Backend.Extensions;
 using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
