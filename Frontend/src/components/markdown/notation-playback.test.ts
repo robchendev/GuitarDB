@@ -1,6 +1,7 @@
 import { importer, midi, model } from '@coderline/alphatab';
 import { describe, expect, it, vi } from 'vitest';
 
+import { parseNotationSource } from './notation-import';
 import {
   addNotationPercussion,
   applyNotationTempo,
@@ -41,32 +42,28 @@ function notes(file: midi.MidiFile, channel: number) {
 
 describe('notation playback', () => {
   it.each([
-    { unit: 'quarter' as const, bpm: 60, opening: 100, later: 150 },
-    { unit: 'dotted-quarter' as const, bpm: 80, opening: 150, later: 112.5 },
+    { bpm: 60, meter: '4 4', next: 3840 },
+    { bpm: 80, meter: '6 8', next: 2880 },
   ])(
-    'normalizes native timing for $unit without changing the source or later tempo ratio',
-    ({ unit, bpm, opening, later }) => {
-      const source = importer.ScoreLoader.loadAlphaTex(
-        '. 3.3.4 4.3 5.3 6.3 | 7.3.4 8.3 9.3 10.3',
+    'normalizes native timing at $bpm in $meter without changing the source or later tempo ratio',
+    async ({ bpm, meter, next }) => {
+      const music =
+        meter === '6 8' ? '3.3.8 4.3 5.3 6.3 7.3 8.3' : '3.3.4 4.3 5.3 6.3';
+      const source = await parseNotationSource(
+        `\\tempo ${bpm} \\ts ${meter} . ${music} | \\tempo 90 ${music}`,
       );
-      at(source.masterBars).tempoAutomations = [
-        model.Automation.buildTempoAutomation(false, 0, 145, 2),
-      ];
-      at(source.masterBars, 1).tempoAutomations = [
-        model.Automation.buildTempoAutomation(false, 0, 90, 2),
-      ];
       const original = model.JsonConverter.scoreToJson(source);
       const score = model.JsonConverter.jsObjectToScore(
         model.JsonConverter.scoreToJsObject(source),
       );
-      applyNotationTempo(score, { unit, bpm });
+      applyNotationTempo(score);
       const tempos = generate(score).file.events.filter(
         (event): event is midi.TempoChangeEvent =>
           event instanceof midi.TempoChangeEvent,
       );
-      expect(tempos.map((event) => event.tick)).toEqual([0, 3840]);
-      expect(at(tempos).beatsPerMinute).toBeCloseTo(opening, 3);
-      expect(at(tempos, 1).beatsPerMinute).toBeCloseTo(later, 3);
+      expect(tempos.map((event) => event.tick)).toEqual([0, next]);
+      expect(at(tempos).beatsPerMinute).toBeCloseTo(100, 3);
+      expect(at(tempos, 1).beatsPerMinute).toBeCloseTo((90 * 100) / bpm, 3);
       expect(at(at(score.masterBars).tempoAutomations).isVisible).toBe(false);
       expect(at(at(score.masterBars, 1).tempoAutomations).isVisible).toBe(true);
       expect(model.JsonConverter.scoreToJson(source)).toBe(original);

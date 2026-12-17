@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import { deferred } from '@/testing/fixtures';
 
@@ -17,7 +17,20 @@ import { importNotation } from './notation-import';
 vi.mock('./notation-import', () => ({ importNotation: vi.fn() }));
 
 const score = '. 3.3.4';
-const picker = 'Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)';
+const picker = 'Tab file (.gp, .gpx, .gp5, .gp4, .gp3, .xml, .musicxml, .mxl)';
+
+beforeEach(() => {
+  Object.defineProperty(document, 'execCommand', {
+    configurable: true,
+    value: vi.fn((_command: string, _showUi: boolean, text: string) => {
+      const input = document.activeElement;
+      if (!(input instanceof HTMLTextAreaElement)) return false;
+      input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
+      fireEvent.input(input, { inputType: 'insertText', data: text });
+      return true;
+    }),
+  });
+});
 
 function Editor({ initial = '' }: { initial?: string }) {
   const [value, setValue] = useState(initial);
@@ -71,8 +84,10 @@ it('imports locally at the retained selection without losing edits made during i
     resolve(score);
     await Promise.resolve();
   });
-  expect(body.value).toBe(
-    'New Before. \n\n```tab\n---\n. 3.3.4\n```\n\n After. closing',
+  await waitFor(() =>
+    expect(body.value).toBe(
+      'New Before. \n\n```tab\n---\n. 3.3.4\n```\n\n After. closing',
+    ),
   );
   expect(body).toHaveFocus();
   expect(importNotation).toHaveBeenCalledTimes(1);

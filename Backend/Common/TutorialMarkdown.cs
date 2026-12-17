@@ -81,8 +81,11 @@ public static partial class TutorialMarkdown
           return "The score exceeds the supported notation complexity.";
       }
       var importer = new AlphaTexImporter();
-      importer.InitFromString(source, new Settings());
+      importer.InitFromString("\\tempo 60\n" + source, new Settings());
       var score = importer.ReadScore();
+      var opening = score.MasterBars.FirstOrDefault()?.TempoAutomations.LastOrDefault(tempo => tempo.RatioPosition == 0);
+      if (opening is not null && (!double.IsFinite(opening.Value) || opening.Value is < 20 or > 600))
+        return "Invalid tab";
       var staves = score.Tracks.SelectMany(track => track.Staves).ToArray();
       var beats = staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices)
         .SelectMany(voice => voice.Beats).ToArray();
@@ -131,13 +134,7 @@ public static partial class TutorialMarkdown
       var key = line[..colon].Trim(' ', '\t');
       var value = line[(colon + 1)..].Trim(' ', '\t');
       if (!keys.Add(key)) return false;
-      if (key == "tempo")
-      {
-        var tempo = Tempo().Match(value);
-        if (!tempo.Success || !int.TryParse(tempo.Groups[2].Value, out var bpm) || bpm is < 20 or > 600)
-          return false;
-      }
-      else if (key is not ("wrist-thump" or "thumb-slap") || value is not ("enabled" or "disabled"))
+      if (key is not ("wrist-thump" or "thumb-slap") || value is not ("enabled" or "disabled"))
         return false;
     }
     return false;
@@ -176,6 +173,4 @@ public static partial class TutorialMarkdown
   [GeneratedRegex(@"^[A-Za-z0-9_-]{11}$")]
   private static partial Regex VideoId();
 
-  [GeneratedRegex(@"^(quarter|dotted-quarter)[ \t]*=[ \t]*([1-9][0-9]{0,2})$")]
-  private static partial Regex Tempo();
 }

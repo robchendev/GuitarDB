@@ -70,7 +70,10 @@
   isolation: isolate;
   max-width: 100%;
   overflow: auto;
-  background: white;
-  color: #24292f;
+  color: #000;
   line-height: normal;
+
+  :global(html[data-color-mode="dark"]) & {
+    color: var(--color-text);
+  }
 }

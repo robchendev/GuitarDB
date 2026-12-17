@@ -22,6 +22,8 @@ import {
 import styles from './entity-form.module.css';
 import { DraftNavigationGuard } from './draft-navigation-guard';
 
+export type PublicationStatus = 'valid' | 'checking' | 'invalid';
+
 export function EntityForm<
   Input extends FieldValues,
   Output extends FieldValues = Input,
@@ -41,7 +43,8 @@ export function EntityForm<
   draft,
   revertVersion,
   showIds = true,
-  publicationBlocked = false,
+  publicationStatus = 'valid',
+  validationSummary,
 }: {
   label: string;
   mode: EditorMode;
@@ -61,7 +64,8 @@ export function EntityForm<
   draft?: DraftOptions<Input> | undefined;
   revertVersion?: number | undefined;
   showIds?: boolean;
-  publicationBlocked?: boolean;
+  publicationStatus?: PublicationStatus;
+  validationSummary?: string;
 }) {
   const headingId = useId();
   const form = useForm<Input, unknown, Output>({
@@ -122,7 +126,7 @@ export function EntityForm<
           void form.handleSubmit(async (values) => {
             if (
               locked ||
-              publicationBlocked ||
+              publicationStatus !== 'valid' ||
               publicationRestriction ||
               pending ||
               drafts.saving ||
@@ -238,6 +242,11 @@ export function EntityForm<
             </section>
           )}
           {error && <ErrorPanel error={error} />}
+          {validationSummary &&
+            (publicationStatus === 'invalid' ||
+              Object.keys(form.formState.errors).length > 0) && (
+              <p role="alert">{validationSummary}</p>
+            )}
           {conflict && (
             <div role="alert" className={styles.conflict}>
               <p>
@@ -286,7 +295,7 @@ export function EntityForm<
               disabled={
                 locked ||
                 Boolean(publicationRestriction) ||
-                publicationBlocked ||
+                publicationStatus !== 'valid' ||
                 pending ||
                 drafts.saving ||
                 drafts.conflict ||

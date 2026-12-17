@@ -6,6 +6,26 @@ import { maxNotationSourceLength } from './notation-options';
 const maxUpload = 8 * 1024 * 1024;
 const maxExpanded = 32 * 1024 * 1024;
 
+export type NotationDiagnostic = {
+  start: number;
+  end: number;
+  message: string;
+};
+
+export class NotationParseError extends Error {
+  constructor(readonly diagnostics: NotationDiagnostic[]) {
+    super('Invalid alphaTex (see help TODO)');
+  }
+}
+
+export function notationOpeningBpm(score: model.Score) {
+  return (
+    score.masterBars[0]?.tempoAutomations
+      .filter((automation) => automation.ratioPosition === 0)
+      .at(-1)?.value ?? 60
+  );
+}
+
 function xmlDocument(bytes: Uint8Array) {
   const document = new DOMParser().parseFromString(
     new TextDecoder().decode(bytes),
@@ -237,26 +257,76 @@ export async function parseNotationSource(source: string) {
   const { importer, Settings, LogLevel } = await import('@coderline/alphatab');
   const settings = new Settings();
   settings.core.logLevel = LogLevel.None;
-  const tree = new importer.alphaTex.AlphaTexParser(source).read();
-  let beatCount = 0;
-  let noteCount = 0;
-  for (const bar of tree.bars)
-    for (const beat of bar.beats) {
-      const repeat = beat.beatMultiplierValue?.value ?? 1;
-      beatCount += repeat;
-      noteCount += repeat * (beat.notes?.notes.length ?? 0);
-      if (
-        !Number.isInteger(repeat) ||
-        repeat < 1 ||
-        beatCount > 16384 ||
-        noteCount > 20000
-      )
-        throw new Error('The score exceeds the supported notation complexity.');
-    }
+  // A native default lets explicit opening declarations, including hidden ones, take precedence.
+  const prefix = '\\tempo 60\n';
+  const parser = new importer.alphaTex.AlphaTexParser(prefix + source);
   const reader = new importer.AlphaTexImporter();
-  reader.initFromString(source, settings);
-  const score = reader.readScore();
+  reader.initFromString(prefix + source, settings);
+  let score: model.Score;
+  try {
+    const tree = parser.read();
+    let beatCount = 0;
+    let noteCount = 0;
+    for (const bar of tree.bars)
+      for (const beat of bar.beats) {
+        const repeat = beat.beatMultiplierValue?.value ?? 1;
+        beatCount += repeat;
+        noteCount += repeat * (beat.notes?.notes.length ?? 0);
+        if (
+          !Number.isInteger(repeat) ||
+          repeat < 1 ||
+          beatCount > 16384 ||
+          noteCount > 20000
+        )
+          throw new Error(
+            'The score exceeds the supported notation complexity.',
+          );
+      }
+    score = reader.readScore();
+  } catch (error) {
+    if (
+      !(error instanceof importer.UnsupportedFormatError) &&
+      !(error instanceof importer.AlphaTexErrorWithDiagnostics) &&
+      !parser.lexer.lexerDiagnostics.hasErrors &&
+      !parser.parserDiagnostics.hasErrors
+    )
+      throw error;
+    const offsets = [0];
+    for (const point of source)
+      offsets.push((offsets.at(-1) ?? 0) + point.length);
+    const diagnostics = new Map<string, NotationDiagnostic>();
+    for (const diagnostic of [
+      ...reader.lexerDiagnostics.items,
+      ...reader.parserDiagnostics.items,
+      ...reader.semanticDiagnostics.items,
+      ...parser.lexer.lexerDiagnostics.items,
+      ...parser.parserDiagnostics.items,
+    ]) {
+      const start = diagnostic.start
+        ? offsets[diagnostic.start.offset - prefix.length]
+        : undefined;
+      const end = diagnostic.end
+        ? offsets[diagnostic.end.offset - prefix.length]
+        : undefined;
+      if (
+        diagnostic.severity ===
+          importer.alphaTex.AlphaTexDiagnosticsSeverity.Error &&
+        start !== undefined &&
+        end !== undefined &&
+        start <= end
+      )
+        diagnostics.set(`${start}:${end}:${diagnostic.message}`, {
+          start,
+          end,
+          message: diagnostic.message,
+        });
+    }
+    throw new NotationParseError([...diagnostics.values()]);
+  }
   validateNotation(score);
+  const bpm = notationOpeningBpm(score);
+  if (!Number.isFinite(bpm) || bpm < 20 || bpm > 600)
+    throw new NotationParseError([]);
   score.backingTrack = undefined;
   return score;
 }

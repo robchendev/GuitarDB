@@ -2,10 +2,15 @@ import { exporter, importer, model } from '@coderline/alphatab';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { importNotation, parseNotationSource } from './notation-import';
+import {
+  importNotation,
+  parseNotationSource,
+  notationOpeningBpm,
+} from './notation-import';
 import { parseNotationFence } from './notation-options';
 import {
   tutorialNotation,
+  inspectTutorialNotation,
   validateTutorialNotation,
 } from './notation-markdown';
 
@@ -32,6 +37,16 @@ describe('local notation import', () => {
     expect(
       await validateTutorialNotation('```tab\n---\n. 3.3.4 4.3.4\n```'),
     ).toBeNull();
+    const body =
+      '😀 Intro\r\n\r\n```tab\r\n---\r\n\\title "😀" . 3.3.4 | \\unknown\r\n```\r\n\r\n```tab\n---\n. 4.3.4\n```';
+    const result = await inspectTutorialNotation(body);
+    expect(result.error).toBe('Invalid tab');
+    expect(result.diagnostics).toHaveLength(1);
+    const diagnostic = result.diagnostics[0];
+    expect(diagnostic?.message).toContain('unknown');
+    expect(
+      diagnostic && body.slice(diagnostic.start, diagnostic.end),
+    ).toContain('unknown');
   });
 
   it('imports MXL root files without an extension and restores original standard staff roles and line counts', async () => {
@@ -91,7 +106,7 @@ describe('local notation import', () => {
 it.each([
   ['```tab\n---\n. 3.3.4\n```', 0],
   ['```tab\r\n---\r\n. 3.3.4\r\n```', 0],
-  ['```tab\ntempo: dotted-quarter = 80\n---\n. 3.3.4\n```', 0],
+  ['```tab\n---\n\\tempo 80 . 3.3.4\n```', 0],
 ] as const)(
   'uses recognized CommonMark fences for prose length: %s',
   (body, expected) => {
@@ -100,35 +115,30 @@ it.each([
 );
 
 it.each([
-  'quarter = 20',
-  'quarter = 60',
-  'dotted-quarter = 80',
-  'dotted-quarter = 600',
-])('reads an explicit beat-unit tempo: %s', (setting) => {
-  const source = '. 3.3.4';
-  const [unit, , bpm] = setting.split(' ');
-  expect(
-    parseNotationFence(`\`\`\`tab\ntempo: ${setting}\n---\n${source}\n\`\`\``),
-  ).toMatchObject({
-    source,
-    options: { tempo: { unit, bpm: Number(bpm) } },
-  });
-});
+  ['. 3.3.4', 60],
+  ['\\tempo 20 . 3.3.4', 20],
+  ['\\tempo (120 hide) . 3.3.4', 120],
+  ['\\tempo 600 "Fast" . 3.3.4', 600],
+  ['. 3.3.4{tempo 80} 4.3.4', 80],
+  ['\\ts 6 8 . 3.3.8 4.3 5.3 | \\tempo 90 6.3.8', 60],
+])(
+  'uses native opening tempo without changing source: %s',
+  async (source, bpm) => {
+    const body = `\`\`\`tab\n---\n${source}\n\`\`\``;
+    const parsed = parseNotationFence(body);
+    expect(parsed?.source).toBe(source);
+    expect(notationOpeningBpm(await parseNotationSource(source))).toBe(bpm);
+  },
+);
 
-it.each([
-  'eighth = 80',
-  'quarter = 0',
-  'quarter = 19',
-  'quarter = 601',
-  'quarter = NaN',
-  'quarter = 60\ntempo: quarter = 80',
-])('rejects invalid tempo without excluding it from prose: %s', (setting) => {
-  const content = `tempo: ${setting}\n---\n. 3.3.4`;
-  const body = `\`\`\`tab\n${content}\n\`\`\``;
-  expect(parseNotationFence(body)).toBeNull();
-  expect(tutorialNotation(body).proseLength).toBe(body.length);
-  expect(tutorialNotation(body).error).toBeTruthy();
-});
+it.each(['\\tempo 19', '\\tempo (601 hide)'])(
+  'blocks unsupported starting BPM: %s',
+  async (tempo) => {
+    await expect(parseNotationSource(`${tempo} . 3.3.4`)).rejects.toThrow(
+      'Invalid alphaTex (see help TODO)',
+    );
+  },
+);
 
 it.each([
   '```Tab\n---\n. 3.3.4\n```',
@@ -137,6 +147,7 @@ it.each([
   '```tab\n\n---\n. 3.3.4\n```',
   '```tab\nid: 11111111-1111-1111-1111-111111111111\n---\n. 3.3.4\n```',
   '```tab\n ---\n. 3.3.4\n```',
+  '```tab\ntempo: quarter = 60\n---\n. 3.3.4\n```',
 ])('keeps invalid wrappers in prose and reports the error: %s', (body) => {
   expect(tutorialNotation(body)).toMatchObject({
     proseLength: body.length,
