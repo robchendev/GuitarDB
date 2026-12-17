@@ -1,6 +1,6 @@
 import { exporter, importer, model } from '@coderline/alphatab';
 import { strToU8, zipSync } from 'fflate';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { importNotation } from './notation-import';
 import { tutorialProseLength } from './notation-references';
@@ -43,7 +43,6 @@ describe('local notation import', () => {
   });
 
   it('strips score-wide instructions and cover data but preserves section text, lyrics and beat directions without network writes', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
     const score = importer.ScoreLoader.loadAlphaTex('0.1.4 2.1.4');
     score.title = 'Cover title';
     score.instructions = 'File instructions';

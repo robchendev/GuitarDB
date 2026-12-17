@@ -7,13 +7,14 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
+import { deferred } from '@/testing/fixtures';
 
 import { MarkdownEditor } from './markdown-editor';
 import { importNotation } from './notation-import';
 
 vi.mock('./notation-import', () => ({ importNotation: vi.fn() }));
-beforeEach(() => vi.clearAllMocks());
 
 const score = {
   version: 1 as const,
@@ -53,12 +54,8 @@ it('preserves typed multiline Markdown while editing the body', async () => {
 
 it('imports locally at the retained selection without losing edits made during import', async () => {
   const user = userEvent.setup();
-  let resolve!: (value: typeof score) => void;
-  vi.mocked(importNotation).mockReturnValueOnce(
-    new Promise((done) => {
-      resolve = done;
-    }),
-  );
+  const { promise, resolve } = deferred<typeof score>();
+  vi.mocked(importNotation).mockReturnValueOnce(promise);
   render(<Editor initial="Before. selected After." />);
   const body = screen.getByRole<HTMLTextAreaElement>('textbox', {
     name: 'Body (markdown supported)',
