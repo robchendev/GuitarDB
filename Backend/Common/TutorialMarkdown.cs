@@ -14,7 +14,7 @@ public static partial class TutorialMarkdown
   public const int MaxBodyLength = 120_000;
   public const int MaxProseLength = 100_000;
   public const int MaxNotationLength = 32_768;
-  public const int MaxTotalNotationLength = 100_000;
+  public const int MaxTotalNotationLength = 10_000;
   public const int MaxNotationBlocks = 20;
   private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().Build();
 

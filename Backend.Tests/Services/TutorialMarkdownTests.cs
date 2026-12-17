@@ -69,14 +69,14 @@ public class TutorialMarkdownTests
   public void Bounds_draft_sources_without_requiring_valid_native_alphaTex()
   {
     static string Fence(string source) => $"```tab\n---\n{source}\n```";
-    var source = new string('a', TutorialMarkdown.MaxNotationLength - 2) + "😀";
+    var source = new string('a', TutorialMarkdown.MaxTotalNotationLength - 2) + "😀";
     Assert.Null(TutorialMarkdown.Validate(Fence(source), draft: true));
     var oversized = Fence(source + "a");
     Assert.NotNull(TutorialMarkdown.Validate(oversized, draft: true));
     Assert.NotNull(TutorialMarkdown.Validate(Fence("0.6.4" + new string('\r', TutorialMarkdown.MaxNotationLength))));
-    var aggregate = string.Join("\n", Enumerable.Repeat(Fence(new string('a', 25_000)), 4));
+    var aggregate = string.Join("\n", Enumerable.Repeat(Fence(new string('a', 2_500)), 4));
     Assert.Null(TutorialMarkdown.Validate(aggregate, draft: true));
-    Assert.NotNull(TutorialMarkdown.Validate(aggregate.Replace("---\n", "---\nb", StringComparison.Ordinal), draft: true));
+    Assert.NotNull(TutorialMarkdown.Validate(aggregate + "\n" + Fence("a"), draft: true));
     var blocks = string.Join("\n", Enumerable.Repeat(Fence("0.6.4"), 20));
     Assert.Null(TutorialMarkdown.Validate(blocks));
     Assert.NotNull(TutorialMarkdown.Validate(blocks + "\n" + Fence("0.6.4")));

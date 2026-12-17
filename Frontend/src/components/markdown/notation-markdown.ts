@@ -40,8 +40,8 @@ export function tutorialNotation(body: string) {
     error:
       blockCount > 20
         ? 'A tutorial can contain at most 20 notation blocks.'
-        : sourceLength > 100_000
-          ? 'Notation source exceeds 100000 characters.'
+        : sourceLength > 10_000
+          ? 'Notation source exceeds 10000 characters.'
           : invalid
             ? 'Invalid tab'
             : null,
