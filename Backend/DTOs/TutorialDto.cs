@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using Backend.Common;
 using Backend.DTOs.Abstract;
 using Backend.DTOs.Interfaces;
-using Backend.Common;
 
 namespace Backend.DTOs;
 
