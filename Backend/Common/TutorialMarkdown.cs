@@ -172,5 +172,4 @@ public static partial class TutorialMarkdown
 
   [GeneratedRegex(@"^[A-Za-z0-9_-]{11}$")]
   private static partial Regex VideoId();
-
 }
