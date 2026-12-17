@@ -9,11 +9,11 @@ import type { NotationOptions } from './notation-options';
 export function NotationBlock({
   source,
   options,
-  allowDownload = false,
+  allowDownload,
 }: {
   source: string;
   options: NotationOptions;
-  allowDownload?: boolean;
+  allowDownload: boolean;
 }) {
   const [result, setResult] = useState<{
     source: string;
