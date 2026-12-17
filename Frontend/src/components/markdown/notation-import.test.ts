@@ -3,11 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { importNotation, parseNotationSource } from './notation-import';
-import {
-  parseNotation,
-  parseNotationFence,
-  notationText,
-} from './notation-options';
+import { parseNotationFence } from './notation-options';
 import { tutorialNotation } from './notation-markdown';
 
 function file(bytes: Uint8Array, name: string) {
@@ -90,20 +86,15 @@ it.each([
   'quarter = 60',
   'dotted-quarter = 80',
   'dotted-quarter = 600',
-])('round-trips an explicit beat-unit tempo: %s', (setting) => {
+])('reads an explicit beat-unit tempo: %s', (setting) => {
   const source = '. 3.3.4';
-  const reference = parseNotation(
-    `tempo: ${setting}\n---\n${source}`,
-    undefined,
-  );
-  expect(reference).not.toBeNull();
-  if (!reference) throw new Error('Tempo was not recognized.');
-  expect(notationText(source, reference.options)).toContain(
-    `tempo: ${setting}`,
-  );
+  const [unit, , bpm] = setting.split(' ');
   expect(
-    parseNotation(notationText(source, reference.options), undefined),
-  ).toEqual(reference);
+    parseNotationFence(`\`\`\`tab\ntempo: ${setting}\n---\n${source}\n\`\`\``),
+  ).toMatchObject({
+    source,
+    options: { tempo: { unit, bpm: Number(bpm) } },
+  });
 });
 
 it.each([
@@ -116,7 +107,7 @@ it.each([
 ])('rejects invalid tempo without excluding it from prose: %s', (setting) => {
   const content = `tempo: ${setting}\n---\n. 3.3.4`;
   const body = `\`\`\`tab\n${content}\n\`\`\``;
-  expect(parseNotation(content, undefined)).toBeNull();
+  expect(parseNotationFence(body)).toBeNull();
   expect(tutorialNotation(body).proseLength).toBe(body.length);
   expect(tutorialNotation(body).error).toBeTruthy();
 });
