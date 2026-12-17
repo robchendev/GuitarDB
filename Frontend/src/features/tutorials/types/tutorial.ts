@@ -5,6 +5,7 @@ import { revisionMetadataSchema } from '@/types/revisions';
 import {
   maxTutorialBodyLength,
   tutorialNotation,
+  validateTutorialNotation,
 } from '@/components/markdown/notation-markdown';
 
 export const tutorialTagSchema = z.object({
@@ -60,10 +61,13 @@ export const tutorialInputSchema = z.object({
     .string()
     .min(1)
     .max(maxTutorialBodyLength)
-    .superRefine((value, context) => {
+    .superRefine(async (value, context) => {
       const notation = tutorialNotation(value);
-      if (notation.error)
-        context.addIssue({ code: 'custom', message: notation.error });
+      const error =
+        value.length <= maxTutorialBodyLength
+          ? await validateTutorialNotation(value)
+          : null;
+      if (error) context.addIssue({ code: 'custom', message: error });
       if (notation.proseLength > 100_000)
         context.addIssue({
           code: 'custom',

@@ -4,6 +4,7 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
 import { parseNotationFence } from './notation-options';
+import { NotationError } from './notation-error';
 import { httpsUrl, youtubeVideoId } from './youtube';
 
 const NotationBlock = lazy(() =>
@@ -136,7 +137,7 @@ const components: Components = {
             />
           </Suspense>
         );
-      return <p role="alert">The Tab block is invalid.</p>;
+      return <NotationError />;
     }
     if (
       code?.type === 'element' &&

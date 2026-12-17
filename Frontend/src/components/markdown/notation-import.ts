@@ -237,7 +237,25 @@ export async function parseNotationSource(source: string) {
   const { importer, Settings, LogLevel } = await import('@coderline/alphatab');
   const settings = new Settings();
   settings.core.logLevel = LogLevel.None;
-  const score = importer.ScoreLoader.loadAlphaTex(source, settings);
+  const tree = new importer.alphaTex.AlphaTexParser(source).read();
+  let beatCount = 0;
+  let noteCount = 0;
+  for (const bar of tree.bars)
+    for (const beat of bar.beats) {
+      const repeat = beat.beatMultiplierValue?.value ?? 1;
+      beatCount += repeat;
+      noteCount += repeat * (beat.notes?.notes.length ?? 0);
+      if (
+        !Number.isInteger(repeat) ||
+        repeat < 1 ||
+        beatCount > 16384 ||
+        noteCount > 20000
+      )
+        throw new Error('The score exceeds the supported notation complexity.');
+    }
+  const reader = new importer.AlphaTexImporter();
+  reader.initFromString(source, settings);
+  const score = reader.readScore();
   validateNotation(score);
   score.backingTrack = undefined;
   return score;

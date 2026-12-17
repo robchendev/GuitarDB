@@ -2,6 +2,7 @@ import type { model } from '@coderline/alphatab';
 import { useEffect, useState } from 'react';
 
 import { parseNotationSource } from './notation-import';
+import { NotationError } from './notation-error';
 import { NotationView } from './notation-view';
 import type { NotationOptions } from './notation-options';
 
@@ -42,7 +43,7 @@ export function NotationBlock({
   }, [source]);
   if (result?.source !== source)
     return <p role="status">Loading notation...</p>;
-  if (result.error) return <p role="alert">{result.error}</p>;
+  if (result.error) return <NotationError />;
   return result.score ? (
     <NotationView
       notation={result.score}

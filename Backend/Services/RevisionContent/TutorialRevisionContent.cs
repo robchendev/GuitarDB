@@ -38,7 +38,7 @@ public class TutorialRevisionContent(DataContext context)
       return "Name must contain between 1 and 200 characters.";
     if (input.Body == null || (!draft && string.IsNullOrWhiteSpace(input.Body)))
       return "Body must contain between 1 and 100000 characters.";
-    if (TutorialMarkdown.Validate(input.Body) is { } mediaError) return mediaError;
+    if (TutorialMarkdown.Validate(input.Body, draft) is { } mediaError) return mediaError;
     if (input.TagIds == null || input.TagIds.Count > 100 || input.TagIds.Any(id => id <= 0)
       || input.TagIds.Distinct().Count() != input.TagIds.Count)
       return "Tag IDs must be positive, unique, and contain at most 100 entries.";

@@ -1,4 +1,7 @@
 using System.Text.RegularExpressions;
+using AlphaTab;
+using AlphaTab.Importer;
+using AlphaTab.Importer.AlphaTex;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
@@ -20,7 +23,7 @@ public static partial class TutorialMarkdown
       .Where(block => IsTab(block) && TryNotationSource(body, block, out _))
       .Sum(block => block.Span.Length);
 
-  public static string? Validate(string body)
+  public static string? Validate(string body, bool draft = false)
   {
     if (body.Length > MaxBodyLength || ProseLength(body) > MaxProseLength)
       return "Body exceeds the supported length.";
@@ -45,13 +48,53 @@ public static partial class TutorialMarkdown
     var totalNotationLength = 0;
     foreach (var block in notation)
     {
-      if (!TryNotationSource(body, block, out var source))
+      var recognized = TryNotationSource(body, block, out var source);
+      var length = recognized ? source.Length : block.Span.Length;
+      if (length > MaxNotationLength)
         return "Invalid Tab options or alphaTex source length.";
-      totalNotationLength += source.Length;
+      totalNotationLength += length;
+      if (draft) continue;
+      if (!recognized)
+        return "Invalid Tab options or alphaTex source length.";
+      if (totalNotationLength > MaxTotalNotationLength)
+        return "Total alphaTex source exceeds the supported length.";
+      if (ValidateNotation(source) is { } error) return error;
     }
     if (totalNotationLength > MaxTotalNotationLength)
       return "Total alphaTex source exceeds the supported length.";
     return null;
+  }
+
+  private static string? ValidateNotation(string source)
+  {
+    try
+    {
+      var tree = new AlphaTexParser(source).Read();
+      double beatCount = 0, noteCount = 0;
+      foreach (var beat in tree.Bars.SelectMany(bar => bar.Beats))
+      {
+        var repeat = beat.BeatMultiplierValue?.Value ?? 1;
+        beatCount += repeat;
+        noteCount += repeat * (beat.Notes?.Notes.Count ?? 0);
+        if (!double.IsFinite(repeat) || repeat < 1 || repeat != Math.Truncate(repeat)
+          || beatCount > 16_384 || noteCount > 20_000)
+          return "The score exceeds the supported notation complexity.";
+      }
+      var importer = new AlphaTexImporter();
+      importer.InitFromString(source, new Settings());
+      var score = importer.ReadScore();
+      var staves = score.Tracks.SelectMany(track => track.Staves).ToArray();
+      var beats = staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices)
+        .SelectMany(voice => voice.Beats).ToArray();
+      return score.MasterBars.Count is 0 or > 1024 || staves.Length is 0 or > 16
+        || beats.Length > 16_384 || beats.Sum(beat => beat.Notes.Count) > 20_000
+          ? "The score exceeds the supported notation complexity."
+          : null;
+    }
+    catch (AlphaTabError)
+    {
+      return "Invalid tab";
+    }
   }
 
   private static bool IsTab(FencedCodeBlock block)

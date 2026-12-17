@@ -41,6 +41,7 @@ export function EntityForm<
   draft,
   revertVersion,
   showIds = true,
+  publicationBlocked = false,
 }: {
   label: string;
   mode: EditorMode;
@@ -60,6 +61,7 @@ export function EntityForm<
   draft?: DraftOptions<Input> | undefined;
   revertVersion?: number | undefined;
   showIds?: boolean;
+  publicationBlocked?: boolean;
 }) {
   const headingId = useId();
   const form = useForm<Input, unknown, Output>({
@@ -120,6 +122,7 @@ export function EntityForm<
           void form.handleSubmit(async (values) => {
             if (
               locked ||
+              publicationBlocked ||
               publicationRestriction ||
               pending ||
               drafts.saving ||
@@ -283,6 +286,7 @@ export function EntityForm<
               disabled={
                 locked ||
                 Boolean(publicationRestriction) ||
+                publicationBlocked ||
                 pending ||
                 drafts.saving ||
                 drafts.conflict ||
