@@ -19,7 +19,8 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
   : IRevisionService
 {
   public Task<ServiceResult<int>> SubmitAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TInput input, RevisionActor actor)
+    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TInput input, RevisionActor actor,
+    Func<Task<ServiceResult<int>?>>? prepare = null, CancellationToken ct = default)
     where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
@@ -37,8 +38,10 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
           r.Id == input.BaseRevisionId && r.Status == RevisionStatus.Committed);
         if (parent == null) return ServiceResult<int>.Failure(400, "The starting committed revision is required to save an edit draft.");
       }
-      var error = ValidateInput(input, input.SaveAsDraft)
-        ?? (input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity));
+      var error = ValidateInput(input, input.SaveAsDraft);
+      if (error != null) return ServiceResult<int>.Failure(400, error);
+      if (prepare != null && await prepare() is { } preparationError) return preparationError;
+      error = input.SaveAsDraft ? await content.ValidateDraftAsync(input, entity) : await content.ValidateAsync(input, entity);
       if (error != null) return ServiceResult<int>.Failure(400, error);
       if (!input.SaveAsDraft && await PublicationErrorAsync(userId, entity) is { } permissionError)
         return ServiceResult<int>.Failure(403, permissionError);
@@ -62,10 +65,11 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       if (!input.SaveAsDraft)
         return await CommitAsync(content, entity, parent, revision, userId);
       return ServiceResult<int>.Success(200, metadata.Id);
-    });
+    }, ct);
 
   public Task<ServiceResult<int>> EditAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, TInput input, RevisionActor actor)
+    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, TInput input, RevisionActor actor,
+    Func<Task<ServiceResult<int>?>>? prepare = null, CancellationToken ct = default)
     where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
@@ -85,8 +89,10 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
         return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
       var entity = entityId == null ? null : await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
       if (entityId != null && entity == null) return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
-      var error = ValidateInput(input, !input.SubmitDraft)
-        ?? (input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity));
+      var error = ValidateInput(input, !input.SubmitDraft);
+      if (error != null) return ServiceResult<int>.Failure(400, error);
+      if (prepare != null && await prepare() is { } preparationError) return preparationError;
+      error = input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity);
       RevisionMetadata? parent = null;
       if (input.SubmitDraft)
       {
@@ -111,7 +117,7 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       return input.SubmitDraft
         ? await CommitAsync(content, entity, parent, revision, userId)
         : ServiceResult<int>.Success(200, revisionId);
-    });
+    }, ct);
 
   private async Task<string?> PublicationErrorAsync<TEntity>(int userId, TEntity? entity)
     where TEntity : class, IRevisableEntity
@@ -229,16 +235,18 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
     metadata.UpdatedById = actorId;
   }
 
-  private async Task<ServiceResult<int>> ExecuteAsync(RevisionActor actor, Func<int, Task<ServiceResult<int>>> work)
+  private async Task<ServiceResult<int>> ExecuteAsync(RevisionActor actor, Func<int, Task<ServiceResult<int>>> work,
+    CancellationToken ct = default)
   {
     if (actor.UserId == null) return ServiceResult<int>.Failure(401, "Sign in to continue.");
     try
     {
-      await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+      await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
       var result = await work(actor.UserId.Value);
       if (!result.IsSuccess) return result;
-      if (context.ChangeTracker.HasChanges()) await context.SaveChangesAsync();
-      await transaction.CommitAsync();
+      if (context.ChangeTracker.HasChanges()) await context.SaveChangesAsync(ct);
+      ct.ThrowIfCancellationRequested();
+      await transaction.CommitAsync(ct);
       return result;
     }
     catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))

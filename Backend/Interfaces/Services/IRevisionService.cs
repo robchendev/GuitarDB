@@ -10,12 +10,14 @@ namespace Backend.Interfaces.Services;
 public interface IRevisionService
 {
   Task<ServiceResult<int>> SubmitAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TInput input, RevisionActor actor)
+    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TInput input, RevisionActor actor,
+    Func<Task<ServiceResult<int>?>>? prepare = null, CancellationToken ct = default)
     where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto;
   Task<ServiceResult<int>> EditAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, TInput input, RevisionActor actor)
+    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, TInput input, RevisionActor actor,
+    Func<Task<ServiceResult<int>?>>? prepare = null, CancellationToken ct = default)
     where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto;

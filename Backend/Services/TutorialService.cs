@@ -13,7 +13,7 @@ namespace Backend.Services;
 
 public class TutorialService(
   TutorialRepository repository, DataContext context, IRevisionService revisions,
-  NotationScoreRepository scores,
+  NotationScoreService scores,
   IRevisionContent<Tutorial, TutorialRevision, TutorialCreateRevisionDto> content,
   ILogger<TutorialService> logger)
 {
@@ -36,29 +36,29 @@ public class TutorialService(
   public Task<ServiceResult<object>> DeleteAsync(int id)
     => EntityDeletion.DeleteAsync(context, logger, "Tutorial", id, repository.DeleteAsync);
 
-  public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateInitialRevisionAsync(TutorialCreateRevisionDto input, RevisionActor actor)
+  public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateInitialRevisionAsync(TutorialCreateRevisionDto input, RevisionActor actor,
+    IReadOnlyList<IFormFile>? files = null, CancellationToken ct = default)
   {
-    if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
-      return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
-    return await (await revisions.SubmitAsync(content, null, input, actor))
+    return await (await revisions.SubmitAsync(content, null, input, actor,
+      () => scores.PrepareAsync(input.Body, files ?? [], actor, ct), ct))
       .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
   }
-  public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor)
+  public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor,
+    IReadOnlyList<IFormFile>? files = null, CancellationToken ct = default)
   {
     if (await repository.GetByIdAsync(id, actor.UserId) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Tutorial not found.");
-    if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
-      return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
-    return await (await revisions.SubmitAsync(content, id, input, actor))
+    return await (await revisions.SubmitAsync(content, id, input, actor,
+      () => scores.PrepareAsync(input.Body, files ?? [], actor, ct), ct))
       .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
   }
-  public async Task<ServiceResult<TutorialRevisionSnapshotDto>> UpdateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor)
+  public async Task<ServiceResult<TutorialRevisionSnapshotDto>> UpdateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor,
+    IReadOnlyList<IFormFile>? files = null, CancellationToken ct = default)
   {
     if (await repository.GetRevisionSnapshotAsync(id, actor.UserId) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Private draft not found.");
-    if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
-      return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
-    return await (await revisions.EditAsync(content, id, input, actor))
+    return await (await revisions.EditAsync(content, id, input, actor,
+      () => scores.PrepareAsync(input.Body, files ?? [], actor, ct), ct))
       .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
   }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> GetRevisionSnapshotAsync(int id, RevisionActor actor)

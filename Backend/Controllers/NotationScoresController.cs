@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using Backend.Extensions;
 using Backend.Services;
-using Backend.Services.Notation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -11,12 +10,6 @@ namespace Backend.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class NotationScoresController(NotationScoreService scores) : BaseApiController
 {
-  [Authorize, HttpPost]
-  [RequestSizeLimit(NotationImporter.MaxUploadBytes + 65536)]
-  [RequestFormLimits(MultipartBodyLengthLimit = NotationImporter.MaxUploadBytes + 65536)]
-  public async Task<IActionResult> Create([FromForm] IFormFile file, CancellationToken ct)
-    => (await scores.CreateAsync(file, Actor, ct)).ToActionResult();
-
   [AllowAnonymous, HttpGet("{id:guid}")]
   public async Task<IActionResult> Get(Guid id, CancellationToken ct)
   {

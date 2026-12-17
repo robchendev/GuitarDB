@@ -5,6 +5,14 @@ namespace Backend.Tests.Services;
 public class TutorialMarkdownTests
 {
   [Theory]
+  [InlineData("```tab\nid: 11111111-1111-1111-1111-111111111111\n```", 0)]
+  [InlineData("```Tab\r\nid: 11111111-1111-1111-1111-111111111111\r\n```", 0)]
+  [InlineData("> ```tab\n> id: 11111111-1111-1111-1111-111111111111\n> ```", 2)]
+  [InlineData("```tab\nid: not-an-id\n```", 24)]
+  public void Prose_length_excludes_only_recognized_fenced_references(string body, int expected)
+    => Assert.Equal(expected, TutorialMarkdown.ProseLength(body));
+
+  [Theory]
   [InlineData("![Finger position](https://images.example.test/fingering.png)")]
   [InlineData("```youtube\nhttps://www.youtube.com/watch?v=abcdefghijk\nA fingerpicking demonstration\n```")]
   [InlineData("```youtube\nhttps://youtu.be/abcdefghijk\n```")]

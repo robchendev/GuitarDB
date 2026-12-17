@@ -8,10 +8,20 @@ namespace Backend.Common;
 
 public static partial class TutorialMarkdown
 {
+  public const int MaxBodyLength = 120_000;
+  public const int MaxProseLength = 100_000;
   private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().Build();
+
+  public static int ProseLength(string body)
+    => body.Length - Markdown.Parse(body, Pipeline).Descendants<FencedCodeBlock>()
+      .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase)
+        && TryNotationId(block, out _))
+      .Sum(block => block.Span.Length);
 
   public static string? Validate(string body)
   {
+    if (body.Length > MaxBodyLength || ProseLength(body) > MaxProseLength)
+      return "Body exceeds the supported length.";
     var document = Markdown.Parse(body, Pipeline);
     foreach (var image in document.Descendants<LinkInline>().Where(link => link.IsImage))
     {

@@ -63,6 +63,8 @@ public static class NotationImporter
     score.Music = "";
     score.Copyright = "";
     score.Tab = "";
+    score.Instructions = "";
+    score.Notices = "";
     score.Style?.HeaderAndFooter.Clear();
     var staves = score.Tracks.SelectMany(t => t.Staves).ToArray();
     var beats = staves.SelectMany(s => s.Bars).SelectMany(b => b.Voices).SelectMany(v => v.Beats).ToArray();

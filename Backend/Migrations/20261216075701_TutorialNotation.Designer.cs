@@ -1778,8 +1778,8 @@ namespace Backend.Migrations
 
                     b.Property<string>("Body")
                         .IsRequired()
-                        .HasMaxLength(100000)
-                        .HasColumnType("character varying(100000)")
+                        .HasMaxLength(120000)
+                        .HasColumnType("character varying(120000)")
                         .HasColumnName("body");
 
                     b.Property<string>("Name")
@@ -1993,8 +1993,8 @@ namespace Backend.Migrations
 
                     b.Property<string>("Body")
                         .IsRequired()
-                        .HasMaxLength(100000)
-                        .HasColumnType("character varying(100000)")
+                        .HasMaxLength(120000)
+                        .HasColumnType("character varying(120000)")
                         .HasColumnName("body");
 
                     b.Property<DateTime>("CreatedAt")
