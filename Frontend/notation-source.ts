@@ -112,6 +112,7 @@ export function notationSourceArchive(
       ],
       {
         maxBuffer: 16 * 1024 * 1024,
+        env: { ...process.env, COPYFILE_DISABLE: '1' },
       },
     );
   } finally {
