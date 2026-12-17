@@ -1,4 +1,6 @@
 using System.Text.Json;
+using AlphaTab;
+using AlphaTab.Importer;
 using Backend.Common;
 using Backend.Data.Seed;
 using Backend.Entities;
@@ -53,6 +55,18 @@ public sealed class TutorialImportTests
       var number = int.Parse(tutorial.SourceKey!.Split(':')[^1], System.Globalization.CultureInfo.InvariantCulture);
       var sourceText = File.ReadAllText(Path.Combine("Data", "Seed", "SeedData", "TutorialNotation", $"{number:D2}.alphatex"));
       Assert.Contains("---\n" + sourceText.TrimEnd('\r', '\n') + "\n```", snapshot.Body);
+      var importer = new AlphaTexImporter();
+      importer.InitFromString(sourceText, new Settings());
+      var score = importer.ReadScore();
+      Assert.Equal(60, score.MasterBars[0].TempoAutomations.Last(tempo => tempo.RatioPosition == 0).Value);
+      var beats = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+        .SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty || voice.Bar.IsEmpty && voice.Index == 0)
+        .SelectMany(voice => voice.Beats).ToArray();
+      var wristThump = beats.Any(beat => beat.Text?.Trim() == "O") ? "enabled" : "disabled";
+      var thumbSlapSound = beats.Any(beat => beat.Notes.Any(note => note.IsDead && !note.IsGhost && !note.IsPercussion))
+        ? "enabled" : "disabled";
+      Assert.Contains($"wrist-thump: {wristThump}\n", snapshot.Body);
+      Assert.Contains($"thumb-slap: {thumbSlapSound}\n", snapshot.Body);
       Assert.Equal(tutorial.Name, snapshot.Name);
       Assert.Equal(tutorial.Body, snapshot.Body);
       Assert.Equal(RevisionStatus.Committed, snapshot.RevisionMetadata.Status);
