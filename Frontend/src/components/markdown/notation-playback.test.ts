@@ -95,7 +95,7 @@ describe('notation playback', () => {
 
   it('uses each staff’s native single and double simile sources and deduplicates overlapping voices through repeats', () => {
     const score = importer.ScoreLoader.loadAlphaTex(
-      '. 3.3.4 4.3 5.3 6.3 | 7.3.4 8.3 9.3 10.3 | 1.3.1 | 1.3.1 | 1.3.1',
+      '. 3.3.4 4.3 5.3 6.3 | 7.3.4 8.3 9.3 10.3 | 1.3.1 | 1.3.1 | 1.3.1 | 1.3.1 | 1.3.1',
     );
     const staff = at(at(score.tracks).staves);
     beat(staff, 0, 1).text = 'O';
@@ -105,7 +105,9 @@ describe('notation playback', () => {
     at(beat(staff, 1, 3).notes).isGhost = true;
     at(staff.bars, 2).simileMark = model.SimileMark.FirstOfDouble;
     at(staff.bars, 3).simileMark = model.SimileMark.SecondOfDouble;
-    at(staff.bars, 4).simileMark = model.SimileMark.Simple;
+    at(staff.bars, 4).simileMark = model.SimileMark.FirstOfDouble;
+    at(staff.bars, 5).simileMark = model.SimileMark.SecondOfDouble;
+    at(staff.bars, 6).simileMark = model.SimileMark.Simple;
     const overlapping = new model.Voice();
     at(staff.bars).addVoice(overlapping);
     for (let i = 0; i < 4; i++) {
@@ -129,7 +131,7 @@ describe('notation playback', () => {
       model.JsonConverter.scoreToJsObject(score),
     );
     at(restored.masterBars).isRepeatStart = true;
-    at(restored.masterBars, 4).repeatCount = 2;
+    at(restored.masterBars, 6).repeatCount = 2;
     restored.rebuildRepeatGroups();
     const { file, lookup } = generate(restored);
     addNotationPercussion(file, restored, lookup, {
@@ -141,12 +143,16 @@ describe('notation playback', () => {
       [5760, 37],
       [8640, 36],
       [13440, 37],
-      [17280, 37],
-      [20160, 36],
+      [16320, 36],
+      [21120, 37],
       [24960, 37],
       [27840, 36],
       [32640, 37],
-      [36480, 37],
+      [35520, 36],
+      [40320, 37],
+      [43200, 36],
+      [48000, 37],
+      [51840, 37],
     ]);
     const normal = notes(file, 0).map(([tick]) => tick);
     for (const [tick, key] of notes(file, 9))
