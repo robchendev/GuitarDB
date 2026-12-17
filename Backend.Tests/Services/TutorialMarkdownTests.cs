@@ -28,7 +28,10 @@ public class TutorialMarkdownTests
   [InlineData("```youtube\nA demonstration without its URL\n```")]
   [InlineData("![Finger position][image]\n\n[image]: http://images.example.test/fingering.png")]
   public void Rejects_unsupported_media_with_an_explanation(string body)
-    => Assert.False(string.IsNullOrWhiteSpace(TutorialMarkdown.Validate(body)));
+  {
+    Assert.False(string.IsNullOrWhiteSpace(TutorialMarkdown.Validate(body)));
+    Assert.False(string.IsNullOrWhiteSpace(TutorialMarkdown.Validate(body, draft: true)));
+  }
 
   [Theory]
   [InlineData("quarter = 20")]
@@ -55,6 +58,7 @@ public class TutorialMarkdownTests
   {
     var body = $"```tab\ntempo: {tempo}\n---\n0.6.4\n```";
     Assert.NotNull(TutorialMarkdown.Validate(body));
+    Assert.Null(TutorialMarkdown.Validate(body, draft: true));
     Assert.Equal(body.Length, TutorialMarkdown.ProseLength(body));
   }
 
@@ -73,24 +77,26 @@ public class TutorialMarkdownTests
   public void Rejects_invalid_wrappers_without_excluding_their_text(string body)
   {
     Assert.NotNull(TutorialMarkdown.Validate(body));
+    Assert.Null(TutorialMarkdown.Validate(body, draft: true));
     Assert.Equal(body.Length, TutorialMarkdown.ProseLength(body));
   }
 
   [Fact]
-  public void Bounds_each_source_aggregate_source_and_block_count_without_parsing_native_alphaTex()
+  public void Bounds_draft_sources_without_requiring_valid_native_alphaTex()
   {
     static string Fence(string source) => $"```tab\n---\n{source}\n```";
     var source = new string('a', TutorialMarkdown.MaxNotationLength - 2) + "😀";
-    Assert.Null(TutorialMarkdown.Validate(Fence(source)));
+    Assert.Null(TutorialMarkdown.Validate(Fence(source), draft: true));
     var oversized = Fence(source + "a");
-    Assert.NotNull(TutorialMarkdown.Validate(oversized));
+    Assert.NotNull(TutorialMarkdown.Validate(oversized, draft: true));
     Assert.Equal(oversized.Length, TutorialMarkdown.ProseLength(oversized));
     Assert.NotNull(TutorialMarkdown.Validate(Fence("0.6.4" + new string('\r', TutorialMarkdown.MaxNotationLength))));
     var aggregate = string.Join("\n", Enumerable.Repeat(Fence(new string('a', 25_000)), 4));
-    Assert.Null(TutorialMarkdown.Validate(aggregate));
-    Assert.NotNull(TutorialMarkdown.Validate(aggregate.Replace("---\n", "---\nb", StringComparison.Ordinal)));
+    Assert.Null(TutorialMarkdown.Validate(aggregate, draft: true));
+    Assert.NotNull(TutorialMarkdown.Validate(aggregate.Replace("---\n", "---\nb", StringComparison.Ordinal), draft: true));
     var blocks = string.Join("\n", Enumerable.Repeat(Fence("0.6.4"), 20));
     Assert.Null(TutorialMarkdown.Validate(blocks));
     Assert.NotNull(TutorialMarkdown.Validate(blocks + "\n" + Fence("0.6.4")));
+    Assert.NotNull(TutorialMarkdown.Validate(blocks + "\n" + Fence("0.6.4"), draft: true));
   }
 }

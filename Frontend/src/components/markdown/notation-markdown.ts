@@ -8,6 +8,7 @@ export function tutorialNotation(body: string) {
   let sourceLength = 0;
   let proseLength = body.length;
   let invalid = false;
+  const sources: string[] = [];
   const visit = (node: Nodes) => {
     if (node.type === 'code' && node.lang?.toLowerCase() === 'tab') {
       const start = node.position?.start.offset;
@@ -19,6 +20,7 @@ export function tutorialNotation(body: string) {
       if (notation && start !== undefined && end !== undefined) {
         blockCount++;
         sourceLength += notation.source.length;
+        sources.push(notation.source);
         proseLength -= end - start;
       } else invalid = true;
     }
@@ -26,9 +28,10 @@ export function tutorialNotation(body: string) {
   };
   visit(fromMarkdown(body));
   return {
+    sources,
     proseLength,
     error: invalid
-      ? 'The Tab block is invalid.'
+      ? 'Invalid tab'
       : blockCount > 20
         ? 'A tutorial can contain at most 20 notation blocks.'
         : sourceLength > 100_000
@@ -38,3 +41,15 @@ export function tutorialNotation(body: string) {
 }
 
 export const maxTutorialBodyLength = 120_000;
+
+export async function validateTutorialNotation(body: string) {
+  const notation = tutorialNotation(body);
+  if (notation.error || !notation.sources.length) return notation.error;
+  try {
+    const { parseNotationSource } = await import('./notation-import');
+    for (const source of notation.sources) await parseNotationSource(source);
+    return null;
+  } catch {
+    return 'Invalid tab';
+  }
+}

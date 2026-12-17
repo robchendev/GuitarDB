@@ -1,13 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Controller, useFormContext } from 'react-hook-form';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
 
 import { EntityForm } from '@/components/entities/entity-form';
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import { MarkdownEditor } from '@/components/markdown/markdown-editor';
-import { maxTutorialBodyLength } from '@/components/markdown/notation-markdown';
+import {
+  maxTutorialBodyLength,
+  tutorialNotation,
+  validateTutorialNotation,
+} from '@/components/markdown/notation-markdown';
 import { TextInput } from '@/components/ui/form/text-input';
 import { TextArea } from '@/components/ui/form/text-area';
 import { draftOptions } from '@/lib/drafts';
@@ -27,9 +31,11 @@ import styles from './tutorial-form.module.css';
 
 function TutorialFields({
   onImportingChange,
+  onPublicationBlockedChange,
   disabled,
 }: {
   onImportingChange: (importing: boolean) => void;
+  onPublicationBlockedChange: (blocked: boolean) => void;
   disabled: boolean;
 }) {
   const {
@@ -37,6 +43,34 @@ function TutorialFields({
     control,
     formState: { errors },
   } = useFormContext<TutorialInput>();
+  const body = useWatch<TutorialInput, 'body'>({ control, name: 'body' });
+  const notation = useMemo(() => tutorialNotation(body), [body]);
+  const [validated, setValidated] = useState<{
+    body: string;
+    error: string | null;
+  } | null>(null);
+  const notationError =
+    notation.error ?? (validated?.body === body ? validated.error : null);
+  const publicationBlocked =
+    Boolean(notationError) ||
+    (notation.sources.length > 0 && validated?.body !== body);
+  useLayoutEffect(
+    () => onPublicationBlockedChange(publicationBlocked),
+    [onPublicationBlockedChange, publicationBlocked],
+  );
+  useEffect(() => {
+    if (notation.error || !notation.sources.length) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void validateTutorialNotation(body).then((error) => {
+        if (active) setValidated({ body, error });
+      });
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [body, notation]);
   const tags = useQuery(tutorialTagsQueryOptions());
   const groups = new Map<
     string | undefined,
@@ -66,7 +100,7 @@ function TutorialFields({
             onBlur={field.onBlur}
             name={field.name}
             inputRef={field.ref}
-            error={errors.body?.message}
+            error={notationError ?? errors.body?.message}
             maxLength={maxTutorialBodyLength}
             onImportingChange={onImportingChange}
             disabled={disabled}
@@ -135,6 +169,7 @@ export function TutorialForm({
 }: TutorialFormProps) {
   const [loaded] = useState(initial);
   const [isImporting, setImporting] = useState(false);
+  const [publicationBlocked, setPublicationBlocked] = useState(false);
   const mutation = useSaveTutorial(
     mode,
     id,
@@ -182,6 +217,7 @@ export function TutorialForm({
         (!('comment' in loaded) || values.comment === loaded.comment)
       }
       pending={mutation.isPending || isImporting}
+      publicationBlocked={publicationBlocked}
       error={mutation.error}
       reload={reload}
       reloading={reloading}
@@ -200,6 +236,7 @@ export function TutorialForm({
       <TutorialFields
         disabled={mutation.isPending}
         onImportingChange={setImporting}
+        onPublicationBlockedChange={setPublicationBlocked}
       />
     </EntityForm>
   );

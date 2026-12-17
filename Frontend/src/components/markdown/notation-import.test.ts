@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { importNotation, parseNotationSource } from './notation-import';
 import { parseNotationFence } from './notation-options';
-import { tutorialNotation } from './notation-markdown';
+import {
+  tutorialNotation,
+  validateTutorialNotation,
+} from './notation-markdown';
 
 function file(bytes: Uint8Array, name: string) {
   const source = new File([], name);
@@ -16,6 +19,21 @@ function file(bytes: Uint8Array, name: string) {
 }
 
 describe('local notation import', () => {
+  it('rejects invalid fences and native source before publication, and accepts repaired notation', async () => {
+    expect(
+      await validateTutorialNotation('Ordinary tutorial prose.'),
+    ).toBeNull();
+    expect(await validateTutorialNotation('```tab\nid: missing\n```')).toBe(
+      'Invalid tab',
+    );
+    expect(
+      await validateTutorialNotation('```tab\n---\n. 3.3.4 | \\unknown\n```'),
+    ).toBe('Invalid tab');
+    expect(
+      await validateTutorialNotation('```tab\n---\n. 3.3.4 4.3.4\n```'),
+    ).toBeNull();
+  });
+
   it('imports MXL root files without an extension and restores original standard staff roles and line counts', async () => {
     const xml = `<score-partwise version="4.0">
       <part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>
@@ -122,7 +140,7 @@ it.each([
 ])('keeps invalid wrappers in prose and reports the error: %s', (body) => {
   expect(tutorialNotation(body)).toMatchObject({
     proseLength: body.length,
-    error: 'The Tab block is invalid.',
+    error: 'Invalid tab',
   });
 });
 
@@ -139,7 +157,7 @@ it('preserves source CRLF and whitespace while enforcing independent source budg
   const tooLarge = block.replace('. 3.3.4', '.  3.3.4');
   expect(tutorialNotation(tooLarge)).toMatchObject({
     proseLength: tooLarge.length,
-    error: 'The Tab block is invalid.',
+    error: 'Invalid tab',
   });
   const aggregate = Array(4).fill(block).join('\n\n');
   expect(tutorialNotation(aggregate)).toMatchObject({

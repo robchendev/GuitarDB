@@ -26,7 +26,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
     using var author = await Member();
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",
       Input(Fence(), tags: [int.MaxValue]), Ct), HttpStatusCode.BadRequest);
-    await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",
+    await Status(await author.PostAsJsonAsync("/api/tutorials",
       Input("```tab\nid: 11111111-1111-1111-1111-111111111111\n```"), Ct), HttpStatusCode.BadRequest);
     await Counts(0);
     await InDatabase(db => db.Database.ExecuteSqlRawAsync("""
@@ -64,6 +64,44 @@ public sealed class TutorialNotationSaveTests : ApiTest
       Input(Fence(), rowVersion: draft.RowVersion), Ct), HttpStatusCode.Forbidden);
     Assert.Equal("Original body", (await Read<TutorialRevisionSnapshotDto>(
       await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct))).Body);
+    await Counts(1);
+  }
+
+  [Fact]
+  public async Task Invalid_notation_round_trips_as_a_draft_but_cannot_publish_until_repaired()
+  {
+    using var author = await Member();
+    var legacy = "Before.\r\n\r\n```tab\r\nid: 11111111-1111-1111-1111-111111111111\r\n```\r\n\r\nAfter.";
+    var draft = await Read<TutorialRevisionSnapshotDto>(
+      await author.PostAsJsonAsync("/api/tutorials?draft=true", Input(legacy), Ct));
+    Assert.Equal("Draft", draft.Status);
+    Assert.Equal(legacy, (await Read<TutorialRevisionSnapshotDto>(
+      await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct))).Body);
+    await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}?submit=true",
+      Input(legacy, rowVersion: draft.RowVersion), Ct), HttpStatusCode.BadRequest);
+
+    var malformed = Fence(". 3.3.4 | \\unknown");
+    draft = await Read<TutorialRevisionSnapshotDto>(
+      await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}",
+        Input(malformed, rowVersion: draft.RowVersion), Ct));
+    await Status(await author.PostAsJsonAsync("/api/tutorials", Input(malformed), Ct), HttpStatusCode.BadRequest);
+    await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}?submit=true",
+      Input(malformed, rowVersion: draft.RowVersion), Ct), HttpStatusCode.BadRequest);
+    var preserved = await Read<TutorialRevisionSnapshotDto>(
+      await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct));
+    Assert.Equal("Draft", preserved.Status);
+    Assert.Equal(malformed, preserved.Body);
+    Assert.Equal(draft.RowVersion, preserved.RowVersion);
+    await InDatabase(async db => Assert.Equal(0, await db.Tutorials.CountAsync(Ct)));
+
+    var repaired = Fence("  . 3.3.4\r\n  4.3.4\r\n\r\n");
+    var committed = await Read<TutorialRevisionSnapshotDto>(
+      await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}?submit=true",
+        Input(repaired, rowVersion: draft.RowVersion), Ct));
+    Assert.Equal("Committed", committed.Status);
+    Assert.Equal(repaired, committed.Body);
+    Assert.Equal(repaired, (await Read<TutorialDto>(
+      await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body);
     await Counts(1);
   }
 

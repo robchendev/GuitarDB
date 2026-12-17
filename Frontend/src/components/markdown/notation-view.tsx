@@ -20,6 +20,7 @@ import actions from '@/components/ui/actions.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 
 import type { NotationOptions } from './notation-options';
+import { NotationError } from './notation-error';
 import { defaultNotationTempo } from './notation-options';
 import { notationStaffRoles } from './notation-staves';
 import { getNotationSoundFont } from './notation-soundfont';
@@ -593,7 +594,7 @@ export function NotationView({
           </button>
         )}
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <NotationError />}
       {audioError && <p role="alert">{audioError}</p>}
       {downloadError && <p role="alert">{downloadError}</p>}
       {rendering && !error && <p role="status">Rendering notation...</p>}

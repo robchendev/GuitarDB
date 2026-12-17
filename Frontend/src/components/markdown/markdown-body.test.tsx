@@ -20,6 +20,16 @@ vi.mock('./notation-block', () => ({
 }));
 
 describe('MarkdownBody', () => {
+  it('renders invalid legacy Tab references as an accessible error instead of code', () => {
+    render(
+      <MarkdownBody
+        body={'```tab\nid: 11111111-1111-1111-1111-111111111111\n```'}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Invalid tab$/);
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
   it('passes exact inline source and options to the lazy notation renderer', async () => {
     render(
       <MarkdownBody
