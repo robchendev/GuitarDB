@@ -1,0 +1,36 @@
+\defaultSystemsLayout 4
+\systemsLayout 4
+\hideDynamics
+\bracketExtendMode nobrackets
+\tuningDisplayMode staff
+\singleTrackTrackNamePolicy hidden
+\firstSystemTrackNameMode fullname
+\firstSystemTrackNameOrientation horizontal
+\otherSystemsTrackNameOrientation horizontal
+\defaultBarNumberDisplay Hide
+\track ("" "s.guit.") {
+  color "#ED7474"
+  systemsLayout (2 2 2 2 2 1 2 2 2 3 1 1 1 1 1 2 1 2 2 2 2 1 1 2 1 2 1 1 1 2 1 2 4 4 4)
+  volume 10
+  balance 8
+  instrument acousticguitarsteel
+}
+  \staff {
+    score
+    tabs
+  }
+    \tuning (E4 B3 G3 D3 A2 E2) {
+      label "Guitar Standard Tuning"
+    }
+    \ts (4 4)
+    \tempo (120 hide)
+    \accidentals auto
+    \clef g2
+    \ottava regular
+    \simile none
+    \ks c
+      3.6{x}.4{txt "1" dy mf instrument acousticguitarsteel beam Down}
+      3.6{x}.4{txt "3" beam Down}
+      (3.6{x} 3.5{x}).8{txt "1" beam Down}
+      (3.6{x} 3.5{x}).8{txt "3" beam Down}
+      r.4{beam Down}

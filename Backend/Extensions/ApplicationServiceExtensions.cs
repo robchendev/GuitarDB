@@ -54,8 +54,6 @@ public static class ApplicationServiceExtensions
     services.AddScoped<TutorialRepository>();
     services.AddScoped<TutorialService>();
     services.AddScoped<TutorialTagService>();
-    services.AddScoped<NotationScoreRepository>();
-    services.AddScoped<NotationScoreService>();
     services.AddScoped<DiscussionNotificationRepository>();
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IPickupRepository, PickupRepository>();

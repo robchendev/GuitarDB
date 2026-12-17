@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -74,37 +73,16 @@ public sealed class TutorialTests : ApiTest
   }
 
   [Fact]
-  public async Task Notation_remains_author_private_until_committed_and_old_revision_references_remain_public()
+  public async Task Inline_notation_remains_in_private_drafts_and_exact_committed_history()
   {
     using var author = await Member();
     using var other = await Member("Other");
     using var moderator = await Member("Moderator", "Moderator");
-    var scoreId = Guid.NewGuid();
-    await InDatabase(async db =>
-    {
-      using var compressed = new MemoryStream();
-      using (var gzip = new GZipStream(compressed, CompressionLevel.Fastest, leaveOpen: true))
-        gzip.Write("{}"u8);
-      db.NotationScores.Add(new NotationScore
-      {
-        Id = scoreId,
-        CreatedById = await db.Users.Where(user => user.UserName == "Author").Select(user => user.Id).SingleAsync(Ct),
-        CompressedData = compressed.ToArray(),
-        UncompressedBytes = 2
-      });
-      await db.SaveChangesAsync(Ct);
-    });
-    var url = $"/api/notationscores/{scoreId}";
-    await Status(await Anonymous.GetAsync(url, Ct), HttpStatusCode.NotFound);
-    await Status(await other.GetAsync(url, Ct), HttpStatusCode.NotFound);
-    await Status(await moderator.GetAsync(url, Ct), HttpStatusCode.NotFound);
-    Assert.Equal("{}", await (await author.GetAsync(url, Ct)).Content.ReadAsStringAsync(Ct));
-    var markdown = $"Intro  text.  \n\n```Tab\nid: {scoreId}\n```\n";
-    await Status(await other.PostAsJsonAsync("/api/tutorials", Content(body: markdown), Ct), HttpStatusCode.BadRequest);
+    const string markdown = "Intro  text.  \n\n```tab\ntempo: dotted-quarter = 80\nthumb-slap: enabled\n---\n\\ts 6 8\n. 3.3.8{txt \"O\"} 4.3 5.3 6.3 7.3 8.3\n```\n";
     var draft = await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync(
       "/api/tutorials?draft=true", Content(body: markdown), Ct));
     await Status(await moderator.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct), HttpStatusCode.NotFound);
-    await Status(await moderator.GetAsync(url, Ct), HttpStatusCode.NotFound);
+    await Status(await Anonymous.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct), HttpStatusCode.NotFound);
     await Status(await other.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}",
       Content(body: markdown, rowVersion: draft.RowVersion), Ct), HttpStatusCode.NotFound);
     var spaced = markdown.Replace("Intro  text.", "Intro   text.");
@@ -114,21 +92,19 @@ public sealed class TutorialTests : ApiTest
     var committed = await Read<TutorialRevisionSnapshotDto>(await author.PatchAsJsonAsync(
       $"/api/tutorials/revisions/{draft.Id}?submit=true", Content(body: spaced, rowVersion: saved.RowVersion), Ct));
     Assert.Equal(spaced, (await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body);
-    Assert.Equal("{}", await (await Anonymous.GetAsync(url, Ct)).Content.ReadAsStringAsync(Ct));
     await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{committed.Id}",
       Content(body: "Cannot edit a committed snapshot", rowVersion: committed.RowVersion), Ct), HttpStatusCode.NotFound);
     var whitespaceOnly = spaced.Replace("Intro   text.", "Intro    text.");
     var updated = await PublishEdit(whitespaceOnly, committed.Id);
     Assert.Equal(whitespaceOnly, updated.Body);
-    var withoutScore = await PublishEdit("No notation in the latest version.", updated.Id);
-    Assert.Equal(3, withoutScore.Version);
-    Assert.Equal("{}", await (await Anonymous.GetAsync(url, Ct)).Content.ReadAsStringAsync(Ct));
-    await InDatabase(async db =>
-    {
-      var referenceIds = await db.TutorialNotationReferences.Where(reference => reference.NotationScoreId == scoreId)
-        .Select(reference => reference.TutorialRevisionId).Order().ToArrayAsync(Ct);
-      Assert.Equal(new[] { committed.Id, updated.Id }.Order(), referenceIds);
-    });
+    var withoutNotation = await PublishEdit("No notation in the latest version.", updated.Id);
+    Assert.Equal(3, withoutNotation.Version);
+    Assert.Equal(spaced, (await Read<TutorialRevisionSnapshotDto>(
+      await Anonymous.GetAsync($"/api/tutorials/revisions/{committed.Id}", Ct))).Body);
+    Assert.Equal(whitespaceOnly, (await Read<TutorialRevisionSnapshotDto>(
+      await Anonymous.GetAsync($"/api/tutorials/revisions/{updated.Id}", Ct))).Body);
+    Assert.Equal(withoutNotation.Body, (await Read<TutorialDto>(
+      await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body);
 
     async Task<TutorialRevisionSnapshotDto> PublishEdit(string body, int baseId)
       => await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync(

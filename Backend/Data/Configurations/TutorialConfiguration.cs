@@ -36,7 +36,6 @@ public class TutorialRevisionConfiguration : IEntityTypeConfiguration<TutorialRe
       .HasForeignKey(e => e.TutorialId).OnDelete(DeleteBehavior.SetNull);
     builder.HasMany(e => e.Tags).WithMany().UsingEntity("TutorialRevisionTags");
     builder.Navigation(e => e.Tags).AutoInclude();
-    builder.Navigation(e => e.NotationReferences).AutoInclude();
   }
 }
 

@@ -10,7 +10,7 @@ namespace Backend.Tests.Integration;
 public sealed class TutorialMigrationTests
 {
   private const string Published = "20261216033631_AddTutorials";
-  private const string Notation = "20261216075701_TutorialNotation";
+  private const string Notation = "20261217063332_InlineTutorialNotation";
   private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
   [Theory]
@@ -46,7 +46,7 @@ public sealed class TutorialMigrationTests
     Assert.False(await Scalar<bool>(context, """
       SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'tutorials' AND column_name = 'is_hidden')
       """));
-    Assert.True(await Scalar<bool>(context, "SELECT to_regclass('tutorial_notation_references') IS NOT NULL"));
+    Assert.False(await Scalar<bool>(context, "SELECT to_regclass('tutorial_notation_references') IS NOT NULL"));
 
     await migrator.MigrateAsync(Published, Ct);
     Assert.Equal(2L, await Scalar<long>(context, "SELECT count(*) FROM tutorials WHERE NOT is_hidden"));
@@ -134,38 +134,35 @@ public sealed class TutorialMigrationTests
   }
 
   [Fact]
-  public async Task Fresh_schema_preserves_notation_reference_and_shared_revision_foreign_keys()
+  public async Task Fresh_schema_preserves_inline_snapshots_and_shared_revision_foreign_keys()
   {
     await using var database = new TestDatabase();
     await database.CreateAsync();
     await using var context = database.CreateContext();
     await context.Database.ExecuteSqlRawAsync("""
+      INSERT INTO tutorials (id, name, body, is_locked, created_at)
+        VALUES (1, 'Published tutorial', 'Exact  body', false, now());
       INSERT INTO revision_metadatas (id, status, comment, created_at) VALUES (1, 1, 'Draft', now());
-      INSERT INTO tutorial_revisions (id, name, body) VALUES (1, 'Draft', 'Score');
-      INSERT INTO notation_scores (id, created_at, uncompressed_bytes, compressed_data)
-        VALUES ('11111111-1111-1111-1111-111111111111', now(), 0, '\x');
-      INSERT INTO tutorial_notation_references (tutorial_revision_id, notation_score_id)
-        VALUES (1, '11111111-1111-1111-1111-111111111111');
+      INSERT INTO tutorial_revisions (id, name, body, tutorial_id)
+        VALUES (1, 'Draft', E'```tab\n---\n0.6.4\n```', 1);
       """, Ct);
-    var author = new User { UserName = "Notation author" };
+    var author = new User { UserName = "Tutorial author" };
     context.Users.Add(author);
     await context.SaveChangesAsync(Ct);
     await context.Database.ExecuteSqlInterpolatedAsync($"""
-      UPDATE notation_scores SET created_by_id = {author.Id}
-      WHERE id = '11111111-1111-1111-1111-111111111111'
+      UPDATE tutorials SET created_by_id = {author.Id} WHERE id = 1
       """, Ct);
     context.Users.Remove(author);
     await context.SaveChangesAsync(Ct);
-    Assert.True(await Scalar<bool>(context, "SELECT created_by_id IS NULL FROM notation_scores"));
-    var restricted = await Assert.ThrowsAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(
-      "DELETE FROM notation_scores WHERE id = '11111111-1111-1111-1111-111111111111'", Ct));
-    Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, restricted.SqlState);
+    Assert.True(await Scalar<bool>(context, "SELECT created_by_id IS NULL FROM tutorials"));
+    await context.Database.ExecuteSqlRawAsync("DELETE FROM tutorials WHERE id = 1", Ct);
+    Assert.True(await Scalar<bool>(context, "SELECT tutorial_id IS NULL FROM tutorial_revisions"));
+    Assert.Equal("```tab\n---\n0.6.4\n```", await Scalar<string>(context, "SELECT body FROM tutorial_revisions"));
+    Assert.Equal(1L, await Scalar<long>(context, "SELECT count(*) FROM revision_metadatas"));
     await context.Database.ExecuteSqlRawAsync("DELETE FROM revision_metadatas WHERE id = 1", Ct);
     Assert.Equal(0L, await Scalar<long>(context, "SELECT count(*) FROM tutorial_revisions"));
-    Assert.Equal(0L, await Scalar<long>(context, "SELECT count(*) FROM tutorial_notation_references"));
-    Assert.Equal(1L, await Scalar<long>(context, "SELECT count(*) FROM notation_scores"));
-    await context.Database.ExecuteSqlRawAsync("DELETE FROM notation_scores", Ct);
-    Assert.Equal(0L, await Scalar<long>(context, "SELECT count(*) FROM notation_scores"));
+    Assert.False(await Scalar<bool>(context, "SELECT to_regclass('notation_scores') IS NOT NULL"));
+    Assert.False(await Scalar<bool>(context, "SELECT to_regclass('tutorial_notation_references') IS NOT NULL"));
   }
 
   private static async Task<T> Scalar<T>(DataContext context, string sql)
