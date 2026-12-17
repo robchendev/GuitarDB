@@ -60,11 +60,11 @@ function applyNotationInk(renderer: AlphaTabApi, element: HTMLElement) {
 export function NotationView({
   notation,
   options,
-  allowDownload = false,
+  allowDownload,
 }: {
   notation: model.Score;
   options: NotationOptions;
-  allowDownload?: boolean;
+  allowDownload: boolean;
 }) {
   const { theme } = useTheme();
   const container = useRef<HTMLDivElement>(null);

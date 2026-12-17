@@ -144,12 +144,12 @@ export function NotationSource({
   value,
   textarea,
   children,
-  diagnostics = [],
+  diagnostics,
 }: {
   value: string;
   textarea: RefObject<HTMLTextAreaElement | null>;
   children: ReactNode;
-  diagnostics?: readonly NotationDiagnostic[];
+  diagnostics: readonly NotationDiagnostic[];
 }) {
   const layer = useRef<HTMLPreElement>(null);
   const [language, setLanguage] = useState<typeof importer.alphaTex | null>(
