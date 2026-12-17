@@ -78,7 +78,7 @@ public sealed class TutorialTests : ApiTest
     using var author = await Member();
     using var other = await Member("Other");
     using var moderator = await Member("Moderator", "Moderator");
-    const string markdown = "Intro  text.  \n\n```tab\ntempo: dotted-quarter = 80\nthumb-slap: enabled\n---\n\\ts 6 8\n. 3.3.8{txt \"O\"} 4.3 5.3 6.3 7.3 8.3\n```\n";
+    const string markdown = "Intro  text.  \n\n```tab\nthumb-slap: enabled\n---\n\\tempo 120 \\ts 6 8\n. 3.3.8{txt \"O\"} 4.3 5.3 6.3 7.3 8.3\n```\n";
     var draft = await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync(
       "/api/tutorials?draft=true", Content(body: markdown), Ct));
     await Status(await moderator.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct), HttpStatusCode.NotFound);

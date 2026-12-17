@@ -259,6 +259,8 @@ export function notationRenderer(): Plugin {
     ['alphaTab-NOTICE.txt', notice],
   ]);
   files.set('alphaTab-1.9.0-source.tgz', notationSourceArchive(files));
+  for (const name of files.keys())
+    if (name.endsWith('.mjs')) files.delete(name);
   return {
     name: 'notation-renderer',
     enforce: 'pre',
