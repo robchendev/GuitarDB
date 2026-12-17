@@ -35,7 +35,7 @@ public class NotationScoreService(DataContext context, NotationScoreRepository s
       if (file.Length is 0 or > NotationImporter.MaxUploadBytes)
         return Invalid("Notation files must be between 1 byte and 8 MiB.");
     }
-    if (await context.NotationScores.AnyAsync(score => pending.Contains(score.Id), ct))
+    if (pending.Count > 0 && await context.NotationScores.AnyAsync(score => pending.Contains(score.Id), ct))
       return Invalid("A pending notation ID already exists.");
     if (await scores.ValidateReferencesAsync(body, actor, ct, pending) is { } referenceError) return Invalid(referenceError);
     if (files.Count == 0) return null;

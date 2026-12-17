@@ -40,7 +40,7 @@ public class TutorialRevisionContent(DataContext context)
       return "Body must contain between 1 and 100000 characters.";
     if (TutorialMarkdown.Validate(input.Body) is { } mediaError) return mediaError;
     var scores = TutorialMarkdown.NotationIds(input.Body);
-    if (await context.NotationScores.CountAsync(score => scores.Contains(score.Id)) != scores.Count)
+    if (scores.Count > 0 && await context.NotationScores.CountAsync(score => scores.Contains(score.Id)) != scores.Count)
       return "One or more notation scores do not exist.";
     if (input.TagIds == null || input.TagIds.Count > 100 || input.TagIds.Any(id => id <= 0)
       || input.TagIds.Distinct().Count() != input.TagIds.Count)
