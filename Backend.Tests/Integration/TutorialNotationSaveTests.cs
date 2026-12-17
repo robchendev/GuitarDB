@@ -131,23 +131,24 @@ public sealed class TutorialNotationSaveTests : ApiTest
   public async Task Valid_inline_fences_have_separate_source_prose_and_raw_utf16_budgets()
   {
     using var author = await Member();
-    var body = new string('a', 99_998) + "\n\n" + Fence();
+    var notation = string.Join("\n", Enumerable.Repeat(Fence("0.6.4".PadRight(2_500)), 4));
+    var body = new string('a', 99_995) + "\n\n" + notation;
     var saved = await Read<TutorialRevisionSnapshotDto>(
       await author.PostAsJsonAsync("/api/tutorials", Input(body), Ct));
     Assert.Equal(body, saved.Body);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true", Input("a" + body), Ct), HttpStatusCode.BadRequest);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",
       Input(new string('a', 100_001)), Ct), HttpStatusCode.BadRequest);
-    var rawBoundary = body.Replace("0.6.4", new string(' ', TutorialMarkdown.MaxBodyLength - body.Length) + "0.6.4",
-      StringComparison.Ordinal);
+    var header = body.IndexOf("wrist-thump:", StringComparison.Ordinal) + "wrist-thump:".Length;
+    var rawBoundary = body.Insert(header, new string(' ', TutorialMarkdown.MaxBodyLength - body.Length));
     var boundary = await Read<TutorialRevisionSnapshotDto>(
       await author.PostAsJsonAsync("/api/tutorials?draft=true", Input(rawBoundary), Ct));
     Assert.Equal(120_000, boundary.Body.Length);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",
-      Input(rawBoundary.Replace("0.6.4", " 0.6.4", StringComparison.Ordinal)), Ct), HttpStatusCode.BadRequest);
+      Input(rawBoundary.Insert(header, " ")), Ct), HttpStatusCode.BadRequest);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",
       Input(Fence(new string('a', TutorialMarkdown.MaxNotationLength + 1))), Ct), HttpStatusCode.BadRequest);
-    var aggregate = string.Join("\n", Enumerable.Repeat(Fence(new string('a', 25_001)), 4));
+    var aggregate = notation.Insert(notation.IndexOf("0.6.4", StringComparison.Ordinal), " ");
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true", Input(aggregate), Ct), HttpStatusCode.BadRequest);
     await Counts(2);
   }

@@ -153,19 +153,19 @@ it('preserves source CRLF and whitespace while enforcing independent source budg
   expect(
     parseNotationFence(`\`\`\`tab\r\n---\r\n${source}\r\n\`\`\``)?.source,
   ).toBe(source);
-  const block = `\`\`\`tab\n---\n${'. 3.3.4'.padEnd(32_768)}\n\`\`\``;
+  const block = `\`\`\`tab\n---\n${'. 3.3.4'.padEnd(2_500)}\n\`\`\``;
   expect(tutorialNotation(block)).toMatchObject({
     proseLength: 0,
     error: null,
   });
-  const tooLarge = block.replace('. 3.3.4', '.  3.3.4');
-  expect(tutorialNotation(tooLarge)).toMatchObject({
-    proseLength: tooLarge.length,
-    error: 'Invalid tab',
-  });
   const aggregate = Array(4).fill(block).join('\n\n');
   expect(tutorialNotation(aggregate)).toMatchObject({
     proseLength: 6,
-    error: 'Notation source exceeds 100000 characters.',
+    error: null,
+  });
+  const tooLarge = aggregate.replace('. 3.3.4', '.  3.3.4');
+  expect(tutorialNotation(tooLarge)).toMatchObject({
+    proseLength: 6,
+    error: 'Notation source exceeds 10000 characters.',
   });
 });
