@@ -52,42 +52,42 @@ export function RevisionLink({
       </span>
     );
   const path =
-    revision.entityType === 'Brand'
-      ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
-      : revision.entityType === 'Luthier'
-        ? luthierRevisionPath({
-            luthierId: revision.entityId,
-            id: revision.id,
-          })
-        : revision.entityType === 'Guitarist'
-          ? guitaristRevisionPath({
-              guitaristId: revision.entityId,
+    revision.entityType === 'Tutorial'
+      ? `/tutorials/${revision.entityId ?? 'new'}/revisions/${revision.id}`
+      : revision.entityType === 'Brand'
+        ? brandRevisionPath({ brandId: revision.entityId, id: revision.id })
+        : revision.entityType === 'Luthier'
+          ? luthierRevisionPath({
+              luthierId: revision.entityId,
               id: revision.id,
             })
-          : revision.entityType === 'Pickup'
-            ? pickupRevisionPath({
-                pickupId: revision.entityId,
+          : revision.entityType === 'Guitarist'
+            ? guitaristRevisionPath({
+                guitaristId: revision.entityId,
                 id: revision.id,
               })
-            : revision.entityType === 'String set'
-              ? stringSetRevisionPath({
-                  stringSetId: revision.entityId,
+            : revision.entityType === 'Pickup'
+              ? pickupRevisionPath({
+                  pickupId: revision.entityId,
                   id: revision.id,
                 })
-              : revision.entityType === 'Material'
-                ? materialRevisionPath(
-                    'materials',
-                    revision.entityId,
-                    revision.id,
-                  )
-                : revision.entityType === 'Construction / Grade'
+              : revision.entityType === 'String set'
+                ? stringSetRevisionPath({
+                    stringSetId: revision.entityId,
+                    id: revision.id,
+                  })
+                : revision.entityType === 'Material'
                   ? materialRevisionPath(
-                      'material-construction-grades',
+                      'materials',
                       revision.entityId,
                       revision.id,
                     )
-                  : revision.entityType === 'Tutorial'
-                    ? `/tutorials/${revision.entityId ?? 'new'}/revisions/${revision.id}`
+                  : revision.entityType === 'Construction / Grade'
+                    ? materialRevisionPath(
+                        'material-construction-grades',
+                        revision.entityId,
+                        revision.id,
+                      )
                     : revisionPath({
                         guitarId: revision.entityId,
                         id: revision.id,
