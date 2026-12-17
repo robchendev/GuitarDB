@@ -146,7 +146,7 @@ public sealed class TutorialImportTests
   }
 
   [Fact]
-  public async Task Failed_initial_snapshot_rolls_back_the_whole_import_and_can_be_retried()
+  public async Task Failed_initial_snapshot_rolls_back_the_import_and_can_be_retried()
   {
     await using var database = new TestDatabase();
     await database.CreateAsync();

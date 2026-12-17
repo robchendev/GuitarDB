@@ -30,7 +30,7 @@ describe('MarkdownBody', () => {
     expect(screen.queryByRole('figure')).not.toBeInTheDocument();
   });
 
-  it('passes exact inline source and options to the lazy notation renderer', async () => {
+  it('passes inline source and options to the notation renderer', async () => {
     render(
       <MarkdownBody
         body={

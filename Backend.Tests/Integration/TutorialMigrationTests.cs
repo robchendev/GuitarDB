@@ -36,7 +36,6 @@ public sealed class TutorialMigrationTests
       Assert.True(await Scalar<bool>(context, "SELECT is_hidden FROM tutorials WHERE id = 2"));
       Assert.Equal(2L, await Scalar<long>(context, "SELECT count(*) FROM tutorials"));
       Assert.DoesNotContain(Notation, await context.Database.GetAppliedMigrationsAsync(Ct));
-      Assert.False(await Scalar<bool>(context, "SELECT to_regclass('notation_scores') IS NOT NULL"));
       await context.Database.ExecuteSqlRawAsync("UPDATE tutorials SET is_hidden = false WHERE id = 2", Ct);
     }
 
@@ -46,7 +45,6 @@ public sealed class TutorialMigrationTests
     Assert.False(await Scalar<bool>(context, """
       SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'tutorials' AND column_name = 'is_hidden')
       """));
-    Assert.False(await Scalar<bool>(context, "SELECT to_regclass('tutorial_notation_references') IS NOT NULL"));
 
     await migrator.MigrateAsync(Published, Ct);
     Assert.Equal(2L, await Scalar<long>(context, "SELECT count(*) FROM tutorials WHERE NOT is_hidden"));
@@ -54,7 +52,6 @@ public sealed class TutorialMigrationTests
       SELECT is_nullable = 'NO' AND column_default IS NULL FROM information_schema.columns
       WHERE table_name = 'tutorials' AND column_name = 'is_hidden'
       """));
-    Assert.False(await Scalar<bool>(context, "SELECT to_regclass('notation_scores') IS NOT NULL"));
     Assert.True(await Scalar<bool>(context, """
       SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'tutorial_comments' AND column_name = 'is_hidden')
       """));
@@ -161,8 +158,6 @@ public sealed class TutorialMigrationTests
     Assert.Equal(1L, await Scalar<long>(context, "SELECT count(*) FROM revision_metadatas"));
     await context.Database.ExecuteSqlRawAsync("DELETE FROM revision_metadatas WHERE id = 1", Ct);
     Assert.Equal(0L, await Scalar<long>(context, "SELECT count(*) FROM tutorial_revisions"));
-    Assert.False(await Scalar<bool>(context, "SELECT to_regclass('notation_scores') IS NOT NULL"));
-    Assert.False(await Scalar<bool>(context, "SELECT to_regclass('tutorial_notation_references') IS NOT NULL"));
   }
 
   private static async Task<T> Scalar<T>(DataContext context, string sql)

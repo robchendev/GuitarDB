@@ -64,7 +64,14 @@ public sealed class TutorialTests : ApiTest
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/entities/Tutorial/{id}",
       entityLock with { IsLocked = true }, Ct), HttpStatusCode.OK);
     await Status(await author.PostAsJsonAsync($"/api/tutorials/{id}/revisions",
-      Content(name: "Locked edit", baseRevisionId: updated.Id), Ct), HttpStatusCode.Forbidden);
+      Content(name: "Locked edit", body: "```tab\nwrist-thump: enabled\nthumb-slap: disabled\n---\n0.6.4\n```",
+        baseRevisionId: updated.Id), Ct), HttpStatusCode.Forbidden);
+    await InDatabase(async db =>
+    {
+      Assert.Equal(3, await db.TutorialRevisions.CountAsync(Ct));
+      Assert.Equal(3, await db.RevisionMetadatas.CountAsync(Ct));
+    });
+    Assert.Equal(markdown, (await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{id}", Ct))).Body);
     Assert.Equal("Saved work", (await Read<TutorialRevisionSnapshotDto>(
       await author.GetAsync($"/api/tutorials/revisions/{edit.Id}", Ct))).Name);
     var recent = await Read<JsonElement[]>(await Anonymous.GetAsync("/api/revisions/recent", Ct));
