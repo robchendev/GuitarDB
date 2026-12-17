@@ -166,6 +166,7 @@ export function NotationView({
         smuflFontSources: new Map([[FontFileFormat.Woff2, fontUrl]]),
       },
       display: {
+        padding: [8, 8, 8, 8],
         layoutMode: LayoutMode.Page,
         staveProfile: StaveProfile.Default,
         systemsLayoutMode: SystemsLayoutMode.Automatic,
