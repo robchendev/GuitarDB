@@ -17,16 +17,12 @@ export const notationSchema = z.object({
 
 export type Notation = z.infer<typeof notationSchema>;
 
-export async function getNotation(id: string, signal: AbortSignal) {
-  return (await request(`notationScores/${id}`, notationSchema, { signal }))
-    .data;
-}
-
 export function useNotation(id: string) {
   const { user } = useAuth();
   return useQuery({
     queryKey: ['notation', id, user?.id ?? null],
-    queryFn: ({ signal }) => getNotation(id, signal),
+    queryFn: async ({ signal }) =>
+      (await request(`notationScores/${id}`, notationSchema, { signal })).data,
     staleTime: Infinity,
     retry: false,
   });
