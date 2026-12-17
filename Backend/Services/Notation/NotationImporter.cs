@@ -92,9 +92,6 @@ public static class NotationImporter
     return new NotationScore
     {
       Id = Guid.NewGuid(),
-      BarCount = score.MasterBars.Count,
-      TrackCount = score.Tracks.Count,
-      NoteCount = notes,
       UncompressedBytes = text.Length,
       CompressedData = output.ToArray()
     };

@@ -39,10 +39,6 @@ namespace Backend.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_by_id = table.Column<int>(type: "integer", nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    format_version = table.Column<int>(type: "integer", nullable: false),
-                    bar_count = table.Column<int>(type: "integer", nullable: false),
-                    note_count = table.Column<int>(type: "integer", nullable: false),
-                    track_count = table.Column<int>(type: "integer", nullable: false),
                     uncompressed_bytes = table.Column<int>(type: "integer", nullable: false),
                     compressed_data = table.Column<byte[]>(type: "bytea", nullable: false)
                 },
