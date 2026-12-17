@@ -1,6 +1,48 @@
-import { type AlphaTabApi, midi, type model, synth } from '@coderline/alphatab';
+import { type AlphaTabApi, midi, model, synth } from '@coderline/alphatab';
 
 import type { NotationOptions } from './notation-options';
+
+const playbackOwners = new WeakMap<Document, AlphaTabApi>();
+
+export function claimNotationPlayback(renderer: AlphaTabApi, page: Document) {
+  const previous = playbackOwners.get(page);
+  playbackOwners.set(page, renderer);
+  if (previous !== renderer) previous?.pause();
+}
+
+export function releaseNotationPlayback(renderer: AlphaTabApi, page: Document) {
+  if (playbackOwners.get(page) === renderer) playbackOwners.delete(page);
+}
+
+export function notationResumeTick(
+  noteStarts: readonly number[],
+  tick: number,
+) {
+  let low = 0;
+  let high = noteStarts.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if ((noteStarts[middle] ?? Infinity) <= tick) low = middle + 1;
+    else high = middle;
+  }
+  return noteStarts[low - 1] ?? null;
+}
+
+function playbackBar(bar: model.Bar): model.Bar {
+  // Match alphaTab 1.9's per-staff MidiFileGenerator._getPlaybackBar semantics.
+  switch (bar.simileMark) {
+    case model.SimileMark.Simple:
+      return bar.previousBar ? playbackBar(bar.previousBar) : bar;
+    case model.SimileMark.FirstOfDouble:
+      return bar.previousBar?.previousBar
+        ? playbackBar(bar.previousBar.previousBar)
+        : bar;
+    case model.SimileMark.SecondOfDouble:
+      return bar.previousBar?.previousBar ?? bar;
+    default:
+      return bar;
+  }
+}
 
 export function addNotationPercussion(
   file: midi.MidiFile,
@@ -13,7 +55,9 @@ export function addNotationPercussion(
   for (const track of score.tracks)
     for (const staff of track.staves)
       for (const bar of staff.bars)
-        for (const voice of bar.voices)
+        for (const voice of playbackBar(bar).voices) {
+          if (voice.isEmpty && (!voice.bar.isEmpty || voice.index !== 0))
+            continue;
           for (const beat of voice.beats) {
             const keys = [];
             if (options.wristThump && beat.text?.trim() === 'O') keys.push(36);
@@ -28,6 +72,7 @@ export function addNotationPercussion(
               triggers.set(bar.index, entries);
             }
           }
+        }
   const scheduled = new Set<string>();
   const hasDrumProgram = file.events.some(
     (event) => event instanceof midi.ProgramChangeEvent && event.channel === 9,
@@ -70,7 +115,11 @@ export function followNotationPlayback(
   let frame = 0;
   const follow = () => {
     frame = 0;
-    if (!isAdvancing() || renderer.playerState !== synth.PlayerState.Playing)
+    if (
+      playbackOwners.get(element.ownerDocument) !== renderer ||
+      !isAdvancing() ||
+      renderer.playerState !== synth.PlayerState.Playing
+    )
       return;
     const cursor = element.querySelector<HTMLElement>('.at-cursor-beat');
     const viewport = element.parentElement;
@@ -102,6 +151,7 @@ export function followNotationPlayback(
   const schedule = () => {
     if (
       !frame &&
+      playbackOwners.get(element.ownerDocument) === renderer &&
       isAdvancing() &&
       renderer.playerState === synth.PlayerState.Playing
     )
