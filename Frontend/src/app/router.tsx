@@ -84,6 +84,12 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: 'tutorials/:id/revisions/:revisionId/notation/:scoreId/:occurrence',
+            lazy: async () => ({
+              Component: (await import('./routes/tutorials/notation')).default,
+            }),
+          },
+          {
             path: 'tutorials/:id/revisions/:revisionId1',
             lazy: async () => ({
               Component: (await import('./routes/tutorials/revision')).default,
