@@ -13,9 +13,7 @@ public class NotationScoreRepository(DataContext context)
       (actor.UserId != null && score.CreatedById == actor.UserId && !score.References.Any())
       || score.References.Any(reference =>
         (reference.TutorialRevision.RevisionMetadata.Status == RevisionStatus.Committed
-          || (actor.UserId != null && reference.TutorialRevision.RevisionMetadata.CreatedById == actor.UserId))
-        && (reference.TutorialRevision.Tutorial == null
-          || !reference.TutorialRevision.Tutorial.IsHidden || actor.IsModerator)));
+          || (actor.UserId != null && reference.TutorialRevision.RevisionMetadata.CreatedById == actor.UserId))));
 
   public async Task<string?> ValidateReferencesAsync(string body, RevisionActor actor, CancellationToken ct = default)
   {

@@ -21,20 +21,17 @@ public class TutorialService(
   {
     if (parameters.Filters is { } filters)
     {
-      var ids = TagFilters(filters).ToArray();
-      if (await context.TutorialTags.AnyAsync(tag => tag.IsGroupOnly && ids.Contains(tag.Id)))
+      var ids = filters.Conditions().Where(condition => condition.Field == "tagId")
+        .Select(condition => condition.Value.GetInt32()).ToArray();
+      if (ids.Length > 0 && await context.TutorialTags.AnyAsync(tag => tag.IsGroupOnly && ids.Contains(tag.Id)))
         return ServiceResult<PagedList<TutorialDto>>.Failure(400, "Tag groups cannot be used as tutorial filters.");
     }
     return ServiceResult<PagedList<TutorialDto>>.Success(200,
-      await repository.GetAllAsync(parameters, actor.UserId, actor.IsModerator));
+      await repository.GetAllAsync(parameters, actor.UserId));
   }
 
-  private static IEnumerable<int> TagFilters(FilterNode node)
-    => node is FilterCondition condition
-      ? condition.Field == "tagId" ? [condition.Value.GetInt32()] : []
-      : ((FilterGroup)node).Items.SelectMany(TagFilters);
   public async Task<ServiceResult<TutorialDto>> GetByIdAsync(int id, RevisionActor actor)
-    => await repository.GetByIdAsync(id, actor.UserId, actor.IsModerator) is { } tutorial
+    => await repository.GetByIdAsync(id, actor.UserId) is { } tutorial
       ? ServiceResult<TutorialDto>.Success(200, tutorial) : ServiceResult<TutorialDto>.Failure(404, "Tutorial not found.");
   public Task<ServiceResult<object>> DeleteAsync(int id)
     => EntityDeletion.DeleteAsync(context, logger, "Tutorial", id, repository.DeleteAsync);
@@ -44,40 +41,40 @@ public class TutorialService(
     if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
     return await (await revisions.SubmitAsync(content, null, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId, actor.IsModerator));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
   }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor)
   {
-    if (await repository.GetByIdAsync(id, actor.UserId, actor.IsModerator) == null)
+    if (await repository.GetByIdAsync(id, actor.UserId) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Tutorial not found.");
     if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
     return await (await revisions.SubmitAsync(content, id, input, actor))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId, actor.IsModerator));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
   }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> UpdateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor)
   {
-    if (await repository.GetRevisionSnapshotAsync(id, actor.UserId, actor.IsModerator) == null)
+    if (await repository.GetRevisionSnapshotAsync(id, actor.UserId) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Private draft not found.");
     if (input.Body != null && await scores.ValidateReferencesAsync(input.Body, actor) is { } error)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(400, error);
     return await (await revisions.EditAsync(content, id, input, actor))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId, actor.IsModerator));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
   }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> GetRevisionSnapshotAsync(int id, RevisionActor actor)
-    => await repository.GetRevisionSnapshotAsync(id, actor.UserId, actor.IsModerator) is { } snapshot
+    => await repository.GetRevisionSnapshotAsync(id, actor.UserId) is { } snapshot
       ? ServiceResult<TutorialRevisionSnapshotDto>.Success(200, snapshot)
       : ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Revision not found.");
   public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int id, RevisionActor actor)
   {
-    var tutorial = await repository.GetByIdAsync(id, actor.UserId, actor.IsModerator);
+    var tutorial = await repository.GetByIdAsync(id, actor.UserId);
     return tutorial == null ? ServiceResult<RevisionHistory>.Failure(404, "Tutorial not found.")
       : ServiceResult<RevisionHistory>.Success(200, new RevisionHistory(tutorial.Name,
         await revisions.GetRevisionExcerptsAsync(content, parameters, id)));
   }
   public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int left, int right, int id, RevisionActor actor)
     => RevisionDiffReader.ReadAsync(left, right, id, content.EntityType,
-      revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId, actor.IsModerator),
+      revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId),
       snapshot => snapshot.TutorialId, CalculateDiff);
   private static RevisionDiffDto CalculateDiff(int id, TutorialRevisionSnapshotDto old, TutorialRevisionSnapshotDto next)
   {
@@ -112,26 +109,6 @@ public class TutorialService(
     catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
     {
       return ServiceResult<bool>.Failure(409, "The tutorial changed. Try again.");
-    }
-  }
-
-  public async Task<ServiceResult<bool>> SetVisibilityAsync(int id, TutorialVisibilityInput input, RevisionActor actor)
-  {
-    if (actor.UserId is not int actorId || !actor.IsModerator)
-      return ServiceResult<bool>.Failure(403, "Only moderators can change tutorial visibility.");
-    try
-    {
-      var tutorial = await context.Tutorials.SingleOrDefaultAsync(t => t.Id == id);
-      if (tutorial == null) return ServiceResult<bool>.Failure(404, "Tutorial not found.");
-      if (tutorial.RowVersion != input.RowVersion) return ServiceResult<bool>.Failure(409, "The tutorial changed. Reload before moderating.");
-      ModerationService.Record(context, actorId, "Tutorial visibility", "Tutorial", id, tutorial.IsHidden, input.IsHidden);
-      tutorial.IsHidden = input.IsHidden;
-      await context.SaveChangesAsync();
-      return ServiceResult<bool>.Success(204, true);
-    }
-    catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))
-    {
-      return ServiceResult<bool>.Failure(409, "The tutorial changed. Reload before moderating.");
     }
   }
 }

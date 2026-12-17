@@ -45,23 +45,20 @@ public class RevisionMetadataRepository(DataContext context, IEnumerable<IRevisi
     UserRevisionParams parameters, int userId, List<RevisionStatus> statuses, bool includeDrafts = true)
   {
     var query = context.RevisionMetadatas.Where(r => r.CreatedById == userId);
-    if (!includeDrafts) query = query.Where(r => r.Status == RevisionStatus.Committed
-      && (r.TutorialRevision == null || r.TutorialRevision.Tutorial == null || !r.TutorialRevision.Tutorial.IsHidden));
+    if (!includeDrafts) query = query.Where(r => r.Status == RevisionStatus.Committed);
     if (statuses.Count > 0) query = query.Where(r => statuses.Contains(r.Status));
     return PageAsync(query, parameters);
   }
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
-    => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed
-      && (r.TutorialRevision == null || r.TutorialRevision.Tutorial == null || !r.TutorialRevision.Tutorial.IsHidden)), parameters);
+    => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed), parameters);
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetDraftsAsync(RevisionParams parameters, int userId)
     => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Draft), parameters);
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters)
     => PagedList<RevisionMetadataWithEntityIdentifierDto>.CreateAsync(
-      Project(context.RevisionMetadatas.Where(r => r.Status == RevisionStatus.Committed
-        && (r.TutorialRevision == null || r.TutorialRevision.Tutorial == null || !r.TutorialRevision.Tutorial.IsHidden)))
+      Project(context.RevisionMetadatas.Where(r => r.Status == RevisionStatus.Committed))
       .OrderByDescending(r => r.UpdatedAt ?? r.CreatedAt).ThenByDescending(r => r.Id),
       parameters.Page, parameters.PageSize);
 }

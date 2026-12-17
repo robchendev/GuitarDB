@@ -52,9 +52,6 @@ public class TutorialsController(TutorialService tutorials, DiscussionService di
   public async Task<IActionResult> Like(int id) => (await tutorials.SetLikeAsync(id, true, Actor)).ToActionResult();
   [Authorize, HttpDelete("{id:int}/like")]
   public async Task<IActionResult> Unlike(int id) => (await tutorials.SetLikeAsync(id, false, Actor)).ToActionResult();
-  [Authorize(Policy = "RequireModeratorRole"), HttpPut("{id:int}/visibility")]
-  public async Task<IActionResult> Visibility(int id, TutorialVisibilityInput input)
-    => (await tutorials.SetVisibilityAsync(id, input, Actor)).ToActionResult();
 
   [AllowAnonymous, HttpGet("{id:int}/comments")]
   public async Task<IActionResult> Comments(int id, [Range(1, int.MaxValue)] int page = 1,
