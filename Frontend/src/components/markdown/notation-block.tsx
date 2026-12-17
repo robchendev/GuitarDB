@@ -17,8 +17,7 @@ export function NotationBlock({
 }) {
   const [result, setResult] = useState<{
     source: string;
-    score?: model.Score;
-    error?: string;
+    score: model.Score | null;
   } | null>(null);
   useEffect(() => {
     let active = true;
@@ -26,15 +25,8 @@ export function NotationBlock({
       (score) => {
         if (active) setResult({ source, score });
       },
-      (error: unknown) => {
-        if (active)
-          setResult({
-            source,
-            error:
-              error instanceof Error
-                ? error.message
-                : 'The notation could not be read.',
-          });
+      () => {
+        if (active) setResult({ source, score: null });
       },
     );
     return () => {
@@ -43,12 +35,13 @@ export function NotationBlock({
   }, [source]);
   if (result?.source !== source)
     return <p role="status">Loading notation...</p>;
-  if (result.error) return <NotationError />;
   return result.score ? (
     <NotationView
       notation={result.score}
       options={options}
       allowDownload={allowDownload}
     />
-  ) : null;
+  ) : (
+    <NotationError />
+  );
 }

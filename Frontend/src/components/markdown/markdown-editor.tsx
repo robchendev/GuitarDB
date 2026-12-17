@@ -62,7 +62,7 @@ export function MarkdownEditor({
 }) {
   const id = useId();
   const textarea = useRef<HTMLTextAreaElement | null>(null);
-  const latest = useRef({ value, onChange });
+  const latest = useRef(value);
   const selection = useRef<Selection | null>(null);
   const insertion = useRef<Selection | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -73,14 +73,14 @@ export function MarkdownEditor({
   useEffect(() => () => controller.current?.abort(), []);
 
   useLayoutEffect(() => {
-    if (insertion.current && latest.current.value !== value)
+    if (insertion.current && latest.current !== value)
       insertion.current = moveSelection(
         insertion.current,
-        latest.current.value,
+        latest.current,
         value,
       );
-    latest.current = { value, onChange };
-  }, [value, onChange, preview]);
+    latest.current = value;
+  }, [value]);
 
   function rememberSelection(element: HTMLTextAreaElement) {
     selection.current = {
@@ -94,8 +94,8 @@ export function MarkdownEditor({
     const current = new AbortController();
     controller.current = current;
     insertion.current = selection.current ?? {
-      start: latest.current.value.length,
-      end: latest.current.value.length,
+      start: latest.current.length,
+      end: latest.current.length,
     };
     setUploadError('');
     setUploading(true);
@@ -239,10 +239,10 @@ export function MarkdownEditor({
               if (insertion.current)
                 insertion.current = moveSelection(
                   insertion.current,
-                  latest.current.value,
+                  latest.current,
                   next,
                 );
-              latest.current = { ...latest.current, value: next };
+              latest.current = next;
               rememberSelection(event.currentTarget);
               onChange(next);
             }}
