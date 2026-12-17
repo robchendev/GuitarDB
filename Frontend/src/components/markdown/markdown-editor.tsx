@@ -298,7 +298,7 @@ export function MarkdownEditor({
         </p>
       )}
       {diagnostics.length > 0 && (
-        <ul className={styles.diagnostics} id={`${id}-diagnostics`}>
+        <ul id={`${id}-diagnostics`}>
           {diagnostics.map((diagnostic) => (
             <li
               key={`${diagnostic.start}:${diagnostic.end}:${diagnostic.message}`}

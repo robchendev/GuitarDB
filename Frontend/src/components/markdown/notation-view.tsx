@@ -296,7 +296,7 @@ export function NotationView({
         if (tick !== null) resumeTick = tick;
         selectedBeat.current = null;
         if (!advancing.current) {
-          claimNotationPlayback(renderer, element.ownerDocument);
+          claimNotationPlayback(renderer);
           advancing.current = true;
           updateCursorMotion();
           playRequested.current = false;
@@ -380,7 +380,7 @@ export function NotationView({
       const running = event.state === synth.PlayerState.Playing;
       setPlaying(running);
       if (!running) {
-        releaseNotationPlayback(renderer, element.ownerDocument);
+        releaseNotationPlayback(renderer);
         starting = false;
         advancing.current = false;
         updateCursorMotion();
@@ -394,7 +394,7 @@ export function NotationView({
       active = false;
       api.current = null;
       changeDisplay.current = null;
-      releaseNotationPlayback(renderer, element.ownerDocument);
+      releaseNotationPlayback(renderer);
       startPlayback.current = null;
       loadSoundFont.current = null;
       pendingSoundFont = undefined;

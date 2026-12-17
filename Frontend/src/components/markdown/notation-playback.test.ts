@@ -219,20 +219,16 @@ describe('notation playback', () => {
     expect(notes(file, 9)).toEqual(native);
   });
 
-  it('does not pause another page’s score and stale releases cannot remove the current owner', () => {
+  it('pauses the previous score and stale releases cannot remove the current owner', () => {
     const first = { pause: vi.fn() };
     const second = { pause: vi.fn() };
-    const otherPage = document.implementation.createHTMLDocument();
     type Renderer = Parameters<typeof claimNotationPlayback>[0];
-    claimNotationPlayback(first as unknown as Renderer, document);
-    claimNotationPlayback(second as unknown as Renderer, otherPage);
-    expect(first.pause).not.toHaveBeenCalled();
-    claimNotationPlayback(second as unknown as Renderer, document);
+    claimNotationPlayback(first as unknown as Renderer);
+    claimNotationPlayback(second as unknown as Renderer);
     expect(first.pause).toHaveBeenCalledOnce();
-    releaseNotationPlayback(first as unknown as Renderer, document);
-    claimNotationPlayback(first as unknown as Renderer, document);
+    releaseNotationPlayback(first as unknown as Renderer);
+    claimNotationPlayback(first as unknown as Renderer);
     expect(second.pause).toHaveBeenCalledOnce();
-    releaseNotationPlayback(first as unknown as Renderer, document);
-    releaseNotationPlayback(second as unknown as Renderer, otherPage);
+    releaseNotationPlayback(first as unknown as Renderer);
   });
 });

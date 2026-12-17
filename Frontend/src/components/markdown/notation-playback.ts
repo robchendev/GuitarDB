@@ -3,7 +3,7 @@ import { type AlphaTabApi, midi, model, synth } from '@coderline/alphatab';
 import { type NotationOptions } from './notation-options';
 import { notationOpeningBpm } from './notation-import';
 
-const playbackOwners = new WeakMap<Document, AlphaTabApi>();
+let playbackOwner: AlphaTabApi | undefined;
 export const notationPlaybackBpm = 100;
 
 export function applyNotationTempo(score: model.Score) {
@@ -29,14 +29,14 @@ export function applyNotationTempo(score: model.Score) {
     }
 }
 
-export function claimNotationPlayback(renderer: AlphaTabApi, page: Document) {
-  const previous = playbackOwners.get(page);
-  playbackOwners.set(page, renderer);
+export function claimNotationPlayback(renderer: AlphaTabApi) {
+  const previous = playbackOwner;
+  playbackOwner = renderer;
   if (previous !== renderer) previous?.pause();
 }
 
-export function releaseNotationPlayback(renderer: AlphaTabApi, page: Document) {
-  if (playbackOwners.get(page) === renderer) playbackOwners.delete(page);
+export function releaseNotationPlayback(renderer: AlphaTabApi) {
+  if (playbackOwner === renderer) playbackOwner = undefined;
 }
 
 export function notationResumeTick(
@@ -149,7 +149,7 @@ export function followNotationPlayback(
   const follow = () => {
     frame = 0;
     if (
-      playbackOwners.get(element.ownerDocument) !== renderer ||
+      playbackOwner !== renderer ||
       !isAdvancing() ||
       renderer.playerState !== synth.PlayerState.Playing
     )
@@ -184,7 +184,7 @@ export function followNotationPlayback(
   const schedule = () => {
     if (
       !frame &&
-      playbackOwners.get(element.ownerDocument) === renderer &&
+      playbackOwner === renderer &&
       isAdvancing() &&
       renderer.playerState === synth.PlayerState.Playing
     )
