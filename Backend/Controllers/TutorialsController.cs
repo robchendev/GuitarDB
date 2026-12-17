@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.DTOs;
@@ -19,23 +20,62 @@ public class TutorialsController(TutorialService tutorials, DiscussionService di
     => (await tutorials.GetAllAsync(parameters, Actor)).ToPagedActionResult(Response);
   [AllowAnonymous, HttpGet("{id:int}")]
   public async Task<IActionResult> GetById(int id) => (await tutorials.GetByIdAsync(id, Actor)).ToActionResult();
-  [Authorize, HttpPost]
-  public async Task<IActionResult> Create(TutorialCreateRevisionDto input, [FromQuery] bool draft = false)
+  [Authorize, HttpPost, Consumes("application/json")]
+  [RequestSizeLimit(1024 * 1024)]
+  public async Task<IActionResult> Create(TutorialCreateRevisionDto input, [FromQuery] bool draft = false, CancellationToken ct = default)
   {
     input.SaveAsDraft = draft;
-    return (await tutorials.CreateInitialRevisionAsync(input, Actor)).ToActionResult();
+    return (await tutorials.CreateInitialRevisionAsync(input, Actor, ct: ct)).ToActionResult();
   }
-  [Authorize, HttpPost("{id:int}/revisions")]
-  public async Task<IActionResult> CreateRevision(int id, TutorialCreateRevisionDto input, [FromQuery] bool draft = false)
+  [Authorize, HttpPost("{id:int}/revisions"), Consumes("application/json")]
+  [RequestSizeLimit(1024 * 1024)]
+  public async Task<IActionResult> CreateRevision(int id, TutorialCreateRevisionDto input, [FromQuery] bool draft = false, CancellationToken ct = default)
   {
     input.SaveAsDraft = draft;
-    return (await tutorials.CreateRevisionAsync(id, input, Actor)).ToActionResult();
+    return (await tutorials.CreateRevisionAsync(id, input, Actor, ct: ct)).ToActionResult();
   }
-  [Authorize, HttpPatch("revisions/{revisionId:int}")]
-  public async Task<IActionResult> UpdateRevision(int revisionId, TutorialCreateRevisionDto input, [FromQuery] bool submit = false)
+  [Authorize, HttpPatch("revisions/{revisionId:int}"), Consumes("application/json")]
+  [RequestSizeLimit(1024 * 1024)]
+  public async Task<IActionResult> UpdateRevision(int revisionId, TutorialCreateRevisionDto input, [FromQuery] bool submit = false, CancellationToken ct = default)
   {
     input.SubmitDraft = submit;
-    return (await tutorials.UpdateRevisionAsync(revisionId, input, Actor)).ToActionResult();
+    return (await tutorials.UpdateRevisionAsync(revisionId, input, Actor, ct: ct)).ToActionResult();
+  }
+
+  [Authorize, HttpPost, Consumes("multipart/form-data")]
+  [RequestSizeLimit(NotationScoreService.MaxRequestBytes)]
+  [RequestFormLimits(MultipartBodyLengthLimit = NotationScoreService.MaxRequestBytes, ValueLengthLimit = 1024 * 1024)]
+  public Task<IActionResult> CreateWithNotation([FromForm] string input, [FromQuery] bool draft = false, CancellationToken ct = default)
+    => SaveWithNotation(input, null, null, draft, false, ct);
+
+  [Authorize, HttpPost("{id:int}/revisions"), Consumes("multipart/form-data")]
+  [RequestSizeLimit(NotationScoreService.MaxRequestBytes)]
+  [RequestFormLimits(MultipartBodyLengthLimit = NotationScoreService.MaxRequestBytes, ValueLengthLimit = 1024 * 1024)]
+  public Task<IActionResult> CreateRevisionWithNotation(int id, [FromForm] string input, [FromQuery] bool draft = false, CancellationToken ct = default)
+    => SaveWithNotation(input, id, null, draft, false, ct);
+
+  [Authorize, HttpPatch("revisions/{revisionId:int}"), Consumes("multipart/form-data")]
+  [RequestSizeLimit(NotationScoreService.MaxRequestBytes)]
+  [RequestFormLimits(MultipartBodyLengthLimit = NotationScoreService.MaxRequestBytes, ValueLengthLimit = 1024 * 1024)]
+  public Task<IActionResult> UpdateRevisionWithNotation(int revisionId, [FromForm] string input, [FromQuery] bool submit = false, CancellationToken ct = default)
+    => SaveWithNotation(input, null, revisionId, false, submit, ct);
+
+  private async Task<IActionResult> SaveWithNotation(string json, int? entityId, int? revisionId,
+    bool draft, bool submit, CancellationToken ct)
+  {
+    TutorialCreateRevisionDto? input;
+    try { input = JsonSerializer.Deserialize<TutorialCreateRevisionDto>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web)); }
+    catch (JsonException) { return BadRequest("Invalid tutorial input."); }
+    if (input == null || !TryValidateModel(input)) return BadRequest(ModelState);
+    input.SaveAsDraft = draft;
+    input.SubmitDraft = submit;
+    var files = Request.Form.Files.ToArray();
+    var result = revisionId is int revision
+      ? await tutorials.UpdateRevisionAsync(revision, input, Actor, files, ct)
+      : entityId is int entity
+        ? await tutorials.CreateRevisionAsync(entity, input, Actor, files, ct)
+        : await tutorials.CreateInitialRevisionAsync(input, Actor, files, ct);
+    return result.ToActionResult();
   }
   [AllowAnonymous, HttpGet("{id:int}/revisions")]
   public async Task<IActionResult> History(int id, [FromQuery] RevisionParams parameters)

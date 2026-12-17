@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Backend.DTOs.Abstract;
 using Backend.DTOs.Interfaces;
+using Backend.Common;
 
 namespace Backend.DTOs;
 
@@ -19,7 +20,7 @@ public class TutorialCreateRevisionDto : BaseRevisionDto
 {
   [Required(AllowEmptyStrings = true), MaxLength(200)]
   public required string Name { get; set; }
-  [Required(AllowEmptyStrings = true), MaxLength(100_000)]
+  [Required(AllowEmptyStrings = true), MaxLength(TutorialMarkdown.MaxBodyLength)]
   public required string Body { get; set; }
   [Required, MaxLength(100)]
   public List<int> TagIds { get; set; } = [];

@@ -104,6 +104,36 @@ public sealed class TutorialMigrationTests
   }
 
   [Fact]
+  public async Task Expanded_body_columns_preserve_long_markdown_and_downgrade_refuses_truncation()
+  {
+    await using var database = new TestDatabase();
+    await database.CreateAsync();
+    await using var context = database.CreateContext();
+    var body = new string('a', 120_000);
+    await context.Database.ExecuteSqlInterpolatedAsync($"""
+      INSERT INTO tutorials (id, name, body, is_locked, created_at)
+      VALUES (1, 'Long body', {body}, false, now());
+      INSERT INTO revision_metadatas (id, status, comment, created_at) VALUES (1, 1, 'Draft', now());
+      INSERT INTO tutorial_revisions (id, name, body) VALUES (1, 'Long body draft', {body});
+      """, Ct);
+    var migrator = context.GetService<IMigrator>();
+    var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(Published, Ct));
+    Assert.Contains("longer bodies exist", error.MessageText);
+    Assert.Equal(body, await Scalar<string>(context, "SELECT body FROM tutorials"));
+    Assert.Equal(body, await Scalar<string>(context, "SELECT body FROM tutorial_revisions"));
+    Assert.Contains(Notation, await context.Database.GetAppliedMigrationsAsync(Ct));
+    await context.Database.ExecuteSqlRawAsync("""
+      UPDATE tutorials SET body = 'Exact  body';
+      UPDATE tutorial_revisions SET body = 'Exact  draft';
+      """, Ct);
+    await migrator.MigrateAsync(Published, Ct);
+    Assert.Equal("Exact  body", await Scalar<string>(context, "SELECT body FROM tutorials"));
+    Assert.Equal("Exact  draft", await Scalar<string>(context, "SELECT body FROM tutorial_revisions"));
+    await migrator.MigrateAsync(Notation, Ct);
+    Assert.False(context.Database.HasPendingModelChanges());
+  }
+
+  [Fact]
   public async Task Fresh_schema_preserves_notation_reference_and_shared_revision_foreign_keys()
   {
     await using var database = new TestDatabase();

@@ -36,7 +36,7 @@ public class TutorialRevisionContent(DataContext context)
   {
     if (input.Name == null || input.Name.Length > 200 || (!draft && string.IsNullOrWhiteSpace(input.Name)))
       return "Name must contain between 1 and 200 characters.";
-    if (input.Body == null || input.Body.Length > 100_000 || (!draft && string.IsNullOrWhiteSpace(input.Body)))
+    if (input.Body == null || (!draft && string.IsNullOrWhiteSpace(input.Body)))
       return "Body must contain between 1 and 100000 characters.";
     if (TutorialMarkdown.Validate(input.Body) is { } mediaError) return mediaError;
     var scores = TutorialMarkdown.NotationIds(input.Body);

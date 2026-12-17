@@ -3,7 +3,6 @@ using System.Xml;
 using AlphaTab.Model;
 using Backend.Common;
 using Backend.Data;
-using Backend.DTOs;
 using Backend.Repository;
 using Backend.Services.Notation;
 using Microsoft.EntityFrameworkCore;
@@ -15,42 +14,68 @@ public class NotationScoreService(DataContext context, NotationScoreRepository s
   // alphaTab resets process-global model IDs while importing.
   private static readonly SemaphoreSlim importGate = new(1, 1);
 
-  public async Task<ServiceResult<NotationScoreDto>> CreateAsync(IFormFile file, RevisionActor actor, CancellationToken ct)
+  public const int MaxTotalUploadBytes = 16 * 1024 * 1024;
+  public const int MaxRequestBytes = MaxTotalUploadBytes + 1024 * 1024;
+
+  private static ServiceResult<int> Invalid(string message) => ServiceResult<int>.Failure(400, message);
+
+  public async Task<ServiceResult<int>?> PrepareAsync(string body, IReadOnlyList<IFormFile> files,
+    RevisionActor actor, CancellationToken ct)
   {
-    if (actor.UserId is not int userId)
-      return ServiceResult<NotationScoreDto>.Failure(401, "Sign in to continue.");
-    if (!await context.Users.AnyAsync(user => user.Id == userId && user.CanEdit, ct))
-      return ServiceResult<NotationScoreDto>.Failure(403, "Editing is not permitted.");
-    if (file.Length is 0 or > NotationImporter.MaxUploadBytes)
-      return ServiceResult<NotationScoreDto>.Failure(413, "Notation files must be between 1 byte and 8 MiB.");
+    if (TutorialMarkdown.Validate(body) is { } bodyError) return Invalid(bodyError);
+    if (files.Count > 20 || files.Sum(file => file.Length) > MaxTotalUploadBytes)
+      return Invalid("Notation files exceed the supported save limit (20 files, 16 MiB total).");
+    var pending = new HashSet<Guid>();
+    var references = TutorialMarkdown.NotationIds(body);
+    foreach (var file in files)
+    {
+      if (!Guid.TryParseExact(file.Name, "D", out var id) || !pending.Add(id)
+        || !references.Contains(id))
+        return Invalid("Every pending notation file must have a unique ID referenced in the body.");
+      if (file.Length is 0 or > NotationImporter.MaxUploadBytes)
+        return Invalid("Notation files must be between 1 byte and 8 MiB.");
+    }
+    if (await context.NotationScores.AnyAsync(score => pending.Contains(score.Id), ct))
+      return Invalid("A pending notation ID already exists.");
+    if (await scores.ValidateReferencesAsync(body, actor, ct, pending) is { } referenceError) return Invalid(referenceError);
+    if (files.Count == 0) return null;
+    if (context.Database.CurrentTransaction == null)
+      throw new InvalidOperationException("Notation imports require the revision transaction.");
+    if (actor.UserId is not int userId
+      || !await context.Users.AnyAsync(user => user.Id == userId && user.CanEdit, ct))
+      return ServiceResult<int>.Failure(403, "Editing is not permitted.");
     try
     {
-      using var input = new MemoryStream();
-      await file.CopyToAsync(input, ct);
-      Backend.Entities.NotationScore score;
-      await importGate.WaitAsync(ct);
-      try
+      foreach (var file in files)
       {
-        score = NotationImporter.Import(input.ToArray(), file.FileName);
+        using var input = new MemoryStream();
+        await file.CopyToAsync(input, ct);
+        Backend.Entities.NotationScore score;
+        await importGate.WaitAsync(ct);
+        try
+        {
+          score = NotationImporter.Import(input.ToArray(), file.FileName);
+        }
+        finally
+        {
+          importGate.Release();
+        }
+        score.Id = Guid.Parse(file.Name);
+        score.CreatedById = userId;
+        context.NotationScores.Add(score);
       }
-      finally
-      {
-        importGate.Release();
-      }
-      score.CreatedById = userId;
-      context.NotationScores.Add(score);
+      // The revision service owns the enclosing transaction and its commit.
       await context.SaveChangesAsync(ct);
-      return ServiceResult<NotationScoreDto>.Success(201,
-        new(score.Id, score.FormatVersion, score.BarCount, score.NoteCount, score.TrackCount));
+      return null;
     }
     catch (ValidationException error)
     {
-      return ServiceResult<NotationScoreDto>.Failure(400, error.Message);
+      return Invalid(error.Message);
     }
     catch (Exception error) when (error is InvalidDataException or XmlException
       || error.GetType().Assembly == typeof(Score).Assembly)
     {
-      return ServiceResult<NotationScoreDto>.Failure(400, "The file could not be read as a supported Guitar Pro or MusicXML score.");
+      return Invalid("The file could not be read as a supported Guitar Pro or MusicXML score.");
     }
   }
 
