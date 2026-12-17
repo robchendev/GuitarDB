@@ -18,24 +18,19 @@ export function useSaveTutorial(
   return useMutation({
     mutationFn: async (input: TutorialInput & { baseRevisionId?: number }) => {
       const token = getSession().user?.token;
-      let prepared = false;
+      if (mode === 'revision' && rowVersion === undefined)
+        throw new Error('Revision version is missing. Reload before editing.');
+      const path =
+        mode === 'create'
+          ? 'tutorials'
+          : mode === 'edit'
+            ? `tutorials/${id}/revisions`
+            : `tutorials/revisions/${id}`;
+      const options = requestOptions({
+        ...input,
+        ...(mode === 'revision' && { rowVersion }),
+      });
       try {
-        if (mode === 'revision' && rowVersion === undefined)
-          throw new Error(
-            'Revision version is missing. Reload before editing.',
-          );
-        const path =
-          mode === 'create'
-            ? 'tutorials'
-            : mode === 'edit'
-              ? `tutorials/${id}/revisions`
-              : `tutorials/revisions/${id}`;
-        const body = {
-          ...input,
-          ...(mode === 'revision' && { rowVersion }),
-        };
-        const options = requestOptions(body);
-        prepared = true;
         const result = await request(path, tutorialRevisionSchema, {
           method: mode === 'revision' ? 'PATCH' : 'POST',
           ...options,
@@ -44,7 +39,7 @@ export function useSaveTutorial(
         onSaved();
         return result.data;
       } finally {
-        if (prepared) onSettled();
+        onSettled();
       }
     },
     onSuccess: async () => {
