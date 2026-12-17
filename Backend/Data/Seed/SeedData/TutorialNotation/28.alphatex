@@ -24,7 +24,7 @@
     }
     \voice
       \ts (4 4)
-      \tempo (120 hide)
+      \tempo (60 hide)
       \accidentals auto
       \clef g2
       \ottava regular
