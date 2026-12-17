@@ -18,10 +18,11 @@ import { useEffect, useRef, useState } from 'react';
 
 import actions from '@/components/ui/actions.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
+import { useTheme } from '@/hooks/use-theme';
 
 import type { NotationOptions } from './notation-options';
 import { NotationError } from './notation-error';
-import { defaultNotationTempo } from './notation-options';
+import { notationOpeningBpm } from './notation-import';
 import { notationStaffRoles } from './notation-staves';
 import { getNotationSoundFont } from './notation-soundfont';
 import { deferNotationResize } from './notation-resize';
@@ -43,6 +44,19 @@ function disablePlayer(renderer: AlphaTabApi) {
   renderer.updateSettings();
 }
 
+function applyNotationInk(renderer: AlphaTabApi, element: HTMLElement) {
+  const ink = model.Color.fromJson(getComputedStyle(element).color);
+  if (!ink) throw new Error('Notation color is unavailable.');
+  Object.assign(renderer.settings.display.resources, {
+    mainGlyphColor: ink,
+    secondaryGlyphColor: ink,
+    staffLineColor: ink,
+    barSeparatorColor: ink,
+    barNumberColor: ink,
+    scoreInfoColor: ink,
+  });
+}
+
 export function NotationView({
   notation,
   options,
@@ -52,6 +66,7 @@ export function NotationView({
   options: NotationOptions;
   allowDownload?: boolean;
 }) {
+  const { theme } = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
   const api = useRef<AlphaTabApi | null>(null);
@@ -89,25 +104,17 @@ export function NotationView({
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [audioError, setAudioError] = useState('');
   const [downloadError, setDownloadError] = useState('');
-  const tempo = options.tempo ?? defaultNotationTempo;
+  const tempo = notationOpeningBpm(notation);
   const [tempoInput, setTempoInput] = useState({
     notation,
-    unit: tempo.unit,
-    authored: tempo.bpm,
-    value: String(tempo.bpm),
-    bpm: tempo.bpm,
+    value: String(tempo),
+    bpm: tempo,
   });
-  if (
-    tempoInput.notation !== notation ||
-    tempoInput.unit !== tempo.unit ||
-    tempoInput.authored !== tempo.bpm
-  )
+  if (tempoInput.notation !== notation)
     setTempoInput({
       notation,
-      unit: tempo.unit,
-      authored: tempo.bpm,
-      value: String(tempo.bpm),
-      bpm: tempo.bpm,
+      value: String(tempo),
+      bpm: tempo,
     });
   const currentTempo = useRef(tempoInput.bpm);
 
@@ -127,7 +134,9 @@ export function NotationView({
     const score = model.JsonConverter.jsObjectToScore(
       model.JsonConverter.scoreToJsObject(notation),
     );
-    applyNotationTempo(score, { unit: tempo.unit, bpm: tempo.bpm });
+    applyNotationTempo(score);
+    score.stylesheet.scoreConfig.barNumber = model.BarNumberDisplay.AllBars;
+    score.stylesheet.tabConfig.barNumber = model.BarNumberDisplay.AllBars;
     score.style ??= new model.ScoreStyle();
     for (const element of [
       model.ScoreSubElement.Title,
@@ -319,6 +328,7 @@ export function NotationView({
       );
     });
     api.current = renderer;
+    applyNotationInk(renderer, element);
     playRequested.current = false;
     setPlaying(false);
     setLoadingAudio(false);
@@ -337,6 +347,7 @@ export function NotationView({
       NotationElement.ChordDiagrams,
     ])
       renderer.settings.notation.elements.set(element, false);
+    renderer.settings.notation.elements.set(NotationElement.BarNumber, true);
     renderer.settings.display.resources.elementFonts.set(
       NotationElement.EffectText,
       model.Font.withFamilyList(['Arial', 'sans-serif'], 12),
@@ -400,7 +411,16 @@ export function NotationView({
       renderer.stop();
       renderer.destroy();
     };
-  }, [notation, options.wristThump, options.thumbSlap, tempo.unit, tempo.bpm]);
+  }, [notation, options.wristThump, options.thumbSlap]);
+
+  useEffect(() => {
+    const renderer = api.current;
+    const element = container.current;
+    if (!renderer || !element) return;
+    applyNotationInk(renderer, element);
+    renderer.updateSettings();
+    renderer.render();
+  }, [theme]);
 
   useEffect(() => {
     currentTempo.current = tempoInput.bpm;
@@ -410,15 +430,7 @@ export function NotationView({
 
   useEffect(() => {
     changeDisplay.current?.(standard, tab);
-  }, [
-    notation,
-    standard,
-    tab,
-    options.wristThump,
-    options.thumbSlap,
-    tempo.unit,
-    tempo.bpm,
-  ]);
+  }, [notation, standard, tab, options.wristThump, options.thumbSlap]);
 
   function download() {
     setDownloadError('');
@@ -553,10 +565,10 @@ export function NotationView({
           TAB
         </label>
         <label className={styles.tempo}>
-          <span aria-hidden="true">{`\u2669${tempo.unit === 'dotted-quarter' ? '.' : ''} =`}</span>
+          <span aria-hidden="true">{'\u2669 ='}</span>
           <input
             type="number"
-            aria-label={`${tempo.unit === 'dotted-quarter' ? 'Dotted quarter' : 'Quarter'} BPM`}
+            aria-label="Quarter BPM"
             min={20}
             max={600}
             step={1}
@@ -590,7 +602,7 @@ export function NotationView({
             className={actions.secondary}
             onClick={download}
           >
-            Download Guitar Pro
+            Download .gp
           </button>
         )}
       </div>
@@ -603,7 +615,7 @@ export function NotationView({
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Notation needs keyboard scrolling.
         tabIndex={0}
         aria-label="Notation"
-        aria-description={`${tempo.unit === 'dotted-quarter' ? 'Dotted quarter' : 'Quarter'} = ${tempoInput.bpm}`}
+        aria-description={`Quarter = ${tempoInput.bpm}`}
         aria-busy={rendering}
       >
         <div ref={container} />

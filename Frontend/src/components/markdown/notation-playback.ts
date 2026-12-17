@@ -1,18 +1,19 @@
 import { type AlphaTabApi, midi, model, synth } from '@coderline/alphatab';
 
-import { type NotationOptions, type NotationTempo } from './notation-options';
+import { type NotationOptions } from './notation-options';
+import { notationOpeningBpm } from './notation-import';
 
 const playbackOwners = new WeakMap<Document, AlphaTabApi>();
 export const notationPlaybackBpm = 100;
 
-export function applyNotationTempo(score: model.Score, tempo: NotationTempo) {
+export function applyNotationTempo(score: model.Score) {
   const first = score.masterBars[0];
   if (!first) throw new Error('Notation has no measures.');
   const opening =
-    first.tempoAutomations.find(
-      (automation) => automation.ratioPosition === 0,
-    ) ?? model.Automation.buildTempoAutomation(false, 0, tempo.bpm, 2);
-  opening.value = tempo.bpm * (tempo.unit === 'dotted-quarter' ? 1.5 : 1);
+    first.tempoAutomations
+      .filter((automation) => automation.ratioPosition === 0)
+      .at(-1) ?? model.Automation.buildTempoAutomation(false, 0, 60, 2);
+  const bpm = notationOpeningBpm(score);
   opening.isVisible = false;
   first.tempoAutomations = [
     opening,
@@ -24,7 +25,7 @@ export function applyNotationTempo(score: model.Score, tempo: NotationTempo) {
   for (const bar of score.masterBars)
     for (const automation of bar.tempoAutomations) {
       Object.assign(automation, { displayTempo: automation.value });
-      automation.value *= notationPlaybackBpm / tempo.bpm;
+      automation.value *= notationPlaybackBpm / bpm;
     }
 }
 

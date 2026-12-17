@@ -1,14 +1,6 @@
-export type NotationTempo = {
-  unit: 'quarter' | 'dotted-quarter';
-  bpm: number;
-};
-
-export const defaultNotationTempo: NotationTempo = { unit: 'quarter', bpm: 60 };
-
 export type NotationOptions = {
   wristThump: boolean;
   thumbSlap: boolean;
-  tempo?: NotationTempo;
 };
 
 const defaultNotationOptions: NotationOptions = {
@@ -37,30 +29,13 @@ function parseNotation(value: string) {
     const [, key, setting] = entry;
     if (!key || !setting || keys.has(key)) return null;
     keys.add(key);
-    if (key === 'tempo') {
-      const tempo =
-        /^(quarter|dotted-quarter)[ \t]*=[ \t]*([1-9][0-9]{0,2})$/.exec(
-          setting,
-        );
-      if (!tempo) return null;
-      const [, unit, value] = tempo;
-      const bpm = Number(value);
-      if (
-        (unit !== 'quarter' && unit !== 'dotted-quarter') ||
-        bpm < 20 ||
-        bpm > 600
-      )
-        return null;
-      options.tempo = { unit, bpm };
-    } else {
-      if (
-        (key !== 'wrist-thump' && key !== 'thumb-slap') ||
-        (setting !== 'enabled' && setting !== 'disabled')
-      )
-        return null;
-      options[key === 'wrist-thump' ? 'wristThump' : 'thumbSlap'] =
-        setting === 'enabled';
-    }
+    if (
+      (key !== 'wrist-thump' && key !== 'thumb-slap') ||
+      (setting !== 'enabled' && setting !== 'disabled')
+    )
+      return null;
+    options[key === 'wrist-thump' ? 'wristThump' : 'thumbSlap'] =
+      setting === 'enabled';
   }
   return { source, options };
 }

@@ -6,7 +6,7 @@ public class TutorialMarkdownTests
 {
   [Theory]
   [InlineData("```tab\n---\n0.6.4\n```", 0)]
-  [InlineData("```tab\r\ntempo: dotted-quarter = 80\r\n---\r\n\\ts 6 8\r\n. 3.3.8 4.3 5.3 6.3 7.3 8.3\r\n```", 0)]
+  [InlineData("```tab\r\n---\r\n\\tempo 80 \\ts 6 8\r\n. 3.3.8 4.3 5.3 6.3 7.3 8.3\r\n```", 0)]
   [InlineData("Prose\n\n```tab\nthumb-slap: enabled\n---\n0.6.4\n```", 7)]
   public void Prose_length_excludes_only_recognized_inline_notation(string body, int expected)
     => Assert.Equal(expected, TutorialMarkdown.ProseLength(body));
@@ -34,37 +34,31 @@ public class TutorialMarkdownTests
   }
 
   [Theory]
-  [InlineData("quarter = 20")]
-  [InlineData("quarter = 60")]
-  [InlineData("dotted-quarter = 80")]
-  [InlineData("dotted-quarter = 300")]
-  [InlineData("quarter = 600")]
-  [InlineData("dotted-quarter = 600")]
-  public void Accepts_explicit_tempo_and_excludes_notation_from_prose(string tempo)
+  [InlineData("\\tempo 20")]
+  [InlineData("\\tempo (120 hide)")]
+  [InlineData("\\tempo 600 \"Fast\"")]
+  public void Accepts_native_tempo_and_excludes_notation_from_prose(string tempo)
   {
-    var body = $"```tab\ntempo: {tempo}\n---\n0.6.4\n```";
+    var body = $"```tab\n---\n{tempo} . 0.6.4\n```";
     Assert.Null(TutorialMarkdown.Validate(body));
     Assert.Equal(0, TutorialMarkdown.ProseLength(body));
   }
 
   [Theory]
-  [InlineData("eighth = 80")]
-  [InlineData("quarter = 0")]
-  [InlineData("quarter = 19")]
-  [InlineData("quarter = 601")]
-  [InlineData("quarter = NaN")]
-  [InlineData("quarter = 60\ntempo: quarter = 80")]
-  public void Rejects_invalid_tempo_without_excluding_its_text(string tempo)
+  [InlineData("\\tempo 19")]
+  [InlineData("\\tempo (601 hide)")]
+  public void Rejects_unsupported_starting_tempo_but_preserves_invalid_drafts(string tempo)
   {
-    var body = $"```tab\ntempo: {tempo}\n---\n0.6.4\n```";
+    var body = $"```tab\n---\n{tempo} . 0.6.4\n```";
     Assert.NotNull(TutorialMarkdown.Validate(body));
     Assert.Null(TutorialMarkdown.Validate(body, draft: true));
-    Assert.Equal(body.Length, TutorialMarkdown.ProseLength(body));
+    Assert.Equal(0, TutorialMarkdown.ProseLength(body));
   }
 
   [Theory]
   [InlineData("```tab\nid: 11111111-1111-1111-1111-111111111111\n---\n0.6.4\n```")]
   [InlineData("```tab\nunknown: enabled\n---\n0.6.4\n```")]
+  [InlineData("```tab\ntempo: quarter = 60\n---\n0.6.4\n```")]
   [InlineData("```tab\nthumb-slap: yes\n---\n0.6.4\n```")]
   [InlineData("```tab\nthumb-slap: enabled\nthumb-slap: disabled\n---\n0.6.4\n```")]
   [InlineData("```tab\n0.6.4\n```")]

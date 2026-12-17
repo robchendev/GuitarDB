@@ -6,6 +6,7 @@ import {
   maxTutorialBodyLength,
   tutorialNotation,
   validateTutorialNotation,
+  invalidNotationMessage,
 } from '@/components/markdown/notation-markdown';
 
 export const tutorialTagSchema = z.object({
@@ -67,7 +68,11 @@ export const tutorialInputSchema = z.object({
         value.length <= maxTutorialBodyLength
           ? await validateTutorialNotation(value)
           : null;
-      if (error) context.addIssue({ code: 'custom', message: error });
+      if (error)
+        context.addIssue({
+          code: 'custom',
+          message: error === 'Invalid tab' ? invalidNotationMessage : error,
+        });
       if (notation.proseLength > 100_000)
         context.addIssue({
           code: 'custom',

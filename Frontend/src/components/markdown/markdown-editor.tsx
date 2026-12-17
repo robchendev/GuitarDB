@@ -5,8 +5,9 @@ import field from '@/components/ui/form/field.module.css';
 import tabs from '@/components/ui/tabs.module.css';
 
 import { MarkdownBody } from './markdown-body';
-import { importNotation } from './notation-import';
+import { importNotation, type NotationDiagnostic } from './notation-import';
 import { tutorialNotation } from './notation-markdown';
+import { NotationSource } from './notation-source';
 import styles from './markdown-editor.module.css';
 
 type Selection = { start: number; end: number };
@@ -46,6 +47,7 @@ export function MarkdownEditor({
   maxLength,
   onImportingChange,
   disabled = false,
+  diagnostics = [],
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -56,13 +58,13 @@ export function MarkdownEditor({
   maxLength: number;
   onImportingChange?: (importing: boolean) => void;
   disabled?: boolean;
+  diagnostics?: readonly NotationDiagnostic[];
 }) {
   const id = useId();
   const textarea = useRef<HTMLTextAreaElement | null>(null);
   const latest = useRef({ value, onChange });
   const selection = useRef<Selection | null>(null);
   const insertion = useRef<Selection | null>(null);
-  const caret = useRef<number | null>(null);
   const controller = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -78,13 +80,6 @@ export function MarkdownEditor({
         value,
       );
     latest.current = { value, onChange };
-    if (!preview && caret.current !== null && textarea.current) {
-      const scroll = textarea.current.scrollTop;
-      textarea.current.focus({ preventScroll: true });
-      textarea.current.setSelectionRange(caret.current, caret.current);
-      textarea.current.scrollTop = scroll;
-      caret.current = null;
-    }
   }, [value, onChange, preview]);
 
   function rememberSelection(element: HTMLTextAreaElement) {
@@ -119,8 +114,15 @@ export function MarkdownEditor({
         if (current.signal.aborted) return;
         selected.push(notation);
       }
+      setPreview(false);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
       if (current.signal.aborted || !insertion.current) return;
-      const body = latest.current.value;
+      const input = textarea.current;
+      if (!input || typeof input.ownerDocument.execCommand !== 'function')
+        throw new Error('The notation import failed.');
+      const body = input.value;
       const before = body.slice(0, insertion.current.start);
       const after = body.slice(insertion.current.end);
       const prefix = before ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
@@ -133,10 +135,14 @@ export function MarkdownEditor({
       if (validation.error) throw new Error(validation.error);
       if (validation.proseLength > 100_000)
         throw new Error('Body exceeds 100000 prose characters.');
+      const range = insertion.current;
       insertion.current = null;
-      caret.current = before.length + markdown.length;
-      latest.current = { ...latest.current, value: next };
-      latest.current.onChange(next);
+      input.blur();
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(range.start, range.end);
+      // The native editing transaction preserves the textarea undo history.
+      if (!input.ownerDocument.execCommand('insertText', false, markdown))
+        throw new Error('The notation import failed.');
     } catch (error) {
       if (!current.signal.aborted) {
         insertion.current = null;
@@ -205,56 +211,69 @@ export function MarkdownEditor({
         hidden={preview}
         className={styles.panel}
       >
-        <textarea
-          id={`${id}-body`}
-          className={`${field.input} ${field.textarea}`}
-          rows={12}
-          maxLength={maxLength}
-          required
-          disabled={disabled}
-          name={name}
+        <NotationSource
           value={value}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(event) => {
-            const next = event.currentTarget.value;
-            if (insertion.current)
-              insertion.current = moveSelection(
-                insertion.current,
-                latest.current.value,
-                next,
-              );
-            latest.current = { ...latest.current, value: next };
-            rememberSelection(event.currentTarget);
-            onChange(next);
-          }}
-          onSelect={(event) => rememberSelection(event.currentTarget)}
-          onBlur={(event) => {
-            rememberSelection(event.currentTarget);
-            onBlur();
-          }}
-          onDragOver={(event) => {
-            if (event.dataTransfer.types.includes('Files'))
+          textarea={textarea}
+          diagnostics={diagnostics}
+        >
+          <textarea
+            id={`${id}-body`}
+            className={`${field.input} ${field.textarea}`}
+            rows={12}
+            maxLength={maxLength}
+            required
+            disabled={disabled}
+            name={name}
+            value={value}
+            aria-invalid={Boolean(error)}
+            aria-describedby={
+              [
+                error ? `${id}-error` : '',
+                diagnostics.length ? `${id}-diagnostics` : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              if (insertion.current)
+                insertion.current = moveSelection(
+                  insertion.current,
+                  latest.current.value,
+                  next,
+                );
+              latest.current = { ...latest.current, value: next };
+              rememberSelection(event.currentTarget);
+              onChange(next);
+            }}
+            onSelect={(event) => rememberSelection(event.currentTarget)}
+            onBlur={(event) => {
+              rememberSelection(event.currentTarget);
+              onBlur();
+            }}
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes('Files'))
+                event.preventDefault();
+            }}
+            onDrop={(event) => {
+              if (!event.dataTransfer.types.includes('Files')) return;
               event.preventDefault();
-          }}
-          onDrop={(event) => {
-            if (!event.dataTransfer.types.includes('Files')) return;
-            event.preventDefault();
-            rememberSelection(event.currentTarget);
-            const files = [...event.dataTransfer.files];
-            if (files.length) void importFiles(files);
-          }}
-          ref={(element) => {
-            textarea.current = element;
-            inputRef(element);
-          }}
-        />
+              rememberSelection(event.currentTarget);
+              const files = [...event.dataTransfer.files];
+              if (files.length) void importFiles(files);
+            }}
+            ref={(element) => {
+              textarea.current = element;
+              inputRef(element);
+            }}
+          />
+        </NotationSource>
         <label className={styles.upload}>
-          Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)
+          Tab file (.gp, .gpx, .gp5, .gp4, .gp3, .xml, .musicxml, .mxl)
           <input
             type="file"
             multiple
-            accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl"
+            accept=".gp,.gpx,.gp5,.gp4,.gp3,.xml,.musicxml,.mxl"
             disabled={uploading || disabled}
             onChange={(event) => {
               const files = [...(event.currentTarget.files ?? [])];
@@ -277,6 +296,17 @@ export function MarkdownEditor({
         <p className={field.invalidFeedback} id={`${id}-error`} role="alert">
           {error}
         </p>
+      )}
+      {diagnostics.length > 0 && (
+        <ul className={styles.diagnostics} id={`${id}-diagnostics`}>
+          {diagnostics.map((diagnostic) => (
+            <li
+              key={`${diagnostic.start}:${diagnostic.end}:${diagnostic.message}`}
+            >
+              {diagnostic.message}
+            </li>
+          ))}
+        </ul>
       )}
       {uploading && <p role="status">Importing notation...</p>}
       {uploadError && <p role="alert">{uploadError}</p>}

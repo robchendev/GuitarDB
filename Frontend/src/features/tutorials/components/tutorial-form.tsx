@@ -4,13 +4,17 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
 
-import { EntityForm } from '@/components/entities/entity-form';
+import {
+  EntityForm,
+  type PublicationStatus,
+} from '@/components/entities/entity-form';
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import { MarkdownEditor } from '@/components/markdown/markdown-editor';
 import {
   maxTutorialBodyLength,
   tutorialNotation,
-  validateTutorialNotation,
+  inspectTutorialNotation,
+  invalidNotationMessage,
 } from '@/components/markdown/notation-markdown';
 import { TextInput } from '@/components/ui/form/text-input';
 import { TextArea } from '@/components/ui/form/text-area';
@@ -31,11 +35,11 @@ import styles from './tutorial-form.module.css';
 
 function TutorialFields({
   onImportingChange,
-  onPublicationBlockedChange,
+  onPublicationStatusChange,
   disabled,
 }: {
   onImportingChange: (importing: boolean) => void;
-  onPublicationBlockedChange: (blocked: boolean) => void;
+  onPublicationStatusChange: (status: PublicationStatus) => void;
   disabled: boolean;
 }) {
   const {
@@ -47,23 +51,30 @@ function TutorialFields({
   const notation = useMemo(() => tutorialNotation(body), [body]);
   const [validated, setValidated] = useState<{
     body: string;
-    error: string | null;
+    result: Awaited<ReturnType<typeof inspectTutorialNotation>>;
   } | null>(null);
   const notationError =
-    notation.error ?? (validated?.body === body ? validated.error : null);
-  const publicationBlocked =
-    Boolean(notationError) ||
-    (notation.sources.length > 0 && validated?.body !== body);
+    notation.error ??
+    (validated?.body === body ? validated.result.error : null);
+  const publicationStatus = notationError
+    ? 'invalid'
+    : notation.sources.length > 0 && validated?.body !== body
+      ? 'checking'
+      : 'valid';
   useLayoutEffect(
-    () => onPublicationBlockedChange(publicationBlocked),
-    [onPublicationBlockedChange, publicationBlocked],
+    () => onPublicationStatusChange(publicationStatus),
+    [onPublicationStatusChange, publicationStatus],
   );
   useEffect(() => {
-    if (notation.error || !notation.sources.length) return;
+    if (
+      (notation.error && notation.error !== 'Invalid tab') ||
+      !notation.sources.length
+    )
+      return;
     let active = true;
     const timer = setTimeout(() => {
-      void validateTutorialNotation(body).then((error) => {
-        if (active) setValidated({ body, error });
+      void inspectTutorialNotation(body).then((result) => {
+        if (active) setValidated({ body, result });
       });
     }, 150);
     return () => {
@@ -100,7 +111,14 @@ function TutorialFields({
             onBlur={field.onBlur}
             name={field.name}
             inputRef={field.ref}
-            error={notationError ?? errors.body?.message}
+            error={
+              notationError === 'Invalid tab'
+                ? invalidNotationMessage
+                : (notationError ?? errors.body?.message)
+            }
+            diagnostics={
+              validated?.body === body ? validated.result.diagnostics : []
+            }
             maxLength={maxTutorialBodyLength}
             onImportingChange={onImportingChange}
             disabled={disabled}
@@ -169,7 +187,8 @@ export function TutorialForm({
 }: TutorialFormProps) {
   const [loaded] = useState(initial);
   const [isImporting, setImporting] = useState(false);
-  const [publicationBlocked, setPublicationBlocked] = useState(false);
+  const [publicationStatus, setPublicationStatus] =
+    useState<PublicationStatus>('valid');
   const mutation = useSaveTutorial(
     mode,
     id,
@@ -217,7 +236,8 @@ export function TutorialForm({
         (!('comment' in loaded) || values.comment === loaded.comment)
       }
       pending={mutation.isPending || isImporting}
-      publicationBlocked={publicationBlocked}
+      publicationStatus={publicationStatus}
+      validationSummary="Form has errors"
       error={mutation.error}
       reload={reload}
       reloading={reloading}
@@ -236,7 +256,7 @@ export function TutorialForm({
       <TutorialFields
         disabled={mutation.isPending}
         onImportingChange={setImporting}
-        onPublicationBlockedChange={setPublicationBlocked}
+        onPublicationStatusChange={setPublicationStatus}
       />
     </EntityForm>
   );

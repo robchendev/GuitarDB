@@ -71,6 +71,12 @@
     background: transparent;
   }
 
+  .diagnostics {
+    padding-inline-start: 1.5rem;
+    color: var(--display-red-fgColor);
+    font-size: 0.875rem;
+  }
+
   [aria-selected="true"] {
     border-block-end-color: var(--color-focus);
     background: var(--bgColor-accent-muted);
