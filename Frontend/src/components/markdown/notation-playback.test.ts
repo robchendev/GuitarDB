@@ -130,7 +130,6 @@ describe('notation playback', () => {
       beat.isEmpty = true;
       empty.addBeat(beat);
     }
-    // Restore through the same model path used by the viewer.
     const restored = model.JsonConverter.jsObjectToScore(
       model.JsonConverter.scoreToJsObject(score),
     );
