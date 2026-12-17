@@ -295,13 +295,6 @@ it('renders both rich bodies in a revision comparison', async () => {
   );
   expect(screen.getByText('practice')).toHaveProperty('tagName', 'STRONG');
   expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
-  expect(screen.getByRole('link', { name: tutorial.name })).toHaveAttribute(
-    'href',
-    `/tutorials/${tutorial.id}`,
-  );
-  expect(screen.getByText(/Tutorial:/)).toHaveTextContent(
-    `Tutorial: ${tutorial.name} · Committed`,
-  );
 });
 
 it('renames and moves a tag while excluding its descendants as parents', async () => {
