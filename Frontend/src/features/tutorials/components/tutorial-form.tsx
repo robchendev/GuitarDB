@@ -152,9 +152,7 @@ export function TutorialForm({
       defaultValues={{
         name: loaded?.name ?? '',
         body: loaded?.body ?? '',
-        tagIds:
-          loaded?.tags.filter((tag) => !tag.isGroupOnly).map((tag) => tag.id) ??
-          [],
+        tagIds: loaded?.tags.map((tag) => tag.id) ?? [],
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`

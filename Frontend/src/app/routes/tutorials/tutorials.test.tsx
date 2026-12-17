@@ -22,7 +22,7 @@ import TutorialTagsRoute from '../moderation/tutorial-tags';
 
 const tags = [
   { id: 2, name: 'Technique', parentId: null, isGroupOnly: true },
-  { id: 3, name: 'Fingerstyle', parentId: 2 },
+  { id: 3, name: 'Fingerstyle', parentId: 2, isGroupOnly: false },
 ];
 const tutorial = {
   id: 7,
@@ -35,8 +35,6 @@ const tutorial = {
   createdBy: 'Author',
   likeCount: 4,
   isLiked: false,
-  isHidden: false,
-  rowVersion: 1,
 };
 
 it('preserves nested tag filters when changing the like ranking', async () => {
@@ -255,6 +253,7 @@ it('preserves Markdown source on both sides of a revision comparison', async () 
     ...tutorial,
     id: 12,
     tutorialId: 7,
+    rowVersion: 1,
     comment: 'Add video',
     status: 'Committed',
     version: 2,
@@ -316,7 +315,12 @@ it('renames and moves a tag while excluding its descendants as parents', async (
     if (url.pathname === '/api/tutorialtags/3' && options?.method === 'PUT') {
       updated = requestBody(options);
       return Promise.resolve(
-        json({ id: 3, name: 'Playing technique', parentId: null }),
+        json({
+          id: 3,
+          name: 'Playing technique',
+          parentId: null,
+          isGroupOnly: false,
+        }),
       );
     }
     if (url.pathname === '/api/tutorialtags')

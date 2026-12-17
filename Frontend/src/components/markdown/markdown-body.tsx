@@ -115,7 +115,10 @@ const components: Components = {
       code?.type === 'element' &&
       code.tagName === 'code' &&
       Array.isArray(code.properties.className) &&
-      code.properties.className.includes('language-youtube')
+      code.properties.className.some(
+        (name) =>
+          typeof name === 'string' && name.toLowerCase() === 'language-youtube',
+      )
     ) {
       const text = code.children
         .filter((child) => child.type === 'text')

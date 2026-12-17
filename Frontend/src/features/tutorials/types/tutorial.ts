@@ -7,7 +7,7 @@ export const tutorialTagSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
   parentId: z.number().int().positive().nullable(),
-  isGroupOnly: z.boolean().default(false),
+  isGroupOnly: z.boolean(),
 });
 export type TutorialTag = z.infer<typeof tutorialTagSchema>;
 
@@ -26,8 +26,6 @@ export const tutorialSchema = contentSchema.extend({
   createdBy: z.string().nullable(),
   likeCount: z.number().int().nonnegative(),
   isLiked: z.boolean(),
-  isHidden: z.boolean(),
-  rowVersion: z.number().int().nonnegative(),
 });
 export type Tutorial = z.infer<typeof tutorialSchema>;
 
