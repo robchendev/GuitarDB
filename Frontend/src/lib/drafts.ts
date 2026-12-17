@@ -106,14 +106,13 @@ export function useDraftSession<
         const path = snapshot
           ? `${settings.resource}/revisions/${snapshot.id}${submit ? '?submit=true' : ''}`
           : `${settings.resource}${settings.entityId === null ? '' : `/${settings.entityId}/revisions`}?draft=true`;
-        const input = {
-          ...content,
-          rowVersion: snapshot?.rowVersion,
-          baseRevisionId: acknowledgedBase.current ?? settings.baseRevisionId,
-        };
         const result = await request(path, draftSchema, {
           method: snapshot ? 'PATCH' : 'POST',
-          body: JSON.stringify(input),
+          body: JSON.stringify({
+            ...content,
+            rowVersion: snapshot?.rowVersion,
+            baseRevisionId: acknowledgedBase.current ?? settings.baseRevisionId,
+          }),
         });
         assertCurrentSession(token);
         latest.current = result.data;

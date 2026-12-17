@@ -75,7 +75,7 @@ async function responseError(
     : fallback;
 }
 
-export type RequestOptions = RequestInit & {
+type RequestOptions = RequestInit & {
   anonymous?: boolean;
 };
 
