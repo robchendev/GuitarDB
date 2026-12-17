@@ -21,6 +21,7 @@ import type { Notation } from './notation-api';
 import type { NotationOptions } from './notation-options';
 import { notationStaffRoles } from './notation-staves';
 import { getNotationSoundFont } from './notation-soundfont';
+import { deferNotationResize } from './notation-resize';
 import {
   addNotationPercussion,
   followNotationPlayback,
@@ -132,6 +133,7 @@ export function NotationView({
         scrollMode: ScrollMode.Off,
       },
     });
+    const stopResizing = deferNotationResize(renderer, element);
     const applySoundFont = () => {
       if (
         !active ||
@@ -331,6 +333,7 @@ export function NotationView({
       stopFollowing();
       stopSelecting();
       reducedMotion.removeEventListener('change', updateCursorMotion);
+      stopResizing();
       renderer.stop();
       renderer.destroy();
     };
