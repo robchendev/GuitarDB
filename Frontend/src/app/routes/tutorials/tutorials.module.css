@@ -28,6 +28,7 @@
   justify-content: flex-end;
   align-items: center;
   gap: 0.5rem 1rem;
+  padding-block: 0.25rem;
 
   > a {
     margin-inline-end: auto;
@@ -40,9 +41,10 @@
   }
 
   select {
-    min-height: 2.125rem;
+    min-height: 2.25rem;
     padding: 0.25rem 0.5rem;
     border: 1px solid var(--control-border);
+    border-radius: 4px;
   }
 
   @media (max-width: 480px) {

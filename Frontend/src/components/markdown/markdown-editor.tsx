@@ -232,7 +232,7 @@ export function MarkdownEditor({
             inputRef(element);
           }}
         />
-        <label>
+        <label className={styles.upload}>
           Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)
           <input
             type="file"

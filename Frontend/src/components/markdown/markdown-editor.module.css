@@ -7,7 +7,43 @@
     min-height: 18rem;
     max-height: 65vh;
     resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.875rem;
     line-height: 1.6;
+  }
+
+  .upload {
+    display: grid;
+    gap: 0.5rem;
+    line-height: 1.5;
+    font-weight: 400;
+
+    input {
+      width: 100%;
+      min-width: 0;
+      font-size: 0.875rem;
+    }
+
+    ::file-selector-button {
+      min-height: 2.25rem;
+      margin-inline-end: 0.75rem;
+      padding: 0.25rem 0.75rem;
+      border: 1px solid var(--control-border);
+      border-radius: 4px;
+      background: var(--secondary-background);
+      color: var(--color-text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    input:not(:disabled)::file-selector-button:hover {
+      background: var(--secondary-hover);
+    }
+
+    input:disabled::file-selector-button {
+      color: var(--fgColor-disabled);
+      cursor: default;
+    }
   }
 }
 
@@ -23,7 +59,20 @@
 }
 
 .modes {
+  gap: 0;
+  border-block-end: 1px solid var(--color-panel);
+
+  button {
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+  }
+
   [aria-selected="true"] {
+    border-block-end-color: var(--color-focus);
     background: var(--bgColor-accent-muted);
     font-weight: 600;
   }
