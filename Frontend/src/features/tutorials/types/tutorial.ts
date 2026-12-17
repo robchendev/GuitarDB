@@ -2,6 +2,11 @@ import { z } from 'zod';
 
 import type { EntityFormProps } from '@/types/entities';
 import { revisionMetadataSchema } from '@/types/revisions';
+import {
+  maxTutorialBodyLength,
+  tutorialProseLength,
+  notationReferences,
+} from '@/components/markdown/notation-references';
 
 export const tutorialTagSchema = z.object({
   id: z.number().int().positive(),
@@ -55,7 +60,15 @@ export const tutorialInputSchema = z.object({
   body: z
     .string()
     .min(1)
-    .max(100_000)
+    .max(maxTutorialBodyLength)
+    .refine(
+      (value) => tutorialProseLength(value) <= 100_000,
+      'Body exceeds 100000 prose characters.',
+    )
+    .refine(
+      (value) => notationReferences(value).length <= 20,
+      'A tutorial can contain at most 20 notation blocks.',
+    )
     .refine((value) => value.trim().length > 0),
   tagIds: z.number().int().positive().array(),
   comment: z.string().trim().min(1).max(300),
