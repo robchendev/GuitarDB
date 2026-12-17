@@ -162,14 +162,13 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
   });
 });
 
-it('saves and submits changed tutorial drafts with plaintext input and reports invalid response bodies', async () => {
+it('saves and submits changed tutorial drafts with plaintext input', async () => {
   setCurrentUser(sessionUser());
   queryClient.setQueryData(['entity-lock', 'Tutorial', 7], {
     isLocked: false,
     rowVersion: 1,
   });
   const writes: unknown[] = [];
-  let invalidBody = true;
   vi.mocked(fetch).mockImplementation((input, options) => {
     const url = new URL(requestUrl(input));
     if (options?.method === 'POST' || options?.method === 'PATCH') {
@@ -180,7 +179,6 @@ it('saves and submits changed tutorial drafts with plaintext input and reports i
           id: 12,
           tutorialId: 7,
           rowVersion: 1,
-          body: invalidBody ? btoa('invalid gzip') : tutorialResponse.body,
           tags: [],
           status: options.method === 'PATCH' ? 'Committed' : 'Draft',
           version: options.method === 'PATCH' ? 2 : null,
@@ -228,25 +226,14 @@ it('saves and submits changed tutorial drafts with plaintext input and reports i
     'Remove tag',
   );
   await user.click(screen.getByRole('button', { name: 'Save draft' }));
-  expect(
-    await screen.findByText('Error: GuitarDB returned an unexpected response.'),
-  ).toBeVisible();
-  invalidBody = false;
-  await user.click(screen.getByRole('button', { name: 'Save draft' }));
   const submit = await screen.findByRole('button', {
     name: 'Submit revision',
   });
-  invalidBody = true;
-  await user.click(submit);
-  expect(
-    await screen.findByText('Error: GuitarDB returned an unexpected response.'),
-  ).toBeVisible();
-  invalidBody = false;
   await user.click(submit);
   expect(
     await screen.findByRole('heading', { name: 'Submitted tutorial' }),
   ).toBeVisible();
-  expect(writes).toHaveLength(4);
+  expect(writes).toHaveLength(2);
   for (const body of writes)
     expect(body).toMatchObject({
       body: tutorial.body,
@@ -316,7 +303,8 @@ it('renders the public body and plaintext comments, and toggles a like without s
   ).not.toBeInTheDocument();
 });
 
-it('renders stored Markdown source in a revision comparison', async () => {
+it('reports invalid gzip reads and renders stored Markdown source after retrying', async () => {
+  const user = userEvent.setup();
   const newer = {
     ...tutorial,
     body: `\uFEFF${tutorial.body.replaceAll('\n', '\r\n')}\r\n\r\n  Étude 🎸\t  \r\n`,
@@ -337,11 +325,15 @@ it('renders stored Markdown source in a revision comparison', async () => {
     version: 1,
     parentRevisionId: null,
   };
+  let invalidBody = true;
   vi.mocked(fetch).mockImplementation((input) => {
     const url = new URL(requestUrl(input));
     if (url.pathname === '/api/tutorials/revisions/12')
       return Promise.resolve(
-        json({ ...newer, body: compressedBody(newer.body) }),
+        json({
+          ...newer,
+          body: invalidBody ? btoa('invalid gzip') : compressedBody(newer.body),
+        }),
       );
     if (url.pathname === '/api/tutorials/revisions/11')
       return Promise.resolve(
@@ -367,6 +359,11 @@ it('renders stored Markdown source in a revision comparison', async () => {
     '/tutorials/7/revisions/12/11',
     '/tutorials/:id/revisions/:revisionId1/:revisionId2',
   );
+  expect(
+    await screen.findByText('Error: GuitarDB returned an unexpected response.'),
+  ).toBeVisible();
+  invalidBody = false;
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
   await screen.findByText(
     (_, element) =>
       element?.tagName === 'PRE' && element.textContent === older.body,
