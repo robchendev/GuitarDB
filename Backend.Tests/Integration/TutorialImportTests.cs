@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json;
 using Backend.Common;
 using Backend.Data.Seed;
@@ -28,12 +27,8 @@ public sealed class TutorialImportTests
     await using var read = database.CreateContext();
     var tutorials = await read.Tutorials.Include(t => t.Tags).Include(t => t.Revisions)
       .ThenInclude(r => r.RevisionMetadata).AsSplitQuery().ToListAsync();
-    var references = await read.Set<TutorialNotationReference>().ToListAsync(Ct);
-    var scores = await read.NotationScores.ToDictionaryAsync(s => s.Id, Ct);
     Assert.Equal(31, tutorials.Count);
     Assert.Equal(31, await read.Set<TutorialImportRecord>().CountAsync());
-    Assert.Equal(31, scores.Count);
-    Assert.Equal(31, references.Count);
     using var source = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine("Data", "Seed", "SeedData", "Tutorials.json"), Ct));
     var bodies = source.RootElement.EnumerateArray().ToDictionary(
       entry => entry.GetProperty("SourceKey").GetString()!, entry => entry.GetProperty("Body").GetString()!);
@@ -41,8 +36,7 @@ public sealed class TutorialImportTests
     {
       Assert.Null(TutorialMarkdown.Validate(tutorial.Body));
       Assert.Contains("```youtube\nhttps://www.youtube.com/watch?v=", tutorial.Body);
-      var scoreId = Assert.Single(TutorialMarkdown.NotationIds(tutorial.Body));
-      Assert.Contains("```tab\nid: ", tutorial.Body);
+      Assert.Contains("```tab\nwrist-thump: ", tutorial.Body);
       Assert.DoesNotContain("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", tutorial.Body);
       var original = bodies[tutorial.SourceKey!];
       var imageStart = original.IndexOf("![", StringComparison.Ordinal);
@@ -56,8 +50,9 @@ public sealed class TutorialImportTests
       Assert.Contains(tutorial.Tags, tag => tag.Name == "Fingerstyle");
       Assert.Equal(2, tutorial.Tags.Count);
       var snapshot = Assert.Single(tutorial.Revisions);
-      Assert.Equal(scoreId, Assert.Single(references, reference => reference.TutorialRevisionId == snapshot.Id).NotationScoreId);
-      Assert.True(scores.ContainsKey(scoreId));
+      var number = int.Parse(tutorial.SourceKey!.Split(':')[^1], System.Globalization.CultureInfo.InvariantCulture);
+      var sourceText = File.ReadAllText(Path.Combine("Data", "Seed", "SeedData", "TutorialNotation", $"{number:D2}.alphatex"));
+      Assert.Contains("---\n" + sourceText.TrimEnd('\r', '\n') + "\n```", snapshot.Body);
       Assert.Equal(tutorial.Name, snapshot.Name);
       Assert.Equal(tutorial.Body, snapshot.Body);
       Assert.Equal(RevisionStatus.Committed, snapshot.RevisionMetadata.Status);
@@ -82,41 +77,6 @@ public sealed class TutorialImportTests
     Assert.True((await read.TutorialTags.SingleAsync(tag => tag.Name == "Style")).IsGroupOnly);
     var percussion = await read.TutorialTags.Include(tag => tag.Parent).SingleAsync(tag => tag.Name == "Percussion");
     Assert.Equal(technique.Id, percussion.ParentId);
-    var textEntries = 0;
-    var oMarkings = 0;
-    var barCount = 0;
-    var noteCount = 0;
-    foreach (var score in scores.Values)
-    {
-      Assert.Null(score.CreatedById);
-      using var gzip = new GZipStream(new MemoryStream(score.CompressedData), CompressionMode.Decompress);
-      using var json = JsonDocument.Parse(gzip);
-      var notation = json.RootElement;
-      Assert.Equal(1, notation.GetProperty("version").GetInt32());
-      Assert.Equal("alphatab-1.9.0", notation.GetProperty("engine").GetString());
-      var model = notation.GetProperty("score");
-      barCount += model.GetProperty("masterbars").GetArrayLength();
-      Assert.All(model.GetProperty("masterbars").EnumerateArray(), master => Assert.False(master.TryGetProperty("section", out _)));
-      foreach (var header in new[] { "title", "subtitle", "artist", "copyright", "instructions", "notices" })
-        Assert.True(!model.TryGetProperty(header, out var value) || string.IsNullOrEmpty(value.GetString()));
-      foreach (var track in model.GetProperty("tracks").EnumerateArray())
-        foreach (var staff in track.GetProperty("staves").EnumerateArray())
-          foreach (var bar in staff.GetProperty("bars").EnumerateArray())
-            foreach (var voice in bar.GetProperty("voices").EnumerateArray())
-              foreach (var beat in voice.GetProperty("beats").EnumerateArray())
-              {
-                noteCount += beat.GetProperty("notes").GetArrayLength();
-                if (beat.TryGetProperty("text", out var text) && !string.IsNullOrEmpty(text.GetString()))
-                {
-                  textEntries++;
-                  if (text.GetString() == "O") oMarkings++;
-                }
-              }
-    }
-    Assert.Equal(49, barCount);
-    Assert.Equal(340, noteCount);
-    Assert.Equal(46, textEntries);
-    Assert.Equal(17, oMarkings);
   }
 
   [Fact]
@@ -147,14 +107,12 @@ public sealed class TutorialImportTests
     var tombstone = await read.Set<TutorialImportRecord>().SingleAsync(record => record.SourceKey == "guitardex:techniques:2");
     Assert.Null(tombstone.TutorialId);
     Assert.Equal(31, await read.TutorialRevisions.CountAsync());
-    Assert.Equal(31, await read.NotationScores.CountAsync(Ct));
-    Assert.Equal(31, await read.Set<TutorialNotationReference>().CountAsync(Ct));
     Assert.Null((await read.TutorialTags.SingleAsync(t => t.Name == "Percussive Techniques")).ParentId);
     Assert.Equal(13, await read.TutorialTags.CountAsync());
   }
 
   [Fact]
-  public async Task Existing_image_imports_are_not_revised_or_given_new_scores()
+  public async Task Existing_image_imports_are_not_revised()
   {
     await using var database = new TestDatabase();
     await database.CreateAsync();
@@ -170,35 +128,31 @@ public sealed class TutorialImportTests
     }
     await using var read = database.CreateContext();
     Assert.Equal(body, (await read.Tutorials.SingleAsync(Ct)).Body);
-    Assert.Empty(await read.NotationScores.ToListAsync(Ct));
-    Assert.Empty(await read.Set<TutorialNotationReference>().ToListAsync(Ct));
     Assert.Empty(await read.TutorialRevisions.ToListAsync(Ct));
   }
 
   [Fact]
-  public async Task Failed_initial_score_reference_rolls_back_the_whole_import_and_can_be_retried()
+  public async Task Failed_initial_snapshot_rolls_back_the_whole_import_and_can_be_retried()
   {
     await using var database = new TestDatabase();
     await database.CreateAsync();
     await using (var context = database.CreateContext())
     {
       await context.Database.ExecuteSqlRawAsync(
-        "ALTER TABLE tutorial_notation_references ADD CONSTRAINT seed_reference_failure CHECK (false)", Ct);
+        "ALTER TABLE tutorial_revisions ADD CONSTRAINT seed_snapshot_failure CHECK (false)", Ct);
       await Assert.ThrowsAsync<DbUpdateException>(() => TutorialImport.InitializeAsync(context));
     }
     await using (var context = database.CreateContext())
     {
-      Assert.Equal(0, await context.NotationScores.CountAsync(Ct));
       Assert.Equal(0, await context.Tutorials.CountAsync(Ct));
       Assert.Equal(0, await context.TutorialRevisions.CountAsync(Ct));
       Assert.Equal(0, await context.RevisionMetadatas.CountAsync(Ct));
       Assert.Equal(0, await context.Set<TutorialImportRecord>().CountAsync(Ct));
       await context.Database.ExecuteSqlRawAsync(
-        "ALTER TABLE tutorial_notation_references DROP CONSTRAINT seed_reference_failure", Ct);
+        "ALTER TABLE tutorial_revisions DROP CONSTRAINT seed_snapshot_failure", Ct);
       await TutorialImport.InitializeAsync(context);
       Assert.Equal(31, await context.Tutorials.CountAsync(Ct));
-      Assert.Equal(31, await context.NotationScores.CountAsync(Ct));
-      Assert.Equal(31, await context.Set<TutorialNotationReference>().CountAsync(Ct));
+      Assert.Equal(31, await context.TutorialRevisions.CountAsync(Ct));
     }
   }
 }

@@ -5,7 +5,6 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Entities.Revision;
 using Backend.Enums;
-using Backend.Services.Notation;
 using Backend.Services.RevisionContent;
 using Markdig;
 using Markdig.Syntax;
@@ -72,11 +71,9 @@ public static class TutorialImport
         throw new InvalidOperationException($"Tutorial import provenance or tags are invalid for {entry.SourceKey}.");
 
       var number = int.Parse(entry.SourceKey[(entry.SourceKey.LastIndexOf(':') + 1)..], CultureInfo.InvariantCulture);
-      var fileName = $"{number:D2}.gp";
-      var score = NotationImporter.Import(await File.ReadAllBytesAsync(
-        Path.Combine("Data", "Seed", "SeedData", "TutorialNotation", fileName)), fileName);
-      context.NotationScores.Add(score);
-      imports.Add((entry, WithNotation(entry, number, score.Id)));
+      var sourceText = await File.ReadAllTextAsync(
+        Path.Combine("Data", "Seed", "SeedData", "TutorialNotation", $"{number:D2}.alphatex"));
+      imports.Add((entry, WithNotation(entry, number, sourceText)));
     }
     await context.SaveChangesAsync();
 
@@ -124,7 +121,7 @@ public static class TutorialImport
     if (transaction != null) await transaction.CommitAsync();
   }
 
-  private static string WithNotation(ImportEntry entry, int number, Guid scoreId)
+  private static string WithNotation(ImportEntry entry, int number, string sourceText)
   {
     var prefix = $"https://raw.githubusercontent.com/robchendev/Guitardex/{SourceRevision}/public/img/t/";
     var images = Markdown.Parse(entry.Body, Pipeline).Descendants<LinkInline>()
@@ -133,7 +130,7 @@ public static class TutorialImport
       throw new InvalidOperationException($"Tutorial import must contain one notation image for {entry.SourceKey}.");
     var wristThump = number is 4 or 5 or 19 or 25 ? "enabled" : "disabled";
     var thumbSlap = number is 1 or 2 or 3 or 24 or 25 ? "enabled" : "disabled";
-    var fence = $"```tab\nid: {scoreId}\nwrist-thump: {wristThump}\nthumb-slap: {thumbSlap}\n```";
+    var fence = $"```tab\nwrist-thump: {wristThump}\nthumb-slap: {thumbSlap}\n---\n{sourceText.TrimEnd('\r', '\n')}\n```";
     return entry.Body[..images[0].Span.Start] + fence + entry.Body[(images[0].Span.End + 1)..];
   }
 

@@ -10,12 +10,14 @@ public static partial class TutorialMarkdown
 {
   public const int MaxBodyLength = 120_000;
   public const int MaxProseLength = 100_000;
+  public const int MaxNotationLength = 32_768;
+  public const int MaxTotalNotationLength = 100_000;
+  public const int MaxNotationBlocks = 20;
   private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().Build();
 
   public static int ProseLength(string body)
     => body.Length - Markdown.Parse(body, Pipeline).Descendants<FencedCodeBlock>()
-      .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase)
-        && TryNotationId(block, out _))
+      .Where(block => IsTab(block) && TryNotationSource(body, block, out _))
       .Sum(block => block.Span.Length);
 
   public static string? Validate(string body)
@@ -38,41 +40,64 @@ public static partial class TutorialMarkdown
         return "YouTube blocks must begin with a valid HTTPS YouTube video URL.";
     }
     var notation = document.Descendants<FencedCodeBlock>()
-      .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase)).ToArray();
-    if (notation.Length > 20) return "A tutorial can contain at most 20 notation blocks.";
-    if (notation.Any(block => !TryNotationId(block, out _)))
-      return "Invalid Tab options.";
+      .Where(IsTab).ToArray();
+    if (notation.Length > MaxNotationBlocks) return "A tutorial can contain at most 20 notation blocks.";
+    var totalNotationLength = 0;
+    foreach (var block in notation)
+    {
+      if (!TryNotationSource(body, block, out var source))
+        return "Invalid Tab options or alphaTex source length.";
+      totalNotationLength += source.Length;
+    }
+    if (totalNotationLength > MaxTotalNotationLength)
+      return "Total alphaTex source exceeds the supported length.";
     return null;
   }
 
-  public static HashSet<Guid> NotationIds(string body)
-    => Markdown.Parse(body, Pipeline).Descendants<FencedCodeBlock>()
-      .Where(block => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase))
-      .Select(block => TryNotationId(block, out var id) ? (Guid?)id : null)
-      .OfType<Guid>().ToHashSet();
+  private static bool IsTab(FencedCodeBlock block)
+    => string.Equals(block.Info, "tab", StringComparison.OrdinalIgnoreCase);
 
-  private static bool TryNotationId(FencedCodeBlock block, out Guid id)
+  private static bool TryNotationSource(string body, FencedCodeBlock block, out string source)
   {
-    id = default;
-    if (!string.IsNullOrWhiteSpace(block.Arguments)) return false;
+    source = string.Empty;
+    var raw = body[block.Span.Start..(block.Span.End + 1)];
+    var firstBreak = raw.IndexOf('\n');
+    var lastBreak = raw.LastIndexOf('\n');
+    if (firstBreak < 0 || lastBreak <= firstBreak
+      || raw[..firstBreak] is not ("```tab" or "```tab\r")
+      || raw[(lastBreak + 1)..] is not ("```" or "```\r"))
+      return false;
+    var contentEnd = raw[lastBreak - 1] == '\r' ? lastBreak - 1 : lastBreak;
+    var content = raw[(firstBreak + 1)..contentEnd];
     var keys = new HashSet<string>(StringComparer.Ordinal);
-    foreach (var raw in block.Lines.ToString().Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+    var offset = 0;
+    while (offset < content.Length)
     {
-      var line = raw.Trim();
-      if (line.Length == 0) continue;
+      var end = content.IndexOf('\n', offset);
+      if (end < 0) return false;
+      var line = content[offset..end];
+      if (line.EndsWith('\r')) line = line[..^1];
+      offset = end + 1;
+      if (line == "---")
+      {
+        source = content[offset..];
+        return source.Length <= MaxNotationLength && !string.IsNullOrWhiteSpace(source);
+      }
       var colon = line.IndexOf(':');
       if (colon < 0) return false;
-      var key = line[..colon].TrimEnd(' ', '\t');
-      var value = line[(colon + 1)..].TrimStart(' ', '\t');
+      var key = line[..colon].Trim(' ', '\t');
+      var value = line[(colon + 1)..].Trim(' ', '\t');
       if (!keys.Add(key)) return false;
-      if (key == "id")
+      if (key == "tempo")
       {
-        if (value.Length != 36 || !Guid.TryParseExact(value, "D", out id)) return false;
+        var tempo = Tempo().Match(value);
+        if (!tempo.Success || !int.TryParse(tempo.Groups[2].Value, out var bpm) || bpm is < 20 or > 600)
+          return false;
       }
       else if (key is not ("wrist-thump" or "thumb-slap") || value is not ("enabled" or "disabled"))
         return false;
     }
-    return keys.Contains("id");
+    return false;
   }
 
   public static bool IsHttps(string? value)
@@ -107,4 +132,7 @@ public static partial class TutorialMarkdown
 
   [GeneratedRegex(@"^[A-Za-z0-9_-]{11}$")]
   private static partial Regex VideoId();
+
+  [GeneratedRegex(@"^(quarter|dotted-quarter)[ \t]*=[ \t]*([1-9][0-9]{0,2})$")]
+  private static partial Regex Tempo();
 }
