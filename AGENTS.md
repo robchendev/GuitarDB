@@ -30,6 +30,10 @@ Read `scripts/agent-tools.sources.json` for pins and licenses; reload client dis
 
 ## Conventions
 
+Implement the requested behavior directly. Do not add speculative conditionals, feature flags, optional parameters, guards, fallbacks, or compatibility paths for hypothetical future needs. Every additional path creates behavior that contributors must understand, test, debug, and preserve. An unused option can also mislead a later agent into treating an unrequested behavior as intentional product design.
+
+Before adding a branch, identify the current requirement or demonstrated failure in a supported workflow that requires it. Before making behavior configurable, identify the existing use cases that require different behavior. If all callers need the same behavior, implement that behavior unconditionally.
+
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
 - You are NOT allowed to make up terms for things that already exist!
 - Use "Catalog" as an entity label only for non-revisable entities. Refer to Guitar, Guitarist, Brand, Luthier, and their revisions by entity name or as "revisable entities".
