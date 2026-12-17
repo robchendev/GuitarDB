@@ -255,22 +255,16 @@ export function NotationView({
         const tick = notationResumeTick(noteStarts, event.currentTick);
         if (tick !== null) resumeTick = tick;
         selectedBeat.current = null;
-      }
-      if (
-        active &&
-        !event.isSeek &&
-        renderer.playerState === synth.PlayerState.Playing &&
-        event.currentTick > startTick.current &&
-        !advancing.current
-      ) {
-        claimNotationPlayback(renderer, element.ownerDocument);
-        advancing.current = true;
-        updateCursorMotion();
-        playRequested.current = false;
-        clearTimeout(playbackTimer.current);
-        setLoadingAudio(false);
-        setCursorVisible(true);
-        setPlaybackAdvancing(true);
+        if (!advancing.current) {
+          claimNotationPlayback(renderer, element.ownerDocument);
+          advancing.current = true;
+          updateCursorMotion();
+          playRequested.current = false;
+          clearTimeout(playbackTimer.current);
+          setLoadingAudio(false);
+          setCursorVisible(true);
+          setPlaybackAdvancing(true);
+        }
       }
     });
     renderer.playerFinished.on(() => {

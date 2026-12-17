@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 
 import { request, type RequestOptions } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
@@ -11,18 +10,14 @@ export function useSaveTutorial(
   mode: EditorMode,
   id: number | null,
   rowVersion: number | undefined,
-  requestOptions?: (input: object) => RequestOptions,
-  onSaved?: () => void,
-  onSettled?: () => void,
+  requestOptions: (input: object) => RequestOptions,
+  onSaved: () => void,
+  onSettled: () => void,
 ) {
   const cache = useQueryClient();
-  const inFlight = useRef(false);
   return useMutation({
     mutationFn: async (input: TutorialInput & { baseRevisionId?: number }) => {
       const token = getSession().user?.token;
-      if (inFlight.current)
-        throw new Error('A tutorial save is already in progress.');
-      inFlight.current = true;
       let prepared = false;
       try {
         if (mode === 'revision' && rowVersion === undefined)
@@ -39,20 +34,17 @@ export function useSaveTutorial(
           ...input,
           ...(mode === 'revision' && { rowVersion }),
         };
-        const options = requestOptions?.(body) ?? {
-          body: JSON.stringify(body),
-        };
+        const options = requestOptions(body);
         prepared = true;
         const result = await request(path, tutorialRevisionSchema, {
           method: mode === 'revision' ? 'PATCH' : 'POST',
           ...options,
         });
         assertCurrentSession(token);
-        onSaved?.();
+        onSaved();
         return result.data;
       } finally {
-        inFlight.current = false;
-        if (prepared) onSettled?.();
+        if (prepared) onSettled();
       }
     },
     onSuccess: async () => {
