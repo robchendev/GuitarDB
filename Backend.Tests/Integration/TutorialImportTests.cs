@@ -34,8 +34,6 @@ public sealed class TutorialImportTests
     Assert.Equal(31, await read.Set<TutorialImportRecord>().CountAsync());
     Assert.Equal(31, scores.Count);
     Assert.Equal(31, references.Count);
-    Assert.Equal(49, scores.Values.Sum(score => score.BarCount));
-    Assert.Equal(340, scores.Values.Sum(score => score.NoteCount));
     using var source = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine("Data", "Seed", "SeedData", "Tutorials.json"), Ct));
     var bodies = source.RootElement.EnumerateArray().ToDictionary(
       entry => entry.GetProperty("SourceKey").GetString()!, entry => entry.GetProperty("Body").GetString()!);
@@ -84,6 +82,8 @@ public sealed class TutorialImportTests
     Assert.Equal(technique.Id, percussion.ParentId);
     var textEntries = 0;
     var oMarkings = 0;
+    var barCount = 0;
+    var noteCount = 0;
     foreach (var score in scores.Values)
     {
       Assert.Null(score.CreatedById);
@@ -93,6 +93,7 @@ public sealed class TutorialImportTests
       Assert.Equal(1, notation.GetProperty("version").GetInt32());
       Assert.Equal("alphatab-1.9.0", notation.GetProperty("engine").GetString());
       var model = notation.GetProperty("score");
+      barCount += model.GetProperty("masterbars").GetArrayLength();
       Assert.All(model.GetProperty("masterbars").EnumerateArray(), master => Assert.False(master.TryGetProperty("section", out _)));
       foreach (var header in new[] { "title", "subtitle", "artist", "copyright", "instructions", "notices" })
         Assert.True(!model.TryGetProperty(header, out var value) || string.IsNullOrEmpty(value.GetString()));
@@ -101,12 +102,17 @@ public sealed class TutorialImportTests
           foreach (var bar in staff.GetProperty("bars").EnumerateArray())
             foreach (var voice in bar.GetProperty("voices").EnumerateArray())
               foreach (var beat in voice.GetProperty("beats").EnumerateArray())
+              {
+                noteCount += beat.GetProperty("notes").GetArrayLength();
                 if (beat.TryGetProperty("text", out var text) && !string.IsNullOrEmpty(text.GetString()))
                 {
                   textEntries++;
                   if (text.GetString() == "O") oMarkings++;
                 }
+              }
     }
+    Assert.Equal(49, barCount);
+    Assert.Equal(340, noteCount);
     Assert.Equal(46, textEntries);
     Assert.Equal(17, oMarkings);
   }

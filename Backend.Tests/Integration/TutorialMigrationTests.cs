@@ -142,8 +142,8 @@ public sealed class TutorialMigrationTests
     await context.Database.ExecuteSqlRawAsync("""
       INSERT INTO revision_metadatas (id, status, comment, created_at) VALUES (1, 1, 'Draft', now());
       INSERT INTO tutorial_revisions (id, name, body) VALUES (1, 'Draft', 'Score');
-      INSERT INTO notation_scores (id, created_at, format_version, bar_count, note_count, track_count, uncompressed_bytes, compressed_data)
-        VALUES ('11111111-1111-1111-1111-111111111111', now(), 1, 1, 1, 1, 0, '\x');
+      INSERT INTO notation_scores (id, created_at, uncompressed_bytes, compressed_data)
+        VALUES ('11111111-1111-1111-1111-111111111111', now(), 0, '\x');
       INSERT INTO tutorial_notation_references (tutorial_revision_id, notation_score_id)
         VALUES (1, '11111111-1111-1111-1111-111111111111');
       """, Ct);

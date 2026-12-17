@@ -1053,10 +1053,6 @@ namespace Backend.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<int>("BarCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("bar_count");
-
                     b.Property<byte[]>("CompressedData")
                         .IsRequired()
                         .HasColumnType("bytea")
@@ -1069,18 +1065,6 @@ namespace Backend.Migrations
                     b.Property<int?>("CreatedById")
                         .HasColumnType("integer")
                         .HasColumnName("created_by_id");
-
-                    b.Property<int>("FormatVersion")
-                        .HasColumnType("integer")
-                        .HasColumnName("format_version");
-
-                    b.Property<int>("NoteCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("note_count");
-
-                    b.Property<int>("TrackCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("track_count");
 
                     b.Property<int>("UncompressedBytes")
                         .HasColumnType("integer")
