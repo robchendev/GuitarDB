@@ -75,7 +75,77 @@ async function responseError(
     : fallback;
 }
 
-type RequestOptions = RequestInit & { anonymous?: boolean };
+export type UploadProgress = {
+  loaded: number;
+  total: number | undefined;
+  complete: boolean;
+};
+export type RequestOptions = RequestInit & {
+  anonymous?: boolean;
+  onUploadProgress?: (progress: UploadProgress) => void;
+};
+
+function uploadRequest(
+  url: URL,
+  options: RequestInit,
+  headers: Headers,
+  onProgress: (progress: UploadProgress) => void,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    xhr.open(options.method ?? 'POST', url);
+    headers.forEach((value, name) => xhr.setRequestHeader(name, value));
+    xhr.upload.onprogress = (event) =>
+      onProgress({
+        loaded: event.loaded,
+        total: event.lengthComputable ? event.total : undefined,
+        complete: false,
+      });
+    xhr.upload.onload = (event) =>
+      onProgress({
+        loaded: event.loaded,
+        total: event.lengthComputable ? event.total : undefined,
+        complete: true,
+      });
+    xhr.onload = () => {
+      const responseHeaders = new Headers();
+      for (const line of xhr
+        .getAllResponseHeaders()
+        .trim()
+        .split(/[\r\n]+/)) {
+        const colon = line.indexOf(':');
+        if (colon > 0)
+          responseHeaders.append(
+            line.slice(0, colon),
+            line.slice(colon + 1).trim(),
+          );
+      }
+      resolve(
+        new Response(xhr.status === 204 ? null : xhr.responseText, {
+          status: xhr.status,
+          headers: responseHeaders,
+        }),
+      );
+    };
+    xhr.onerror = () => reject(new TypeError('Network request failed.'));
+    xhr.onabort = () =>
+      reject(new DOMException('The request was aborted.', 'AbortError'));
+    xhr.onloadend = () => options.signal?.removeEventListener('abort', abort);
+    options.signal?.addEventListener('abort', abort, { once: true });
+    if (options.signal?.aborted) {
+      reject(new DOMException('The request was aborted.', 'AbortError'));
+      return;
+    }
+    xhr.send(
+      options.body instanceof FormData
+        ? options.body
+        : typeof options.body === 'string'
+          ? options.body
+          : null,
+    );
+  });
+}
 
 export async function request<T>(
   path: string,
@@ -107,7 +177,7 @@ export async function request<T>(
 async function performRequest<T>(
   path: string,
   schema: z.ZodType<T>,
-  { anonymous = false, ...options }: RequestOptions = {},
+  { anonymous = false, onUploadProgress, ...options }: RequestOptions = {},
 ): Promise<{ data: T; headers: Headers }> {
   expireSession();
   const token = anonymous ? undefined : getSession().user?.token;
@@ -118,7 +188,14 @@ async function performRequest<T>(
   if (token) headers.set('Authorization', `Bearer ${token}`);
   let response: Response;
   try {
-    response = await fetch(new URL(path, apiUrl), { ...options, headers });
+    response = onUploadProgress
+      ? await uploadRequest(
+          new URL(path, apiUrl),
+          options,
+          headers,
+          onUploadProgress,
+        )
+      : await fetch(new URL(path, apiUrl), { ...options, headers });
   } catch (error) {
     if (options.signal?.aborted) throw error;
     throw new ApiError(

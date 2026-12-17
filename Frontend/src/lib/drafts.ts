@@ -6,7 +6,7 @@ import { assertCurrentSession, getSession } from '@/stores/session';
 import type { EditorMode } from '@/types/entities';
 import { ApiError } from '@/utils/errors';
 
-import { request } from './api-client';
+import { request, type RequestOptions } from './api-client';
 import { queryClient } from './react-query';
 
 const draftSchema = z.object({
@@ -31,6 +31,9 @@ export type DraftOptions<Input> = {
   initial: SavedDraft | null;
   content: (values: Input) => object;
   onPublish?: () => Promise<void>;
+  requestOptions?: (input: object) => RequestOptions;
+  onSaved?: () => void;
+  onSaveSettled?: () => void;
 };
 
 export function draftOptions<Input extends FieldValues>(
@@ -102,19 +105,26 @@ export function useDraftSession<
     setError(null);
     const token = getSession().user?.token;
     const operation = (async () => {
+      let prepared = false;
       try {
         const path = snapshot
           ? `${settings.resource}/revisions/${snapshot.id}${submit ? '?submit=true' : ''}`
           : `${settings.resource}${settings.entityId === null ? '' : `/${settings.entityId}/revisions`}?draft=true`;
+        const input = {
+          ...content,
+          rowVersion: snapshot?.rowVersion,
+          baseRevisionId: acknowledgedBase.current ?? settings.baseRevisionId,
+        };
+        const options = settings.requestOptions?.(input) ?? {
+          body: JSON.stringify(input),
+        };
+        prepared = true;
         const result = await request(path, draftSchema, {
           method: snapshot ? 'PATCH' : 'POST',
-          body: JSON.stringify({
-            ...content,
-            rowVersion: snapshot?.rowVersion,
-            baseRevisionId: acknowledgedBase.current ?? settings.baseRevisionId,
-          }),
+          ...options,
         });
         assertCurrentSession(token);
+        settings.onSaved?.();
         latest.current = result.data;
         lastFingerprint.current = body;
         setSaved(result.data);
@@ -170,6 +180,7 @@ export function useDraftSession<
         }
         return false;
       } finally {
+        if (prepared) settings.onSaveSettled?.();
         inFlight.current = null;
         setSaving(false);
       }

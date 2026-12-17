@@ -10,17 +10,15 @@ import { useState } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { MarkdownEditor } from './markdown-editor';
-import { uploadNotation } from './notation-api';
+import { importNotation } from './notation-import';
 
-vi.mock('./notation-api', () => ({ uploadNotation: vi.fn() }));
+vi.mock('./notation-import', () => ({ importNotation: vi.fn() }));
 beforeEach(() => vi.clearAllMocks());
 
 const score = {
-  id: '00000000-0000-4000-8000-000000000001',
-  formatVersion: 1 as const,
-  barCount: 1,
-  noteCount: 1,
-  trackCount: 1,
+  version: 1 as const,
+  engine: 'alphatab-1.9.0' as const,
+  score: { masterbars: [{}], tracks: [{}] },
 };
 const picker = 'Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)';
 
@@ -53,10 +51,10 @@ it('preserves typed multiline Markdown while editing the body', async () => {
   expect(body).toHaveValue('Intro text.\n\nClosing text.');
 });
 
-it('inserts the uploaded Tab at the retained selection without losing edits made during import', async () => {
+it('imports locally at the retained selection without losing edits made during import', async () => {
   const user = userEvent.setup();
   let resolve!: (value: typeof score) => void;
-  vi.mocked(uploadNotation).mockReturnValueOnce(
+  vi.mocked(importNotation).mockReturnValueOnce(
     new Promise((done) => {
       resolve = done;
     }),
@@ -80,15 +78,16 @@ it('inserts the uploaded Tab at the retained selection without losing edits made
     resolve(score);
     await Promise.resolve();
   });
-  expect(body).toHaveValue(
-    `New Before. \n\n\`\`\`tab\nid: ${score.id}\nwrist-thump: disabled\nthumb-slap: disabled\n\`\`\`\n\n After. closing`,
+  expect(body.value).toMatch(
+    /^New Before\. \n\n```tab\nid: [0-9a-f-]{36}\nwrist-thump: disabled\nthumb-slap: disabled\n```\n\n After\. closing$/,
   );
   expect(body).toHaveFocus();
-  expect(uploadNotation).toHaveBeenCalledTimes(1);
+  expect(importNotation).toHaveBeenCalledTimes(1);
 });
 
 it('preserves the body on rejected drops and import errors, then inserts a corrected drop at the selection', async () => {
-  vi.mocked(uploadNotation)
+  vi.mocked(importNotation)
+    .mockRejectedValueOnce(new Error('Choose a Guitar Pro or MusicXML file.'))
     .mockRejectedValueOnce(new Error('Import rejected.'))
     .mockResolvedValueOnce(score);
   render(<Editor initial="Before.After." />);
@@ -99,11 +98,11 @@ it('preserves the body on rejected drops and import errors, then inserts a corre
   fireEvent.drop(body, {
     dataTransfer: { types: ['Files'], files: [new File(['bad'], 'score.exe')] },
   });
-  expect(screen.getByRole('alert')).toHaveTextContent(
+  expect(await screen.findByRole('alert')).toHaveTextContent(
     'Choose a Guitar Pro or MusicXML file.',
   );
   expect(body).toHaveValue('Before.After.');
-  expect(uploadNotation).not.toHaveBeenCalled();
+  expect(importNotation).toHaveBeenCalledTimes(1);
   fireEvent.drop(body, {
     dataTransfer: { types: ['Files'], files: [new File(['bad'], 'score.gp')] },
   });
@@ -117,9 +116,9 @@ it('preserves the body on rejected drops and import errors, then inserts a corre
       files: [new File(['score'], 'score.musicxml')],
     },
   });
-  await waitFor(() => expect(body.value).toContain(score.id));
-  expect(body.value).toBe(
-    `Before.\n\n\`\`\`tab\nid: ${score.id}\nwrist-thump: disabled\nthumb-slap: disabled\n\`\`\`\n\nAfter.`,
+  await waitFor(() => expect(body.value).toContain('id: '));
+  expect(body.value).toMatch(
+    /^Before\.\n\n```tab\nid: [0-9a-f-]{36}\nwrist-thump: disabled\nthumb-slap: disabled\n```\n\nAfter\.$/,
   );
-  expect(uploadNotation).toHaveBeenCalledTimes(2);
+  expect(importNotation).toHaveBeenCalledTimes(3);
 });

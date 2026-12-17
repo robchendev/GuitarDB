@@ -3,15 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 
 import { request } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
-import { assertCurrentSession, getSession } from '@/stores/session';
-
-const metadataSchema = z.object({
-  id: z.string().uuid(),
-  formatVersion: z.literal(1),
-  barCount: z.number().int().positive(),
-  noteCount: z.number().int().nonnegative(),
-  trackCount: z.number().int().positive(),
-});
 
 export const notationSchema = z.object({
   version: z.literal(1),
@@ -25,19 +16,6 @@ export const notationSchema = z.object({
 });
 
 export type Notation = z.infer<typeof notationSchema>;
-
-export async function uploadNotation(file: File, signal: AbortSignal) {
-  const token = getSession().user?.token;
-  const body = new FormData();
-  body.set('file', file);
-  const result = await request('notationScores', metadataSchema, {
-    method: 'POST',
-    body,
-    signal,
-  });
-  assertCurrentSession(token);
-  return result.data;
-}
 
 export async function getNotation(id: string, signal: AbortSignal) {
   return (await request(`notationScores/${id}`, notationSchema, { signal }))

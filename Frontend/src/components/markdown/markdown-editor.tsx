@@ -5,7 +5,8 @@ import field from '@/components/ui/form/field.module.css';
 import tabs from '@/components/ui/tabs.module.css';
 
 import { MarkdownBody } from './markdown-body';
-import { uploadNotation } from './notation-api';
+import { importNotation } from './notation-import';
+import { LocalNotationContext, type LocalNotation } from './notation-local';
 import { defaultNotationOptions, notationText } from './notation-options';
 import styles from './markdown-editor.module.css';
 
@@ -44,6 +45,9 @@ export function MarkdownEditor({
   inputRef,
   error,
   maxLength,
+  onImportsChange,
+  onImportingChange,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -52,6 +56,9 @@ export function MarkdownEditor({
   inputRef: (element: HTMLTextAreaElement | null) => void;
   error?: string | undefined;
   maxLength: number;
+  onImportsChange?: (imports: ReadonlyMap<string, LocalNotation>) => void;
+  onImportingChange?: (importing: boolean) => void;
+  disabled?: boolean;
 }) {
   const id = useId();
   const textarea = useRef<HTMLTextAreaElement | null>(null);
@@ -63,6 +70,10 @@ export function MarkdownEditor({
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [imports, setImports] = useState<ReadonlyMap<string, LocalNotation>>(
+    new Map(),
+  );
+  const importsRef = useRef(imports);
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -90,39 +101,47 @@ export function MarkdownEditor({
     };
   }
 
-  async function upload(file: File) {
-    controller.current?.abort();
+  async function upload(files: File[]) {
+    if (disabled || controller.current) return;
     const current = new AbortController();
     controller.current = current;
     insertion.current = selection.current ?? {
       start: latest.current.value.length,
       end: latest.current.value.length,
     };
-    setUploading(false);
     setUploadError('');
-    if (file.size === 0 || file.size > 8 * 1024 * 1024) {
-      insertion.current = null;
-      setUploadError('Notation files must be between 1 byte and 8 MiB.');
-      return;
-    }
-    if (!/\.(?:gp|gp3|gp4|gp5|gpx|xml|musicxml|mxl)$/i.test(file.name)) {
-      insertion.current = null;
-      setUploadError('Choose a Guitar Pro or MusicXML file.');
-      return;
-    }
     setUploading(true);
+    onImportingChange?.(true);
     try {
-      const score = await uploadNotation(file, current.signal);
+      if (
+        files.length > 20 ||
+        files.reduce((total, file) => total + file.size, 0) > 16 * 1024 * 1024
+      )
+        throw new Error(
+          'Notation files exceed the supported save limit (20 files, 16 MiB total).',
+        );
+      const selected: [string, LocalNotation][] = [];
+      for (const file of files) {
+        const notation = await importNotation(file);
+        if (current.signal.aborted) return;
+        selected.push([crypto.randomUUID(), { file, notation }]);
+      }
       if (current.signal.aborted || !insertion.current) return;
       const body = latest.current.value;
       const before = body.slice(0, insertion.current.start);
       const after = body.slice(insertion.current.end);
       const prefix = before ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
       const suffix = after ? (after.startsWith('\n') ? '\n' : '\n\n') : '\n\n';
-      const markdown = `${prefix}\`\`\`tab\n${notationText(score.id, defaultNotationOptions)}\n\`\`\`${suffix}`;
+      const markdown = `${prefix}${selected.map(([id]) => `\`\`\`tab\n${notationText(id, defaultNotationOptions)}\n\`\`\``).join('\n\n')}${suffix}`;
+      const next = `${before}${markdown}${after}`;
+      if (next.length > maxLength)
+        throw new Error('Body exceeds the supported length.');
+      const nextImports = new Map([...importsRef.current, ...selected]);
+      importsRef.current = nextImports;
+      setImports(nextImports);
+      onImportsChange?.(nextImports);
       insertion.current = null;
       caret.current = before.length + markdown.length;
-      const next = `${before}${markdown}${after}`;
       latest.current = { ...latest.current, value: next };
       latest.current.onChange(next);
     } catch (error) {
@@ -131,11 +150,15 @@ export function MarkdownEditor({
         setUploadError(
           error instanceof Error
             ? error.message
-            : 'The notation upload failed.',
+            : 'The notation import failed.',
         );
       }
     } finally {
-      if (!current.signal.aborted) setUploading(false);
+      if (!current.signal.aborted) {
+        controller.current = null;
+        setUploading(false);
+        onImportingChange?.(false);
+      }
     }
   }
 
@@ -195,6 +218,7 @@ export function MarkdownEditor({
           rows={12}
           maxLength={maxLength}
           required
+          disabled={disabled}
           name={name}
           value={value}
           aria-invalid={Boolean(error)}
@@ -224,8 +248,8 @@ export function MarkdownEditor({
             if (!event.dataTransfer.types.includes('Files')) return;
             event.preventDefault();
             rememberSelection(event.currentTarget);
-            const file = event.dataTransfer.files[0];
-            if (file) void upload(file);
+            const files = [...event.dataTransfer.files];
+            if (files.length) void upload(files);
           }}
           ref={(element) => {
             textarea.current = element;
@@ -236,12 +260,13 @@ export function MarkdownEditor({
           Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)
           <input
             type="file"
+            multiple
             accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl"
-            disabled={uploading}
+            disabled={uploading || disabled}
             onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
+              const files = [...(event.currentTarget.files ?? [])];
               event.currentTarget.value = '';
-              if (file) void upload(file);
+              if (files.length) void upload(files);
             }}
           />
         </label>
@@ -253,7 +278,11 @@ export function MarkdownEditor({
         hidden={!preview}
         className={styles.panel}
       >
-        {preview && <MarkdownBody body={value} />}
+        {preview && (
+          <LocalNotationContext value={imports}>
+            <MarkdownBody body={value} allowDownload />
+          </LocalNotationContext>
+        )}
       </div>
       {error && (
         <p className={field.invalidFeedback} id={`${id}-error`} role="alert">

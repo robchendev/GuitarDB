@@ -1,5 +1,5 @@
 import type { ElementContent } from 'hast';
-import { lazy, Suspense } from 'react';
+import { createContext, lazy, Suspense, useContext } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
@@ -11,6 +11,20 @@ const NotationBlock = lazy(() =>
     default: module.NotationBlock,
   })),
 );
+const DownloadContext = createContext(false);
+
+function MarkdownNotation({
+  id,
+  options,
+}: {
+  id: string;
+  options: NonNullable<ReturnType<typeof notationReference>>['options'];
+}) {
+  const allowDownload = useContext(DownloadContext);
+  return (
+    <NotationBlock id={id} options={options} allowDownload={allowDownload} />
+  );
+}
 
 function textContent(node: ElementContent): string {
   return node.type === 'text'
@@ -107,7 +121,7 @@ const components: Components = {
       if (reference)
         return (
           <Suspense fallback={<p role="status">Loading notation...</p>}>
-            <NotationBlock id={reference.id} options={reference.options} />
+            <MarkdownNotation id={reference.id} options={reference.options} />
           </Suspense>
         );
     }
@@ -133,16 +147,24 @@ const components: Components = {
   },
 };
 
-export function MarkdownBody({ body }: { body: string }) {
+export function MarkdownBody({
+  body,
+  allowDownload = false,
+}: {
+  body: string;
+  allowDownload?: boolean;
+}) {
   return (
     <div className={styles.body}>
-      <ReactMarkdown
-        skipHtml
-        urlTransform={(value) => httpsUrl(value)?.href ?? ''}
-        components={components}
-      >
-        {body}
-      </ReactMarkdown>
+      <DownloadContext value={allowDownload}>
+        <ReactMarkdown
+          skipHtml
+          urlTransform={(value) => httpsUrl(value)?.href ?? ''}
+          components={components}
+        >
+          {body}
+        </ReactMarkdown>
+      </DownloadContext>
     </div>
   );
 }

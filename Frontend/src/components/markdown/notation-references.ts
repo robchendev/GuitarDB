@@ -9,6 +9,8 @@ export function notationReferences(body: string) {
     options: NonNullable<ReturnType<typeof notationReference>>['options'];
     idStart: number;
     idEnd: number;
+    blockStart: number;
+    blockEnd: number;
   }[] = [];
   const visit = (node: Nodes) => {
     if (node.type === 'code' && node.lang?.toLowerCase() === 'tab') {
@@ -25,6 +27,8 @@ export function notationReferences(body: string) {
           ...reference,
           idStart,
           idEnd: idStart + reference.id.length,
+          blockStart: start,
+          blockEnd: end,
         });
       }
     }
@@ -32,4 +36,16 @@ export function notationReferences(body: string) {
   };
   visit(fromMarkdown(body));
   return references;
+}
+
+export const maxTutorialBodyLength = 120_000;
+
+export function tutorialProseLength(body: string) {
+  return (
+    body.length -
+    notationReferences(body).reduce(
+      (total, reference) => total + reference.blockEnd - reference.blockStart,
+      0,
+    )
+  );
 }
