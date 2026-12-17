@@ -6,7 +6,7 @@ import tabs from '@/components/ui/tabs.module.css';
 
 import { MarkdownBody } from './markdown-body';
 import { importNotation } from './notation-import';
-import { LocalNotationContext, type LocalNotation } from './notation-local';
+import { tutorialNotation } from './notation-markdown';
 import { defaultNotationOptions, notationText } from './notation-options';
 import styles from './markdown-editor.module.css';
 
@@ -45,7 +45,6 @@ export function MarkdownEditor({
   inputRef,
   error,
   maxLength,
-  onImportsChange,
   onImportingChange,
   disabled = false,
 }: {
@@ -56,7 +55,6 @@ export function MarkdownEditor({
   inputRef: (element: HTMLTextAreaElement | null) => void;
   error?: string | undefined;
   maxLength: number;
-  onImportsChange?: (imports: ReadonlyMap<string, LocalNotation>) => void;
   onImportingChange?: (importing: boolean) => void;
   disabled?: boolean;
 }) {
@@ -70,10 +68,6 @@ export function MarkdownEditor({
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const [imports, setImports] = useState<ReadonlyMap<string, LocalNotation>>(
-    new Map(),
-  );
-  const importsRef = useRef(imports);
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -101,7 +95,7 @@ export function MarkdownEditor({
     };
   }
 
-  async function upload(files: File[]) {
+  async function importFiles(files: File[]) {
     if (disabled || controller.current) return;
     const current = new AbortController();
     controller.current = current;
@@ -120,11 +114,11 @@ export function MarkdownEditor({
         throw new Error(
           'Notation files exceed the supported save limit (20 files, 16 MiB total).',
         );
-      const selected: [string, LocalNotation][] = [];
+      const selected: string[] = [];
       for (const file of files) {
         const notation = await importNotation(file);
         if (current.signal.aborted) return;
-        selected.push([crypto.randomUUID(), { file, notation }]);
+        selected.push(notation);
       }
       if (current.signal.aborted || !insertion.current) return;
       const body = latest.current.value;
@@ -132,14 +126,14 @@ export function MarkdownEditor({
       const after = body.slice(insertion.current.end);
       const prefix = before ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
       const suffix = after ? (after.startsWith('\n') ? '\n' : '\n\n') : '\n\n';
-      const markdown = `${prefix}${selected.map(([id]) => `\`\`\`tab\n${notationText(id, defaultNotationOptions)}\n\`\`\``).join('\n\n')}${suffix}`;
+      const markdown = `${prefix}${selected.map((source) => `\`\`\`tab\n${notationText(source, defaultNotationOptions)}\n\`\`\``).join('\n\n')}${suffix}`;
       const next = `${before}${markdown}${after}`;
       if (next.length > maxLength)
         throw new Error('Body exceeds the supported length.');
-      const nextImports = new Map([...importsRef.current, ...selected]);
-      importsRef.current = nextImports;
-      setImports(nextImports);
-      onImportsChange?.(nextImports);
+      const validation = tutorialNotation(next);
+      if (validation.error) throw new Error(validation.error);
+      if (validation.proseLength > 100_000)
+        throw new Error('Body exceeds 100000 prose characters.');
       insertion.current = null;
       caret.current = before.length + markdown.length;
       latest.current = { ...latest.current, value: next };
@@ -249,7 +243,7 @@ export function MarkdownEditor({
             event.preventDefault();
             rememberSelection(event.currentTarget);
             const files = [...event.dataTransfer.files];
-            if (files.length) void upload(files);
+            if (files.length) void importFiles(files);
           }}
           ref={(element) => {
             textarea.current = element;
@@ -266,7 +260,7 @@ export function MarkdownEditor({
             onChange={(event) => {
               const files = [...(event.currentTarget.files ?? [])];
               event.currentTarget.value = '';
-              if (files.length) void upload(files);
+              if (files.length) void importFiles(files);
             }}
           />
         </label>
@@ -278,11 +272,7 @@ export function MarkdownEditor({
         hidden={!preview}
         className={styles.panel}
       >
-        {preview && (
-          <LocalNotationContext value={imports}>
-            <MarkdownBody body={value} allowDownload />
-          </LocalNotationContext>
-        )}
+        {preview && <MarkdownBody body={value} allowDownload />}
       </div>
       {error && (
         <p className={field.invalidFeedback} id={`${id}-error`} role="alert">

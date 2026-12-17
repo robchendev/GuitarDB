@@ -3,7 +3,7 @@ import { createContext, lazy, Suspense, useContext } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
-import { notationReference } from './notation-options';
+import { parseNotationFence } from './notation-options';
 import { httpsUrl, youtubeVideoId } from './youtube';
 
 const NotationBlock = lazy(() =>
@@ -12,17 +12,22 @@ const NotationBlock = lazy(() =>
   })),
 );
 const DownloadContext = createContext(false);
+const SourceContext = createContext('');
 
 function MarkdownNotation({
-  id,
+  source,
   options,
 }: {
-  id: string;
-  options: NonNullable<ReturnType<typeof notationReference>>['options'];
+  source: string;
+  options: NonNullable<ReturnType<typeof parseNotationFence>>['options'];
 }) {
   const allowDownload = useContext(DownloadContext);
   return (
-    <NotationBlock id={id} options={options} allowDownload={allowDownload} />
+    <NotationBlock
+      source={source}
+      options={options}
+      allowDownload={allowDownload}
+    />
   );
 }
 
@@ -102,6 +107,7 @@ const components: Components = {
     return <p>{children}</p>;
   },
   pre: function MarkdownPre({ children, node }) {
+    const source = useContext(SourceContext);
     const code = node?.children[0];
     if (
       code?.type === 'element' &&
@@ -112,18 +118,25 @@ const components: Components = {
           typeof name === 'string' && name.toLowerCase() === 'language-tab',
       )
     ) {
-      const id = code.children
-        .filter((child) => child.type === 'text')
-        .map((child) => child.value)
-        .join('')
-        .trim();
-      const reference = notationReference(id, code.data?.meta);
-      if (reference)
+      const notation =
+        node?.position && !code.data?.meta
+          ? parseNotationFence(
+              source.slice(
+                node.position.start.offset,
+                node.position.end.offset,
+              ),
+            )
+          : null;
+      if (notation)
         return (
           <Suspense fallback={<p role="status">Loading notation...</p>}>
-            <MarkdownNotation id={reference.id} options={reference.options} />
+            <MarkdownNotation
+              source={notation.source}
+              options={notation.options}
+            />
           </Suspense>
         );
+      return <p role="alert">The Tab block is invalid.</p>;
     }
     if (
       code?.type === 'element' &&
@@ -157,13 +170,15 @@ export function MarkdownBody({
   return (
     <div className={styles.body}>
       <DownloadContext value={allowDownload}>
-        <ReactMarkdown
-          skipHtml
-          urlTransform={(value) => httpsUrl(value)?.href ?? ''}
-          components={components}
-        >
-          {body}
-        </ReactMarkdown>
+        <SourceContext value={body}>
+          <ReactMarkdown
+            skipHtml
+            urlTransform={(value) => httpsUrl(value)?.href ?? ''}
+            components={components}
+          >
+            {body}
+          </ReactMarkdown>
+        </SourceContext>
       </DownloadContext>
     </div>
   );

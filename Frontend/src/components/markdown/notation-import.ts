@@ -1,7 +1,7 @@
 import type { model } from '@coderline/alphatab';
 import { unzipSync } from 'fflate';
 
-import { notationSchema } from './notation-api';
+import { maxNotationSourceLength } from './notation-options';
 
 const maxUpload = 8 * 1024 * 1024;
 const maxExpanded = 32 * 1024 * 1024;
@@ -188,7 +188,7 @@ export async function importNotation(file: File) {
       throw new Error('The archive is not a supported Guitar Pro score.');
   }
   const adapter = xml ? adaptMusicXml(data) : null;
-  const { importer, model, Settings, LogLevel } = await import(
+  const { importer, exporter, Settings, LogLevel } = await import(
     '@coderline/alphatab'
   );
   const settings = new Settings();
@@ -205,6 +205,16 @@ export async function importNotation(file: File) {
   score.words = score.music = score.copyright = score.tab = '';
   score.instructions = score.notices = '';
   score.style?.headerAndFooter.clear();
+  validateNotation(score);
+  const source = new exporter.AlphaTexExporter().exportToString(
+    score,
+    settings,
+  );
+  await parseNotationSource(source);
+  return source;
+}
+
+function validateNotation(score: model.Score) {
   const staves = score.tracks.flatMap((track) => track.staves);
   const beats = staves.flatMap((staff) =>
     staff.bars.flatMap((bar) => bar.voices.flatMap((voice) => voice.beats)),
@@ -219,12 +229,16 @@ export async function importNotation(file: File) {
     notes > 20000
   )
     throw new Error('The score exceeds the supported notation complexity.');
-  const json = model.JsonConverter.scoreToJson(score);
-  if (new TextEncoder().encode(json).byteLength > maxExpanded)
-    throw new Error('The serialized notation exceeds 32 MiB.');
-  return notationSchema.parse({
-    version: 1,
-    engine: 'alphatab-1.9.0',
-    score: JSON.parse(json) as unknown,
-  });
+}
+
+export async function parseNotationSource(source: string) {
+  if (!source.trim() || source.length > maxNotationSourceLength)
+    throw new Error('Notation source must contain 1 to 32768 characters.');
+  const { importer, Settings, LogLevel } = await import('@coderline/alphatab');
+  const settings = new Settings();
+  settings.core.logLevel = LogLevel.None;
+  const score = importer.ScoreLoader.loadAlphaTex(source, settings);
+  validateNotation(score);
+  score.backingTrack = undefined;
+  return score;
 }

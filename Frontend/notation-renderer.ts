@@ -6,6 +6,16 @@ import { notationSourceArchive } from './notation-source.ts';
 
 const replacements: readonly (readonly [string, string])[] = [
   [
+    'const valuePostfix = ` = ${automation.value.toString()}`;',
+    'const valuePostfix = ` = ${(automation.displayTempo ?? automation.value).toString()}`;',
+  ],
+  [
+    'return beat.voice.bar.staff.index === 0 && beat.voice.index === 0 && beat.index === 0 && beat.voice.bar.masterBar.tempoAutomations.some((t) => t.isVisible);',
+    `return beat.voice.bar.staff === beat.voice.bar.staff.track.staves.find(staff =>
+\t\t\tstaff.showStandardNotation || staff.showTablature || staff.showSlash || staff.showNumbered) &&
+\t\t\tbeat.voice.index === 0 && beat.index === 0 && beat.voice.bar.masterBar.tempoAutomations.some((t) => t.isVisible);`,
+  ],
+  [
     '\t_generateNote(note, beatStart, beatDuration, tempoOnBeatStart, brushInfo, rasgueadoInfo) {',
     `\t_generateNote(note, beatStart, beatDuration, tempoOnBeatStart, brushInfo, rasgueadoInfo) {
 \t\tif (this._settings.player.useDeadNotePercussion && note.isDead && !note.isGhost && !note.isPercussion) return;`,

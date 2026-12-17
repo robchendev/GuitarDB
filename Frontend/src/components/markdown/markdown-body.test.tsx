@@ -5,22 +5,32 @@ import { MarkdownBody } from './markdown-body';
 import { youtubeVideoId } from './youtube';
 
 vi.mock('./notation-block', () => ({
-  NotationBlock: ({ id, options }: { id: string; options: unknown }) => (
-    <figure aria-label={`Notation ${id}`}>{JSON.stringify(options)}</figure>
+  NotationBlock: ({
+    source,
+    options,
+  }: {
+    source: string;
+    options: unknown;
+  }) => (
+    <figure aria-label="Notation">
+      {source}
+      {JSON.stringify(options)}
+    </figure>
   ),
 }));
 
 describe('MarkdownBody', () => {
-  it('keeps ID fences routed through the lazy notation renderer with their options', async () => {
-    const id = '11111111-1111-1111-1111-111111111111';
+  it('passes exact inline source and options to the lazy notation renderer', async () => {
     render(
       <MarkdownBody
-        body={`Before notation.\n\n\`\`\`Tab\nid: ${id}\nwrist-thump: enabled\nthumb-slap: disabled\n\`\`\`\n\nAfter notation.`}
+        body={
+          'Before notation.\n\n```tab\nwrist-thump: enabled\nthumb-slap: disabled\n---\n. 3.3.4\n```\n\nAfter notation.'
+        }
       />,
     );
     expect(
-      await screen.findByRole('figure', { name: `Notation ${id}` }),
-    ).toHaveTextContent('{"wristThump":true,"thumbSlap":false}');
+      await screen.findByRole('figure', { name: 'Notation' }),
+    ).toHaveTextContent('. 3.3.4{"wristThump":true,"thumbSlap":false}');
     expect(screen.getByText('Before notation.')).toBeInTheDocument();
     expect(screen.getByText('After notation.')).toBeInTheDocument();
   });

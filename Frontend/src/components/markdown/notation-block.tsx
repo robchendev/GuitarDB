@@ -1,53 +1,53 @@
-import { useContext } from 'react';
+import type { model } from '@coderline/alphatab';
+import { useEffect, useState } from 'react';
 
-import { useNotation } from './notation-api';
-import { LocalNotationContext } from './notation-local';
+import { parseNotationSource } from './notation-import';
 import { NotationView } from './notation-view';
-import {
-  defaultNotationOptions,
-  type NotationOptions,
-} from './notation-options';
+import type { NotationOptions } from './notation-options';
 
 export function NotationBlock({
-  id,
-  options = defaultNotationOptions,
+  source,
+  options,
   allowDownload = false,
 }: {
-  id: string;
-  options?: NotationOptions;
+  source: string;
+  options: NotationOptions;
   allowDownload?: boolean;
 }) {
-  const local = useContext(LocalNotationContext).get(id.toLowerCase());
-  return local ? (
+  const [result, setResult] = useState<{
+    source: string;
+    score?: model.Score;
+    error?: string;
+  } | null>(null);
+  useEffect(() => {
+    let active = true;
+    void parseNotationSource(source).then(
+      (score) => {
+        if (active) setResult({ source, score });
+      },
+      (error: unknown) => {
+        if (active)
+          setResult({
+            source,
+            error:
+              error instanceof Error
+                ? error.message
+                : 'The notation could not be read.',
+          });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [source]);
+  if (result?.source !== source)
+    return <p role="status">Loading notation...</p>;
+  if (result.error) return <p role="alert">{result.error}</p>;
+  return result.score ? (
     <NotationView
-      key={id}
-      notation={local.notation}
+      notation={result.score}
       options={options}
       allowDownload={allowDownload}
     />
-  ) : (
-    <SavedNotation id={id} options={options} allowDownload={allowDownload} />
-  );
-}
-
-function SavedNotation({
-  id,
-  options,
-  allowDownload,
-}: {
-  id: string;
-  options: NotationOptions;
-  allowDownload: boolean;
-}) {
-  const score = useNotation(id);
-  if (score.isPending) return <p role="status">Loading notation...</p>;
-  if (score.error) return <p role="alert">{score.error.message}</p>;
-  return (
-    <NotationView
-      key={id}
-      notation={score.data}
-      options={options}
-      allowDownload={allowDownload}
-    />
-  );
+  ) : null;
 }

@@ -2,8 +2,13 @@ import { exporter, importer, model } from '@coderline/alphatab';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { importNotation } from './notation-import';
-import { tutorialProseLength } from './notation-references';
+import { importNotation, parseNotationSource } from './notation-import';
+import {
+  parseNotation,
+  parseNotationFence,
+  notationText,
+} from './notation-options';
+import { tutorialNotation } from './notation-markdown';
 
 function file(bytes: Uint8Array, name: string) {
   const source = new File([], name);
@@ -34,12 +39,12 @@ describe('local notation import', () => {
       score: new Uint8Array(strToU8(xml)),
     });
     const result = await importNotation(file(archive, 'synthetic.mxl'));
-    const restored = model.JsonConverter.jsObjectToScore(result.score);
+    const restored = await parseNotationSource(result);
     const staff = restored.tracks[0]?.staves[0];
     expect(staff?.showStandardNotation).toBe(true);
     expect(staff?.showTablature).toBe(false);
     expect(staff?.standardNotationLineCount).toBe(5);
-    expect(staff?.tuning).toHaveLength(6);
+    expect(staff?.bars[0]?.voices[0]?.beats[0]?.notes[0]?.realValue).toBe(60);
   });
 
   it('strips score-wide instructions and cover data but preserves section text, lyrics and beat directions without network writes', async () => {
@@ -56,7 +61,7 @@ describe('local notation import', () => {
     beat.lyrics = ['Keep lyric'];
     const bytes = new exporter.Gp7Exporter().export(score);
     const result = await importNotation(file(bytes, 'synthetic.gp'));
-    const restored = model.JsonConverter.jsObjectToScore(result.score);
+    const restored = await parseNotationSource(result);
     expect(restored.title).toBe('');
     expect(restored.instructions).toBe('');
     expect(restored.notices).toBe('');
@@ -70,13 +75,84 @@ describe('local notation import', () => {
 });
 
 it.each([
-  ['```tab\nid: 11111111-1111-1111-1111-111111111111\n```', 0],
-  ['```Tab\r\nid: 11111111-1111-1111-1111-111111111111\r\n```', 0],
-  ['> ```tab\n> id: 11111111-1111-1111-1111-111111111111\n> ```', 2],
-  ['```tab\nid: not-an-id\n```', 24],
+  ['```tab\n---\n. 3.3.4\n```', 0],
+  ['```tab\r\n---\r\n. 3.3.4\r\n```', 0],
+  ['```tab\ntempo: dotted-quarter = 80\n---\n. 3.3.4\n```', 0],
 ] as const)(
   'uses recognized CommonMark fences for prose length: %s',
   (body, expected) => {
-    expect(tutorialProseLength(body)).toBe(expected);
+    expect(tutorialNotation(body).proseLength).toBe(expected);
   },
 );
+
+it.each([
+  'quarter = 20',
+  'quarter = 60',
+  'dotted-quarter = 80',
+  'dotted-quarter = 600',
+])('round-trips an explicit beat-unit tempo: %s', (setting) => {
+  const source = '. 3.3.4';
+  const reference = parseNotation(
+    `tempo: ${setting}\n---\n${source}`,
+    undefined,
+  );
+  expect(reference).not.toBeNull();
+  if (!reference) throw new Error('Tempo was not recognized.');
+  expect(notationText(source, reference.options)).toContain(
+    `tempo: ${setting}`,
+  );
+  expect(
+    parseNotation(notationText(source, reference.options), undefined),
+  ).toEqual(reference);
+});
+
+it.each([
+  'eighth = 80',
+  'quarter = 0',
+  'quarter = 19',
+  'quarter = 601',
+  'quarter = NaN',
+  'quarter = 60\ntempo: quarter = 80',
+])('rejects invalid tempo without excluding it from prose: %s', (setting) => {
+  const content = `tempo: ${setting}\n---\n. 3.3.4`;
+  const body = `\`\`\`tab\n${content}\n\`\`\``;
+  expect(parseNotation(content, undefined)).toBeNull();
+  expect(tutorialNotation(body).proseLength).toBe(body.length);
+  expect(tutorialNotation(body).error).toBeTruthy();
+});
+
+it.each([
+  '```Tab\n---\n. 3.3.4\n```',
+  '```tab extra\n---\n. 3.3.4\n```',
+  '````tab\n---\n. 3.3.4\n````',
+  '```tab\n\n---\n. 3.3.4\n```',
+  '```tab\nid: 11111111-1111-1111-1111-111111111111\n---\n. 3.3.4\n```',
+  '```tab\n ---\n. 3.3.4\n```',
+])('keeps invalid wrappers in prose and reports the error: %s', (body) => {
+  expect(tutorialNotation(body)).toMatchObject({
+    proseLength: body.length,
+    error: 'The Tab block is invalid.',
+  });
+});
+
+it('preserves source CRLF and whitespace while enforcing independent source budgets', () => {
+  const source = '  . 3.3.4\r\n  4.3.4\r\n\r\n';
+  expect(
+    parseNotationFence(`\`\`\`tab\r\n---\r\n${source}\r\n\`\`\``)?.source,
+  ).toBe(source);
+  const block = `\`\`\`tab\n---\n${'. 3.3.4'.padEnd(32_768)}\n\`\`\``;
+  expect(tutorialNotation(block)).toMatchObject({
+    proseLength: 0,
+    error: null,
+  });
+  const tooLarge = block.replace('. 3.3.4', '.  3.3.4');
+  expect(tutorialNotation(tooLarge)).toMatchObject({
+    proseLength: tooLarge.length,
+    error: 'The Tab block is invalid.',
+  });
+  const aggregate = Array(4).fill(block).join('\n\n');
+  expect(tutorialNotation(aggregate)).toMatchObject({
+    proseLength: 6,
+    error: 'Notation source exceeds 100000 characters.',
+  });
+});
