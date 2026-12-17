@@ -75,9 +75,7 @@ async function responseError(
     : fallback;
 }
 
-type RequestOptions = RequestInit & {
-  anonymous?: boolean;
-};
+type RequestOptions = RequestInit & { anonymous?: boolean };
 
 export async function request<T>(
   path: string,

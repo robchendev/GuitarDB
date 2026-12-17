@@ -37,10 +37,8 @@ public class TutorialService(
 
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateInitialRevisionAsync(TutorialCreateRevisionDto input, RevisionActor actor,
     CancellationToken ct = default)
-  {
-    return await (await revisions.SubmitAsync(content, null, input, actor, ct))
+    => await (await revisions.SubmitAsync(content, null, input, actor, ct))
       .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
-  }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor,
     CancellationToken ct = default)
   {
