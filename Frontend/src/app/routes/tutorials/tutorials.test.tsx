@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { gzipSync, strToU8 } from 'fflate';
 import { expect, it, vi } from 'vitest';
 
 import { queryClient } from '@/lib/react-query';
@@ -28,13 +29,19 @@ const tutorial = {
   id: 7,
   baseRevisionId: 11,
   name: 'Fingerstyle basics',
-  body: 'Start **slowly**.\n\n```youtube\nhttps://youtu.be/abcdefghijk\nRight hand\n```\n\nKeep practicing.',
+  body: 'Start **slowly**.\n\n```youtube\nhttps://youtu.be/abcdefghijk\nRight hand\n```\n\nKeep practicing.\n\nÉtude 🎸\t  ',
   tags: [tags[1]],
   createdAt: '2026-12-01T10:00:00Z',
   createdById: 1,
   createdBy: 'Author',
   likeCount: 4,
   isLiked: false,
+};
+const compressedBody = (body: string) =>
+  btoa(String.fromCharCode(...gzipSync(strToU8(body))));
+const tutorialResponse = {
+  ...tutorial,
+  body: compressedBody(tutorial.body),
 };
 
 it('preserves nested tag filters when changing the like ranking', async () => {
@@ -54,7 +61,7 @@ it('preserves nested tag filters when changing the like ranking', async () => {
       return Promise.resolve(json(tags));
     if (url.pathname === '/api/tutorials')
       return Promise.resolve(
-        page([tutorial], Number(url.searchParams.get('page')), 20, 100),
+        page([tutorialResponse], Number(url.searchParams.get('page')), 20, 100),
       );
     throw new Error(`Unexpected request: ${url.pathname}`);
   });
@@ -98,7 +105,7 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
       published = requestBody(options);
       return Promise.resolve(
         json({
-          ...tutorial,
+          ...tutorialResponse,
           id: 11,
           tutorialId: 7,
           rowVersion: 1,
@@ -155,18 +162,39 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
   });
 });
 
-it('enables publishing when an existing tutorial title or tags change', async () => {
+it('saves and submits changed tutorial drafts with plaintext input and reports invalid response bodies', async () => {
   setCurrentUser(sessionUser());
   queryClient.setQueryData(['entity-lock', 'Tutorial', 7], {
     isLocked: false,
     rowVersion: 1,
   });
-  vi.mocked(fetch).mockImplementation((input) => {
+  const writes: unknown[] = [];
+  let invalidBody = true;
+  vi.mocked(fetch).mockImplementation((input, options) => {
     const url = new URL(requestUrl(input));
+    if (options?.method === 'POST' || options?.method === 'PATCH') {
+      writes.push(requestBody(options));
+      return Promise.resolve(
+        json({
+          ...tutorialResponse,
+          id: 12,
+          tutorialId: 7,
+          rowVersion: 1,
+          body: invalidBody ? btoa('invalid gzip') : tutorialResponse.body,
+          tags: [],
+          status: options.method === 'PATCH' ? 'Committed' : 'Draft',
+          version: options.method === 'PATCH' ? 2 : null,
+          parentRevisionId: 11,
+          updatedAt: null,
+          updatedBy: null,
+          comment: 'Remove tag',
+        }),
+      );
+    }
     if (url.pathname === '/api/tutorialtags')
       return Promise.resolve(json(tags));
     if (url.pathname === '/api/tutorials/7')
-      return Promise.resolve(json(tutorial));
+      return Promise.resolve(json(tutorialResponse));
     throw new Error(`Unexpected request: ${url.pathname}`);
   });
   const user = userEvent.setup();
@@ -174,8 +202,17 @@ it('enables publishing when an existing tutorial title or tags change', async ()
     <EditTutorialRoute />,
     '/tutorials/7/edit',
     '/tutorials/:id/edit',
+    [
+      {
+        path: '/tutorials/7/revisions/12',
+        element: <h1>Submitted tutorial</h1>,
+      },
+    ],
   );
   const title = await screen.findByRole('textbox', { name: 'Title' });
+  expect(
+    screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
+  ).toHaveValue(tutorial.body);
   expect(screen.getByRole('heading', { name: 'Edit Tutorial' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeDisabled();
   await user.clear(title);
@@ -186,6 +223,37 @@ it('enables publishing when an existing tutorial title or tags change', async ()
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeDisabled();
   await user.click(screen.getByRole('checkbox', { name: 'Fingerstyle' }));
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeEnabled();
+  await user.type(
+    screen.getByRole('textbox', { name: 'Edit summary' }),
+    'Remove tag',
+  );
+  await user.click(screen.getByRole('button', { name: 'Save draft' }));
+  expect(
+    await screen.findByText('Error: GuitarDB returned an unexpected response.'),
+  ).toBeVisible();
+  invalidBody = false;
+  await user.click(screen.getByRole('button', { name: 'Save draft' }));
+  const submit = await screen.findByRole('button', {
+    name: 'Submit revision',
+  });
+  invalidBody = true;
+  await user.click(submit);
+  expect(
+    await screen.findByText('Error: GuitarDB returned an unexpected response.'),
+  ).toBeVisible();
+  invalidBody = false;
+  await user.click(submit);
+  expect(
+    await screen.findByRole('heading', { name: 'Submitted tutorial' }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(4);
+  for (const body of writes)
+    expect(body).toMatchObject({
+      body: tutorial.body,
+      tagIds: [],
+      comment: 'Remove tag',
+      baseRevisionId: 11,
+    });
 });
 
 it('renders the public body and plaintext comments, and toggles a like without subscriptions', async () => {
@@ -205,7 +273,7 @@ it('renders the public body and plaintext comments, and toggles a like without s
     }
     if (url.pathname === '/api/tutorials/7')
       return Promise.resolve(
-        json({ ...tutorial, isLiked: liked, likeCount: liked ? 5 : 4 }),
+        json({ ...tutorialResponse, isLiked: liked, likeCount: liked ? 5 : 4 }),
       );
     if (url.pathname === '/api/tutorials/7/comments')
       return Promise.resolve(
@@ -251,6 +319,7 @@ it('renders the public body and plaintext comments, and toggles a like without s
 it('renders stored Markdown source in a revision comparison', async () => {
   const newer = {
     ...tutorial,
+    body: `\uFEFF${tutorial.body.replaceAll('\n', '\r\n')}\r\n\r\n  Étude 🎸\t  \r\n`,
     id: 12,
     tutorialId: 7,
     rowVersion: 1,
@@ -271,16 +340,23 @@ it('renders stored Markdown source in a revision comparison', async () => {
   vi.mocked(fetch).mockImplementation((input) => {
     const url = new URL(requestUrl(input));
     if (url.pathname === '/api/tutorials/revisions/12')
-      return Promise.resolve(json(newer));
+      return Promise.resolve(
+        json({ ...newer, body: compressedBody(newer.body) }),
+      );
     if (url.pathname === '/api/tutorials/revisions/11')
-      return Promise.resolve(json(older));
+      return Promise.resolve(
+        json({ ...older, body: compressedBody(older.body) }),
+      );
     if (url.pathname === '/api/tutorials/7/revisions/diff')
       return Promise.resolve(
         json({
           rowVersion: 1,
           changes: {
             id: { old: 11, new: 12 },
-            body: { old: older.body, new: newer.body },
+            body: {
+              old: compressedBody(older.body),
+              new: compressedBody(newer.body),
+            },
           },
         }),
       );
@@ -303,6 +379,11 @@ it('renders stored Markdown source in a revision comparison', async () => {
   expect(
     screen.getByText(`Tutorial: ${tutorial.name} · Committed`),
   ).toBeVisible();
+  expect(
+    queryClient.getQueryData(['tutorials', 'diff', 7, 12, 11]),
+  ).toMatchObject({
+    changes: { body: { old: older.body, new: newer.body } },
+  });
 });
 
 it('renames and moves a tag while excluding its descendants as parents', async () => {

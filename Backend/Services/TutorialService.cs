@@ -74,7 +74,8 @@ public class TutorialService(
   {
     var diff = RevisionDiffDto.FromSnapshots(id, old, next);
     if (old.Name != next.Name) diff.Changes["name"] = new Change { Old = old.Name, New = next.Name };
-    if (old.Body != next.Body) diff.Changes["body"] = new Change { Old = old.Body, New = next.Body };
+    if (GzipText.Decompress(old.Body) != GzipText.Decompress(next.Body))
+      diff.Changes["body"] = new Change { Old = old.Body, New = next.Body };
     if (!old.Tags.Select(t => t.Id).Order().SequenceEqual(next.Tags.Select(t => t.Id).Order()))
       diff.Changes["tags"] = new Change { Old = old.Tags, New = next.Tags };
     return diff;

@@ -26,6 +26,7 @@ type DraftSource = {
 
 export type DraftOptions<Input> = {
   resource: string;
+  responseSchema: z.ZodType<SavedDraft>;
   entityId: number | null;
   baseRevisionId: number | null;
   initial: SavedDraft | null;
@@ -44,6 +45,7 @@ export function draftOptions<Input extends FieldValues>(
   const saved = initial?.status === 'Draft' ? draftSchema.parse(initial) : null;
   return {
     resource,
+    responseSchema: draftSchema,
     entityId,
     content,
     initial: saved,
@@ -106,7 +108,7 @@ export function useDraftSession<
         const path = snapshot
           ? `${settings.resource}/revisions/${snapshot.id}${submit ? '?submit=true' : ''}`
           : `${settings.resource}${settings.entityId === null ? '' : `/${settings.entityId}/revisions`}?draft=true`;
-        const result = await request(path, draftSchema, {
+        const result = await request(path, settings.responseSchema, {
           method: snapshot ? 'PATCH' : 'POST',
           body: JSON.stringify({
             ...content,
@@ -145,7 +147,7 @@ export function useDraftSession<
               const remote = (
                 await request(
                   `${settings.resource}/revisions/${snapshot.id}`,
-                  draftSchema,
+                  settings.responseSchema,
                 )
               ).data;
               if (remote.rowVersion === snapshot.rowVersion) {

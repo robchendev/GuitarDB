@@ -36,17 +36,18 @@ public sealed class TutorialImportTests
       entry => entry.GetProperty("SourceKey").GetString()!, entry => entry.GetProperty("Body").GetString()!);
     Assert.All(tutorials, tutorial =>
     {
-      Assert.Null(TutorialMarkdown.Validate(tutorial.Body));
-      Assert.Contains("```youtube\nhttps://www.youtube.com/watch?v=", tutorial.Body);
-      Assert.Contains("```tab\nwrist-thump: ", tutorial.Body);
-      Assert.DoesNotContain("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", tutorial.Body);
+      var body = GzipText.Decompress(tutorial.Body);
+      Assert.Null(TutorialMarkdown.Validate(body));
+      Assert.Contains("```youtube\nhttps://www.youtube.com/watch?v=", body);
+      Assert.Contains("```tab\nwrist-thump: ", body);
+      Assert.DoesNotContain("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", body);
       var original = bodies[tutorial.SourceKey!];
       var imageStart = original.IndexOf("![", StringComparison.Ordinal);
       var imageEnd = original.IndexOf(')', imageStart) + 1;
-      var fenceStart = tutorial.Body.IndexOf("```tab\n", StringComparison.Ordinal);
-      var fenceEnd = tutorial.Body.IndexOf("```", fenceStart + 7, StringComparison.Ordinal) + 3;
-      Assert.Equal(original.Remove(imageStart, imageEnd - imageStart), tutorial.Body.Remove(fenceStart, fenceEnd - fenceStart));
-      Assert.DoesNotContain("Source: [My Guitardex]", tutorial.Body);
+      var fenceStart = body.IndexOf("```tab\n", StringComparison.Ordinal);
+      var fenceEnd = body.IndexOf("```", fenceStart + 7, StringComparison.Ordinal) + 3;
+      Assert.Equal(original.Remove(imageStart, imageEnd - imageStart), body.Remove(fenceStart, fenceEnd - fenceStart));
+      Assert.DoesNotContain("Source: [My Guitardex]", body);
       Assert.Contains($"/blob/{tutorial.SourceRevision}/dynamic/techniques/", tutorial.SourceUrl!);
       Assert.InRange(tutorial.CreatedAt, started, DateTime.UtcNow);
       Assert.Contains(tutorial.Tags, tag => tag.Name == "Fingerstyle");
@@ -54,7 +55,8 @@ public sealed class TutorialImportTests
       var snapshot = Assert.Single(tutorial.Revisions);
       var number = int.Parse(tutorial.SourceKey!.Split(':')[^1], System.Globalization.CultureInfo.InvariantCulture);
       var sourceText = File.ReadAllText(Path.Combine("Data", "Seed", "SeedData", "TutorialNotation", $"{number:D2}.alphatex"));
-      Assert.Contains("---\n" + sourceText.TrimEnd('\r', '\n') + "\n```", snapshot.Body);
+      var snapshotBody = GzipText.Decompress(snapshot.Body);
+      Assert.Contains("---\n" + sourceText.TrimEnd('\r', '\n') + "\n```", snapshotBody);
       var importer = new AlphaTexImporter();
       importer.InitFromString(sourceText, new Settings());
       var score = importer.ReadScore();
@@ -65,8 +67,8 @@ public sealed class TutorialImportTests
       var wristThump = beats.Any(beat => beat.Text?.Trim() == "O") ? "enabled" : "disabled";
       var thumbSlapSound = beats.Any(beat => beat.Notes.Any(note => note.IsDead && !note.IsGhost && !note.IsPercussion))
         ? "enabled" : "disabled";
-      Assert.Contains($"wrist-thump: {wristThump}\n", snapshot.Body);
-      Assert.Contains($"thumb-slap: {thumbSlapSound}\n", snapshot.Body);
+      Assert.Contains($"wrist-thump: {wristThump}\n", snapshotBody);
+      Assert.Contains($"thumb-slap: {thumbSlapSound}\n", snapshotBody);
       Assert.Equal(tutorial.Name, snapshot.Name);
       Assert.Equal(tutorial.Body, snapshot.Body);
       Assert.Equal(RevisionStatus.Committed, snapshot.RevisionMetadata.Status);
@@ -76,15 +78,15 @@ public sealed class TutorialImportTests
     });
     var thumbSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:1");
     Assert.Equal("Thumb Slap", thumbSlap.Name);
-    Assert.Contains("https://www.youtube.com/watch?v=uLGajwU3eEU", thumbSlap.Body);
+    Assert.Contains("https://www.youtube.com/watch?v=uLGajwU3eEU", GzipText.Decompress(thumbSlap.Body));
     Assert.Contains(thumbSlap.Tags, tag => tag.Name == "Percussion");
     var strum = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:13");
-    Assert.Contains("[nail attack](https://guitardex.com/t/12)", strum.Body);
-    Assert.Contains("fret wire (the metal strips on your fretboard)", thumbSlap.Body);
+    Assert.Contains("[nail attack](https://guitardex.com/t/12)", GzipText.Decompress(strum.Body));
+    Assert.Contains("fret wire (the metal strips on your fretboard)", GzipText.Decompress(thumbSlap.Body));
     var leftHandSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:24");
-    Assert.Contains("thumb-slap: enabled", leftHandSlap.Body);
+    Assert.Contains("thumb-slap: enabled", GzipText.Decompress(leftHandSlap.Body));
     var harpHarmonic = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:9");
-    Assert.EndsWith("This frees up your ring finger to be used on playing the normally picked notes.", harpHarmonic.Body);
+    Assert.EndsWith("This frees up your ring finger to be used on playing the normally picked notes.", GzipText.Decompress(harpHarmonic.Body));
     var technique = await read.TutorialTags.Include(tag => tag.Parent).SingleAsync(tag => tag.Name == "Technique");
     Assert.Null(technique.ParentId);
     Assert.True(technique.IsGroupOnly);
@@ -103,7 +105,7 @@ public sealed class TutorialImportTests
       await TutorialImport.InitializeAsync(context);
       var edited = await context.Tutorials.SingleAsync(t => t.SourceKey == "guitardex:techniques:1");
       edited.Name = "Community-edited thumb slap";
-      edited.Body = "Community-edited content.";
+      edited.Body = GzipText.Compress("Community-edited content.");
       context.Tutorials.Remove(await context.Tutorials.SingleAsync(t => t.SourceKey == "guitardex:techniques:2"));
       var tag = await context.TutorialTags.SingleAsync(t => t.Name == "Percussion");
       tag.Name = "Percussive Techniques";
@@ -117,7 +119,7 @@ public sealed class TutorialImportTests
     Assert.Equal(30, await read.Tutorials.CountAsync());
     var preserved = await read.Tutorials.SingleAsync(t => t.SourceKey == "guitardex:techniques:1");
     Assert.Equal("Community-edited thumb slap", preserved.Name);
-    Assert.Equal("Community-edited content.", preserved.Body);
+    Assert.Equal("Community-edited content.", GzipText.Decompress(preserved.Body));
     var tombstone = await read.Set<TutorialImportRecord>().SingleAsync(record => record.SourceKey == "guitardex:techniques:2");
     Assert.Null(tombstone.TutorialId);
     Assert.Equal(31, await read.TutorialRevisions.CountAsync());
@@ -133,7 +135,7 @@ public sealed class TutorialImportTests
     const string body = "Existing edited lesson.\n\n![Existing tablature](https://example.com/notation.png)";
     await using (var context = database.CreateContext())
     {
-      var tutorial = new Tutorial { Name = "Existing lesson", Body = body, SourceKey = "guitardex:techniques:1" };
+      var tutorial = new Tutorial { Name = "Existing lesson", Body = GzipText.Compress(body), SourceKey = "guitardex:techniques:1" };
       context.Tutorials.Add(tutorial);
       context.Set<TutorialImportRecord>().AddRange(Enumerable.Range(1, 31).Select(id =>
         new TutorialImportRecord { SourceKey = $"guitardex:techniques:{id}", Tutorial = id == 1 ? tutorial : null }));
@@ -141,7 +143,7 @@ public sealed class TutorialImportTests
       await TutorialImport.InitializeAsync(context);
     }
     await using var read = database.CreateContext();
-    Assert.Equal(body, (await read.Tutorials.SingleAsync(Ct)).Body);
+    Assert.Equal(body, GzipText.Decompress((await read.Tutorials.SingleAsync(Ct)).Body));
     Assert.Empty(await read.TutorialRevisions.ToListAsync(Ct));
   }
 
