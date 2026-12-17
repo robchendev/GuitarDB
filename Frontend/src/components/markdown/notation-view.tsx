@@ -142,6 +142,9 @@ export function NotationView({
         scrollMode: ScrollMode.Off,
       },
     });
+    Object.assign(renderer.settings.player, {
+      useDeadNotePercussion: options.thumbSlap,
+    });
     const stopResizing = deferNotationResize(renderer, element);
     changeDisplay.current = (standard, tab) => {
       for (const role of roles) {

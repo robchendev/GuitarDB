@@ -63,7 +63,9 @@ export function addNotationPercussion(
             if (options.wristThump && beat.text?.trim() === 'O') keys.push(36);
             if (
               options.thumbSlap &&
-              beat.notes.some((note) => note.isDead && !note.isGhost)
+              beat.notes.some(
+                (note) => note.isDead && !note.isGhost && !note.isPercussion,
+              )
             )
               keys.push(37);
             for (const key of keys) {
@@ -92,7 +94,13 @@ export function addNotationPercussion(
         );
       scheduled.add(id);
       file.addEvent(
-        new midi.NoteOnEvent(score.tracks.length, tick, 9, key, 100),
+        new midi.NoteOnEvent(
+          score.tracks.length,
+          tick,
+          9,
+          key,
+          key === 36 ? 50 : 100,
+        ),
       );
       file.addEvent(
         new midi.NoteOffEvent(

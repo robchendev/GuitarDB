@@ -72,6 +72,8 @@ public sealed class TutorialImportTests
     var strum = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:13");
     Assert.Contains("[nail attack](https://guitardex.com/t/12)", strum.Body);
     Assert.Contains("fret wire (the metal strips on your fretboard)", thumbSlap.Body);
+    var leftHandSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:24");
+    Assert.Contains("thumb-slap: enabled", leftHandSlap.Body);
     var harpHarmonic = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:9");
     Assert.EndsWith("This frees up your ring finger to be used on playing the normally picked notes.", harpHarmonic.Body);
     var technique = await read.TutorialTags.Include(tag => tag.Parent).SingleAsync(tag => tag.Name == "Technique");
