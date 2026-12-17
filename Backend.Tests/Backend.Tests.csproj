@@ -17,6 +17,7 @@
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Backend\Data\Seed\SeedData\*.json" Link="Data\Seed\SeedData\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Backend\Data\Seed\SeedData\TutorialNotation\*.gp" Link="Data\Seed\SeedData\TutorialNotation\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
