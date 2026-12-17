@@ -16,11 +16,7 @@ import { importNotation } from './notation-import';
 
 vi.mock('./notation-import', () => ({ importNotation: vi.fn() }));
 
-const score = {
-  version: 1 as const,
-  engine: 'alphatab-1.9.0' as const,
-  score: { masterbars: [{}], tracks: [{}] },
-};
+const score = '. 3.3.4';
 const picker = 'Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)';
 
 function Editor({ initial = '' }: { initial?: string }) {
@@ -75,8 +71,8 @@ it('imports locally at the retained selection without losing edits made during i
     resolve(score);
     await Promise.resolve();
   });
-  expect(body.value).toMatch(
-    /^New Before\. \n\n```tab\nid: [0-9a-f-]{36}\nwrist-thump: disabled\nthumb-slap: disabled\n```\n\n After\. closing$/,
+  expect(body.value).toBe(
+    'New Before. \n\n```tab\n---\n. 3.3.4\n```\n\n After. closing',
   );
   expect(body).toHaveFocus();
   expect(importNotation).toHaveBeenCalledTimes(1);
@@ -113,9 +109,8 @@ it('preserves the body on rejected drops and import errors, then inserts a corre
       files: [new File(['score'], 'score.musicxml')],
     },
   });
-  await waitFor(() => expect(body.value).toContain('id: '));
-  expect(body.value).toMatch(
-    /^Before\.\n\n```tab\nid: [0-9a-f-]{36}\nwrist-thump: disabled\nthumb-slap: disabled\n```\n\nAfter\.$/,
+  await waitFor(() =>
+    expect(body.value).toBe('Before.\n\n```tab\n---\n. 3.3.4\n```\n\nAfter.'),
   );
   expect(importNotation).toHaveBeenCalledTimes(3);
 });

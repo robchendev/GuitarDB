@@ -111,14 +111,8 @@ export const tutorialDefinition: EntityDefinition<
       compare: (before, after) => {
         const changes = diffWordsWithSpace(before.body, after.body);
         return {
-          before: (
-            <TutorialBodyDiff
-              revision={before}
-              changes={changes}
-              newer={false}
-            />
-          ),
-          after: <TutorialBodyDiff revision={after} changes={changes} newer />,
+          before: <TutorialBodyDiff changes={changes} newer={false} />,
+          after: <TutorialBodyDiff changes={changes} newer />,
         };
       },
     },

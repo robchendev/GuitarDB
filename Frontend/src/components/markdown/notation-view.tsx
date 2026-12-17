@@ -19,17 +19,19 @@ import { useEffect, useRef, useState } from 'react';
 import actions from '@/components/ui/actions.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 
-import type { Notation } from './notation-api';
 import type { NotationOptions } from './notation-options';
+import { defaultNotationTempo } from './notation-options';
 import { notationStaffRoles } from './notation-staves';
 import { getNotationSoundFont } from './notation-soundfont';
 import { deferNotationResize } from './notation-resize';
 import {
   addNotationPercussion,
+  applyNotationTempo,
   claimNotationPlayback,
   followNotationPlayback,
   notationBeatSelection,
   notationResumeTick,
+  notationPlaybackBpm,
   releaseNotationPlayback,
 } from './notation-playback';
 import styles from './notation-view.module.css';
@@ -45,7 +47,7 @@ export function NotationView({
   options,
   allowDownload = false,
 }: {
-  notation: Notation;
+  notation: model.Score;
   options: NotationOptions;
   allowDownload?: boolean;
 }) {
@@ -86,6 +88,27 @@ export function NotationView({
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [audioError, setAudioError] = useState('');
   const [downloadError, setDownloadError] = useState('');
+  const tempo = options.tempo ?? defaultNotationTempo;
+  const [tempoInput, setTempoInput] = useState({
+    notation,
+    unit: tempo.unit,
+    authored: tempo.bpm,
+    value: String(tempo.bpm),
+    bpm: tempo.bpm,
+  });
+  if (
+    tempoInput.notation !== notation ||
+    tempoInput.unit !== tempo.unit ||
+    tempoInput.authored !== tempo.bpm
+  )
+    setTempoInput({
+      notation,
+      unit: tempo.unit,
+      authored: tempo.bpm,
+      value: String(tempo.bpm),
+      bpm: tempo.bpm,
+    });
+  const currentTempo = useRef(tempoInput.bpm);
 
   useEffect(() => {
     const element = container.current;
@@ -100,7 +123,10 @@ export function NotationView({
     advancing.current = false;
     setCursorVisible(false);
     setPlaybackAdvancing(false);
-    const score = model.JsonConverter.jsObjectToScore(notation.score);
+    const score = model.JsonConverter.jsObjectToScore(
+      model.JsonConverter.scoreToJsObject(notation),
+    );
+    applyNotationTempo(score, { unit: tempo.unit, bpm: tempo.bpm });
     score.style ??= new model.ScoreStyle();
     for (const element of [
       model.ScoreSubElement.Title,
@@ -226,6 +252,7 @@ export function NotationView({
     startPlayback.current = () => {
       if (starting) return;
       starting = true;
+      renderer.playbackSpeed = currentTempo.current / notationPlaybackBpm;
       startTick.current = selectedTick() ?? resumeTick ?? renderer.tickPosition;
       renderer.tickPosition = startTick.current;
       selectedBeat.current = null;
@@ -246,6 +273,7 @@ export function NotationView({
     };
     renderer.midiLoaded.on(() => {
       midiLoaded = true;
+      renderer.playbackSpeed = currentTempo.current / notationPlaybackBpm;
       seekSelected();
     });
     renderer.playerPositionChanged.on((event) => {
@@ -371,18 +399,34 @@ export function NotationView({
       renderer.stop();
       renderer.destroy();
     };
-  }, [notation, options.wristThump, options.thumbSlap]);
+  }, [notation, options.wristThump, options.thumbSlap, tempo.unit, tempo.bpm]);
+
+  useEffect(() => {
+    currentTempo.current = tempoInput.bpm;
+    if (api.current)
+      api.current.playbackSpeed = tempoInput.bpm / notationPlaybackBpm;
+  }, [tempoInput.bpm]);
 
   useEffect(() => {
     changeDisplay.current?.(standard, tab);
-  }, [notation, standard, tab, options.wristThump, options.thumbSlap]);
+  }, [
+    notation,
+    standard,
+    tab,
+    options.wristThump,
+    options.thumbSlap,
+    tempo.unit,
+    tempo.bpm,
+  ]);
 
   function download() {
     setDownloadError('');
     let url: string | undefined;
     let link: HTMLAnchorElement | undefined;
     try {
-      const score = model.JsonConverter.jsObjectToScore(notation.score);
+      const score = model.JsonConverter.jsObjectToScore(
+        model.JsonConverter.scoreToJsObject(notation),
+      );
       const bytes = new exporter.Gp7Exporter().export(score);
       url = URL.createObjectURL(
         new Blob([new Uint8Array(bytes)], { type: 'application/octet-stream' }),
@@ -507,6 +551,38 @@ export function NotationView({
           />
           TAB
         </label>
+        <label className={styles.tempo}>
+          <span aria-hidden="true">{`\u2669${tempo.unit === 'dotted-quarter' ? '.' : ''} =`}</span>
+          <input
+            type="number"
+            aria-label={`${tempo.unit === 'dotted-quarter' ? 'Dotted quarter' : 'Quarter'} BPM`}
+            min={20}
+            max={600}
+            step={1}
+            value={tempoInput.value}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              const bpm = event.currentTarget.valueAsNumber;
+              setTempoInput({
+                ...tempoInput,
+                value,
+                bpm:
+                  Number.isInteger(bpm) && bpm >= 20 && bpm <= 600
+                    ? bpm
+                    : tempoInput.bpm,
+              });
+            }}
+            onBlur={() =>
+              setTempoInput({ ...tempoInput, value: String(tempoInput.bpm) })
+            }
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                setTempoInput({ ...tempoInput, value: String(tempoInput.bpm) });
+              }
+            }}
+          />
+        </label>
         {allowDownload && (
           <button
             type="button"
@@ -526,6 +602,7 @@ export function NotationView({
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Notation needs keyboard scrolling.
         tabIndex={0}
         aria-label="Notation"
+        aria-description={`${tempo.unit === 'dotted-quarter' ? 'Dotted quarter' : 'Quarter'} = ${tempoInput.bpm}`}
         aria-busy={rendering}
       >
         <div ref={container} />

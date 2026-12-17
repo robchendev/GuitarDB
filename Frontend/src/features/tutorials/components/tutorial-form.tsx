@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
@@ -7,19 +7,16 @@ import { useNavigate } from 'react-router';
 import { EntityForm } from '@/components/entities/entity-form';
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import { MarkdownEditor } from '@/components/markdown/markdown-editor';
-import type { LocalNotation } from '@/components/markdown/notation-local';
-import { maxTutorialBodyLength } from '@/components/markdown/notation-references';
+import { maxTutorialBodyLength } from '@/components/markdown/notation-markdown';
 import { TextInput } from '@/components/ui/form/text-input';
 import { TextArea } from '@/components/ui/form/text-area';
 import { draftOptions } from '@/lib/drafts';
-import type { UploadProgress } from '@/lib/api-client';
 
 import {
   tutorialTagsQueryOptions,
   selectableTutorialTags,
 } from '../api/get-tags';
 import { useSaveTutorial } from '../api/save-tutorial';
-import { tutorialSaveOptions } from '../api/tutorial-save-options';
 import {
   tutorialInputSchema,
   type TutorialInput,
@@ -29,11 +26,9 @@ import {
 import styles from './tutorial-form.module.css';
 
 function TutorialFields({
-  onImportsChange,
   onImportingChange,
   disabled,
 }: {
-  onImportsChange: (imports: ReadonlyMap<string, LocalNotation>) => void;
   onImportingChange: (importing: boolean) => void;
   disabled: boolean;
 }) {
@@ -73,7 +68,6 @@ function TutorialFields({
             inputRef={field.ref}
             error={errors.body?.message}
             maxLength={maxTutorialBodyLength}
-            onImportsChange={onImportsChange}
             onImportingChange={onImportingChange}
             disabled={disabled}
           />
@@ -140,52 +134,11 @@ export function TutorialForm({
   revertVersion,
 }: TutorialFormProps) {
   const [loaded] = useState(initial);
-  const imports = useRef<ReadonlyMap<string, LocalNotation>>(new Map());
-  const importing = useRef(false);
   const [isImporting, setImporting] = useState(false);
-  const active = useRef<AbortController | null>(null);
-  const transferred = useRef<string[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [progress, setProgress] = useState<UploadProgress | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
-
-  function requestOptions(input: object) {
-    if (importing.current)
-      throw new Error('Wait for the notation import to finish.');
-    if (active.current)
-      throw new Error('A tutorial save is already in progress.');
-    const controller = new AbortController();
-    const prepared = tutorialSaveOptions(
-      input,
-      imports.current,
-      setProgress,
-      controller.signal,
-    );
-    transferred.current = prepared.ids;
-    active.current = controller;
-    setProgress(null);
-    setSaving(true);
-    return prepared.options;
-  }
-  function onSaved() {
-    for (const id of transferred.current) {
-      const local = imports.current.get(id);
-      if (local) local.saved = true;
-    }
-  }
-  function onSettled() {
-    active.current = null;
-    setSaving(false);
-    setProgress(null);
-  }
-
   const mutation = useSaveTutorial(
     mode,
     id,
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined,
-    requestOptions,
-    onSaved,
-    onSettled,
   );
   const draft = draftOptions<TutorialInput>(
     'tutorials',
@@ -206,9 +159,7 @@ export function TutorialForm({
       id={id}
       revertVersion={revertVersion}
       schema={tutorialInputSchema}
-      draft={
-        draft && { ...draft, requestOptions, onSaved, onSaveSettled: onSettled }
-      }
+      draft={draft}
       defaultValues={{
         name: loaded?.name ?? '',
         body: loaded?.body ?? '',
@@ -230,7 +181,7 @@ export function TutorialForm({
           JSON.stringify(loaded.tags.map((tag) => tag.id).sort()) &&
         (!('comment' in loaded) || values.comment === loaded.comment)
       }
-      pending={mutation.isPending || isImporting || saving}
+      pending={mutation.isPending || isImporting}
       error={mutation.error}
       reload={reload}
       reloading={reloading}
@@ -247,24 +198,9 @@ export function TutorialForm({
       }
     >
       <TutorialFields
-        disabled={saving}
-        onImportsChange={(values) => {
-          imports.current = values;
-        }}
-        onImportingChange={(value) => {
-          importing.current = value;
-          setImporting(value);
-        }}
+        disabled={mutation.isPending}
+        onImportingChange={setImporting}
       />
-      {saving && (
-        <p role="status">
-          {progress && !progress.complete
-            ? `${progress.loaded.toLocaleString()} bytes transferred${progress.total === undefined ? '' : ` of ${progress.total.toLocaleString()}`}.`
-            : progress?.complete
-              ? 'Processing notation and saving...'
-              : 'Saving...'}
-        </p>
-      )}
     </EntityForm>
   );
 }

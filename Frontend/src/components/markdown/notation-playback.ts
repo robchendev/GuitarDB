@@ -1,8 +1,32 @@
 import { type AlphaTabApi, midi, model, synth } from '@coderline/alphatab';
 
-import type { NotationOptions } from './notation-options';
+import { type NotationOptions, type NotationTempo } from './notation-options';
 
 const playbackOwners = new WeakMap<Document, AlphaTabApi>();
+export const notationPlaybackBpm = 100;
+
+export function applyNotationTempo(score: model.Score, tempo: NotationTempo) {
+  const first = score.masterBars[0];
+  if (!first) throw new Error('Notation has no measures.');
+  const opening =
+    first.tempoAutomations.find(
+      (automation) => automation.ratioPosition === 0,
+    ) ?? model.Automation.buildTempoAutomation(false, 0, tempo.bpm, 2);
+  opening.value = tempo.bpm * (tempo.unit === 'dotted-quarter' ? 1.5 : 1);
+  opening.isVisible = false;
+  first.tempoAutomations = [
+    opening,
+    ...first.tempoAutomations.filter(
+      (automation) => automation.ratioPosition !== 0,
+    ),
+  ];
+  // Keep the entire native timing map and lookup within the synth's speed range.
+  for (const bar of score.masterBars)
+    for (const automation of bar.tempoAutomations) {
+      Object.assign(automation, { displayTempo: automation.value });
+      automation.value *= notationPlaybackBpm / tempo.bpm;
+    }
+}
 
 export function claimNotationPlayback(renderer: AlphaTabApi, page: Document) {
   const previous = playbackOwners.get(page);
