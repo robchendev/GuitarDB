@@ -5,13 +5,6 @@ namespace Backend.Tests.Services;
 public class TutorialMarkdownTests
 {
   [Theory]
-  [InlineData("```tab\n---\n0.6.4\n```", 0)]
-  [InlineData("```tab\r\n---\r\n\\tempo 80 \\ts 6 8\r\n. 3.3.8 4.3 5.3 6.3 7.3 8.3\r\n```", 0)]
-  [InlineData("Prose\n\n```tab\nthumb-slap: enabled\n---\n0.6.4\n```", 7)]
-  public void Prose_length_excludes_only_recognized_inline_notation(string body, int expected)
-    => Assert.Equal(expected, TutorialMarkdown.ProseLength(body));
-
-  [Theory]
   [InlineData("![Finger position](https://images.example.test/fingering.png)")]
   [InlineData("```youtube\nhttps://www.youtube.com/watch?v=abcdefghijk\nA fingerpicking demonstration\n```")]
   [InlineData("```youtube\nhttps://youtu.be/abcdefghijk\n```")]
@@ -37,11 +30,10 @@ public class TutorialMarkdownTests
   [InlineData("\\tempo 20")]
   [InlineData("\\tempo (120 hide)")]
   [InlineData("\\tempo 600 \"Fast\"")]
-  public void Accepts_native_tempo_and_excludes_notation_from_prose(string tempo)
+  public void Accepts_native_starting_tempo(string tempo)
   {
     var body = $"```tab\n---\n{tempo} . 0.6.4\n```";
     Assert.Null(TutorialMarkdown.Validate(body));
-    Assert.Equal(0, TutorialMarkdown.ProseLength(body));
   }
 
   [Theory]
@@ -52,7 +44,6 @@ public class TutorialMarkdownTests
     var body = $"```tab\n---\n{tempo} . 0.6.4\n```";
     Assert.NotNull(TutorialMarkdown.Validate(body));
     Assert.Null(TutorialMarkdown.Validate(body, draft: true));
-    Assert.Equal(0, TutorialMarkdown.ProseLength(body));
   }
 
   [Theory]
@@ -68,11 +59,10 @@ public class TutorialMarkdownTests
   [InlineData("````tab\n---\n0.6.4\n````")]
   [InlineData("~~~tab\n---\n0.6.4\n~~~")]
   [InlineData("```Tab\n---\n0.6.4\n```")]
-  public void Rejects_invalid_wrappers_without_excluding_their_text(string body)
+  public void Rejects_invalid_wrappers_but_preserves_invalid_drafts(string body)
   {
     Assert.NotNull(TutorialMarkdown.Validate(body));
     Assert.Null(TutorialMarkdown.Validate(body, draft: true));
-    Assert.Equal(body.Length, TutorialMarkdown.ProseLength(body));
   }
 
   [Fact]
@@ -83,7 +73,6 @@ public class TutorialMarkdownTests
     Assert.Null(TutorialMarkdown.Validate(Fence(source), draft: true));
     var oversized = Fence(source + "a");
     Assert.NotNull(TutorialMarkdown.Validate(oversized, draft: true));
-    Assert.Equal(oversized.Length, TutorialMarkdown.ProseLength(oversized));
     Assert.NotNull(TutorialMarkdown.Validate(Fence("0.6.4" + new string('\r', TutorialMarkdown.MaxNotationLength))));
     var aggregate = string.Join("\n", Enumerable.Repeat(Fence(new string('a', 25_000)), 4));
     Assert.Null(TutorialMarkdown.Validate(aggregate, draft: true));

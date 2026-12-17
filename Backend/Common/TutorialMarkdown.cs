@@ -18,16 +18,15 @@ public static partial class TutorialMarkdown
   public const int MaxNotationBlocks = 20;
   private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().Build();
 
-  public static int ProseLength(string body)
-    => body.Length - Markdown.Parse(body, Pipeline).Descendants<FencedCodeBlock>()
-      .Where(block => IsTab(block) && TryNotationSource(body, block, out _))
-      .Sum(block => block.Span.Length);
-
   public static string? Validate(string body, bool draft = false)
   {
-    if (body.Length > MaxBodyLength || ProseLength(body) > MaxProseLength)
+    if (body.Length > MaxBodyLength)
       return "Body exceeds the supported length.";
     var document = Markdown.Parse(body, Pipeline);
+    if (body.Length - document.Descendants<FencedCodeBlock>()
+      .Where(block => IsTab(block) && TryNotationSource(body, block, out _))
+      .Sum(block => block.Span.Length) > MaxProseLength)
+      return "Body exceeds the supported length.";
     foreach (var image in document.Descendants<LinkInline>().Where(link => link.IsImage))
     {
       if (!IsHttps(image.Url))
