@@ -73,7 +73,7 @@ function TutorialFields({
       return;
     let active = true;
     const timer = setTimeout(() => {
-      void inspectTutorialNotation(body).then((result) => {
+      void inspectTutorialNotation(notation).then((result) => {
         if (active) setValidated({ body, result });
       });
     }, 150);

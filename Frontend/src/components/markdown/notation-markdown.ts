@@ -52,8 +52,9 @@ export const maxTutorialBodyLength = 120_000;
 
 export const invalidNotationMessage = 'Invalid alphaTex (see help TODO)';
 
-export async function inspectTutorialNotation(body: string) {
-  const notation = tutorialNotation(body);
+export async function inspectTutorialNotation(
+  notation: ReturnType<typeof tutorialNotation>,
+) {
   const diagnostics: NotationDiagnostic[] = [];
   if (
     (notation.error && notation.error !== 'Invalid tab') ||
@@ -84,8 +85,4 @@ export async function inspectTutorialNotation(body: string) {
     error = 'Invalid tab';
   }
   return { error, diagnostics };
-}
-
-export async function validateTutorialNotation(body: string) {
-  return (await inspectTutorialNotation(body)).error;
 }
