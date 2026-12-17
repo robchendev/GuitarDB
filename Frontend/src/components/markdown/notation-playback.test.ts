@@ -124,7 +124,17 @@ describe('notation playback', () => {
       [36480, 37],
     ]);
     const normal = notes(file, 0).map(([tick]) => tick);
-    for (const [tick] of notes(file, 9)) expect(normal).toContain(tick);
+    for (const [tick, key] of notes(file, 9))
+      if (key === 36) expect(normal).toContain(tick);
+    expect(
+      file.events
+        .filter(
+          (event): event is midi.NoteOnEvent =>
+            event instanceof midi.NoteOnEvent &&
+            event.track === restored.tracks.length,
+        )
+        .map((event) => [event.noteKey, event.noteVelocity]),
+    ).toEqual(notes(file, 9).map(([, key]) => [key, key === 36 ? 50 : 100]));
     expect(
       file.events
         .filter(

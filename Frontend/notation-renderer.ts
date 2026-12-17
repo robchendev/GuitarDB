@@ -6,6 +6,11 @@ import { notationSourceArchive } from './notation-source.ts';
 
 const replacements: readonly (readonly [string, string])[] = [
   [
+    '\t_generateNote(note, beatStart, beatDuration, tempoOnBeatStart, brushInfo, rasgueadoInfo) {',
+    `\t_generateNote(note, beatStart, beatDuration, tempoOnBeatStart, brushInfo, rasgueadoInfo) {
+\t\tif (this._settings.player.useDeadNotePercussion && note.isDead && !note.isGhost && !note.isPercussion) return;`,
+  ],
+  [
     'var textEffectInfo = {',
     `class BeatTextGlyph extends TextGlyph {
 \tdoLayout() {
