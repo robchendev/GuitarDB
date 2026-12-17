@@ -1,3 +1,4 @@
+import { gunzipSync } from 'fflate';
 import { z } from 'zod';
 
 import type { EntityFormProps } from '@/types/entities';
@@ -17,10 +18,27 @@ export const tutorialTagSchema = z.object({
 });
 export type TutorialTag = z.infer<typeof tutorialTagSchema>;
 
+const bodySchema = z.base64().transform((value, context) => {
+  try {
+    return new TextDecoder('utf-8', {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(
+      gunzipSync(Uint8Array.from(atob(value), (char) => char.charCodeAt(0))),
+    );
+  } catch {
+    context.addIssue({
+      code: 'custom',
+      message: 'Invalid compressed tutorial body.',
+    });
+    return z.NEVER;
+  }
+});
+
 const contentSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
-  body: z.string(),
+  body: bodySchema,
   tags: tutorialTagSchema.array(),
   description: z.null().default(null),
 });
@@ -51,6 +69,7 @@ export const tutorialDiffSchema = z.object({
   changes: z
     .object({
       id: change(z.number().int()),
+      body: change(bodySchema).optional(),
     })
     .catchall(z.unknown()),
 });

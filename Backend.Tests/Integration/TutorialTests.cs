@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Backend.Common;
 using Backend.DTOs;
 using Backend.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -42,8 +43,8 @@ public sealed class TutorialTests : ApiTest
     var updated = await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync($"/api/tutorials/{id}/revisions",
       Content(body: markdown, baseRevisionId: committed.Id), Ct));
     Assert.Equal(2, updated.Version);
-    Assert.Equal(markdown, updated.Body);
-    Assert.Equal(markdown, (await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{id}", Ct))).Body);
+    Assert.Equal(markdown, GzipText.Decompress(updated.Body));
+    Assert.Equal(markdown, GzipText.Decompress((await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{id}", Ct))).Body));
     Assert.Empty(updated.Tags);
     Assert.Equal(tag.Id, Assert.Single((await Read<TutorialRevisionSnapshotDto>(
       await Anonymous.GetAsync($"/api/tutorials/revisions/{committed.Id}", Ct))).Tags).Id);
@@ -71,7 +72,7 @@ public sealed class TutorialTests : ApiTest
       Assert.Equal(3, await db.TutorialRevisions.CountAsync(Ct));
       Assert.Equal(3, await db.RevisionMetadatas.CountAsync(Ct));
     });
-    Assert.Equal(markdown, (await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{id}", Ct))).Body);
+    Assert.Equal(markdown, GzipText.Decompress((await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{id}", Ct))).Body));
     Assert.Equal("Saved work", (await Read<TutorialRevisionSnapshotDto>(
       await author.GetAsync($"/api/tutorials/revisions/{edit.Id}", Ct))).Name);
     var recent = await Read<JsonElement[]>(await Anonymous.GetAsync("/api/revisions/recent", Ct));
@@ -85,7 +86,7 @@ public sealed class TutorialTests : ApiTest
     using var author = await Member();
     using var other = await Member("Other");
     using var moderator = await Member("Moderator", "Moderator");
-    const string markdown = "Intro  text.  \n\n```tab\nthumb-slap: enabled\n---\n\\tempo 120 \\ts 6 8\n. 3.3.8{txt \"O\"} 4.3 5.3 6.3 7.3 8.3\n```\n";
+    const string markdown = "\uFEFFIntro  text. \uD83C\uDFB8  \n\n```tab\nthumb-slap: enabled\n---\n\\tempo 120 \\ts 6 8\n. 3.3.8{txt \"O\"} 4.3 5.3 6.3 7.3 8.3\n```\n";
     var draft = await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync(
       "/api/tutorials?draft=true", Content(body: markdown), Ct));
     await Status(await moderator.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct), HttpStatusCode.NotFound);
@@ -95,21 +96,21 @@ public sealed class TutorialTests : ApiTest
     var spaced = markdown.Replace("Intro  text.", "Intro   text.");
     var saved = await Read<TutorialRevisionSnapshotDto>(await author.PatchAsJsonAsync(
       $"/api/tutorials/revisions/{draft.Id}", Content(body: spaced, rowVersion: draft.RowVersion), Ct));
-    Assert.Equal(spaced, saved.Body);
+    Assert.Equal(spaced, GzipText.Decompress(saved.Body));
     var committed = await Read<TutorialRevisionSnapshotDto>(await author.PatchAsJsonAsync(
       $"/api/tutorials/revisions/{draft.Id}?submit=true", Content(body: spaced, rowVersion: saved.RowVersion), Ct));
-    Assert.Equal(spaced, (await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body);
+    Assert.Equal(spaced, GzipText.Decompress((await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body));
     await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{committed.Id}",
       Content(body: "Cannot edit a committed snapshot", rowVersion: committed.RowVersion), Ct), HttpStatusCode.NotFound);
     var whitespaceOnly = spaced.Replace("Intro   text.", "Intro    text.");
     var updated = await PublishEdit(whitespaceOnly, committed.Id);
-    Assert.Equal(whitespaceOnly, updated.Body);
+    Assert.Equal(whitespaceOnly, GzipText.Decompress(updated.Body));
     var withoutNotation = await PublishEdit("No notation in the latest version.", updated.Id);
     Assert.Equal(3, withoutNotation.Version);
-    Assert.Equal(spaced, (await Read<TutorialRevisionSnapshotDto>(
-      await Anonymous.GetAsync($"/api/tutorials/revisions/{committed.Id}", Ct))).Body);
-    Assert.Equal(whitespaceOnly, (await Read<TutorialRevisionSnapshotDto>(
-      await Anonymous.GetAsync($"/api/tutorials/revisions/{updated.Id}", Ct))).Body);
+    Assert.Equal(spaced, GzipText.Decompress((await Read<TutorialRevisionSnapshotDto>(
+      await Anonymous.GetAsync($"/api/tutorials/revisions/{committed.Id}", Ct))).Body));
+    Assert.Equal(whitespaceOnly, GzipText.Decompress((await Read<TutorialRevisionSnapshotDto>(
+      await Anonymous.GetAsync($"/api/tutorials/revisions/{updated.Id}", Ct))).Body));
     Assert.Equal(withoutNotation.Body, (await Read<TutorialDto>(
       await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body);
 

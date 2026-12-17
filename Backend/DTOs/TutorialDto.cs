@@ -31,7 +31,7 @@ public class TutorialDto
   public int Id { get; set; }
   public int? BaseRevisionId { get; set; }
   public string Name { get; set; } = string.Empty;
-  public string Body { get; set; } = string.Empty;
+  public byte[] Body { get; set; } = [];
   public List<TutorialTagDto> Tags { get; set; } = [];
   public DateTime CreatedAt { get; set; }
   public int? CreatedById { get; set; }
@@ -47,7 +47,7 @@ public class TutorialRevisionSnapshotDto : IRevisionSnapshotDto
   public required int Id { get; set; }
   public int? TutorialId { get; set; }
   public string Name { get; set; } = string.Empty;
-  public string Body { get; set; } = string.Empty;
+  public byte[] Body { get; set; } = [];
   public List<TutorialTagDto> Tags { get; set; } = [];
   public string Comment { get; set; } = string.Empty;
   public string Status { get; set; } = string.Empty;

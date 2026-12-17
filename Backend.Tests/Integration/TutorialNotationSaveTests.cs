@@ -38,7 +38,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
     var saved = await Read<TutorialRevisionSnapshotDto>(
       await author.PostAsJsonAsync("/api/tutorials", Input(Fence()), Ct));
     Assert.Equal("Committed", saved.Status);
-    Assert.Equal(Fence(), saved.Body);
+    Assert.Equal(Fence(), GzipText.Decompress(saved.Body));
     await Counts(1);
   }
 
@@ -62,8 +62,8 @@ public sealed class TutorialNotationSaveTests : ApiTest
     });
     await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}?submit=true",
       Input(Fence(), rowVersion: draft.RowVersion), Ct), HttpStatusCode.Forbidden);
-    Assert.Equal("Original body", (await Read<TutorialRevisionSnapshotDto>(
-      await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct))).Body);
+    Assert.Equal("Original body", GzipText.Decompress((await Read<TutorialRevisionSnapshotDto>(
+      await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct))).Body));
     await Counts(1);
   }
 
@@ -75,8 +75,8 @@ public sealed class TutorialNotationSaveTests : ApiTest
     var draft = await Read<TutorialRevisionSnapshotDto>(
       await author.PostAsJsonAsync("/api/tutorials?draft=true", Input(legacy), Ct));
     Assert.Equal("Draft", draft.Status);
-    Assert.Equal(legacy, (await Read<TutorialRevisionSnapshotDto>(
-      await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct))).Body);
+    Assert.Equal(legacy, GzipText.Decompress((await Read<TutorialRevisionSnapshotDto>(
+      await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct))).Body));
     await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}?submit=true",
       Input(legacy, rowVersion: draft.RowVersion), Ct), HttpStatusCode.BadRequest);
 
@@ -90,7 +90,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
     var preserved = await Read<TutorialRevisionSnapshotDto>(
       await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct));
     Assert.Equal("Draft", preserved.Status);
-    Assert.Equal(malformed, preserved.Body);
+    Assert.Equal(malformed, GzipText.Decompress(preserved.Body));
     Assert.Equal(draft.RowVersion, preserved.RowVersion);
     await InDatabase(async db => Assert.Equal(0, await db.Tutorials.CountAsync(Ct)));
 
@@ -99,9 +99,9 @@ public sealed class TutorialNotationSaveTests : ApiTest
       await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}?submit=true",
         Input(repaired, rowVersion: draft.RowVersion), Ct));
     Assert.Equal("Committed", committed.Status);
-    Assert.Equal(repaired, committed.Body);
-    Assert.Equal(repaired, (await Read<TutorialDto>(
-      await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body);
+    Assert.Equal(repaired, GzipText.Decompress(committed.Body));
+    Assert.Equal(repaired, GzipText.Decompress((await Read<TutorialDto>(
+      await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body));
     await Counts(1);
   }
 
@@ -120,7 +120,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
     Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
     var saved = await Read<TutorialRevisionSnapshotDto>(
       responses.Single(response => response.StatusCode == HttpStatusCode.OK));
-    Assert.Contains(saved.Body, new[] { left, right });
+    Assert.Contains(GzipText.Decompress(saved.Body), new[] { left, right });
     Assert.Equal(saved.Body, (await Read<TutorialRevisionSnapshotDto>(
       await author.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct))).Body);
     await InDatabase(async db => Assert.Equal(saved.Body, (await db.TutorialRevisions.SingleAsync(Ct)).Body));
@@ -135,7 +135,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
     var body = new string('a', 99_995) + "\n\n" + notation;
     var saved = await Read<TutorialRevisionSnapshotDto>(
       await author.PostAsJsonAsync("/api/tutorials", Input(body), Ct));
-    Assert.Equal(body, saved.Body);
+    Assert.Equal(body, GzipText.Decompress(saved.Body));
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true", Input("a" + body), Ct), HttpStatusCode.BadRequest);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",
       Input(new string('a', 100_001)), Ct), HttpStatusCode.BadRequest);
@@ -143,7 +143,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
     var rawBoundary = body.Insert(header, new string(' ', TutorialMarkdown.MaxBodyLength - body.Length));
     var boundary = await Read<TutorialRevisionSnapshotDto>(
       await author.PostAsJsonAsync("/api/tutorials?draft=true", Input(rawBoundary), Ct));
-    Assert.Equal(120_000, boundary.Body.Length);
+    Assert.Equal(120_000, GzipText.Decompress(boundary.Body).Length);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",
       Input(rawBoundary.Insert(header, " ")), Ct), HttpStatusCode.BadRequest);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true",

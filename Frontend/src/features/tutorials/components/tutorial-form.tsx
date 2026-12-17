@@ -27,6 +27,7 @@ import {
 import { useSaveTutorial } from '../api/save-tutorial';
 import {
   tutorialInputSchema,
+  tutorialRevisionSchema,
   type TutorialInput,
   type TutorialFormProps,
 } from '../types/tutorial';
@@ -204,6 +205,7 @@ export function TutorialForm({
         ? id
         : null,
   );
+  if (draft) draft.responseSchema = tutorialRevisionSchema;
   const navigate = useNavigate();
   return (
     <EntityForm<TutorialInput>

@@ -27,7 +27,7 @@ public class TutorialRevisionContent(DataContext context)
   public Task<string?> ValidateCommitAsync(TutorialRevision revision) => Validate(new TutorialCreateRevisionDto
   {
     Name = revision.Name,
-    Body = revision.Body,
+    Body = GzipText.Decompress(revision.Body),
     TagIds = revision.Tags.Select(t => t.Id).ToList(),
     Comment = revision.RevisionMetadata.Comment
   }, false);
@@ -51,7 +51,7 @@ public class TutorialRevisionContent(DataContext context)
   public bool HasChanges(Tutorial entity, TutorialCreateRevisionDto input) => Changed(entity, input);
   public bool HasChanges(TutorialRevision revision, TutorialCreateRevisionDto input) => Changed(revision, input);
   private static bool Changed(BaseTutorialEntity entity, TutorialCreateRevisionDto input)
-    => entity.Name != input.Name.Trim() || entity.Body != input.Body
+    => entity.Name != input.Name.Trim() || GzipText.Decompress(entity.Body) != input.Body
       || !entity.Tags.Select(t => t.Id).Order().SequenceEqual(input.TagIds.Order());
 
   public TutorialRevision CreateSnapshot(int metadataId, Tutorial? entity, TutorialCreateRevisionDto input)
@@ -63,7 +63,7 @@ public class TutorialRevisionContent(DataContext context)
   public void UpdateSnapshot(TutorialRevision revision, TutorialCreateRevisionDto input)
   {
     revision.Name = input.Name.Trim();
-    revision.Body = input.Body;
+    revision.Body = GzipText.Compress(input.Body);
     SetTags(revision, tags);
   }
   private static void SetTags(BaseTutorialEntity entity, IEnumerable<TutorialTag> values)
