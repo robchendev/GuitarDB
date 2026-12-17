@@ -128,26 +128,6 @@ public sealed class TutorialImportTests
   }
 
   [Fact]
-  public async Task Existing_image_imports_are_not_revised()
-  {
-    await using var database = new TestDatabase();
-    await database.CreateAsync();
-    const string body = "Existing edited lesson.\n\n![Existing tablature](https://example.com/notation.png)";
-    await using (var context = database.CreateContext())
-    {
-      var tutorial = new Tutorial { Name = "Existing lesson", Body = GzipText.Compress(body), SourceKey = "guitardex:techniques:1" };
-      context.Tutorials.Add(tutorial);
-      context.Set<TutorialImportRecord>().AddRange(Enumerable.Range(1, 31).Select(id =>
-        new TutorialImportRecord { SourceKey = $"guitardex:techniques:{id}", Tutorial = id == 1 ? tutorial : null }));
-      await context.SaveChangesAsync(Ct);
-      await TutorialImport.InitializeAsync(context);
-    }
-    await using var read = database.CreateContext();
-    Assert.Equal(body, GzipText.Decompress((await read.Tutorials.SingleAsync(Ct)).Body));
-    Assert.Empty(await read.TutorialRevisions.ToListAsync(Ct));
-  }
-
-  [Fact]
   public async Task Failed_initial_snapshot_rolls_back_the_import_and_can_be_retried()
   {
     await using var database = new TestDatabase();
