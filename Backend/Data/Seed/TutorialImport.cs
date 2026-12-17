@@ -1,9 +1,15 @@
+using System.Data;
+using System.Globalization;
 using System.Text.Json;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Entities.Revision;
 using Backend.Enums;
+using Backend.Services.Notation;
 using Backend.Services.RevisionContent;
+using Markdig;
+using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Data.Seed;
@@ -11,6 +17,7 @@ namespace Backend.Data.Seed;
 public static class TutorialImport
 {
   private const string SourceRevision = "0f6e801f1a64c9f089372c996a8f0558af06b853";
+  private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePreciseSourceLocation().Build();
   private static readonly (string Name, string? Parent)[] DefaultTags =
   [
     ("Style", null),
@@ -42,6 +49,8 @@ public static class TutorialImport
     var missing = entries.Where(entry => !importedKeys.Contains(entry.SourceKey)).ToList();
     if (missing.Count == 0) return;
 
+    await using var transaction = context.Database.CurrentTransaction == null
+      ? await context.Database.BeginTransactionAsync(IsolationLevel.Serializable) : null;
     var tags = (await context.TutorialTags.ToListAsync()).ToDictionary(tag => tag.Name, StringComparer.OrdinalIgnoreCase);
     foreach (var (name, parent) in DefaultTags)
     {
@@ -50,9 +59,7 @@ public static class TutorialImport
       context.TutorialTags.Add(tag);
       tags.Add(name, tag);
     }
-    await context.SaveChangesAsync();
-
-    var content = new TutorialRevisionContent(context);
+    var imports = new List<(ImportEntry Entry, string Body)>();
     foreach (var entry in missing)
     {
       var sourcePath = $"/robchendev/Guitardex/blob/{SourceRevision}/dynamic/techniques/";
@@ -64,10 +71,22 @@ public static class TutorialImport
         || entry.Tags.Any(name => !tags.ContainsKey(name)))
         throw new InvalidOperationException($"Tutorial import provenance or tags are invalid for {entry.SourceKey}.");
 
+      var number = int.Parse(entry.SourceKey[(entry.SourceKey.LastIndexOf(':') + 1)..], CultureInfo.InvariantCulture);
+      var fileName = $"{number:D2}.gp";
+      var score = NotationImporter.Import(await File.ReadAllBytesAsync(
+        Path.Combine("Data", "Seed", "SeedData", "TutorialNotation", fileName)), fileName);
+      context.NotationScores.Add(score);
+      imports.Add((entry, WithNotation(entry, number, score.Id)));
+    }
+    await context.SaveChangesAsync();
+
+    var content = new TutorialRevisionContent(context);
+    foreach (var (entry, body) in imports)
+    {
       var input = new TutorialCreateRevisionDto
       {
         Name = entry.Name,
-        Body = entry.Body,
+        Body = body,
         TagIds = entry.Tags.Select(name => tags[name].Id).ToList(),
         Comment = "Initial revision"
       };
@@ -102,6 +121,20 @@ public static class TutorialImport
       });
       await context.SaveChangesAsync();
     }
+    if (transaction != null) await transaction.CommitAsync();
+  }
+
+  private static string WithNotation(ImportEntry entry, int number, Guid scoreId)
+  {
+    var prefix = $"https://raw.githubusercontent.com/robchendev/Guitardex/{SourceRevision}/public/img/t/";
+    var images = Markdown.Parse(entry.Body, Pipeline).Descendants<LinkInline>()
+      .Where(link => link.IsImage && link.Url?.StartsWith(prefix, StringComparison.Ordinal) == true).ToArray();
+    if (images.Length != 1)
+      throw new InvalidOperationException($"Tutorial import must contain one notation image for {entry.SourceKey}.");
+    var wristThump = number is 4 or 5 or 19 or 25 ? "enabled" : "disabled";
+    var thumbSlap = number is 1 or 2 or 3 or 25 ? "enabled" : "disabled";
+    var fence = $"```tab\nid: {scoreId}\nwrist-thump: {wristThump}\nthumb-slap: {thumbSlap}\n```";
+    return entry.Body[..images[0].Span.Start] + fence + entry.Body[(images[0].Span.End + 1)..];
   }
 
   private sealed record ImportEntry(string SourceKey, string SourceUrl, string Name, string Body, List<string> Tags);
