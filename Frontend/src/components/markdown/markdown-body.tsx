@@ -15,23 +15,6 @@ const NotationBlock = lazy(() =>
 const DownloadContext = createContext(false);
 const SourceContext = createContext('');
 
-function MarkdownNotation({
-  source,
-  options,
-}: {
-  source: string;
-  options: NonNullable<ReturnType<typeof parseNotationFence>>['options'];
-}) {
-  const allowDownload = useContext(DownloadContext);
-  return (
-    <NotationBlock
-      source={source}
-      options={options}
-      allowDownload={allowDownload}
-    />
-  );
-}
-
 function textContent(node: ElementContent): string {
   return node.type === 'text'
     ? node.value
@@ -109,6 +92,7 @@ const components: Components = {
   },
   pre: function MarkdownPre({ children, node }) {
     const source = useContext(SourceContext);
+    const allowDownload = useContext(DownloadContext);
     const code = node?.children[0];
     if (
       code?.type === 'element' &&
@@ -131,9 +115,10 @@ const components: Components = {
       if (notation)
         return (
           <Suspense fallback={<p role="status">Loading notation...</p>}>
-            <MarkdownNotation
+            <NotationBlock
               source={notation.source}
               options={notation.options}
+              allowDownload={allowDownload}
             />
           </Suspense>
         );

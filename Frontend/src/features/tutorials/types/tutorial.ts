@@ -5,7 +5,7 @@ import { revisionMetadataSchema } from '@/types/revisions';
 import {
   maxTutorialBodyLength,
   tutorialNotation,
-  validateTutorialNotation,
+  inspectTutorialNotation,
   invalidNotationMessage,
 } from '@/components/markdown/notation-markdown';
 
@@ -66,7 +66,7 @@ export const tutorialInputSchema = z.object({
       const notation = tutorialNotation(value);
       const error =
         value.length <= maxTutorialBodyLength
-          ? await validateTutorialNotation(value)
+          ? (await inspectTutorialNotation(notation)).error
           : null;
       if (error)
         context.addIssue({

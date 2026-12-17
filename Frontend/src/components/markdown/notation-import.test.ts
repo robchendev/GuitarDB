@@ -8,11 +8,7 @@ import {
   notationOpeningBpm,
 } from './notation-import';
 import { parseNotationFence } from './notation-options';
-import {
-  tutorialNotation,
-  inspectTutorialNotation,
-  validateTutorialNotation,
-} from './notation-markdown';
+import { tutorialNotation, inspectTutorialNotation } from './notation-markdown';
 
 function file(bytes: Uint8Array, name: string) {
   const source = new File([], name);
@@ -25,21 +21,18 @@ function file(bytes: Uint8Array, name: string) {
 
 describe('local notation import', () => {
   it('rejects invalid fences and native source before publication, and accepts repaired notation', async () => {
-    expect(
-      await validateTutorialNotation('Ordinary tutorial prose.'),
-    ).toBeNull();
-    expect(await validateTutorialNotation('```tab\nid: missing\n```')).toBe(
-      'Invalid tab',
-    );
-    expect(
-      await validateTutorialNotation('```tab\n---\n. 3.3.4 | \\unknown\n```'),
-    ).toBe('Invalid tab');
-    expect(
-      await validateTutorialNotation('```tab\n---\n. 3.3.4 4.3.4\n```'),
-    ).toBeNull();
+    for (const [body, expected] of [
+      ['Ordinary tutorial prose.', null],
+      ['```tab\nid: missing\n```', 'Invalid tab'],
+      ['```tab\n---\n. 3.3.4 | \\unknown\n```', 'Invalid tab'],
+      ['```tab\n---\n. 3.3.4 4.3.4\n```', null],
+    ] as const) {
+      const result = await inspectTutorialNotation(tutorialNotation(body));
+      expect(result.error).toBe(expected);
+    }
     const body =
       '😀 Intro\r\n\r\n```tab\r\n---\r\n\\title "😀" . 3.3.4 | \\unknown\r\n```\r\n\r\n```tab\n---\n. 4.3.4\n```';
-    const result = await inspectTutorialNotation(body);
+    const result = await inspectTutorialNotation(tutorialNotation(body));
     expect(result.error).toBe('Invalid tab');
     expect(result.diagnostics).toHaveLength(1);
     const diagnostic = result.diagnostics[0];
