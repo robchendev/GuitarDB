@@ -7,6 +7,9 @@ namespace Backend.Common.Params;
 
 public class TutorialSearchParams : DirectorySearchParams<Tutorial>
 {
+  [MaxLength(200, ErrorMessage = "Name cannot be more than 200 characters long.")]
+  public override string? Name { get; set; }
+
   [RegularExpression("^(newest|likes|likes24h|likes7d)$")]
   public string Sort { get; set; } = "newest";
   internal override string DirectoryName => "tutorials";

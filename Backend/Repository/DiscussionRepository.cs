@@ -44,9 +44,8 @@ public class DiscussionRepository(DataContext context)
   {
     if (target.IsTutorial)
       return await context.Tutorials.Where(tutorial => tutorial.Id == target.Id
-        && (!tutorial.IsHidden || actor.CanModerate)
         && tutorial.Revisions.Any(revision => revision.RevisionMetadata.Status == Enums.RevisionStatus.Committed))
-        .Select(tutorial => new DiscussionLocation(tutorial.Id, false, tutorial.IsHidden, false, true))
+        .Select(tutorial => new DiscussionLocation(tutorial.Id, false, false, false, true))
         .SingleOrDefaultAsync(ct);
     var followed = includeFollow && actor.Id.HasValue;
     if (!target.IsReview)

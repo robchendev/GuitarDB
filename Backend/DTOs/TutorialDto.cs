@@ -4,7 +4,7 @@ using Backend.DTOs.Interfaces;
 
 namespace Backend.DTOs;
 
-public record TutorialTagDto(int Id, string Name, int? ParentId, bool IsGroupOnly = false);
+public record TutorialTagDto(int Id, string Name, int? ParentId, bool IsGroupOnly);
 
 public class TutorialTagInput
 {
@@ -37,8 +37,6 @@ public class TutorialDto
   public string? CreatedBy { get; set; }
   public int LikeCount { get; set; }
   public bool IsLiked { get; set; }
-  public bool IsHidden { get; set; }
-  public uint RowVersion { get; set; }
   public string? SourceUrl { get; set; }
   public string? SourceRevision { get; set; }
 }
@@ -62,5 +60,3 @@ public class TutorialRevisionSnapshotDto : IRevisionSnapshotDto
   public string? UpdatedBy { get; set; }
   public int? UpdatedById { get; set; }
 }
-
-public record TutorialVisibilityInput(bool IsHidden, uint RowVersion);

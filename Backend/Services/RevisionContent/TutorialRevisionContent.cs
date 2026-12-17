@@ -54,7 +54,7 @@ public class TutorialRevisionContent(DataContext context)
   public bool HasChanges(Tutorial entity, TutorialCreateRevisionDto input) => Changed(entity, input);
   public bool HasChanges(TutorialRevision revision, TutorialCreateRevisionDto input) => Changed(revision, input);
   private static bool Changed(BaseTutorialEntity entity, TutorialCreateRevisionDto input)
-    => entity.Name != input.Name.Trim() || entity.Body != MultilineText.Normalize(input.Body)
+    => entity.Name != input.Name.Trim() || entity.Body != input.Body
       || !entity.Tags.Select(t => t.Id).Order().SequenceEqual(input.TagIds.Order());
 
   public TutorialRevision CreateSnapshot(int metadataId, Tutorial? entity, TutorialCreateRevisionDto input)
@@ -66,7 +66,7 @@ public class TutorialRevisionContent(DataContext context)
   public void UpdateSnapshot(TutorialRevision revision, TutorialCreateRevisionDto input)
   {
     revision.Name = input.Name.Trim();
-    revision.Body = MultilineText.Normalize(input.Body);
+    revision.Body = input.Body;
     SetTags(revision, tags);
     var scores = TutorialMarkdown.NotationIds(input.Body);
     foreach (var reference in revision.NotationReferences.Where(reference => !scores.Contains(reference.NotationScoreId)).ToList())
@@ -93,7 +93,7 @@ public class TutorialRevisionContent(DataContext context)
   public void Apply(TutorialRevision revision, Tutorial entity)
   {
     entity.Name = revision.Name;
-    entity.Body = MultilineText.Normalize(revision.Body);
+    entity.Body = revision.Body;
     SetTags(entity, revision.Tags);
   }
   public void Link(TutorialRevision revision, Tutorial entity) => revision.Tutorial = entity;

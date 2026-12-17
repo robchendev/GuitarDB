@@ -11,6 +11,20 @@ namespace Backend.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                LOCK TABLE tutorials IN ACCESS EXCLUSIVE MODE;
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM tutorials WHERE is_hidden) THEN
+                        RAISE EXCEPTION 'Cannot remove tutorial visibility while hidden tutorials exist.';
+                    END IF;
+                END $$;
+                """);
+
+            migrationBuilder.DropColumn(
+                name: "is_hidden",
+                table: "tutorials");
+
             migrationBuilder.CreateTable(
                 name: "notation_scores",
                 columns: table => new
@@ -79,6 +93,15 @@ namespace Backend.Migrations
 
             migrationBuilder.DropTable(
                 name: "notation_scores");
+
+            migrationBuilder.AddColumn<bool>(
+                name: "is_hidden",
+                table: "tutorials",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.Sql("ALTER TABLE tutorials ALTER COLUMN is_hidden DROP DEFAULT;");
         }
     }
 }
