@@ -11,27 +11,14 @@ export type NotationOptions = {
   tempo?: NotationTempo;
 };
 
-export const defaultNotationOptions: NotationOptions = {
+const defaultNotationOptions: NotationOptions = {
   wristThump: false,
   thumbSlap: false,
 };
 
 export const maxNotationSourceLength = 32_768;
 
-export function notationText(source: string, options: NotationOptions): string {
-  return [
-    ...(options.wristThump ? ['wrist-thump: enabled'] : []),
-    ...(options.thumbSlap ? ['thumb-slap: enabled'] : []),
-    ...(options.tempo
-      ? [`tempo: ${options.tempo.unit} = ${options.tempo.bpm}`]
-      : []),
-    '---',
-    source,
-  ].join('\n');
-}
-
-export function parseNotation(value: string, meta: unknown) {
-  if (meta !== undefined && meta !== '') return null;
+function parseNotation(value: string) {
   const separator = /^---\r?\n/m.exec(value);
   if (!separator) return null;
   const source = value.slice(separator.index + separator[0].length);
@@ -83,5 +70,5 @@ export function parseNotationFence(value: string) {
   const closing = /\r?\n```$/.exec(value);
   return !opening || !closing || closing.index < opening[0].length
     ? null
-    : parseNotation(value.slice(opening[0].length, closing.index), undefined);
+    : parseNotation(value.slice(opening[0].length, closing.index));
 }

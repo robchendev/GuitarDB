@@ -7,7 +7,6 @@ import tabs from '@/components/ui/tabs.module.css';
 import { MarkdownBody } from './markdown-body';
 import { importNotation } from './notation-import';
 import { tutorialNotation } from './notation-markdown';
-import { defaultNotationOptions, notationText } from './notation-options';
 import styles from './markdown-editor.module.css';
 
 type Selection = { start: number; end: number };
@@ -126,7 +125,7 @@ export function MarkdownEditor({
       const after = body.slice(insertion.current.end);
       const prefix = before ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
       const suffix = after ? (after.startsWith('\n') ? '\n' : '\n\n') : '\n\n';
-      const markdown = `${prefix}${selected.map((source) => `\`\`\`tab\n${notationText(source, defaultNotationOptions)}\n\`\`\``).join('\n\n')}${suffix}`;
+      const markdown = `${prefix}${selected.map((source) => `\`\`\`tab\n---\n${source}\n\`\`\``).join('\n\n')}${suffix}`;
       const next = `${before}${markdown}${after}`;
       if (next.length > maxLength)
         throw new Error('Body exceeds the supported length.');
