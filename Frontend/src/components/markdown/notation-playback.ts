@@ -59,11 +59,10 @@ function playbackBar(bar: model.Bar): model.Bar {
     case model.SimileMark.Simple:
       return bar.previousBar ? playbackBar(bar.previousBar) : bar;
     case model.SimileMark.FirstOfDouble:
+    case model.SimileMark.SecondOfDouble:
       return bar.previousBar?.previousBar
         ? playbackBar(bar.previousBar.previousBar)
         : bar;
-    case model.SimileMark.SecondOfDouble:
-      return bar.previousBar?.previousBar ?? bar;
     default:
       return bar;
   }
