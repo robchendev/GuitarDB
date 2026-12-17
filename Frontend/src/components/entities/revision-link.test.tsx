@@ -22,15 +22,15 @@ const committed: RevisionMetadataWithEntityIdentifier = {
   updatedBy: null,
 };
 
-it('labels tutorial activity by public version while comparing the actual revision IDs', () => {
+it('links tutorial activity using the global revision ID', () => {
   renderRoute(<RevisionLink revision={committed} />);
-  expect(screen.getByRole('link', { name: 'v3' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'r82' })).toHaveAttribute(
     'href',
     '/tutorials/7/revisions/82/64',
   );
 });
 
-it('labels an initial private tutorial draft and links to its editor', () => {
+it('links initial tutorial drafts by global revision ID to their editor', () => {
   renderRoute(
     <RevisionLink
       revision={{
@@ -43,7 +43,7 @@ it('labels an initial private tutorial draft and links to its editor', () => {
       edit
     />,
   );
-  expect(screen.getByRole('link', { name: 'Draft' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'r82' })).toHaveAttribute(
     'href',
     '/tutorials/new/revisions/82/edit',
   );
