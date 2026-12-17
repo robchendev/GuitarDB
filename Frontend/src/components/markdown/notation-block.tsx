@@ -8,21 +8,12 @@ import {
 export function NotationBlock({
   id,
   options = defaultNotationOptions,
-  onOptionsChange,
 }: {
   id: string;
   options?: NotationOptions;
-  onOptionsChange?: ((options: NotationOptions) => void) | undefined;
 }) {
   const score = useNotation(id);
   if (score.isPending) return <p role="status">Loading notation...</p>;
   if (score.error) return <p role="alert">{score.error.message}</p>;
-  return (
-    <NotationView
-      key={id}
-      notation={score.data}
-      options={options}
-      onOptionsChange={onOptionsChange}
-    />
-  );
+  return <NotationView key={id} notation={score.data} options={options} />;
 }

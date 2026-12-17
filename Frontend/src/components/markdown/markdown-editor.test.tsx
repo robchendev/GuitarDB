@@ -1,9 +1,28 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import { MarkdownEditor } from './markdown-editor';
+import { uploadNotation } from './notation-api';
+
+vi.mock('./notation-api', () => ({ uploadNotation: vi.fn() }));
+beforeEach(() => vi.clearAllMocks());
+
+const score = {
+  id: '00000000-0000-4000-8000-000000000001',
+  formatVersion: 1 as const,
+  barCount: 1,
+  noteCount: 1,
+  trackCount: 1,
+};
+const picker = 'Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)';
 
 function Editor({ initial = '' }: { initial?: string }) {
   const [value, setValue] = useState(initial);
@@ -30,82 +49,77 @@ it('preserves typed multiline Markdown while editing the body', async () => {
   await user.click(screen.getByText('Preview'));
   expect(screen.getByText('Intro text.')).toBeVisible();
   expect(screen.getByText('Closing text.')).toBeVisible();
+  await user.click(screen.getByRole('tab', { name: 'Editor' }));
+  expect(body).toHaveValue('Intro text.\n\nClosing text.');
 });
 
-it('inserts captioned video and an image at the body selection while preserving surrounding Markdown', async () => {
+it('inserts the uploaded Tab at the retained selection without losing edits made during import', async () => {
   const user = userEvent.setup();
+  let resolve!: (value: typeof score) => void;
+  vi.mocked(uploadNotation).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
   render(<Editor initial="Before. selected After." />);
   const body = screen.getByRole<HTMLTextAreaElement>('textbox', {
     name: 'Body (markdown supported)',
   });
   body.focus();
   body.setSelectionRange(8, 16);
-  await user.click(screen.getByText('Insert media'));
-  await user.type(
-    screen.getByRole('textbox', { name: 'YouTube URL' }),
-    'https://youtu.be/abcdefghijk',
+  await user.upload(
+    screen.getByLabelText(picker),
+    new File(['score'], 'score.gp'),
   );
-  await user.type(
-    screen.getByRole('textbox', { name: 'Caption' }),
-    'Right hand',
-  );
-  await user.click(screen.getByRole('button', { name: 'Insert video' }));
+  expect(screen.getByRole('status')).toHaveTextContent('Importing notation...');
+  fireEvent.change(body, { target: { value: 'New Before. selected After.' } });
+  fireEvent.change(body, {
+    target: { value: 'New Before. selected After. closing' },
+  });
+  await act(async () => {
+    resolve(score);
+    await Promise.resolve();
+  });
   expect(body).toHaveValue(
-    'Before. \n\n```youtube\nhttps://www.youtube.com/watch?v=abcdefghijk\nRight hand\n```\n\n After.',
+    `New Before. \n\n\`\`\`tab\nid: ${score.id}\nwrist-thump: disabled\nthumb-slap: disabled\n\`\`\`\n\n After. closing`,
   );
   expect(body).toHaveFocus();
-  const videoEnd = body.selectionStart;
-
-  await user.type(
-    screen.getByRole('textbox', { name: 'Image URL' }),
-    'https://example.com/fingering.png',
-  );
-  fireEvent.change(screen.getByRole('textbox', { name: 'Alternative text' }), {
-    target: { value: 'Fingering [example]' },
-  });
-  await user.click(screen.getByRole('button', { name: 'Insert image' }));
-  expect(body.value.slice(0, videoEnd)).toContain('Right hand\n```\n\n');
-  expect(body.value).toContain(
-    '![Fingering \\[example\\]](<https://example.com/fingering.png>)',
-  );
-  expect(body.value).toMatch(/^Before\. [\s\S]* After\.$/);
-  await user.click(screen.getByText('Preview'));
-  expect(screen.getByTitle('Right hand')).toHaveAttribute(
-    'src',
-    'https://www.youtube-nocookie.com/embed/abcdefghijk',
-  );
-  expect(screen.getByAltText('Fingering [example]')).toHaveAttribute(
-    'src',
-    'https://example.com/fingering.png',
-  );
-  expect(screen.getByText('After.')).toBeVisible();
+  expect(uploadNotation).toHaveBeenCalledTimes(1);
 });
 
-it('shows invalid media fields without changing the body, then accepts corrected inputs', async () => {
-  const user = userEvent.setup();
-  render(<Editor initial="Keep this text." />);
-  await user.click(screen.getByText('Insert media'));
-  await user.type(
-    screen.getByRole('textbox', { name: 'YouTube URL' }),
-    'https://example.com/video',
-  );
-  await user.click(screen.getByRole('button', { name: 'Insert video' }));
-  expect(screen.getByText('Invalid YouTube URL.')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Insert image' }));
-  expect(screen.getByText('Invalid HTTPS image URL.')).toBeVisible();
-  expect(screen.getByText('Alternative text is required.')).toBeVisible();
-  expect(
-    screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
-  ).toHaveValue('Keep this text.');
-  fireEvent.change(screen.getByRole('textbox', { name: 'Image URL' }), {
-    target: { value: 'https://example.com/diagram.png' },
+it('preserves the body on rejected drops and import errors, then inserts a corrected drop at the selection', async () => {
+  vi.mocked(uploadNotation)
+    .mockRejectedValueOnce(new Error('Import rejected.'))
+    .mockResolvedValueOnce(score);
+  render(<Editor initial="Before.After." />);
+  const body = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    name: 'Body (markdown supported)',
   });
-  await user.type(
-    screen.getByRole('textbox', { name: 'Alternative text' }),
-    'Chord diagram',
+  body.setSelectionRange(7, 7);
+  fireEvent.drop(body, {
+    dataTransfer: { types: ['Files'], files: [new File(['bad'], 'score.exe')] },
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Choose a Guitar Pro or MusicXML file.',
   );
-  await user.click(screen.getByRole('button', { name: 'Insert image' }));
-  await user.click(screen.getByText('Preview'));
-  expect(screen.getByAltText('Chord diagram')).toBeVisible();
-  expect(screen.getByText('Keep this text.')).toBeVisible();
+  expect(body).toHaveValue('Before.After.');
+  expect(uploadNotation).not.toHaveBeenCalled();
+  fireEvent.drop(body, {
+    dataTransfer: { types: ['Files'], files: [new File(['bad'], 'score.gp')] },
+  });
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Import rejected.',
+  );
+  expect(body).toHaveValue('Before.After.');
+  fireEvent.drop(body, {
+    dataTransfer: {
+      types: ['Files'],
+      files: [new File(['score'], 'score.musicxml')],
+    },
+  });
+  await waitFor(() => expect(body.value).toContain(score.id));
+  expect(body.value).toBe(
+    `Before.\n\n\`\`\`tab\nid: ${score.id}\nwrist-thump: disabled\nthumb-slap: disabled\n\`\`\`\n\nAfter.`,
+  );
+  expect(uploadNotation).toHaveBeenCalledTimes(2);
 });

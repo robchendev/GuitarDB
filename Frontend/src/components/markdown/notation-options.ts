@@ -48,38 +48,3 @@ export function notationReference(value: string, meta: unknown) {
   }
   return id ? { id, options } : null;
 }
-
-export function updateNotationOptions(
-  body: string,
-  start: number,
-  end: number,
-  id: string,
-  options: NotationOptions,
-) {
-  const block = body.slice(start, end);
-  const newline = block.includes('\r\n') ? '\r\n' : '\n';
-  const lines = block.split(/\r?\n/);
-  const opening = lines[0] ?? '';
-  const fence = opening.match(/^ {0,3}(`{3,}|~{3,})[ \t]*tab[ \t]*$/i)?.[1];
-  if (!fence) throw new Error('The Tab block could not be updated.');
-  const prefix = lines
-    .slice(1)
-    .map(
-      (line) =>
-        line.match(/^([ \t>]*)(?:id|wrist-thump|thumb-slap)[ \t]*:/)?.[1],
-    )
-    .find((value) => value !== undefined);
-  if (prefix === undefined)
-    throw new Error('The Tab block could not be updated.');
-  const last = lines.at(-1) ?? '';
-  const closing = last.match(/^[ \t>]*(`{3,}|~{3,})[ \t]*$/)?.[1];
-  const suffix =
-    closing && closing[0] === fence[0] && closing.length >= fence.length
-      ? `${newline}${last}`
-      : '';
-  const content = notationText(id, options)
-    .split('\n')
-    .map((line) => `${prefix}${line}`)
-    .join(newline);
-  return `${body.slice(0, start)}${opening}${newline}${content}${suffix}${body.slice(end)}`;
-}

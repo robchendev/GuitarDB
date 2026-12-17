@@ -24,20 +24,47 @@ describe('MarkdownBody', () => {
       'src',
       'https://example.com/fingering.png',
     );
+    expect(screen.getByText('Fingering')).toHaveProperty(
+      'tagName',
+      'FIGCAPTION',
+    );
     rerender(<MarkdownBody body={`${body}\n\nMore practice.`} />);
     expect(screen.getByTitle('Practice slowly')).toBe(player);
   });
 
-  it('keeps ordinary code fences as code and supports captionless video', () => {
-    render(
+  it('embeds standalone YouTube links while preserving inline media, ordinary links and escaped code', () => {
+    const { container } = render(
       <MarkdownBody
         body={
-          '```text\nExample\n```\n\n```youtube\nhttps://www.youtube.com/watch?v=abcdefghijk\n```'
+          '```text\nExample\n```\n\nhttps://youtu.be/abcdefghijk\n\n<https://youtu.be/abcdefghijk>\n\n[Practice](https://youtu.be/abcdefghijk)\n\nSee [this video](https://youtu.be/abcdefghijk) during practice.\n\nInline ![Hand](https://example.com/hand.png) photo.\n\n[Ordinary](https://example.com/video)\n\n![Unsafe](http://example.com/unsafe.png)\n\n<script>alert(1)</script>'
         }
       />,
     );
     expect(screen.getByText('Example')).toHaveProperty('tagName', 'CODE');
-    expect(screen.getByTitle('YouTube video')).toBeInTheDocument();
+    expect(screen.getAllByTitle('YouTube video')).toHaveLength(2);
+    expect(screen.getByTitle('Practice')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk',
+    );
+    expect(screen.getByText('Practice')).toHaveProperty(
+      'tagName',
+      'FIGCAPTION',
+    );
+    expect(screen.getByRole('link', { name: 'this video' })).toHaveAttribute(
+      'href',
+      'https://youtu.be/abcdefghijk',
+    );
+    expect(screen.getByRole('link', { name: 'Ordinary' })).toHaveAttribute(
+      'href',
+      'https://example.com/video',
+    );
+    expect(screen.getByAltText('Hand').parentElement).toHaveProperty(
+      'tagName',
+      'P',
+    );
+    expect(container.querySelector('p figure')).toBeNull();
+    expect(container.querySelector('script')).toBeNull();
+    expect(screen.queryByAltText('Unsafe')).toBeNull();
     expect(youtubeVideoId('https://www.youtube.com/shorts/abcdefghijk')).toBe(
       'abcdefghijk',
     );

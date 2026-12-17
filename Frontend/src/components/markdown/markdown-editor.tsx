@@ -1,16 +1,40 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
-import { TextArea } from '@/components/ui/form/text-area';
-import { TextInput } from '@/components/ui/form/text-input';
 import actions from '@/components/ui/actions.module.css';
+import field from '@/components/ui/form/field.module.css';
+import tabs from '@/components/ui/tabs.module.css';
 
 import { MarkdownBody } from './markdown-body';
-import { NotationUpload } from './notation-upload';
-import { updateNotationOptions } from './notation-options';
-import { notationReferences } from './notation-references';
-import { NotationSettings } from './notation-settings';
-import { httpsUrl, youtubeVideoId } from './youtube';
+import { uploadNotation } from './notation-api';
+import { defaultNotationOptions, notationText } from './notation-options';
 import styles from './markdown-editor.module.css';
+
+type Selection = { start: number; end: number };
+
+function moveSelection(range: Selection, before: string, after: string) {
+  let start = 0;
+  while (
+    start < before.length &&
+    start < after.length &&
+    before[start] === after[start]
+  )
+    start++;
+  let end = before.length;
+  let replacementEnd = after.length;
+  while (
+    end > start &&
+    replacementEnd > start &&
+    before[end - 1] === after[replacementEnd - 1]
+  ) {
+    end--;
+    replacementEnd--;
+  }
+  const delta = after.length - before.length;
+  if (end <= range.start)
+    return { start: range.start + delta, end: range.end + delta };
+  if (start >= range.end) return range;
+  return { start: replacementEnd, end: replacementEnd };
+}
 
 export function MarkdownEditor({
   value,
@@ -29,226 +53,215 @@ export function MarkdownEditor({
   error?: string | undefined;
   maxLength: number;
 }) {
+  const id = useId();
   const textarea = useRef<HTMLTextAreaElement | null>(null);
+  const latest = useRef({ value, onChange });
+  const selection = useRef<Selection | null>(null);
+  const insertion = useRef<Selection | null>(null);
   const caret = useRef<number | null>(null);
-  const selection = useRef<{
-    start: number;
-    end: number;
-    scroll: number;
-  } | null>(null);
-  const references = useMemo(() => notationReferences(value), [value]);
-  const [activeTab, setActiveTab] = useState(0);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const selectedTab = Math.min(activeTab, references.length - 1);
-  const reference = references[selectedTab];
-  const [videoUrl, setVideoUrl] = useState('');
-  const [caption, setCaption] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [alt, setAlt] = useState('');
-  const [videoError, setVideoError] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const [altError, setAltError] = useState(false);
-  const [previewed, setPreviewed] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  useEffect(() => () => controller.current?.abort(), []);
 
   useLayoutEffect(() => {
-    if (selection.current && textarea.current) {
-      textarea.current.setSelectionRange(
-        selection.current.start,
-        selection.current.end,
+    if (insertion.current && latest.current.value !== value)
+      insertion.current = moveSelection(
+        insertion.current,
+        latest.current.value,
+        value,
       );
-      textarea.current.scrollTop = selection.current.scroll;
-      selection.current = null;
+    latest.current = { value, onChange };
+    if (!preview && caret.current !== null && textarea.current) {
+      const scroll = textarea.current.scrollTop;
+      textarea.current.focus({ preventScroll: true });
+      textarea.current.setSelectionRange(caret.current, caret.current);
+      textarea.current.scrollTop = scroll;
+      caret.current = null;
     }
-    if (caret.current === null) return;
-    textarea.current?.focus();
-    textarea.current?.setSelectionRange(caret.current, caret.current);
-    caret.current = null;
-  }, [value]);
+  }, [value, onChange, preview]);
 
-  function insert(markdown: string) {
-    const start = textarea.current?.selectionStart ?? value.length;
-    const end = textarea.current?.selectionEnd ?? start;
-    const before = value.slice(0, start);
-    const after = value.slice(end);
-    const prefix = before ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
-    const suffix = after ? (after.startsWith('\n') ? '\n' : '\n\n') : '\n\n';
-    const inserted = `${prefix}${markdown}${suffix}`;
-    caret.current = before.length + inserted.length;
-    onChange(`${before}${inserted}${after}`);
+  function rememberSelection(element: HTMLTextAreaElement) {
+    selection.current = {
+      start: element.selectionStart,
+      end: element.selectionEnd,
+    };
+  }
+
+  async function upload(file: File) {
+    controller.current?.abort();
+    const current = new AbortController();
+    controller.current = current;
+    insertion.current = selection.current ?? {
+      start: latest.current.value.length,
+      end: latest.current.value.length,
+    };
+    setUploading(false);
+    setUploadError('');
+    if (file.size === 0 || file.size > 8 * 1024 * 1024) {
+      insertion.current = null;
+      setUploadError('Notation files must be between 1 byte and 8 MiB.');
+      return;
+    }
+    if (!/\.(?:gp|gp3|gp4|gp5|gpx|xml|musicxml|mxl)$/i.test(file.name)) {
+      insertion.current = null;
+      setUploadError('Choose a Guitar Pro or MusicXML file.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const score = await uploadNotation(file, current.signal);
+      if (current.signal.aborted || !insertion.current) return;
+      const body = latest.current.value;
+      const before = body.slice(0, insertion.current.start);
+      const after = body.slice(insertion.current.end);
+      const prefix = before ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
+      const suffix = after ? (after.startsWith('\n') ? '\n' : '\n\n') : '\n\n';
+      const markdown = `${prefix}\`\`\`tab\n${notationText(score.id, defaultNotationOptions)}\n\`\`\`${suffix}`;
+      insertion.current = null;
+      caret.current = before.length + markdown.length;
+      const next = `${before}${markdown}${after}`;
+      latest.current = { ...latest.current, value: next };
+      latest.current.onChange(next);
+    } catch (error) {
+      if (!current.signal.aborted) {
+        insertion.current = null;
+        setUploadError(
+          error instanceof Error
+            ? error.message
+            : 'The notation upload failed.',
+        );
+      }
+    } finally {
+      if (!current.signal.aborted) setUploading(false);
+    }
   }
 
   return (
-    <div className={styles.editor}>
-      <TextArea
-        label="Body (markdown supported)"
-        rows={12}
-        maxLength={maxLength}
-        required
-        name={name}
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
-        onSelect={(event) => {
-          const position = event.currentTarget.selectionStart;
-          const index = references.findIndex(
-            (block) => position >= block.start && position <= block.end,
-          );
-          if (index >= 0) setActiveTab(index);
-        }}
-        onBlur={onBlur}
-        ref={(element) => {
-          textarea.current = element;
-          inputRef(element);
-        }}
-        error={error}
-      />
-      <NotationUpload insert={insert} />
-      {reference && (
-        <details
-          className={styles.disclosure}
-          onToggle={(event) => setSettingsOpen(event.currentTarget.open)}
-        >
-          <summary>Tab settings</summary>
-          {references.length > 1 && (
-            <label>
-              Tab block
-              <select
-                aria-label="Tab block"
-                value={selectedTab}
-                onChange={(event) =>
-                  setActiveTab(Number(event.currentTarget.value))
-                }
-              >
-                {references.map((block, index) => (
-                  <option key={block.start} value={index}>
-                    Tab {index + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {settingsOpen && (
-            <NotationSettings
-              options={reference.options}
-              onChange={(options) => {
-                const next = updateNotationOptions(
-                  value,
-                  reference.start,
-                  reference.end,
-                  reference.id,
-                  options,
-                );
-                const adjust = (position: number) =>
-                  position >= reference.end
-                    ? position + next.length - value.length
-                    : position > reference.start
-                      ? Math.min(
-                          position,
-                          reference.end + next.length - value.length,
-                        )
-                      : position;
-                if (textarea.current)
-                  selection.current = {
-                    start: adjust(textarea.current.selectionStart),
-                    end: adjust(textarea.current.selectionEnd),
-                    scroll: textarea.current.scrollTop,
-                  };
-                onChange(next);
-              }}
-            />
-          )}
-        </details>
-      )}
-      <details className={styles.disclosure}>
-        <summary>Insert media</summary>
-        <div className={styles.media}>
-          <div>
-            <TextInput
-              label="YouTube URL"
-              type="url"
-              value={videoUrl}
-              error={videoError ? 'Invalid YouTube URL.' : undefined}
-              onChange={(event) => {
-                setVideoUrl(event.currentTarget.value);
-                setVideoError(false);
-              }}
-            />
-            <TextInput
-              label="Caption"
-              value={caption}
-              onChange={(event) => setCaption(event.currentTarget.value)}
-            />
-            <button
-              className={actions.secondary}
-              type="button"
-              onClick={() => {
-                const id = youtubeVideoId(videoUrl);
-                setVideoError(id === null);
-                if (!id) return;
-                const text = caption.trim();
-                const fence = '`'.repeat(
-                  Math.max(
-                    3,
-                    ...(text.match(/`+/g) ?? []).map((run) => run.length + 1),
-                  ),
-                );
-                insert(
-                  `${fence}youtube\nhttps://www.youtube.com/watch?v=${id}${text ? `\n${text}` : ''}\n${fence}`,
-                );
-                setVideoUrl('');
-                setCaption('');
-              }}
-            >
-              Insert video
-            </button>
-          </div>
-          <div>
-            <TextInput
-              label="Image URL"
-              type="url"
-              value={imageUrl}
-              error={imageError ? 'Invalid HTTPS image URL.' : undefined}
-              onChange={(event) => {
-                setImageUrl(event.currentTarget.value);
-                setImageError(false);
-              }}
-            />
-            <TextInput
-              label="Alternative text"
-              value={alt}
-              error={altError ? 'Alternative text is required.' : undefined}
-              onChange={(event) => {
-                setAlt(event.currentTarget.value);
-                setAltError(false);
-              }}
-            />
-            <button
-              className={actions.secondary}
-              type="button"
-              onClick={() => {
-                const url = httpsUrl(imageUrl);
-                setImageError(url === null);
-                setAltError(!alt.trim());
-                if (!url || !alt.trim()) return;
-                const description = alt.trim().replace(/[\\[\]]/g, '\\$&');
-                insert(`![${description}](<${url.href}>)`);
-                setImageUrl('');
-                setAlt('');
-              }}
-            >
-              Insert image
-            </button>
-          </div>
-        </div>
-      </details>
-      <details
-        className={styles.disclosure}
-        onToggle={(event) => {
-          if (event.currentTarget.open) setPreviewed(true);
+    <div className={`${field.control} ${styles.editor}`}>
+      <label id={`${id}-label`} htmlFor={`${id}-body`}>
+        Body (markdown supported)
+      </label>
+      <div
+        className={`${tabs.tabs} ${styles.modes}`}
+        role="tablist"
+        tabIndex={-1}
+        aria-labelledby={`${id}-label`}
+        onKeyDown={(event) => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+            return;
+          event.preventDefault();
+          const next =
+            event.key === 'Home'
+              ? false
+              : event.key === 'End'
+                ? true
+                : !preview;
+          setPreview(next);
+          event.currentTarget
+            .querySelectorAll<HTMLButtonElement>('[role="tab"]')
+            .item(Number(next))
+            ?.focus();
         }}
       >
-        <summary>Preview</summary>
-        {previewed && <MarkdownBody body={value} onNotationChange={onChange} />}
-      </details>
+        {(['Editor', 'Preview'] as const).map((mode, index) => (
+          <button
+            key={mode}
+            id={`${id}-tab-${index}`}
+            type="button"
+            role="tab"
+            className={actions.secondary}
+            aria-selected={preview === Boolean(index)}
+            aria-controls={`${id}-panel-${index}`}
+            tabIndex={preview === Boolean(index) ? 0 : -1}
+            onClick={() => setPreview(Boolean(index))}
+          >
+            {mode}
+          </button>
+        ))}
+      </div>
+      <div
+        id={`${id}-panel-0`}
+        role="tabpanel"
+        aria-labelledby={`${id}-tab-0`}
+        hidden={preview}
+        className={styles.panel}
+      >
+        <textarea
+          id={`${id}-body`}
+          className={`${field.input} ${field.textarea}`}
+          rows={12}
+          maxLength={maxLength}
+          required
+          name={name}
+          value={value}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            if (insertion.current)
+              insertion.current = moveSelection(
+                insertion.current,
+                latest.current.value,
+                next,
+              );
+            latest.current = { ...latest.current, value: next };
+            rememberSelection(event.currentTarget);
+            onChange(next);
+          }}
+          onSelect={(event) => rememberSelection(event.currentTarget)}
+          onBlur={(event) => {
+            rememberSelection(event.currentTarget);
+            onBlur();
+          }}
+          onDragOver={(event) => {
+            if (event.dataTransfer.types.includes('Files'))
+              event.preventDefault();
+          }}
+          onDrop={(event) => {
+            if (!event.dataTransfer.types.includes('Files')) return;
+            event.preventDefault();
+            rememberSelection(event.currentTarget);
+            const file = event.dataTransfer.files[0];
+            if (file) void upload(file);
+          }}
+          ref={(element) => {
+            textarea.current = element;
+            inputRef(element);
+          }}
+        />
+        <label>
+          Tab file (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl)
+          <input
+            type="file"
+            accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl"
+            disabled={uploading}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) void upload(file);
+            }}
+          />
+        </label>
+      </div>
+      <div
+        id={`${id}-panel-1`}
+        role="tabpanel"
+        aria-labelledby={`${id}-tab-1`}
+        hidden={!preview}
+        className={styles.panel}
+      >
+        {preview && <MarkdownBody body={value} />}
+      </div>
+      {error && (
+        <p className={field.invalidFeedback} id={`${id}-error`} role="alert">
+          {error}
+        </p>
+      )}
+      {uploading && <p role="status">Importing notation...</p>}
+      {uploadError && <p role="alert">{uploadError}</p>}
     </div>
   );
 }

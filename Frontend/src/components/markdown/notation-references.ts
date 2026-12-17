@@ -7,8 +7,6 @@ export function notationReferences(body: string) {
   const references: {
     id: string;
     options: NonNullable<ReturnType<typeof notationReference>>['options'];
-    start: number;
-    end: number;
     idStart: number;
     idEnd: number;
   }[] = [];
@@ -25,8 +23,6 @@ export function notationReferences(body: string) {
         const idStart = start + line.index + line[0].lastIndexOf(reference.id);
         references.push({
           ...reference,
-          start,
-          end,
           idStart,
           idEnd: idStart + reference.id.length,
         });

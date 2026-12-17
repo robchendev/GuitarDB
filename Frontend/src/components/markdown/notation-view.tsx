@@ -19,7 +19,6 @@ import { Z_INDEX_RECORD } from '@/config/z-index-record';
 
 import type { Notation } from './notation-api';
 import type { NotationOptions } from './notation-options';
-import { NotationOptionsControls } from './notation-options-controls';
 import { notationStaffRoles } from './notation-staves';
 import { getNotationSoundFont } from './notation-soundfont';
 import {
@@ -38,11 +37,9 @@ function disablePlayer(renderer: AlphaTabApi) {
 export function NotationView({
   notation,
   options,
-  onOptionsChange,
 }: {
   notation: Notation;
   options: NotationOptions;
-  onOptionsChange?: ((options: NotationOptions) => void) | undefined;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
@@ -442,12 +439,6 @@ export function NotationView({
           />
           TAB
         </label>
-        {onOptionsChange && (
-          <NotationOptionsControls
-            options={options}
-            onChange={onOptionsChange}
-          />
-        )}
       </div>
       {error && <p role="alert">{error}</p>}
       {audioError && <p role="alert">{audioError}</p>}

@@ -1,8 +1,9 @@
-import { createContext, lazy, Suspense, useContext } from 'react';
+import type { ElementContent } from 'hast';
+import { lazy, Suspense } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
-import { notationReference, updateNotationOptions } from './notation-options';
+import { notationReference } from './notation-options';
 import { httpsUrl, youtubeVideoId } from './youtube';
 
 const NotationBlock = lazy(() =>
@@ -11,10 +12,30 @@ const NotationBlock = lazy(() =>
   })),
 );
 
-const NotationEditingContext = createContext<{
-  body: string;
-  onChange: (body: string) => void;
-} | null>(null);
+function textContent(node: ElementContent): string {
+  return node.type === 'text'
+    ? node.value
+    : node.type === 'element'
+      ? node.children.map(textContent).join('')
+      : '';
+}
+
+function YouTubeVideo({ id, caption = '' }: { id: string; caption?: string }) {
+  return (
+    <figure>
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${id}`}
+        title={caption || 'YouTube video'}
+        loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-presentation"
+        allow="fullscreen; picture-in-picture"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+      />
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}
 
 const components: Components = {
   a: ({ href, children }) =>
@@ -29,9 +50,44 @@ const components: Components = {
     typeof src === 'string' && src && alt?.trim() ? (
       <img src={src} alt={alt} loading="lazy" />
     ) : null,
+  p: ({ node, children }) => {
+    const content = node?.children.filter(
+      (child) => child.type !== 'text' || child.value.trim(),
+    );
+    const only = content?.length === 1 ? content[0] : undefined;
+    if (only?.type === 'element' && only.tagName === 'img') {
+      const { src, alt } = only.properties;
+      if (
+        typeof src === 'string' &&
+        httpsUrl(src) &&
+        typeof alt === 'string' &&
+        alt.trim()
+      )
+        return (
+          <figure>
+            {children}
+            <figcaption>{alt}</figcaption>
+          </figure>
+        );
+    }
+    const url =
+      only?.type === 'text'
+        ? only.value.trim()
+        : only?.type === 'element' &&
+            only.tagName === 'a' &&
+            typeof only.properties.href === 'string'
+          ? only.properties.href
+          : '';
+    const id = youtubeVideoId(url);
+    if (id) {
+      const label = only?.type === 'element' ? textContent(only).trim() : '';
+      const caption =
+        label && httpsUrl(label)?.href !== httpsUrl(url)?.href ? label : '';
+      return <YouTubeVideo id={id} caption={caption} />;
+    }
+    return <p>{children}</p>;
+  },
   pre: function MarkdownPre({ children, node }) {
-    const editing = useContext(NotationEditingContext);
-    const body = editing?.body ?? '';
     const code = node?.children[0];
     if (
       code?.type === 'element' &&
@@ -48,30 +104,10 @@ const components: Components = {
         .join('')
         .trim();
       const reference = notationReference(id, code.data?.meta);
-      const start = node?.position?.start.offset;
-      const end = node?.position?.end.offset;
       if (reference)
         return (
           <Suspense fallback={<p role="status">Loading notation...</p>}>
-            <NotationBlock
-              id={reference.id}
-              options={reference.options}
-              onOptionsChange={
-                editing && start !== undefined && end !== undefined
-                  ? (next) => {
-                      editing.onChange(
-                        updateNotationOptions(
-                          body,
-                          start,
-                          end,
-                          reference.id,
-                          next,
-                        ),
-                      );
-                    }
-                  : undefined
-              }
-            />
+            <NotationBlock id={reference.id} options={reference.options} />
           </Suspense>
         );
     }
@@ -88,47 +124,22 @@ const components: Components = {
       const [url = '', ...lines] = text.trim().split('\n');
       const id = youtubeVideoId(url.trim());
       const caption = lines.join('\n').trim();
-      if (id) {
-        return (
-          <figure>
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${id}`}
-              title={caption || 'YouTube video'}
-              loading="lazy"
-              sandbox="allow-scripts allow-same-origin allow-presentation"
-              allow="fullscreen; picture-in-picture"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
-            {caption && <figcaption>{caption}</figcaption>}
-          </figure>
-        );
-      }
+      if (id) return <YouTubeVideo id={id} caption={caption} />;
     }
     return <pre>{children}</pre>;
   },
 };
 
-export function MarkdownBody({
-  body,
-  onNotationChange,
-}: {
-  body: string;
-  onNotationChange?: (body: string) => void;
-}) {
+export function MarkdownBody({ body }: { body: string }) {
   return (
-    <NotationEditingContext.Provider
-      value={onNotationChange ? { body, onChange: onNotationChange } : null}
-    >
-      <div className={styles.body}>
-        <ReactMarkdown
-          skipHtml
-          urlTransform={(value) => httpsUrl(value)?.href ?? ''}
-          components={components}
-        >
-          {body}
-        </ReactMarkdown>
-      </div>
-    </NotationEditingContext.Provider>
+    <div className={styles.body}>
+      <ReactMarkdown
+        skipHtml
+        urlTransform={(value) => httpsUrl(value)?.href ?? ''}
+        components={components}
+      >
+        {body}
+      </ReactMarkdown>
+    </div>
   );
 }
