@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import {
   matchPath,
-  Link,
   Outlet,
   useLocation,
   useMatches,
@@ -80,9 +79,6 @@ export default function Shell() {
       >
         <Outlet key={outletKey} />
       </main>
-      <footer className={styles.footer}>
-        <Link to="/third-party-licenses">Third-party licenses</Link>
-      </footer>
     </>
   );
 }
