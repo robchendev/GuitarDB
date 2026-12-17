@@ -58,7 +58,7 @@
   }
 }
 
-.notation[data-playback] .controls {
+.notation .controls {
   position: sticky;
   top: var(--sticky-header-height, 0px);
   padding-block: 0.375rem;

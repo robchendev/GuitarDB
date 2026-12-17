@@ -96,11 +96,10 @@ export function NotationView({
     });
   const { standard, tab } = visibility;
   const [available, setAvailable] = useState({ standard: true, tab: true });
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   const [rendering, setRendering] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [cursorVisible, setCursorVisible] = useState(false);
-  const [playbackAdvancing, setPlaybackAdvancing] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [audioError, setAudioError] = useState('');
   const [downloadError, setDownloadError] = useState('');
@@ -130,7 +129,6 @@ export function NotationView({
     selectedBeat.current = null;
     advancing.current = false;
     setCursorVisible(false);
-    setPlaybackAdvancing(false);
     const score = model.JsonConverter.jsObjectToScore(
       model.JsonConverter.scoreToJsObject(notation),
     );
@@ -305,7 +303,6 @@ export function NotationView({
           clearTimeout(playbackTimer.current);
           setLoadingAudio(false);
           setCursorVisible(true);
-          setPlaybackAdvancing(true);
         }
       }
     });
@@ -354,7 +351,7 @@ export function NotationView({
       model.Font.withFamilyList(['Arial', 'sans-serif'], 12),
     );
     renderer.updateSettings();
-    setError('');
+    setError(false);
     setRendering(true);
     renderer.renderStarted.on(() => {
       if (active) setRendering(true);
@@ -367,7 +364,7 @@ export function NotationView({
         if (playRequested.current) {
           disablePlayer(renderer);
           setAudioError('Playback audio could not be loaded.');
-        } else setError('The notation could not be rendered or played.');
+        } else setError(true);
         setRendering(false);
         playRequested.current = false;
         clearTimeout(playbackTimer.current);
@@ -387,7 +384,6 @@ export function NotationView({
         starting = false;
         advancing.current = false;
         updateCursorMotion();
-        setPlaybackAdvancing(false);
       }
     });
     renderer.renderScore(
@@ -522,8 +518,6 @@ export function NotationView({
   return (
     <figure
       className={styles.notation}
-      data-playback
-      data-playing={playbackAdvancing || undefined}
       data-cursor-visible={cursorVisible || undefined}
     >
       <div
