@@ -20,12 +20,6 @@ export function RevisionLink({
   compare?: boolean;
   edit?: boolean;
 }) {
-  const label =
-    revision.entityType === 'Tutorial'
-      ? revision.version === null
-        ? 'Draft'
-        : `v${revision.version}`
-      : `r${revision.id}`;
   if (
     revision.entityType !== 'Guitar' &&
     revision.entityType !== 'Brand' &&
@@ -48,7 +42,7 @@ export function RevisionLink({
   )
     return (
       <span>
-        {label} ({revision.entityType.toLowerCase()} deleted)
+        r{revision.id} ({revision.entityType.toLowerCase()} deleted)
       </span>
     );
   const path =
@@ -96,7 +90,7 @@ export function RevisionLink({
     <Link
       to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
     >
-      {label}
+      r{revision.id}
     </Link>
   );
 }
