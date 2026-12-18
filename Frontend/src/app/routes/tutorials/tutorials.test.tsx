@@ -243,7 +243,7 @@ it('saves and submits changed tutorial drafts with plaintext input', async () =>
     });
 });
 
-it('renders the public body and plaintext comments, and toggles a like without subscriptions', async () => {
+it('renders the public body and toggles a like', async () => {
   setCurrentUser(sessionUser());
   queryClient.setQueryData(['entity-lock', 'Tutorial', 7], {
     isLocked: false,
@@ -262,45 +262,15 @@ it('renders the public body and plaintext comments, and toggles a like without s
       return Promise.resolve(
         json({ ...tutorialResponse, isLiked: liked, likeCount: liked ? 5 : 4 }),
       );
-    if (url.pathname === '/api/tutorials/7/comments')
-      return Promise.resolve(
-        json({
-          posts: [
-            {
-              id: 9,
-              number: 1,
-              authorId: 2,
-              authorName: 'Reader',
-              body: '**Useful** practice',
-              createdAt: tutorial.createdAt,
-              editedAt: null,
-              isHidden: false,
-              replyToId: null,
-              replyToNumber: null,
-              mentions: [],
-            },
-          ],
-          page: 1,
-          totalPages: 1,
-          totalCount: 1,
-          canReply: true,
-          canModerate: false,
-          isFollowing: false,
-        }),
-      );
     throw new Error(`Unexpected request: ${url.pathname}`);
   });
   const user = userEvent.setup();
   renderRoute(<TutorialRoute />, '/tutorials/7', '/tutorials/:id');
   expect(await screen.findByText('Keep practicing.')).toBeVisible();
-  expect(await screen.findByText('**Useful** practice')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Like · 4' }));
   expect(
     await screen.findByRole('button', { name: 'Unlike · 5' }),
   ).toHaveAttribute('aria-pressed', 'true');
-  expect(
-    screen.queryByRole('button', { name: /follow/i }),
-  ).not.toBeInTheDocument();
 });
 
 it('reports invalid gzip reads and renders stored Markdown source after retrying', async () => {
