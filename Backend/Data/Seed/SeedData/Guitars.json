@@ -1,13 +1,107 @@
 [
   {
     "Name": "114ce",
-    "Description": "Initial Revision",
-    "BrandId": 1
+    "BrandName": "Taylor Guitars",
+    "BodyShape": "Grand Auditorium",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.taylorguitars.com/guitars/acoustic/114ce"
   },
   {
-    "Name": "jc43",
-    "Description": "This should be committed",
-    "BrandId": 3,
-    "LuthierId": 1
+    "Name": "GS Mini Mahogany",
+    "BrandName": "Taylor Guitars",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.taylorguitars.com/guitars/acoustic/gs-mini-mahogany"
+  },
+  {
+    "Name": "D-28",
+    "BrandName": "Martin Guitars",
+    "BodyShape": "Dreadnought",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.martinguitar.com/10Y25D28.html"
+  },
+  {
+    "Name": "D-18",
+    "BrandName": "Martin Guitars",
+    "BodyShape": "Dreadnought",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.martinguitar.com/10Y25D18.html"
+  },
+  {
+    "Name": "FG800",
+    "BrandName": "Yamaha",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/acoustic-guitars/fg-series/fg-800/lineup.html"
+  },
+  {
+    "Name": "FS800",
+    "BrandName": "Yamaha",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/acoustic-guitars/fg-series/fg-800/lineup.html"
+  },
+  {
+    "Name": "J-45 Standard",
+    "BrandName": "Gibson",
+    "BodyShape": "Dreadnought",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-j-45-standard-vintage-sunburst"
+  },
+  {
+    "Name": "Hummingbird Standard",
+    "BrandName": "Gibson",
+    "CountryId": "us",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.gibson.com/products/gibson-hummingbird-standard-southwestern-turquoise-mcsshbswt"
+  },
+  {
+    "Name": "CD-60S",
+    "BrandName": "Fender",
+    "BodyShape": "Dreadnought",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.fender.com/products/cd-60s-dreadnought"
+  },
+  {
+    "Name": "Songmaker DR-100",
+    "BrandName": "Epiphone",
+    "BodyShape": "Dreadnought",
+    "NumberOfStrings": 6,
+    "Comment": "Source: https://www.gibson.com/en-eu/products/epiphone-songmaker-dr-100-square-shoulder-left-handed-natural"
+  },
+  {
+    "Name": "G1",
+    "LuthierName": "Michael Greenfield",
+    "CountryId": "ca",
+    "BodyShape": "Grand Concert",
+    "NumberOfStrings": 6,
+    "ScaleLength": 645.16,
+    "Comment": "Source: https://www.greenfieldguitars.com/guitars/steel-strings/"
+  },
+  {
+    "Name": "G2",
+    "LuthierName": "Michael Greenfield",
+    "CountryId": "ca",
+    "BodyShape": "Grand Auditorium",
+    "NumberOfStrings": 6,
+    "ScaleLength": 655,
+    "Comment": "Source: https://www.greenfieldguitars.com/guitars/steel-strings/"
+  },
+  {
+    "Name": "CWG 23",
+    "LuthierName": "Andreas Cuntz",
+    "CountryId": "de",
+    "BodyShape": "Grand Auditorium",
+    "NumberOfStrings": 6,
+    "NumberOfFrets": 22,
+    "ScaleLength": 650,
+    "Comment": "Source: https://www.cuntz-guitars.de/en/instruments/steel-string/grand-auditorium/cuntz-cwg-23/"
+  },
+  {
+    "Name": "CWP 00 Marie",
+    "LuthierName": "Andreas Cuntz",
+    "CountryId": "de",
+    "BodyShape": "Parlor",
+    "NumberOfStrings": 6,
+    "NumberOfFrets": 19,
+    "ScaleLength": 630,
+    "Comment": "Source: https://www.cuntz-guitars.de/en/instruments/steel-string/parlour/cuntz-cwp-00-marie/"
   }
 ]

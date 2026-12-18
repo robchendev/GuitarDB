@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Backend.Data;
 using Backend.Entities;
+using Backend.Entities.Abstract;
 using Backend.Extensions;
 using Backend.Enums;
 using Microsoft.AspNetCore.Identity;
@@ -183,6 +184,7 @@ public sealed class InitializationTests
   [Fact]
   public async Task Development_seed_creates_usable_accounts_roles_and_consistent_entity_snapshots()
   {
+    var ct = TestContext.Current.CancellationToken;
     await using var database = new TestDatabase();
     await database.CreateAsync(migrate: false);
     using var host = Host(database, "Development", "Disposable-seed-password-42");
@@ -195,28 +197,124 @@ public sealed class InitializationTests
     Assert.True(await users.CheckPasswordAsync(admin, "Disposable-seed-password-42"));
     Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, (await users.GetRolesAsync(admin)).Order());
     await using var context = database.CreateContext();
-    Assert.True(await context.Users.AnyAsync(user => user.Id != admin.Id, cancellationToken: TestContext.Current.CancellationToken));
-    var guitar = await context.Guitars.Include(g => g.Brand).ThenInclude(b => b!.Country)
-      .Include(g => g.Luthier).FirstAsync(g => g.BrandId != null && g.LuthierId != null, cancellationToken: TestContext.Current.CancellationToken);
-    Assert.NotNull(guitar.Brand);
-    Assert.NotNull(guitar.Brand.Country);
-    Assert.NotNull(guitar.Luthier);
-    var snapshot = await context.GuitarRevisions.Include(r => r.RevisionMetadata)
-      .Where(r => r.GuitarId == guitar.Id && r.RevisionMetadata.Status == RevisionStatus.Committed)
-      .OrderByDescending(r => r.RevisionMetadata.Version).FirstAsync(cancellationToken: TestContext.Current.CancellationToken);
-    Assert.Equal(guitar.Name, snapshot.Name);
-    Assert.Equal(guitar.Description, snapshot.Description);
-    Assert.Equal(guitar.BrandId, snapshot.BrandId);
-    Assert.Equal(guitar.LuthierId, snapshot.LuthierId);
+    Assert.Equal(admin.Id, (await context.Users.SingleAsync(ct)).Id);
+
+    void AssertSnapshot<TEntity, TRevision>(TEntity entity, TRevision snapshot)
+      where TEntity : class
+      where TRevision : class, IRevisionEntity
+    {
+      foreach (var property in context.Entry(entity).Properties
+        .Where(property => !property.Metadata.IsShadowProperty()
+          && property.Metadata.Name is not ("Id" or "IsLocked" or "RowVersion")))
+        Assert.Equal(property.CurrentValue, context.Entry(snapshot).Property(property.Metadata.Name).CurrentValue);
+    }
+
+    var brands = await context.Brands.Include(brand => brand.Revisions).ToListAsync(ct);
+    Assert.Equal(new[] { "D'Addario", "Elixir", "Epiphone", "Fender", "Gibson", "Martin Guitars", "Taylor Guitars", "Yamaha" },
+      brands.Select(brand => brand.Name).Order(StringComparer.Ordinal));
+    Assert.All(brands, brand => AssertSnapshot(brand, Assert.Single(brand.Revisions)));
+    var luthiers = await context.Luthiers.Include(luthier => luthier.Revisions).ToListAsync(ct);
+    Assert.Equal(new[] { "Andreas Cuntz", "Michael Greenfield" }, luthiers.Select(luthier => luthier.Name).Order());
+    Assert.All(luthiers, luthier => AssertSnapshot(luthier, Assert.Single(luthier.Revisions)));
+
+    var expectedModels = new Dictionary<string, (string? Brand, string? Luthier)>
+    {
+      ["114ce"] = ("Taylor Guitars", null),
+      ["GS Mini Mahogany"] = ("Taylor Guitars", null),
+      ["D-28"] = ("Martin Guitars", null),
+      ["D-18"] = ("Martin Guitars", null),
+      ["FG800"] = ("Yamaha", null),
+      ["FS800"] = ("Yamaha", null),
+      ["J-45 Standard"] = ("Gibson", null),
+      ["Hummingbird Standard"] = ("Gibson", null),
+      ["CD-60S"] = ("Fender", null),
+      ["Songmaker DR-100"] = ("Epiphone", null),
+      ["G1"] = (null, "Michael Greenfield"),
+      ["G2"] = (null, "Michael Greenfield"),
+      ["CWG 23"] = (null, "Andreas Cuntz"),
+      ["CWP 00 Marie"] = (null, "Andreas Cuntz")
+    };
+    var guitars = await context.Guitars.Include(guitar => guitar.Brand).Include(guitar => guitar.Luthier)
+      .Include(guitar => guitar.GuitarType).Include(guitar => guitar.Revisions).ToListAsync(ct);
+    Assert.Equal(expectedModels.Keys.Order(), guitars.Select(guitar => guitar.Name).Order());
+    Assert.All(guitars, guitar =>
+    {
+      Assert.Equal(expectedModels[guitar.Name], (guitar.Brand?.Name, guitar.Luthier?.Name));
+      Assert.Equal("Acoustic", guitar.GuitarType?.Name);
+      Assert.Equal(6, guitar.NumberOfStrings);
+      AssertSnapshot(guitar, Assert.Single(guitar.Revisions));
+    });
+    Assert.All(luthiers, luthier => Assert.Equal(2, guitars.Count(guitar => guitar.LuthierId == luthier.Id)));
+
+    var guitarists = await context.Guitarists.Include(guitarist => guitarist.Revisions).ToListAsync(ct);
+    Assert.Equal(new[] { "Alexandr Misko", "Andy McKee", "Antoine Dufour", "Don Ross", "Eddie van der Meer",
+      "Jon Gomm", "Kaki King", "Kotaro Oshio", "Mike Dawes", "Sungha Jung", "Tommy Emmanuel" },
+      guitarists.Select(guitarist => guitarist.Name).Order(StringComparer.Ordinal));
+    Assert.All(guitarists, guitarist =>
+    {
+      var snapshot = Assert.Single(guitarist.Revisions);
+      AssertSnapshot(guitarist, snapshot);
+      Assert.Single(guitarist.Websites);
+      Assert.Equal(guitarist.Websites.Select(website => (website.Position, website.Url)),
+        snapshot.Websites.Select(website => (website.Position, website.Url)));
+      Assert.Empty(guitarist.Guitars);
+      Assert.Empty(guitarist.Brands);
+      Assert.Empty(guitarist.Luthiers);
+    });
+
+    var strings = await context.StringSets.Include(set => set.Brand).Include(set => set.Revisions).ToListAsync(ct);
+    Assert.Equal(new[]
+    {
+      ("11052", "Elixir", "80/20 Bronze", "Light (.012-.053)"),
+      ("16052", "Elixir", "Phosphor Bronze", "Light (.012-.053)"),
+      ("EJ11", "D'Addario", "80/20 Bronze", "Light (.012-.053)"),
+      ("EJ16", "D'Addario", "Phosphor Bronze", "Light (.012-.053)"),
+      ("EJ17", "D'Addario", "Phosphor Bronze", "Medium (.013-.056)")
+    }, strings.OrderBy(set => set.Name).Select(set => (set.Name, set.Brand!.Name, set.WrapMaterial, set.Gauge)));
+    Assert.All(strings, set => AssertSnapshot(set, Assert.Single(set.Revisions)));
+
+    var thread = await context.ForumThreads.Include(thread => thread.Posts).SingleAsync(ct);
+    Assert.Equal("Hello world!", thread.Title);
+    Assert.Equal(new[] { "general" }, thread.Boards);
+    var post = Assert.Single(thread.Posts);
+    Assert.Equal("Hello world!", post.Body);
+    Assert.Equal(admin.Id, post.AuthorId);
+    Assert.Equal(1, post.Number);
+    Assert.Equal(1, await context.ForumPosts.CountAsync(ct));
+    Assert.Empty(await context.SoundProfileVotes.ToListAsync(ct));
+    Assert.Empty(await context.GuitarReviews.ToListAsync(ct));
+
     var metadata = await context.RevisionMetadatas.Include(m => m.GuitarRevision)
-      .Include(m => m.BrandRevision).Include(m => m.LuthierRevision)
+      .Include(m => m.BrandRevision).Include(m => m.LuthierRevision).Include(m => m.GuitaristRevision)
       .Include(m => m.StringSetRevision).Include(m => m.MaterialRevision)
       .Include(m => m.MaterialConstructionGradeRevision)
       .Include(m => m.TutorialRevision)
       .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-    Assert.NotEmpty(metadata);
+    Assert.Equal(40 + await context.Materials.CountAsync(ct) + await context.MaterialConstructionGrades.CountAsync(ct)
+      + await context.Tutorials.CountAsync(ct), metadata.Count);
     Assert.All(metadata, row =>
-      Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.StringSetRevision, row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision }.OfType<object>()));
+    {
+      Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.GuitaristRevision,
+        row.StringSetRevision, row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision }.OfType<object>());
+      Assert.Equal(RevisionStatus.Committed, row.Status);
+      Assert.Equal(1, row.Version);
+      Assert.Null(row.CreatedById);
+    });
+    await host.InitializeDatabaseAsync(seedDevelopmentData: false);
+    await host.InitializeDatabaseAsync(seedDevelopmentData: false);
+    await host.RequireInitializedDatabaseAsync();
+    var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
+    Assert.Contains("requires an empty", refusal.Message);
+    Assert.Equal(metadata.Count, await context.RevisionMetadatas.CountAsync(ct));
+    Assert.Equal(14, await context.Guitars.CountAsync(ct));
+    Assert.Equal(11, await context.Guitarists.CountAsync(ct));
+    Assert.Equal(1, await context.Users.CountAsync(ct));
+    Assert.Equal(post.Id, (await context.ForumPosts.SingleAsync(ct)).Id);
+
+    await using var factory = new ApiFactory(database.ConnectionString);
+    using var client = factory.CreateClient();
+    using var response = await client.GetAsync($"/api/forums/threads/{thread.Id}", ct);
+    response.EnsureSuccessStatusCode();
   }
 
   [Fact]

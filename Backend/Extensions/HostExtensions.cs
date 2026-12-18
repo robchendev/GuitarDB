@@ -2,7 +2,6 @@ using Backend.Data;
 using Backend.Data.Seed;
 using Backend.Entities;
 using Backend.Entities.Catalog;
-using Backend.Entities.Revision;
 using System.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -48,21 +47,13 @@ public static class HostExtensions
 
       var password = services.GetRequiredService<IConfiguration>()["DevelopmentSeedPassword"]
         ?? throw new InvalidOperationException("Set DevelopmentSeedPassword privately before seeding development users.");
-      await Seed.SeedUsers(services.GetRequiredService<UserManager<User>>(), password);
-      await Seed.SeedTable<RevisionMetadata>(context, "RevisionMetadatas.json");
+      var admin = await Seed.SeedAdminAsync(services.GetRequiredService<UserManager<User>>(), password);
       await Seed.SeedTable<Country>(context, "Countries.json");
       await Seed.SeedTable<GuitarType>(context, "GuitarTypes.json");
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
       await Seed.SeedMaterialsAsync(context);
-      await Seed.SeedTable<Brand>(context, "Brands.json");
-      await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");
-      await Seed.SeedTable<StringSet>(context, "StringSets.json");
-      await Seed.SeedTable<StringSetRevision>(context, "StringSetRevisions.json");
-      await Seed.SeedTable<Luthier>(context, "Luthiers.json");
-      await Seed.SeedTable<LuthierRevision>(context, "LuthierRevisions.json");
-      await Seed.SeedTable<Guitar>(context, "Guitars.json");
-      await Seed.SeedTable<GuitarRevision>(context, "GuitarRevisions.json");
+      await DevelopmentSeedData.InitializeAsync(context, services, admin);
     }
     else
     {

@@ -1,22 +1,14 @@
 [
   {
-    "Name": "Frank Abagnale",
-    "Description": "This is not a luthier, this is a fraud",
-    "CountryId": "us"
+    "Name": "Michael Greenfield",
+    "Description": "Luthier behind Greenfield Guitars, building bespoke acoustic guitars in Montreal.",
+    "CountryId": "ca",
+    "Comment": "Sources: https://www.greenfieldguitars.com/ https://www.boutiqueguitarshowcase.com/greenfield-guitars"
   },
   {
-    "Name": "Bob Ma",
-    "Description": "This is not also not a luthier",
-    "CountryId": "us"
-  },
-  {
-    "Name": "Robert Chen",
-    "Description": "This is not also not a luthier",
-    "CountryId": "us"
-  },
-  {
-    "Name": "John Doe",
-    "Description": "This is not also not a luthier",
-    "CountryId": "us"
+    "Name": "Andreas Cuntz",
+    "Description": "Luthier behind Cuntz Guitars, handcrafting guitars in Germany.",
+    "CountryId": "de",
+    "Comment": "Source: https://www.cuntz-guitars.de/"
   }
 ]
