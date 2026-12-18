@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
 import { RequireAdmin } from '@/components/auth/require-admin';
@@ -18,8 +18,9 @@ import {
 import RouteError from './routes/error';
 import NotFound from './routes/not-found';
 import Shell from './routes/root';
+import { DocumentTitle } from './document-title';
 
-const router = createBrowserRouter([
+const routes = [
   {
     errorElement: <RouteError />,
     children: [
@@ -64,7 +65,7 @@ const router = createBrowserRouter([
                 .default,
             }),
           },
-          { index: true, element: <Navigate replace to="/guitars" /> },
+          { index: true, element: <>TODO</> },
           {
             path: 'tutorials',
             lazy: async () => ({
@@ -607,6 +608,14 @@ const router = createBrowserRouter([
         ],
       },
     ],
+  },
+];
+
+const router = createBrowserRouter([
+  {
+    Component: DocumentTitle,
+    HydrateFallback: DocumentTitle,
+    children: routes,
   },
 ]);
 
