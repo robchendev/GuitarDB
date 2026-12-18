@@ -2,5 +2,7 @@
   { "Name": "Fan" },
   { "Name": "Ladder" },
   { "Name": "V" },
-  { "Name": "X" }
+  { "Name": "X" },
+  { "Name": "C-Class" },
+  { "Name": "Lattice" }
 ]

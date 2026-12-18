@@ -2,68 +2,79 @@
   {
     "Name": "Eddie van der Meer",
     "CountryId": "nl",
-    "Description": "Fingerstyle guitarist known for acoustic arrangements of popular music.",
+    "Description": "Eddie van der Meer is a Dutch fingerstyle guitarist and arranger. He began playing guitar at ten and discovered Tommy Emmanuel's music at thirteen. A year later he performed with Emmanuel, and a recording of that performance became his first YouTube video. He began pursuing the channel seriously in 2013, developing a repertoire of solo acoustic arrangements of popular songs.",
     "Websites": ["https://eddievandermeer.com"],
     "Comment": "Source: https://eddievandermeer.com"
   },
   {
     "Name": "Tommy Emmanuel",
-    "Description": "Acoustic guitarist known for solo fingerstyle performances.",
+    "CountryId": "au",
+    "Description": "Tommy Emmanuel is an Australian fingerstyle guitarist whose solo performances combine melody, bass and rhythm on one instrument. He began touring with his family band at six, later working as a session musician and playing with artists including Air Supply and Men at Work before building his solo career. Chet Atkins became his mentor and awarded him the Certified Guitar Player designation. Emmanuel performed at the closing ceremony of the Sydney Olympics and has recorded collaborative albums including Accomplice One and Accomplice Two.",
     "Websites": ["https://tommyemmanuel.com"],
     "Comment": "Source: https://tommyemmanuel.com/bio/"
   },
   {
     "Name": "Andy McKee",
-    "Description": "Fingerstyle guitarist and composer for steel-string acoustic guitar.",
+    "CountryId": "us",
+    "Description": "Andy McKee is a steel-string acoustic guitarist and composer from Topeka, Kansas. He moved from electric guitar to acoustic music as a teenager, drawing inspiration from Michael Hedges, Preston Reed and Don Ross. His two-handed tapping, altered tunings and percussive playing reached a worldwide audience when the video for Drifting spread online in 2006, alongside performances of Rylynn, For My Father and Into the Ocean. He founded his Musicarium guitar camps in 2015 and formed the trio tripliciti with Trevor Gordon Hall and Calum Graham in 2024.",
     "Websites": ["https://andymckee.com"],
     "Comment": "Source: https://andymckee.com/bio"
   },
   {
     "Name": "Sungha Jung",
-    "Description": "Acoustic fingerstyle guitarist and arranger.",
+    "CountryId": "kr",
+    "Description": "Sungha Jung is a South Korean fingerstyle guitarist, arranger and composer. Born in 1996, he learned guitar in childhood with encouragement from his father and developed his playing through self-directed study. His online performances feature solo acoustic arrangements learned by ear, including popular songs and film music, alongside original instrumentals. He has collaborated with Lakewood on a signature Grand Concert guitar combining a spruce top, rosewood body, cutaway and L.R. Baggs Anthem pickup system.",
     "Websites": ["https://sunghajung.com"],
-    "Comment": "Source: https://sunghajung.com/page_zceS36/145"
+    "Comment": "Sources: http://www.sunghajung.com/page_zceS36/145 ; https://en.lakewood-guitars.com/guitar_details.php?series=signature&model_id=sungha_sig"
   },
   {
     "Name": "Mike Dawes",
-    "Description": "Fingerstyle guitarist known for performing multiple parts on a single guitar.",
+    "CountryId": "gb",
+    "Description": "Mike Dawes is an English fingerstyle guitarist who combines bass, melody, harmony and percussion on a single acoustic guitar. His arrangement of Gotye's Somebody That I Used to Know helped introduce his playing to a wider audience. He has toured and recorded with Justin Hayward and collaborated with Tommy Emmanuel on Accomplice Vol. 3. Readers of Total Guitar and MusicRadar named him their acoustic guitarist of the year in 2017 and 2018. Dawes also teaches through publications including Guitar World and Acoustic Guitar.",
     "Websites": ["https://www.mikedawes.com"],
-    "Comment": "Source: https://www.mikedawes.com/pages/about"
+    "LuthierNames": ["Andreas Cuntz"],
+    "GuitarNames": ["CWG23s+ IndianRose M Mike Dawes"],
+    "Comment": "Sources: https://www.mikedawes.com/pages/about ; https://www.cuntz-guitars.de/instrumente/signature/cuntz-cwg-23-mike-dawes/"
   },
   {
     "Name": "Alexandr Misko",
-    "Description": "Modern fingerstyle guitarist, composer and arranger.",
+    "Description": "Alexandr Misko is a Germany-based guitarist, composer, arranger and teacher. He began guitar at twelve, studying classical guitar for three years before teaching himself modern fingerstyle techniques. His 2015 Guitar + Pen Tapping Song and arrangements of Billie Jean and Careless Whisper brought his playing to an international online audience. He received MusicRadar's guitarist award in 2018 and performed at Carnegie Hall in 2020 in a duo with harpist Alexander Boldachev. His recordings include the 2019 album Roundtrip.",
     "Websites": ["https://alexandrmisko.com"],
     "Comment": "Source: https://alexandrmisko.com/pages/bio"
   },
   {
     "Name": "Don Ross",
-    "Description": "Fingerstyle guitarist and composer, and two-time US National Fingerpick Guitar Championship winner.",
+    "CountryId": "ca",
+    "Description": "Don Ross is a Canadian guitarist and composer born in Montreal. A music graduate of York University, he became a full-time professional musician in 1988, the year he first won the US National Fingerpick Guitar Championship; he won again in 1996. His recordings include Passion Session, Huron Street and Music for Vacuuming, and he became CandyRat Records' first signed artist in 2005. Ross received the Walter Carsen Prize in 2021. His 2023 album Water features collaborators including Bruce Cockburn and Michael Manring.",
     "Websites": ["https://donrossonline.com"],
     "Comment": "Source: https://donrossonline.com/biography/"
   },
   {
     "Name": "Antoine Dufour",
-    "Description": "Modern fingerstyle acoustic guitarist and composer.",
-    "Websites": ["https://antoinesguitars.com"],
-    "Comment": "Source: https://antoinesguitars.com/"
+    "CountryId": "ca",
+    "Description": "Antoine Dufour is a Montreal-based Canadian acoustic guitarist and composer. His instrumental music draws on ambient and progressive influences, combining melodic writing with the rhythmic and percussive possibilities of solo fingerstyle guitar. He has toured Canada, the United States, the United Kingdom, continental Europe, Japan and Brazil. His recordings include Naissance, Development, Existence, Convergences, Sound Pictures and Back & Forth.",
+    "Websites": ["http://antoinedufourmusic.com/"],
+    "Comment": "Sources: https://www.candyrat.com/artists/AntoineDuFour ; http://antoinedufourmusic.com/"
   },
   {
     "Name": "Kotaro Oshio",
-    "Description": "Acoustic guitarist known for open tunings and tapping techniques.",
+    "CountryId": "jp",
+    "Description": "Kotaro Oshio is a Japanese acoustic guitarist whose solo arrangements use open tunings, tapping and percussive techniques to bring out multiple parts on one instrument. He made his Japanese and US major-label debuts in 2002 and appeared at the Montreux Jazz Festival in three consecutive years beginning that year. Alongside concert tours in Japan and elsewhere in Asia, he has composed music for film, television and advertising, hosted an MBS radio program and presented his GUITAR PARADISE concert event.",
     "Websites": ["https://www.kotaro-oshio.com"],
     "Comment": "Source: https://www.kotaro-oshio.com/biography/"
   },
   {
     "Name": "Jon Gomm",
-    "Description": "Acoustic guitarist and singer-songwriter known for percussive playing and altered tunings.",
+    "CountryId": "gb",
+    "Description": "Jon Gomm is an English singer-songwriter and acoustic guitarist with roots in Blackpool and Yorkshire. He studied at London's Guitar Institute and Leeds Conservatoire, developing a solo style that combines vocals with tapped and slapped percussion, bass and melody, sometimes retuning strings while he plays. His song Passionflower brought wider recognition in 2012. His recordings include The Faintest Idea on Kscope, and his work with Ibanez led to the JGM10 and JGM5 signature acoustic guitars in 2021.",
     "Websites": ["https://www.jongomm.com"],
     "Comment": "Source: https://www.jongomm.com/who"
   },
   {
     "Name": "Kaki King",
-    "Description": "Fingerstyle guitarist and composer known for percussive techniques.",
+    "CountryId": "us",
+    "Description": "Kaki King is an American guitarist and composer based in Brooklyn. Her work combines acoustic guitar performance with composition and multimedia, including projects such as The Neck Is a Bridge to the Body, Modern Yesterdays, SEI and BUGS. She has toured internationally, appeared at the London Jazz Festival and Les Femmes in Paris, and shared stages with Dave Grohl and Foo Fighters. Her film work includes music for Sean Penn's Into the Wild.",
     "Websites": ["https://www.kakiking.com"],
-    "Comment": "Source: https://www.youtube.com/watch?v=34tJdULZFz0 (Elixir Strings artist lesson)"
+    "Comment": "Sources: https://www.kakiking.com/ ; https://www.kakiking.com/contact"
   }
 ]

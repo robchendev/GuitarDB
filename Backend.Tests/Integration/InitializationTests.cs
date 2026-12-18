@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net.Http.Json;
 using Backend.Data;
+using Backend.DTOs;
 using Backend.Entities;
 using Backend.Entities.Abstract;
 using Backend.Extensions;
@@ -239,7 +241,7 @@ public sealed class InitializationTests
         ["Songmaker DR-100"] = ("Epiphone", null),
         ["G1"] = (null, "Michael Greenfield"),
         ["G2"] = (null, "Michael Greenfield"),
-        ["CWG 23"] = (null, "Andreas Cuntz"),
+        ["CWG23s+ IndianRose M Mike Dawes"] = (null, "Andreas Cuntz"),
         ["CWP 00 Marie"] = (null, "Andreas Cuntz")
       };
       var guitars = await context.Guitars.Include(guitar => guitar.Brand).Include(guitar => guitar.Luthier)
@@ -265,10 +267,19 @@ public sealed class InitializationTests
         Assert.Single(guitarist.Websites);
         Assert.Equal(guitarist.Websites.Select(website => (website.Position, website.Url)),
           snapshot.Websites.Select(website => (website.Position, website.Url)));
-        Assert.Empty(guitarist.Guitars);
+        Assert.Equal(guitarist.Guitars.Select(link => (link.GuitarId, link.IsPrimary, link.StartDate, link.EndDate)),
+          snapshot.Guitars.Select(link => (link.GuitarId, link.IsPrimary, link.StartDate, link.EndDate)));
         Assert.Empty(guitarist.Brands);
-        Assert.Empty(guitarist.Luthiers);
+        Assert.Equal(guitarist.Luthiers.Select(link => (link.LuthierId, link.StartDate, link.EndDate)),
+          snapshot.Luthiers.Select(link => (link.LuthierId, link.StartDate, link.EndDate)));
       });
+      var mike = Assert.Single(guitarists, guitarist => guitarist.Name == "Mike Dawes");
+      var signature = Assert.Single(guitars, guitar => guitar.Name == "CWG23s+ IndianRose M Mike Dawes");
+      Assert.Equal(signature.Id, Assert.Single(mike.Guitars).GuitarId);
+      Assert.Equal(signature.LuthierId, Assert.Single(mike.Luthiers).LuthierId);
+      Assert.Equal(650m, signature.ScaleLength);
+      Assert.Equal(22, signature.NumberOfFrets);
+      Assert.Equal("Sitka Spruce", (await context.Materials.SingleAsync(material => material.Id == signature.TopMaterialId, ct)).Name);
 
       var strings = await context.StringSets.Include(set => set.Brand).Include(set => set.Revisions).ToListAsync(ct);
       Assert.Equal(new[]
@@ -328,6 +339,12 @@ public sealed class InitializationTests
       using var client = factory.CreateClient();
       using var response = await client.GetAsync($"/api/forums/threads/{thread.Id}", ct);
       response.EnsureSuccessStatusCode();
+      foreach (var brand in brands)
+      {
+        var detail = await client.GetFromJsonAsync<BrandDto>($"/api/brands/{brand.Id}", ct);
+        Assert.NotNull(detail);
+        Assert.Equal(guitars.Any(guitar => guitar.BrandId == brand.Id), detail.HasGuitars);
+      }
     }
   }
 
