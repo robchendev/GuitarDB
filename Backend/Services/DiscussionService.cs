@@ -51,8 +51,6 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
     {
       if (await repository.FindAsync(target, actor, ct) is not { } location)
         return ServiceResult<bool>.Failure(404, "Discussion not found.");
-      if (location.IsTutorial)
-        return ServiceResult<bool>.Failure(400, "Tutorial comments do not support subscriptions.");
       if (following && location.IsHidden)
         return ServiceResult<bool>.Failure(403, "This discussion is hidden.");
 
@@ -91,7 +89,7 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
         if (parent == null) return ServiceResult<DiscussionPostLinkDto>.Failure(404, "The post you replied to is unavailable.");
       }
       var post = await repository.AddPostAsync(location, actorId, MultilineText.Normalize(input.Body), input.ReplyToId, ct);
-      if (!location.IsTutorial) await notifications.NotifyAsync(post, actorId, parent?.AuthorId, ct);
+      await notifications.NotifyAsync(post, actorId, parent?.AuthorId, ct);
       return ServiceResult<DiscussionPostLinkDto>.Success(201, new DiscussionPostLinkDto(post.Id));
     }, ct);
 
@@ -145,7 +143,7 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
     }, ct);
 
   private void Audit(int actorId, string action, DiscussionPost post, object before, object after)
-    => ModerationService.Record(context, actorId, action, post is TutorialComment ? "Tutorial comment" : post is ReviewComment ? "Review comment" : "Forum post",
+    => ModerationService.Record(context, actorId, action, post is ReviewComment ? "Review comment" : "Forum post",
       post.Id, before, after);
 
   private async Task<ServiceResult<T>> WriteAsync<T>(DiscussionActor actor, Func<int, Task<ServiceResult<T>>> write, CancellationToken ct)

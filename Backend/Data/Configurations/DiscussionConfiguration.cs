@@ -6,8 +6,7 @@ namespace Backend.Data.Configurations;
 
 public class DiscussionConfiguration :
   IEntityTypeConfiguration<ForumThread>, IEntityTypeConfiguration<ForumPost>, IEntityTypeConfiguration<ReviewComment>,
-  IEntityTypeConfiguration<DiscussionNotification>, IEntityTypeConfiguration<DiscussionFollow>,
-  IEntityTypeConfiguration<TutorialComment>
+  IEntityTypeConfiguration<DiscussionNotification>, IEntityTypeConfiguration<DiscussionFollow>
 {
   public void Configure(EntityTypeBuilder<ForumThread> builder)
   {
@@ -29,14 +28,6 @@ public class DiscussionConfiguration :
     builder.HasOne(comment => comment.Review).WithMany()
       .HasForeignKey(comment => comment.ReviewId).OnDelete(DeleteBehavior.Cascade);
     builder.HasIndex(comment => new { comment.ReviewId, comment.Number }).IsUnique();
-  }
-
-  public void Configure(EntityTypeBuilder<TutorialComment> builder)
-  {
-    ConfigurePost(builder);
-    builder.HasOne(comment => comment.Tutorial).WithMany(tutorial => tutorial.Comments)
-      .HasForeignKey(comment => comment.TutorialId).OnDelete(DeleteBehavior.Cascade);
-    builder.HasIndex(comment => new { comment.TutorialId, comment.Number }).IsUnique();
   }
 
   public void Configure(EntityTypeBuilder<DiscussionNotification> builder)

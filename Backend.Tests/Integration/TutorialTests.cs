@@ -228,46 +228,6 @@ public sealed class TutorialTests : ApiTest
   }
 
   [Fact]
-  public async Task Comments_reuse_scoped_reply_moderation_and_concurrency_without_notifications_or_follows()
-  {
-    using var author = await Member();
-    using var member = await Member("Member");
-    using var moderator = await Member("Moderator", "Moderator");
-    var first = (await Publish(author)).TutorialId!.Value;
-    var second = (await Publish(author, Content("Chords"))).TutorialId!.Value;
-    var url = $"/api/tutorials/{first}/comments";
-    var post = await Read<DiscussionPostLinkDto>(await author.PostAsJsonAsync(url, new { body = "Hello @Member" }, Ct), HttpStatusCode.Created);
-    await Status(await member.PostAsJsonAsync($"/api/tutorials/{second}/comments",
-      new { body = "A reply", replyToId = post.Id }, Ct), HttpStatusCode.NotFound);
-    var reply = await Read<DiscussionPostLinkDto>(await member.PostAsJsonAsync(url,
-      new { body = "A reply", replyToId = post.Id }, Ct), HttpStatusCode.Created);
-    var page = await Read<DiscussionPageDto>(await member.GetAsync(url, Ct));
-    Assert.False(page.IsFollowing);
-    Assert.True(page.CanReply);
-    Assert.All(page.Posts, p => Assert.Empty(p.Mentions));
-    Assert.Equal(post.Id, page.Posts.Single(p => p.Id == reply.Id).ReplyToId);
-    Assert.Equal(1, page.Posts.Single(p => p.Id == reply.Id).ReplyToNumber);
-    await Status(await member.PatchAsJsonAsync($"{url}/{post.Id}", new { body = "Changed", editedAt = (DateTime?)null }, Ct),
-      HttpStatusCode.Forbidden);
-    await Status(await author.PatchAsJsonAsync($"{url}/{post.Id}", new { body = "Edited", editedAt = (DateTime?)null }, Ct),
-      HttpStatusCode.NoContent);
-    await Status(await author.PatchAsJsonAsync($"{url}/{post.Id}", new { body = "Stale", editedAt = (DateTime?)null }, Ct),
-      HttpStatusCode.Conflict);
-    await Status(await moderator.PutAsJsonAsync($"{url}/{post.Id}/visibility", new { isHidden = true }, Ct), HttpStatusCode.NoContent);
-    var hidden = (await Read<DiscussionPageDto>(await Anonymous.GetAsync(url, Ct))).Posts.Single(p => p.Id == post.Id);
-    Assert.True(hidden.IsHidden);
-    Assert.Null(hidden.Body);
-    Assert.Equal("Edited", (await Read<DiscussionPageDto>(await moderator.GetAsync(url, Ct))).Posts.Single(p => p.Id == post.Id).Body);
-    await Status(await moderator.DeleteAsync($"{url}/{post.Id}", Ct), HttpStatusCode.NoContent);
-    Assert.Null(Assert.Single((await Read<DiscussionPageDto>(await Anonymous.GetAsync(url, Ct))).Posts).ReplyToId);
-    await InDatabase(async db =>
-    {
-      Assert.Empty(await db.DiscussionNotifications.ToListAsync(Ct));
-      Assert.Empty(await db.DiscussionFollows.ToListAsync(Ct));
-    });
-  }
-
-  [Fact]
   public async Task Invalid_media_is_rejected_before_publication_and_delete_retains_history()
   {
     using var author = await Member();
