@@ -10,7 +10,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
 {
   private static CancellationToken Ct => TestContext.Current.CancellationToken;
   private static string Fence(string source = "0.6.4")
-    => $"```tab\nwrist-thump: enabled\nthumb-slap: disabled\n---\n{source}\n```";
+    => $"```tab\nwrist-thump: enabled\nthumb-slap: disabled\nstretch-force: 0.75\n---\n{source}\n```";
   private static object Input(string body, string name = "Inline notation", uint? rowVersion = null, int[]? tags = null)
     => new { name, body, rowVersion, tagIds = tags ?? [], comment = "Explain notation" };
   private async Task Counts(int revisions)

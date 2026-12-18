@@ -1,11 +1,13 @@
 export type NotationOptions = {
   wristThump: boolean;
   thumbSlap: boolean;
+  stretchForce: number;
 };
 
 const defaultNotationOptions: NotationOptions = {
   wristThump: false,
   thumbSlap: false,
+  stretchForce: 1,
 };
 
 export const maxNotationSourceLength = 32_768;
@@ -29,6 +31,13 @@ function parseNotation(value: string) {
     const [, key, setting] = entry;
     if (!key || !setting || keys.has(key)) return null;
     keys.add(key);
+    if (key === 'stretch-force') {
+      if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(setting)) return null;
+      const force = Number(setting);
+      if (!Number.isFinite(force) || force <= 0) return null;
+      options.stretchForce = force;
+      continue;
+    }
     if (
       (key !== 'wrist-thump' && key !== 'thumb-slap') ||
       (setting !== 'enabled' && setting !== 'disabled')

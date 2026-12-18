@@ -72,7 +72,7 @@ export function addNotationPercussion(
   file: midi.MidiFile,
   score: model.Score,
   lookup: midi.MidiTickLookup,
-  options: NotationOptions,
+  options: Pick<NotationOptions, 'wristThump' | 'thumbSlap'>,
 ) {
   if (!options.wristThump && !options.thumbSlap) return;
   const triggers = new Map<number, { beat: model.Beat; key: number }[]>();

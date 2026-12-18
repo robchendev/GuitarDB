@@ -40,6 +40,7 @@ public sealed class TutorialImportTests
       Assert.Null(TutorialMarkdown.Validate(body));
       Assert.Contains("```youtube\nhttps://www.youtube.com/watch?v=", body);
       Assert.Contains("```tab\nwrist-thump: ", body);
+      Assert.Contains("\nstretch-force: 0.75\n---\n", body);
       Assert.DoesNotContain("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", body);
       var original = bodies[tutorial.SourceKey!];
       var imageStart = original.IndexOf("![", StringComparison.Ordinal);
