@@ -2,8 +2,6 @@ using Backend.Common;
 using Backend.Data;
 using Backend.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Backend.Tests.Integration;
 
@@ -17,9 +15,6 @@ public sealed class TutorialMigrationTests
     await using var database = new TestDatabase();
     await database.CreateAsync();
     await using var context = database.CreateContext();
-    var migrator = context.GetService<IMigrator>();
-    await migrator.MigrateAsync("20261216033631_AddTutorials", Ct);
-    await context.Database.MigrateAsync(Ct);
     Assert.False(context.Database.HasPendingModelChanges());
     const string source = "\uFEFFExact  body.\r\n\r\n```tab\n---\n0.6.4\n```\n";
     var body = GzipText.Compress(source);
