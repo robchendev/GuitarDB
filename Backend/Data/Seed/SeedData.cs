@@ -30,17 +30,39 @@ internal static class SeedData
 
     var acousticType = await context.GuitarTypes.SingleAsync(type => type.Name == "Acoustic");
     var bodyShapes = await context.GuitarBodyShapes.ToDictionaryAsync(shape => shape.Name, shape => shape.Id);
+    var bracingTypes = await context.GuitarBracingTypes.ToDictionaryAsync(type => type.Name, type => type.Id);
+    var materials = await context.Materials.ToDictionaryAsync(material => material.Name, material => material.Id);
+    var grades = await context.MaterialConstructionGrades.ToDictionaryAsync(grade => grade.Name, grade => grade.Id);
+    var guitars = new Dictionary<string, Guitar>(StringComparer.Ordinal);
     foreach (var input in await Seed.LoadSeedDataAsync<GuitarSeed>("Guitars.json"))
     {
       input.BrandId = input.BrandName == null ? null : brands[input.BrandName].Id;
       input.LuthierId = input.LuthierName == null ? null : luthiers[input.LuthierName].Id;
       input.GuitarTypeId = acousticType.Id;
       input.GuitarBodyShapeId = input.BodyShape == null ? null : bodyShapes[input.BodyShape];
-      await AddBaselineAsync<Guitar, GuitarRevision, GuitarCreateRevisionDto>(context, services, input);
+      input.GuitarBracingTypeId = input.BracingType == null ? null : bracingTypes[input.BracingType];
+      input.FingerboardMaterialId = input.FingerboardMaterial == null ? null : materials[input.FingerboardMaterial];
+      input.NeckMaterialId = input.NeckMaterial == null ? null : materials[input.NeckMaterial];
+      input.TopMaterialId = input.TopMaterial == null ? null : materials[input.TopMaterial];
+      input.BackMaterialId = input.BackMaterial == null ? null : materials[input.BackMaterial];
+      input.SidesMaterialId = input.SidesMaterial == null ? null : materials[input.SidesMaterial];
+      input.BridgeMaterialId = input.BridgeMaterial == null ? null : materials[input.BridgeMaterial];
+      input.BindingMaterialId = input.BindingMaterial == null ? null : materials[input.BindingMaterial];
+      input.SaddleMaterialId = input.SaddleMaterial == null ? null : materials[input.SaddleMaterial];
+      input.NutMaterialId = input.NutMaterial == null ? null : materials[input.NutMaterial];
+      input.BridgePinMaterialId = input.BridgePinMaterial == null ? null : materials[input.BridgePinMaterial];
+      input.TopMaterialConstructionGradeId = input.TopMaterialConstructionGrade == null ? null : grades[input.TopMaterialConstructionGrade];
+      input.BackMaterialConstructionGradeId = input.BackMaterialConstructionGrade == null ? null : grades[input.BackMaterialConstructionGrade];
+      input.SidesMaterialConstructionGradeId = input.SidesMaterialConstructionGrade == null ? null : grades[input.SidesMaterialConstructionGrade];
+      guitars.Add(input.Name, await AddBaselineAsync<Guitar, GuitarRevision, GuitarCreateRevisionDto>(context, services, input));
     }
 
-    foreach (var input in await Seed.LoadSeedDataAsync<GuitaristCreateRevisionDto>("Guitarists.json"))
+    foreach (var input in await Seed.LoadSeedDataAsync<GuitaristSeed>("Guitarists.json"))
+    {
+      input.Guitars = input.GuitarNames.Select(name => new GuitaristGuitarInput { GuitarId = guitars[name].Id }).ToList();
+      input.Luthiers = input.LuthierNames.Select(name => new GuitaristLuthierInput { LuthierId = luthiers[name].Id }).ToList();
       await AddBaselineAsync<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto>(context, services, input);
+    }
 
     context.ForumThreads.Add(new ForumThread
     {
@@ -82,6 +104,26 @@ internal static class SeedData
     public string? BrandName { get; set; }
     public string? LuthierName { get; set; }
     public string? BodyShape { get; set; }
+    public string? BracingType { get; set; }
+    public string? FingerboardMaterial { get; set; }
+    public string? NeckMaterial { get; set; }
+    public string? TopMaterial { get; set; }
+    public string? BackMaterial { get; set; }
+    public string? SidesMaterial { get; set; }
+    public string? BridgeMaterial { get; set; }
+    public string? BindingMaterial { get; set; }
+    public string? SaddleMaterial { get; set; }
+    public string? NutMaterial { get; set; }
+    public string? BridgePinMaterial { get; set; }
+    public string? TopMaterialConstructionGrade { get; set; }
+    public string? BackMaterialConstructionGrade { get; set; }
+    public string? SidesMaterialConstructionGrade { get; set; }
+  }
+
+  private sealed class GuitaristSeed : GuitaristCreateRevisionDto
+  {
+    public string[] GuitarNames { get; set; } = [];
+    public string[] LuthierNames { get; set; } = [];
   }
 
   private sealed class StringSetSeed : StringSetCreateRevisionDto

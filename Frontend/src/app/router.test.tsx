@@ -39,6 +39,7 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   const brand = {
     id: 4,
     name: 'Workshop Brand',
+    hasGuitars: true,
     description: null,
     country: null,
   };
@@ -59,6 +60,10 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     .mockImplementation((input, options) => {
       const url = new URL(requestUrl(input));
       const path = url.pathname.replace(/\/$/, '');
+      if (path === '/api/brands/5')
+        return Promise.resolve(
+          json({ ...brand, id: 5, name: 'Elixir', hasGuitars: false }),
+        );
       if (path === '/api/brands/4') return Promise.resolve(json(brand));
       if (path === '/api/brands/lookup' && url.searchParams.get('id') === '4')
         return Promise.resolve(json([brand]));
@@ -98,11 +103,19 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     });
 
   setCurrentUser(sessionUser());
-  const { router } = renderRoute(<p>Missing route</p>, '/brands/4', '*', [
+  const { router } = renderRoute(<p>Missing route</p>, '/brands/5', '*', [
     { path: '/brands/:id', element: <BrandRoute /> },
     { path: '/guitars', element: <GuitarDirectoryRoute /> },
   ]);
   const user = userEvent.setup();
+  expect(await screen.findByRole('heading', { name: 'Elixir' })).toBeVisible();
+  expect(
+    screen.queryByRole('link', { name: 'Guitars by this maker' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText('Guitars', { selector: 'dt' }),
+  ).not.toBeInTheDocument();
+  await act(() => router.navigate('/brands/4'));
   await user.click(
     await screen.findByRole('link', { name: 'Guitars by this maker' }),
   );

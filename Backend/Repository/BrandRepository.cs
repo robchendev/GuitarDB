@@ -21,6 +21,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
           .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault(),
         Name = g.Name,
         Description = g.Description,
+        HasGuitars = g.Guitars.Any(),
         Country = g.Country == null ? null : new CountryExcerptDto
         {
           Id = g.Country.Id,
@@ -41,6 +42,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
         Id = g.Id,
         Name = g.Name,
         Description = g.Description,
+        HasGuitars = g.Guitars.Any(),
         Country = g.Country == null ? null : new CountryExcerptDto
         {
           Id = g.Country.Id,
@@ -82,6 +84,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
         Status = r.RevisionMetadata.Status.ToString(),
         Name = r.Name,
         Description = r.Description,
+        HasGuitars = r.Brand != null && r.Brand.Guitars.Any(),
         Country = r.Country == null ? null : new CountryExcerptDto
         {
           Id = r.Country.Id,
