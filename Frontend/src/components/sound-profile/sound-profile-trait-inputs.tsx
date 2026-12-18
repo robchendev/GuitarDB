@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { Controller, type Control } from 'react-hook-form';
 import { MdRestartAlt } from 'react-icons/md';
 
@@ -67,6 +67,11 @@ export function SoundProfileTraitInputs({
                       ref={field.ref}
                       onBlur={field.onBlur}
                       className={styles.slider}
+                      style={
+                        {
+                          '--slider-position': `${(field.value ?? 5) * 10}%`,
+                        } as CSSProperties
+                      }
                       data-unanswered={field.value === null || undefined}
                       type="range"
                       min={-5}
