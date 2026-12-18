@@ -6,6 +6,29 @@ import { notationSourceArchive } from './notation-source.ts';
 
 const replacements: readonly (readonly [string, string])[] = [
   [
+    '\t\tconst barOccurence = /* @__PURE__ */ new Map();\n\t\twhile (!controller.finished) {',
+    `\t\tconst barOccurence = /* @__PURE__ */ new Map();
+\t\tconst playbackWork = score.masterBars.map((_, index) => {
+\t\t\tconst beats = score.tracks.flatMap(track => track.staves.flatMap(staff =>
+\t\t\t\tMidiFileGenerator.prototype._getPlaybackBar.call(MidiFileGenerator.prototype, staff.bars[index]).voices
+\t\t\t\t\t.filter(voice => !voice.isEmpty || voice.bar.isEmpty && voice.index === 0)
+\t\t\t\t\t.flatMap(voice => voice.beats)));
+\t\t\treturn [beats.length, beats.reduce((total, beat) => total + beat.notes.length, 0)];
+\t\t});
+\t\tlet visits = 0, playedBeats = 0, playedNotes = 0;
+\t\twhile (!controller.finished) {
+\t\t\tif (++visits > 16384) throw new Error('The score exceeds the supported notation complexity.');`,
+  ],
+  [
+    '\t\t\tcontroller.processCurrent();\n\t\t\tif (controller.shouldPlay) {',
+    `\t\t\tcontroller.processCurrent();
+\t\t\tif (controller.shouldPlay) {
+\t\t\t\tplayedBeats += playbackWork[index][0];
+\t\t\t\tplayedNotes += playbackWork[index][1];
+\t\t\t\tif (playedBeats > 16384 || playedNotes > 20000)
+\t\t\t\t\tthrow new Error('The score exceeds the supported notation complexity.');`,
+  ],
+  [
     'const valuePostfix = ` = ${automation.value.toString()}`;',
     'const valuePostfix = ` = ${(automation.displayTempo ?? automation.value).toString()}`;',
   ],

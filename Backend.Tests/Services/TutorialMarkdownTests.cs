@@ -81,5 +81,16 @@ public class TutorialMarkdownTests
     Assert.Null(TutorialMarkdown.Validate(blocks));
     Assert.NotNull(TutorialMarkdown.Validate(blocks + "\n" + Fence("0.6.4")));
     Assert.NotNull(TutorialMarkdown.Validate(blocks + "\n" + Fence("0.6.4"), draft: true));
+    Assert.Null(TutorialMarkdown.Validate(Fence("\\ro 0.6.1 | \\rc 2 0.6.1")));
+    foreach (var repeated in new[]
+    {
+      "\\ro 0.6.1 | \\rc 100000000 0.6.1",
+      "\\ro 0.6.1 | \\ro 0.6.1 | \\rc 200 0.6.1 | \\rc 200 0.6.1",
+      "\\ro 0.6.64 *256 | \\rc 100 0.6.64 *256"
+    })
+    {
+      Assert.Equal("The score exceeds the supported notation complexity.", TutorialMarkdown.Validate(Fence(repeated)));
+      Assert.Null(TutorialMarkdown.Validate(Fence(repeated), draft: true));
+    }
   }
 }

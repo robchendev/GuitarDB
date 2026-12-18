@@ -25,21 +25,31 @@ describe('local notation import', () => {
       ['Ordinary tutorial prose.', null],
       ['```tab\nid: missing\n```', 'Invalid tab'],
       ['```tab\n---\n. 3.3.4 | \\unknown\n```', 'Invalid tab'],
+      ['```tab\n---\n\\ro 0.6.1 | \\rc 100000000 0.6.1\n```', 'Invalid tab'],
+      [
+        '```tab\n---\n\\ro 0.6.1 | \\ro 0.6.1 | \\rc 200 0.6.1 | \\rc 200 0.6.1\n```',
+        'Invalid tab',
+      ],
+      [
+        '```tab\n---\n\\ro 0.6.64 *256 | \\rc 100 0.6.64 *256\n```',
+        'Invalid tab',
+      ],
+      ['```tab\n---\n\\ro 0.6.1 | \\rc 2 0.6.1\n```', null],
       ['```tab\n---\n. 3.3.4 4.3.4\n```', null],
     ] as const) {
       const result = await inspectTutorialNotation(tutorialNotation(body));
       expect(result.error).toBe(expected);
     }
     const body =
-      '😀 Intro\r\n\r\n```tab\r\n---\r\n\\title "😀" . 3.3.4 | \\unknown\r\n```\r\n\r\n```tab\n---\n. 4.3.4\n```';
+      '\uFEFF😀 Intro\r\n\r\n```tab\r\n---\r\n\\title "😀" . 3.3.4 | \\unknown\r\n```\r\n\r\n```tab\n---\n. 4.3.4\n```';
     const result = await inspectTutorialNotation(tutorialNotation(body));
     expect(result.error).toBe('Invalid tab');
     expect(result.diagnostics).toHaveLength(1);
     const diagnostic = result.diagnostics[0];
     expect(diagnostic?.message).toContain('unknown');
-    expect(
-      diagnostic && body.slice(diagnostic.start, diagnostic.end),
-    ).toContain('unknown');
+    expect(diagnostic && body.slice(diagnostic.start, diagnostic.end)).toBe(
+      '\\unknown',
+    );
   });
 
   it('imports MXL root files without an extension and restores original standard staff roles and line counts', async () => {
@@ -93,6 +103,14 @@ describe('local notation import', () => {
     expect(restoredBeat?.text).toBe('O X keep direction');
     expect(restoredBeat?.lyrics).toEqual(['Keep lyric']);
     expect(fetch).not.toHaveBeenCalled();
+    first.isRepeatStart = true;
+    first.repeatCount = 100000000;
+    score.rebuildRepeatGroups();
+    await expect(
+      importNotation(
+        file(new exporter.Gp7Exporter().export(score), 'repeat.gp'),
+      ),
+    ).rejects.toThrow('The score exceeds the supported notation complexity.');
   });
 });
 
@@ -153,6 +171,12 @@ it('preserves source CRLF and whitespace while enforcing independent source budg
   expect(
     parseNotationFence(`\`\`\`tab\r\n---\r\n${source}\r\n\`\`\``)?.source,
   ).toBe(source);
+  const body = `\uFEFFIntro.\r\n\r\n\`\`\`tab\r\n---\r\n${source}\r\n\`\`\``;
+  expect(tutorialNotation(body)).toMatchObject({
+    sources: [{ source, start: body.indexOf(source) }],
+    proseLength: body.indexOf('```tab'),
+    error: null,
+  });
   const block = `\`\`\`tab\n---\n${'. 3.3.4'.padEnd(2_500)}\n\`\`\``;
   expect(tutorialNotation(block)).toMatchObject({
     proseLength: 0,

@@ -80,7 +80,7 @@ public sealed class TutorialNotationSaveTests : ApiTest
     await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}?submit=true",
       Input(legacy, rowVersion: draft.RowVersion), Ct), HttpStatusCode.BadRequest);
 
-    var malformed = Fence(". 3.3.4 | \\unknown");
+    var malformed = Fence("\\ro 0.6.1 | \\rc 100000000 0.6.1");
     draft = await Read<TutorialRevisionSnapshotDto>(
       await author.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}",
         Input(malformed, rowVersion: draft.RowVersion), Ct));
