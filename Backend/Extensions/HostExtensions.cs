@@ -53,15 +53,16 @@ public static class HostExtensions
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
       await Seed.SeedMaterialsAsync(context);
+      await Seed.SeedMaterialConstructionGradesAsync(context);
       await SeedData.InitializeAsync(context, services, admin);
     }
     else
     {
       await Seed.SeedMaterialsAsync(context);
+      await Seed.SeedMaterialConstructionGradesAsync(context);
     }
 
     await Seed.SeedCountriesAsync(context);
-    await Seed.SeedMaterialConstructionGradesAsync(context);
     await TutorialImport.InitializeAsync(context);
 
     await transaction.CommitAsync();

@@ -20,7 +20,7 @@ export default function GuitaristDetailsRoute() {
             </span>
           )}
           <Link to={`/settings/guitarist-link?id=${guitarist.id}`}>
-            This is me!
+            Is this you? Link your account
           </Link>
         </>
       )}

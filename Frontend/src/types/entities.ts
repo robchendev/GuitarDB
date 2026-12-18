@@ -47,6 +47,7 @@ export type EntityField<T> = {
   key: string;
   label: string;
   value: (entity: T) => ReactNode;
+  visible?: (entity: T) => boolean;
   multiline?: boolean;
   compare?: (before: T, after: T) => { before: ReactNode; after: ReactNode };
 };

@@ -1,8 +1,11 @@
+using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AlphaTab;
 using AlphaTab.Importer;
 using Backend.Common;
 using Backend.Data.Seed;
+using Backend.DTOs;
 using Backend.Entities;
 using Backend.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +24,7 @@ public sealed class TutorialImportTests
     var started = DateTime.UtcNow;
     await using (var context = database.CreateContext())
     {
+      await context.Database.ExecuteSqlRawAsync("ALTER SEQUENCE tutorials_id_seq INCREMENT BY 3", Ct);
       await using var transaction = await context.Database.BeginTransactionAsync();
       await TutorialImport.InitializeAsync(context);
       await transaction.CommitAsync();
@@ -43,6 +47,8 @@ public sealed class TutorialImportTests
       Assert.Contains("\nstretch-force: 0.75\n---\n", body);
       Assert.DoesNotContain("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", body);
       var original = bodies[tutorial.SourceKey!];
+      original = Regex.Replace(original, @"/tutorials/(\d+)(?=[)#?])", match =>
+        $"/tutorials/{tutorials.Single(target => target.SourceKey == $"guitardex:techniques:{match.Groups[1].Value}").Id}");
       var imageStart = original.IndexOf("![", StringComparison.Ordinal);
       var imageEnd = original.IndexOf(')', imageStart) + 1;
       var fenceStart = body.IndexOf("```tab\n", StringComparison.Ordinal);
@@ -81,8 +87,31 @@ public sealed class TutorialImportTests
     Assert.Equal("Thumb Slap", thumbSlap.Name);
     Assert.Contains("https://www.youtube.com/watch?v=uLGajwU3eEU", GzipText.Decompress(thumbSlap.Body));
     Assert.Contains(thumbSlap.Tags, tag => tag.Name == "Percussion");
-    var strum = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:13");
-    Assert.Contains("[nail attack](https://guitardex.com/t/12)", GzipText.Decompress(strum.Body));
+    await using var factory = new ApiFactory(database.ConnectionString);
+    using var client = factory.CreateClient();
+    foreach (var (sourceNumber, targetNumber, targetName) in new[]
+    {
+      (2, 3, "Thumb Slap Pluck"),
+      (13, 12, "Nail Attack"),
+      (23, 16, "Strum")
+    })
+    {
+      var sourceTutorial = Assert.Single(tutorials, tutorial => tutorial.SourceKey == $"guitardex:techniques:{sourceNumber}");
+      var target = Assert.Single(tutorials, tutorial => tutorial.SourceKey == $"guitardex:techniques:{targetNumber}");
+      Assert.Equal(targetName, target.Name);
+      Assert.NotEqual(targetNumber, target.Id);
+      Assert.Contains($"](/tutorials/{target.Id})", GzipText.Decompress(sourceTutorial.Body));
+      var detail = await client.GetFromJsonAsync<TutorialDto>($"/api/tutorials/{sourceTutorial.Id}", Ct);
+      var snapshot = await client.GetFromJsonAsync<TutorialRevisionSnapshotDto>(
+        $"/api/tutorials/revisions/{Assert.Single(sourceTutorial.Revisions).Id}", Ct);
+      var destination = await client.GetFromJsonAsync<TutorialDto>($"/api/tutorials/{target.Id}", Ct);
+      Assert.NotNull(detail);
+      Assert.NotNull(snapshot);
+      Assert.NotNull(destination);
+      Assert.Equal(targetName, destination.Name);
+      Assert.Equal(sourceTutorial.Body, detail.Body);
+      Assert.Equal(detail.Body, snapshot.Body);
+    }
     Assert.Contains("fret wire (the metal strips on your fretboard)", GzipText.Decompress(thumbSlap.Body));
     var leftHandSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:24");
     Assert.Contains("thumb-slap: enabled", GzipText.Decompress(leftHandSlap.Body));
@@ -103,6 +132,7 @@ public sealed class TutorialImportTests
     await database.CreateAsync();
     await using (var context = database.CreateContext())
     {
+      await context.Database.ExecuteSqlRawAsync("ALTER SEQUENCE tutorials_id_seq INCREMENT BY 3", Ct);
       await TutorialImport.InitializeAsync(context);
       var edited = await context.Tutorials.SingleAsync(t => t.SourceKey == "guitardex:techniques:1");
       edited.Name = "Community-edited thumb slap";
@@ -126,6 +156,29 @@ public sealed class TutorialImportTests
     Assert.Equal(31, await read.TutorialRevisions.CountAsync());
     Assert.Null((await read.TutorialTags.SingleAsync(t => t.Name == "Percussive Techniques")).ParentId);
     Assert.Equal(13, await read.TutorialTags.CountAsync());
+
+    await using (var context = database.CreateContext())
+    {
+      foreach (var number in new[] { 13, 23 })
+      {
+        var sourceKey = $"guitardex:techniques:{number}";
+        context.Tutorials.Remove(await context.Tutorials.SingleAsync(t => t.SourceKey == sourceKey, Ct));
+        context.TutorialImportRecords.Remove(await context.TutorialImportRecords.SingleAsync(record => record.SourceKey == sourceKey, Ct));
+      }
+      await context.SaveChangesAsync(Ct);
+    }
+    await using (var rerun = database.CreateContext())
+      await TutorialImport.InitializeAsync(rerun);
+    Assert.Equal(30, await read.Tutorials.CountAsync(Ct));
+    Assert.Equal(33, await read.TutorialRevisions.CountAsync(Ct));
+    foreach (var (sourceNumber, targetNumber) in new[] { (13, 12), (23, 16) })
+    {
+      var sourceTutorial = await read.Tutorials.Include(tutorial => tutorial.Revisions)
+        .SingleAsync(tutorial => tutorial.SourceKey == $"guitardex:techniques:{sourceNumber}", Ct);
+      var target = await read.Tutorials.SingleAsync(tutorial => tutorial.SourceKey == $"guitardex:techniques:{targetNumber}", Ct);
+      Assert.Contains($"](/tutorials/{target.Id})", GzipText.Decompress(sourceTutorial.Body));
+      Assert.Equal(sourceTutorial.Body, Assert.Single(sourceTutorial.Revisions).Body);
+    }
   }
 
   [Fact]
