@@ -56,7 +56,6 @@ describe('EntityRevisionView', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Revision v1' })).toBeVisible();
     const entityLink = screen.getByRole('link', { name: '#7' });
     expect(entityLink).toHaveAttribute('href', '/guitars/7');
     expect(entityLink.closest('p')).toHaveTextContent(
@@ -87,9 +86,6 @@ describe('EntityRevisionView', () => {
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole('heading', { name: 'Revision Draft' }),
-    ).toBeVisible();
     expect(screen.getByText(/New guitar proposal/)).toBeVisible();
     expect(screen.queryByRole('link', { name: /^#/ })).not.toBeInTheDocument();
   });

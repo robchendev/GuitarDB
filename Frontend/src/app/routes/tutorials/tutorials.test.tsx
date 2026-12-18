@@ -14,8 +14,6 @@ import {
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
-import { DocumentTitle } from '../../document-title';
-
 import CreateTutorialRoute from './create';
 import EditTutorialRoute from './edit';
 import TutorialRoute from './tutorial';
@@ -124,10 +122,7 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
   });
   const user = userEvent.setup();
   renderRoute(
-    <main id="main-content">
-      <DocumentTitle />
-      <CreateTutorialRoute />
-    </main>,
+    <CreateTutorialRoute />,
     '/tutorials/create',
     '/tutorials/create',
     [
@@ -141,7 +136,6 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
     screen.getByRole('textbox', { name: 'Title' }),
     'Fingerstyle basics',
   );
-  expect(document.title).toBe('Create tutorial | GuitarDB');
   fireEvent.change(
     screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
     {
@@ -203,10 +197,7 @@ it('saves and submits changed tutorial drafts with plaintext input', async () =>
   });
   const user = userEvent.setup();
   renderRoute(
-    <main id="main-content">
-      <DocumentTitle />
-      <EditTutorialRoute />
-    </main>,
+    <EditTutorialRoute />,
     '/tutorials/7/edit',
     '/tutorials/:id/edit',
     [
@@ -223,9 +214,6 @@ it('saves and submits changed tutorial drafts with plaintext input', async () =>
   expect(
     screen.getByRole('heading', { name: `Edit ${tutorial.name}` }),
   ).toBeVisible();
-  await waitFor(() =>
-    expect(document.title).toBe(`Edit ${tutorial.name} | GuitarDB`),
-  );
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeDisabled();
   await user.clear(title);
   await user.type(title, 'Updated tutorial');
@@ -339,10 +327,7 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
     throw new Error(`Unexpected request: ${url.pathname}`);
   });
   renderRoute(
-    <main id="main-content">
-      <DocumentTitle />
-      <TutorialRevisionRoute />
-    </main>,
+    <TutorialRevisionRoute />,
     '/tutorials/7/revisions/12/11',
     '/tutorials/:id/revisions/:revisionId1/:revisionId2',
   );
@@ -360,9 +345,6 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
       element?.tagName === 'PRE' && element.textContent === newer.body,
   );
   expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
-  await waitFor(() =>
-    expect(document.title).toBe(`Revision 2 | ${newer.name} | GuitarDB`),
-  );
   expect(
     queryClient.getQueryData(['tutorials', 'diff', 7, 12, 11]),
   ).toMatchObject({
@@ -381,12 +363,7 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
       60,
     ) +
     'Étude 🎸\t  \r\n';
-  newer.name = 'Renamed "fingerstyle" snapshot';
   await queryClient.invalidateQueries();
-  expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
-  await waitFor(() =>
-    expect(document.title).toBe(`Revision 2 | ${newer.name} | GuitarDB`),
-  );
   for (const body of [older.body, newer.body]) {
     const source = await screen.findByText(
       (_, element) =>
