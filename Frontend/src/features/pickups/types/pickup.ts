@@ -10,8 +10,8 @@ import {
 
 export const pickupFieldLabels = {
   name: 'Model',
-  description: 'Description',
   comment: 'Edit summary',
+  description: 'Description',
   brand: 'Brand',
   type: 'Pickup type',
 };
@@ -24,8 +24,8 @@ export type Pickup = z.infer<typeof pickupSchema>;
 
 export const pickupRevisionSchema = pickupSchema.extend({
   ...revisionMetadataSchema.shape,
-  pickupId: z.number().int().positive().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
+  pickupId: z.number().int().positive().nullable(),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
 });
@@ -61,8 +61,10 @@ export const pickupFormSchema = createRevisionContentSchema(
 export type PickupValues = z.infer<typeof pickupFormSchema>;
 export type PickupFormProps = EntityFormProps<Pickup, PickupRevision>;
 
-export function pickupInput({ brand, ...values }: PickupValues) {
+export function pickupInput({ name, comment, brand, ...values }: PickupValues) {
   return {
+    name,
+    comment,
     ...values,
     brandId: brand?.id ?? null,
     type: values.type === '' ? null : values.type,

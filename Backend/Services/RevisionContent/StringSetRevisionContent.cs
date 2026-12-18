@@ -25,19 +25,19 @@ public class StringSetRevisionContent(DataContext context, IStringSetRepository 
   public int? GetEntityId(StringSetRevision revision) => revision.StringSetId;
 
   public Task<string?> ValidateAsync(StringSetCreateRevisionDto input, StringSet? entity)
-    => ValidateContentAsync(input.BrandId, input.Name, entity?.Id);
+    => ValidateContentAsync(input.Name, input.BrandId, entity?.Id);
 
   public Task<string?> ValidateDraftAsync(StringSetCreateRevisionDto input, StringSet? entity)
     => ValidateBrandAsync(input.BrandId);
 
   public Task<string?> ValidateCommitAsync(StringSetRevision revision)
-    => ValidateContentAsync(revision.BrandId, revision.Name, revision.StringSetId);
+    => ValidateContentAsync(revision.Name, revision.BrandId, revision.StringSetId);
 
-  private async Task<string?> ValidateContentAsync(int? brandId, string name, int? entityId)
+  private async Task<string?> ValidateContentAsync(string name, int? brandId, int? entityId)
   {
     if (string.IsNullOrWhiteSpace(name)) return "String set model is required.";
     return await ValidateBrandAsync(brandId)
-      ?? (await stringSets.ExistsAsync(brandId, name.Trim(), entityId) ? $"String set '{name.Trim()}' already exists for this brand." : null);
+      ?? (await stringSets.ExistsAsync(name.Trim(), brandId, entityId) ? $"String set '{name.Trim()}' already exists for this brand." : null);
   }
 
   private async Task<string?> ValidateBrandAsync(int? brandId)

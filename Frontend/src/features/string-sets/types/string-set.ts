@@ -10,8 +10,8 @@ import { stringSetExcerptSchema } from '@/types/string-set';
 
 export const stringSetFieldLabels = {
   name: 'Model',
-  description: 'Description',
   comment: 'Edit summary',
+  description: 'Description',
   brand: 'Brand',
   wrapMaterial: 'Wrap material',
   gauge: 'Gauge',
@@ -25,8 +25,8 @@ export type StringSet = z.infer<typeof stringSetSchema>;
 
 export const stringSetRevisionSchema = stringSetSchema.extend({
   ...revisionMetadataSchema.shape,
-  stringSetId: z.number().int().positive().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
+  stringSetId: z.number().int().positive().nullable(),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
 });
@@ -64,6 +64,11 @@ export const stringSetFormSchema = createRevisionContentSchema(
 export type StringSetValues = z.infer<typeof stringSetFormSchema>;
 export type StringSetFormProps = EntityFormProps<StringSet, StringSetRevision>;
 
-export function stringSetInput({ brand, ...values }: StringSetValues) {
-  return { ...values, brandId: brand?.id ?? null };
+export function stringSetInput({
+  name,
+  comment,
+  brand,
+  ...values
+}: StringSetValues) {
+  return { name, comment, ...values, brandId: brand?.id ?? null };
 }

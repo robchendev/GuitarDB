@@ -99,8 +99,8 @@ export const tutorialInputSchema = z.object({
         });
     })
     .refine((value) => value.trim().length > 0, 'Enter the tutorial body.'),
-  tagIds: z.number().int().positive().array(),
   comment: z.string().trim().min(1, 'Enter an edit summary.').max(300),
+  tagIds: z.number().int().positive().array(),
 });
 export type TutorialInput = z.infer<typeof tutorialInputSchema>;
 export type TutorialFormProps = EntityFormProps<Tutorial, TutorialRevision>;

@@ -4,8 +4,8 @@ import { relationshipOptionSchema } from '@/lib/entities/get-lookup-options';
 
 export const stringSetExcerptSchema = z.object({
   id: z.number().int().positive(),
-  brand: relationshipOptionSchema.nullable(),
   name: z.string(),
+  brand: relationshipOptionSchema.nullable(),
   wrapMaterial: z.string(),
   gauge: z.string(),
 });
@@ -13,8 +13,8 @@ export const stringSetExcerptSchema = z.object({
 export type StringSetExcerpt = z.infer<typeof stringSetExcerptSchema>;
 
 export function stringSetLabel({
-  brand,
   name,
+  brand,
   wrapMaterial,
   gauge,
 }: StringSetExcerpt) {

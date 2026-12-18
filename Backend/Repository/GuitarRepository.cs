@@ -103,15 +103,15 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         .Select(p => new PickupExcerptDto
         {
           Id = p.PickupId,
-          Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
           Name = p.Pickup.Name,
+          Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
           Type = p.Pickup.Type.HasValue ? p.Pickup.Type.Value.ToString() : null
         }).ToList() : new List<PickupExcerptDto>(),
       StringSet = includeBase && g.StringSet != null ? new StringSetExcerptDto
       {
         Id = g.StringSet.Id,
-        Brand = g.StringSet.Brand == null ? null : new BrandExcerptDto { Id = g.StringSet.Brand.Id, Name = g.StringSet.Brand.Name },
         Name = g.StringSet.Name,
+        Brand = g.StringSet.Brand == null ? null : new BrandExcerptDto { Id = g.StringSet.Brand.Id, Name = g.StringSet.Brand.Name },
         WrapMaterial = g.StringSet.WrapMaterial,
         Gauge = g.StringSet.Gauge
       } : null,
@@ -195,15 +195,15 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
           .Select(p => new PickupExcerptDto
           {
             Id = p.PickupId,
-            Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
             Name = p.Pickup.Name,
+            Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
             Type = p.Pickup.Type.HasValue ? p.Pickup.Type.Value.ToString() : null
           }).ToList(),
         StringSet = r.StringSet == null ? null : new StringSetExcerptDto
         {
           Id = r.StringSet.Id,
-          Brand = r.StringSet.Brand == null ? null : new BrandExcerptDto { Id = r.StringSet.Brand.Id, Name = r.StringSet.Brand.Name },
           Name = r.StringSet.Name,
+          Brand = r.StringSet.Brand == null ? null : new BrandExcerptDto { Id = r.StringSet.Brand.Id, Name = r.StringSet.Brand.Name },
           WrapMaterial = r.StringSet.WrapMaterial,
           Gauge = r.StringSet.Gauge
         },

@@ -17,9 +17,9 @@ export function RelationshipPicker<
   name,
   onBlur,
   selectRef,
-  value,
   onChange,
   queryOptions,
+  value,
   fieldError,
 }: {
   label: string;
@@ -27,9 +27,9 @@ export function RelationshipPicker<
   name: string;
   onBlur: () => void;
   selectRef: (instance: SelectInstance<T> | null) => void;
-  value: T | null;
   onChange: (value: T | null) => void;
   queryOptions: (name: string) => UseQueryOptions<T[], Error, T[], TKey>;
+  value: T | null;
   fieldError?: string | undefined;
 }) {
   const [lookup, setLookup] = useState<string | null>(null);
@@ -43,14 +43,10 @@ export function RelationshipPicker<
     <EntityLookup
       label={label}
       plural={plural}
-      name={name}
-      onBlur={onBlur}
-      selectRef={selectRef}
       selected={value}
       query={lookup}
       pending={result.isFetching}
       error={result.error}
-      fieldError={fieldError}
       results={result.data}
       onSearch={(name) => {
         if (name === lookup) void result.refetch();
@@ -60,6 +56,10 @@ export function RelationshipPicker<
         onChange(option);
         setLookup(null);
       }}
+      name={name}
+      onBlur={onBlur}
+      selectRef={selectRef}
+      fieldError={fieldError}
     />
   );
 }

@@ -15,9 +15,9 @@ type Props = Omit<ComponentProps<'input'>, 'required'> &
 
 export function TextInput({
   label,
+  error,
   labelAction,
   hint,
-  error,
   type = 'text',
   passwordRevealShortcut = false,
   ...props

@@ -5,11 +5,11 @@ namespace Backend.DTOs;
 
 public class StringSetCreateRevisionDto : BaseRevisionDto
 {
-  [Range(1, int.MaxValue)]
-  public int? BrandId { get; set; }
-
   [Required(AllowEmptyStrings = true), MaxLength(100)]
   public required string Name { get; set; }
+
+  [Range(1, int.MaxValue)]
+  public int? BrandId { get; set; }
 
   [MaxLength(100)]
   public string? WrapMaterial { get; set; }
