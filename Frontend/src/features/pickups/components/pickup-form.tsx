@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import fieldStyles from '@/components/ui/form/field.module.css';
 import { pickupRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
@@ -31,17 +32,20 @@ function PickupFields() {
       <RelationshipPicker
         label={pickupFieldLabels.brand}
         plural="brands"
-        value={field.value}
+        name={field.name}
+        onBlur={field.onBlur}
+        selectRef={field.ref}
         onChange={field.onChange}
         queryOptions={getBrandsQueryOptions}
+        value={field.value}
         fieldError={errors.brand?.message}
       />
       <div>
         <label htmlFor="pickup-type">{pickupFieldLabels.type}</label>{' '}
         <select
           id="pickup-type"
+          className={fieldStyles.input}
           {...register('type')}
-          required
           aria-invalid={Boolean(errors.type)}
           aria-describedby={errors.type ? 'pickup-type-error' : undefined}
         >
@@ -50,7 +54,15 @@ function PickupFields() {
             <option key={type}>{type}</option>
           ))}
         </select>
-        {errors.type && <p id="pickup-type-error">{errors.type.message}</p>}
+        {errors.type && (
+          <p
+            id="pickup-type-error"
+            className={fieldStyles.invalidFeedback}
+            role="alert"
+          >
+            {errors.type.message}
+          </p>
+        )}
       </div>
     </>
   );
@@ -74,25 +86,10 @@ export function PickupForm({
     <EntityForm<PickupValues>
       label="Pickup"
       mode={mode}
-      revertVersion={revertVersion}
       id={id}
       schema={pickupFormSchema}
-      draft={draftOptions(
-        'pickups',
-        mode,
-        loaded,
-        loaded && 'pickupId' in loaded
-          ? loaded.pickupId
-          : mode === 'edit'
-            ? id
-            : null,
-        pickupInput,
-      )}
       defaultValues={{
         name: loaded?.name ?? '',
-        brand: loaded?.brand ?? null,
-        type: loaded?.type ?? '',
-        description: loaded?.description ?? '',
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`
@@ -101,6 +98,9 @@ export function PickupForm({
               : loaded && 'comment' in loaded
                 ? loaded.comment
                 : '',
+        brand: loaded?.brand ?? null,
+        type: loaded?.type ?? '',
+        description: loaded?.description ?? '',
       }}
       unchanged={(values) =>
         loaded !== null &&
@@ -123,13 +123,25 @@ export function PickupForm({
           },
         });
       }}
+      revertVersion={revertVersion}
+      draft={draftOptions(
+        'pickups',
+        mode,
+        loaded,
+        loaded && 'pickupId' in loaded
+          ? loaded.pickupId
+          : mode === 'edit'
+            ? id
+            : null,
+        pickupInput,
+      )}
     >
       <RevisionFields
         labels={pickupFieldLabels}
         hints={{
           name: 'Enter the pickup model.',
-          description: 'Describe the pickup.',
           comment: 'Summarize your changes and include sources if available.',
+          description: 'Describe the pickup.',
         }}
       >
         <PickupFields />

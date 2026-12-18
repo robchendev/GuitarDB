@@ -1088,7 +1088,7 @@ namespace Backend.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
-                    b.Property<int>("Type")
+                    b.Property<int?>("Type")
                         .HasColumnType("integer")
                         .HasColumnName("type");
 
@@ -1098,6 +1098,8 @@ namespace Backend.Migrations
                     b.HasIndex("BrandId", "NormalizedName")
                         .IsUnique()
                         .HasDatabaseName("ix_pickups_brand_id_normalized_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BrandId", "NormalizedName"), false);
 
                     b.ToTable("pickups", (string)null);
                 });
@@ -1925,6 +1927,8 @@ namespace Backend.Migrations
                     b.HasIndex("BrandId", "NormalizedName")
                         .IsUnique()
                         .HasDatabaseName("ix_string_sets_brand_id_normalized_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BrandId", "NormalizedName"), false);
 
                     b.ToTable("string_sets", (string)null);
                 });
