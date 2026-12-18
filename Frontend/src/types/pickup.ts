@@ -12,8 +12,8 @@ export const pickupTypeSchema = z.enum([
 
 export const pickupExcerptSchema = z.object({
   id: z.number().int().positive(),
-  brand: relationshipOptionSchema.nullable(),
   name: z.string(),
+  brand: relationshipOptionSchema.nullable(),
   type: pickupTypeSchema.nullable(),
 });
 

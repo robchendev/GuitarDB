@@ -10,7 +10,7 @@ type Props = Omit<ComponentProps<'textarea'>, 'required'> &
     hint?: string | undefined;
   };
 
-export function TextArea({ label, hint, error, ...props }: Props) {
+export function TextArea({ label, error, hint, ...props }: Props) {
   const id = useId();
   const description = [props['aria-describedby'], hint && `${id}-hint`]
     .filter(Boolean)

@@ -34,9 +34,9 @@ function StringSetFields() {
         name={field.name}
         onBlur={field.onBlur}
         selectRef={field.ref}
-        value={field.value}
         onChange={field.onChange}
         queryOptions={getBrandsQueryOptions}
+        value={field.value}
         fieldError={errors.brand?.message}
       />
       <TextInput
@@ -71,26 +71,10 @@ export function StringSetForm({
     <EntityForm<StringSetValues>
       label="String set"
       mode={mode}
-      revertVersion={revertVersion}
       id={id}
       schema={stringSetFormSchema}
-      draft={draftOptions(
-        'string-sets',
-        mode,
-        loaded,
-        loaded && 'stringSetId' in loaded
-          ? loaded.stringSetId
-          : mode === 'edit'
-            ? id
-            : null,
-        stringSetInput,
-      )}
       defaultValues={{
         name: loaded?.name ?? '',
-        brand: loaded?.brand ?? null,
-        wrapMaterial: loaded?.wrapMaterial ?? '',
-        gauge: loaded?.gauge ?? '',
-        description: loaded?.description ?? '',
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`
@@ -99,6 +83,10 @@ export function StringSetForm({
               : loaded && 'comment' in loaded
                 ? loaded.comment
                 : '',
+        brand: loaded?.brand ?? null,
+        wrapMaterial: loaded?.wrapMaterial ?? '',
+        gauge: loaded?.gauge ?? '',
+        description: loaded?.description ?? '',
       }}
       unchanged={(values) =>
         loaded !== null &&
@@ -122,13 +110,25 @@ export function StringSetForm({
           },
         });
       }}
+      revertVersion={revertVersion}
+      draft={draftOptions(
+        'string-sets',
+        mode,
+        loaded,
+        loaded && 'stringSetId' in loaded
+          ? loaded.stringSetId
+          : mode === 'edit'
+            ? id
+            : null,
+        stringSetInput,
+      )}
     >
       <RevisionFields
         labels={stringSetFieldLabels}
         hints={{
           name: 'Enter the string set model or product code.',
-          description: 'Describe the string set.',
           comment: 'Summarize your changes and include sources if available.',
+          description: 'Describe the string set.',
         }}
       >
         <StringSetFields />

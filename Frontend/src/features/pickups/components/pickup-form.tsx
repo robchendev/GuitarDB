@@ -35,9 +35,9 @@ function PickupFields() {
         name={field.name}
         onBlur={field.onBlur}
         selectRef={field.ref}
-        value={field.value}
         onChange={field.onChange}
         queryOptions={getBrandsQueryOptions}
+        value={field.value}
         fieldError={errors.brand?.message}
       />
       <div>
@@ -86,25 +86,10 @@ export function PickupForm({
     <EntityForm<PickupValues>
       label="Pickup"
       mode={mode}
-      revertVersion={revertVersion}
       id={id}
       schema={pickupFormSchema}
-      draft={draftOptions(
-        'pickups',
-        mode,
-        loaded,
-        loaded && 'pickupId' in loaded
-          ? loaded.pickupId
-          : mode === 'edit'
-            ? id
-            : null,
-        pickupInput,
-      )}
       defaultValues={{
         name: loaded?.name ?? '',
-        brand: loaded?.brand ?? null,
-        type: loaded?.type ?? '',
-        description: loaded?.description ?? '',
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`
@@ -113,6 +98,9 @@ export function PickupForm({
               : loaded && 'comment' in loaded
                 ? loaded.comment
                 : '',
+        brand: loaded?.brand ?? null,
+        type: loaded?.type ?? '',
+        description: loaded?.description ?? '',
       }}
       unchanged={(values) =>
         loaded !== null &&
@@ -135,13 +123,25 @@ export function PickupForm({
           },
         });
       }}
+      revertVersion={revertVersion}
+      draft={draftOptions(
+        'pickups',
+        mode,
+        loaded,
+        loaded && 'pickupId' in loaded
+          ? loaded.pickupId
+          : mode === 'edit'
+            ? id
+            : null,
+        pickupInput,
+      )}
     >
       <RevisionFields
         labels={pickupFieldLabels}
         hints={{
           name: 'Enter the pickup model.',
-          description: 'Describe the pickup.',
           comment: 'Summarize your changes and include sources if available.',
+          description: 'Describe the pickup.',
         }}
       >
         <PickupFields />
