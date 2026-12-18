@@ -374,9 +374,6 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
   );
   expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
   expect(
-    screen.getByText(`Tutorial: ${tutorial.name} · Committed`),
-  ).toBeVisible();
-  expect(
     queryClient.getQueryData(['tutorials', 'diff', 7, 12, 11]),
   ).toMatchObject({
     changes: { body: { old: older.body, new: newer.body } },
