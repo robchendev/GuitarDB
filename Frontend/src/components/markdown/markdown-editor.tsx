@@ -192,7 +192,7 @@ export function MarkdownEditor({
         Body (markdown supported)
       </label>
       <div
-        className={`${tabs.tabs} ${styles.modes}`}
+        className={`${tabs.tabs} ${tabs.modes}`}
         role="tablist"
         tabIndex={-1}
         aria-labelledby={`${id}-label`}

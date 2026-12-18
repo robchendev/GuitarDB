@@ -1,0 +1,202 @@
+import type { importer } from '@coderline/alphatab';
+import type { Nodes } from 'mdast';
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { useEffect, useMemo, useState } from 'react';
+
+import styles from './notation-source.module.css';
+import type { NotationDiagnostic } from './notation-import';
+import { markdownSourceRange } from './notation-markdown';
+
+type Range = {
+  start: number;
+  end: number;
+  kind: 'directive' | 'number' | 'string' | 'option';
+};
+
+export type SourceHighlight = {
+  start: number;
+  end: number;
+  className: string | undefined;
+};
+
+function sourceBlocks(body: string) {
+  const blocks: { start: number; content: string }[] = [];
+  if (!body.includes('```tab')) return blocks;
+  const visit = (node: Nodes) => {
+    if (node.type === 'code' && node.lang === 'tab') {
+      const range = markdownSourceRange(body, node.position);
+      if (range) {
+        const { start, end } = range;
+        const raw = body.slice(start, end);
+        const opening = /^```tab\r?\n/.exec(raw);
+        if (opening) {
+          const closing = /\r?\n```[ \t]*$/.exec(raw);
+          blocks.push({
+            start: start + opening[0].length,
+            content: raw.slice(opening[0].length, closing?.index),
+          });
+        }
+      }
+    }
+    if ('children' in node) node.children.forEach(visit);
+  };
+  visit(fromMarkdown(body));
+  return blocks;
+}
+
+function tokenRanges(
+  blocks: ReturnType<typeof sourceBlocks>,
+  language: typeof importer.alphaTex,
+) {
+  const ranges: Range[] = [];
+  for (const block of blocks) {
+    const separator = /^---\r?\n/m.exec(block.content);
+    const header = block.content.slice(0, separator?.index);
+    for (const match of header.matchAll(
+      /^[ \t]*(wrist-thump|thumb-slap|stretch-force)(?=[ \t]*:)/gm,
+    )) {
+      const key = match[1];
+      if (key) {
+        const start = block.start + match.index + match[0].indexOf(key);
+        ranges.push({ start, end: start + key.length, kind: 'option' });
+      }
+    }
+    if (!separator) continue;
+    const sourceStart = separator.index + separator[0].length;
+    const source = block.content.slice(sourceStart);
+    const offsets = [0];
+    for (const point of source)
+      offsets.push((offsets.at(-1) ?? 0) + point.length);
+    const lexer = new language.AlphaTexLexer(source);
+    for (let token = lexer.peekToken(); token; token = lexer.peekToken()) {
+      const kind =
+        token.nodeType === language.AlphaTexNodeType.Tag
+          ? 'directive'
+          : token.nodeType === language.AlphaTexNodeType.Number
+            ? 'number'
+            : token.nodeType === language.AlphaTexNodeType.String
+              ? 'string'
+              : null;
+      const start = token.start ? offsets[token.start.offset] : undefined;
+      let end = token.end ? offsets[token.end.offset] : undefined;
+      if (kind && start !== undefined && end !== undefined) {
+        if (kind === 'string' && /["']/.test(source[end] ?? '')) end++;
+        ranges.push({
+          start: block.start + sourceStart + start,
+          end: block.start + sourceStart + end,
+          kind,
+        });
+      }
+      lexer.advance();
+    }
+  }
+  return ranges;
+}
+
+function sourceSegments(
+  value: string,
+  ranges: Range[],
+  diagnostics: readonly NotationDiagnostic[],
+  highlights: readonly SourceHighlight[],
+) {
+  const errors = diagnostics
+    .filter(
+      (error) =>
+        error.start >= 0 &&
+        error.end <= value.length &&
+        error.start < error.end,
+    )
+    .sort((left, right) => left.start - right.start);
+  const merged: { start: number; end: number }[] = [];
+  for (const error of errors) {
+    const previous = merged.at(-1);
+    if (previous && error.start <= previous.end)
+      previous.end = Math.max(previous.end, error.end);
+    else merged.push({ start: error.start, end: error.end });
+  }
+  const points = [
+    ...new Set([
+      0,
+      value.length,
+      ...ranges.flatMap((range) => [range.start, range.end]),
+      ...merged.flatMap((error) => [error.start, error.end]),
+      ...highlights.flatMap((highlight) => [highlight.start, highlight.end]),
+    ]),
+  ].sort((left, right) => left - right);
+  const segments = [];
+  let token = 0;
+  let error = 0;
+  let highlight = 0;
+  for (let index = 1; index < points.length; index++) {
+    const start = points[index - 1] ?? 0;
+    const end = points[index] ?? value.length;
+    while (ranges[token] && (ranges[token]?.end ?? 0) <= start) token++;
+    while (merged[error] && (merged[error]?.end ?? 0) <= start) error++;
+    while (highlights[highlight] && (highlights[highlight]?.end ?? 0) <= start)
+      highlight++;
+    const kind =
+      (ranges[token]?.start ?? Infinity) <= start
+        ? ranges[token]?.kind
+        : undefined;
+    const invalid = (merged[error]?.start ?? Infinity) <= start;
+    const className =
+      (highlights[highlight]?.start ?? Infinity) <= start
+        ? highlights[highlight]?.className
+        : undefined;
+    segments.push({ start, end, kind, invalid, className });
+  }
+  return segments;
+}
+
+export function useNotationSource(
+  value: string,
+  diagnostics: readonly NotationDiagnostic[],
+  highlights: readonly SourceHighlight[] = [],
+) {
+  const [language, setLanguage] = useState<typeof importer.alphaTex | null>(
+    null,
+  );
+  const blocks = useMemo(() => sourceBlocks(value), [value]);
+  const hasBlocks = blocks.length > 0;
+  useEffect(() => {
+    if (!hasBlocks || language) return;
+    let active = true;
+    void import('@coderline/alphatab').then(
+      ({ importer }) => {
+        if (active) setLanguage(importer.alphaTex);
+      },
+      (error: unknown) =>
+        console.error(
+          'Notation highlighting could not be loaded.',
+          error instanceof Error ? error.name : 'Error',
+        ),
+    );
+    return () => {
+      active = false;
+    };
+  }, [hasBlocks, language]);
+  const ranges = useMemo(
+    () => (language ? tokenRanges(blocks, language) : []),
+    [blocks, language],
+  );
+  const highlighted = hasBlocks && language !== null;
+  const tokens = sourceSegments(value, ranges, diagnostics, highlights).map(
+    (range) => {
+      if (!range.kind && !range.invalid && !range.className)
+        return value.slice(range.start, range.end);
+      return (
+        <span
+          key={range.start}
+          className={[
+            range.kind ? styles[range.kind] : '',
+            range.invalid ? styles.invalid : '',
+            range.className ?? '',
+          ].join(' ')}
+        >
+          {value.slice(range.start, range.end)}
+        </span>
+      );
+    },
+  );
+  return { tokens, highlighted };
+}
