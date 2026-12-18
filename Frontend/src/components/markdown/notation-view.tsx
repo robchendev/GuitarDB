@@ -165,6 +165,7 @@ export function NotationView({
       },
       display: {
         padding: [8, 8, 8, 8],
+        stretchForce: 0.5,
         layoutMode: LayoutMode.Page,
         staveProfile: StaveProfile.Default,
         systemsLayoutMode: SystemsLayoutMode.Automatic,
