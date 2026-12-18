@@ -1,13 +1,14 @@
 import type { ComponentProps } from 'react';
 import { useId } from 'react';
 
+import type { FieldValidationProps } from './field';
 import styles from './field.module.css';
 
-type Props = ComponentProps<'textarea'> & {
-  label: string;
-  hint?: string | undefined;
-  error?: string | undefined;
-};
+type Props = Omit<ComponentProps<'textarea'>, 'required'> &
+  FieldValidationProps & {
+    label: string;
+    hint?: string | undefined;
+  };
 
 export function TextArea({ label, hint, error, ...props }: Props) {
   const id = useId();
