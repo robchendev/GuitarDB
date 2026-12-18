@@ -1998,65 +1998,6 @@ namespace Backend.Migrations
                     b.ToTable("tutorials", (string)null);
                 });
 
-            modelBuilder.Entity("Backend.Entities.TutorialComment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("AuthorId")
-                        .HasColumnType("integer")
-                        .HasColumnName("author_id");
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasMaxLength(32768)
-                        .HasColumnType("character varying(32768)")
-                        .HasColumnName("body");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTime?>("EditedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("edited_at");
-
-                    b.Property<bool>("IsHidden")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_hidden");
-
-                    b.Property<int>("Number")
-                        .HasColumnType("integer")
-                        .HasColumnName("number");
-
-                    b.Property<int?>("ReplyToId")
-                        .HasColumnType("integer")
-                        .HasColumnName("reply_to_id");
-
-                    b.Property<int>("TutorialId")
-                        .HasColumnType("integer")
-                        .HasColumnName("tutorial_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_tutorial_comments");
-
-                    b.HasIndex("AuthorId")
-                        .HasDatabaseName("ix_tutorial_comments_author_id");
-
-                    b.HasIndex("ReplyToId")
-                        .HasDatabaseName("ix_tutorial_comments_reply_to_id");
-
-                    b.HasIndex("TutorialId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_tutorial_comments_tutorial_id_number");
-
-                    b.ToTable("tutorial_comments", (string)null);
-                });
-
             modelBuilder.Entity("Backend.Entities.TutorialImportRecord", b =>
                 {
                     b.Property<string>("SourceKey")
@@ -3880,32 +3821,6 @@ namespace Backend.Migrations
                     b.Navigation("CreatedBy");
                 });
 
-            modelBuilder.Entity("Backend.Entities.TutorialComment", b =>
-                {
-                    b.HasOne("Backend.Entities.User", "Author")
-                        .WithMany()
-                        .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_tutorial_comments_users_author_id");
-
-                    b.HasOne("Backend.Entities.TutorialComment", null)
-                        .WithMany()
-                        .HasForeignKey("ReplyToId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_tutorial_comments_tutorial_comments_reply_to_id");
-
-                    b.HasOne("Backend.Entities.Tutorial", "Tutorial")
-                        .WithMany("Comments")
-                        .HasForeignKey("TutorialId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_tutorial_comments_tutorials_tutorial_id");
-
-                    b.Navigation("Author");
-
-                    b.Navigation("Tutorial");
-                });
-
             modelBuilder.Entity("Backend.Entities.TutorialImportRecord", b =>
                 {
                     b.HasOne("Backend.Entities.Tutorial", "Tutorial")
@@ -4174,8 +4089,6 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Backend.Entities.Tutorial", b =>
                 {
-                    b.Navigation("Comments");
-
                     b.Navigation("Likes");
 
                     b.Navigation("Revisions");

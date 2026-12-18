@@ -17,7 +17,6 @@ public class Tutorial : BaseTutorialEntity, IRevisableEntity
   public string? SourceRevision { get; set; }
   public ICollection<TutorialRevision> Revisions { get; set; } = [];
   public ICollection<TutorialLike> Likes { get; set; } = [];
-  public ICollection<TutorialComment> Comments { get; set; } = [];
 }
 
 public class TutorialTag
