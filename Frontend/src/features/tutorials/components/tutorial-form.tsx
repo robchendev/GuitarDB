@@ -1,12 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Controller, useFormContext } from 'react-hook-form';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
 
-import { EntityForm } from '@/components/entities/entity-form';
+import {
+  EntityForm,
+  type PublicationStatus,
+} from '@/components/entities/entity-form';
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import { MarkdownEditor } from '@/components/markdown/markdown-editor';
+import {
+  maxTutorialBodyLength,
+  tutorialNotation,
+  inspectTutorialNotation,
+  invalidNotationMessage,
+} from '@/components/markdown/notation-markdown';
 import { TextInput } from '@/components/ui/form/text-input';
 import { TextArea } from '@/components/ui/form/text-area';
 import { draftOptions } from '@/lib/drafts';
@@ -24,12 +33,55 @@ import {
 
 import styles from './tutorial-form.module.css';
 
-function TutorialFields() {
+function TutorialFields({
+  onImportingChange,
+  onPublicationStatusChange,
+  disabled,
+}: {
+  onImportingChange: (importing: boolean) => void;
+  onPublicationStatusChange: (status: PublicationStatus) => void;
+  disabled: boolean;
+}) {
   const {
     register,
     control,
     formState: { errors },
   } = useFormContext<TutorialInput>();
+  const body = useWatch<TutorialInput, 'body'>({ control, name: 'body' });
+  const notation = useMemo(() => tutorialNotation(body), [body]);
+  const [validated, setValidated] = useState<{
+    body: string;
+    result: Awaited<ReturnType<typeof inspectTutorialNotation>>;
+  } | null>(null);
+  const notationError =
+    notation.error ??
+    (validated?.body === body ? validated.result.error : null);
+  const publicationStatus = notationError
+    ? 'invalid'
+    : notation.sources.length > 0 && validated?.body !== body
+      ? 'checking'
+      : 'valid';
+  useLayoutEffect(
+    () => onPublicationStatusChange(publicationStatus),
+    [onPublicationStatusChange, publicationStatus],
+  );
+  useEffect(() => {
+    if (
+      (notation.error && notation.error !== 'Invalid tab') ||
+      !notation.sources.length
+    )
+      return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void inspectTutorialNotation(notation).then((result) => {
+        if (active) setValidated({ body, result });
+      });
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [body, notation]);
   const tags = useQuery(tutorialTagsQueryOptions());
   const groups = new Map<
     string | undefined,
@@ -59,8 +111,17 @@ function TutorialFields() {
             onBlur={field.onBlur}
             name={field.name}
             inputRef={field.ref}
-            error={errors.body?.message}
-            maxLength={100_000}
+            error={
+              notationError === 'Invalid tab'
+                ? invalidNotationMessage
+                : (notationError ?? errors.body?.message)
+            }
+            diagnostics={
+              validated?.body === body ? validated.result.diagnostics : []
+            }
+            maxLength={maxTutorialBodyLength}
+            onImportingChange={onImportingChange}
+            disabled={disabled}
           />
         )}
       />
@@ -125,10 +186,23 @@ export function TutorialForm({
   revertVersion,
 }: TutorialFormProps) {
   const [loaded] = useState(initial);
+  const [isImporting, setImporting] = useState(false);
+  const [publicationStatus, setPublicationStatus] =
+    useState<PublicationStatus>('valid');
   const mutation = useSaveTutorial(
     mode,
     id,
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined,
+  );
+  const draft = draftOptions<TutorialInput>(
+    'tutorials',
+    mode,
+    loaded,
+    loaded && 'tutorialId' in loaded
+      ? loaded.tutorialId
+      : mode === 'edit'
+        ? id
+        : null,
   );
   const navigate = useNavigate();
   return (
@@ -139,22 +213,11 @@ export function TutorialForm({
       id={id}
       revertVersion={revertVersion}
       schema={tutorialInputSchema}
-      draft={draftOptions<TutorialInput>(
-        'tutorials',
-        mode,
-        loaded,
-        loaded && 'tutorialId' in loaded
-          ? loaded.tutorialId
-          : mode === 'edit'
-            ? id
-            : null,
-      )}
+      draft={draft}
       defaultValues={{
         name: loaded?.name ?? '',
         body: loaded?.body ?? '',
-        tagIds:
-          loaded?.tags.filter((tag) => !tag.isGroupOnly).map((tag) => tag.id) ??
-          [],
+        tagIds: loaded?.tags.map((tag) => tag.id) ?? [],
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`
@@ -172,7 +235,9 @@ export function TutorialForm({
           JSON.stringify(loaded.tags.map((tag) => tag.id).sort()) &&
         (!('comment' in loaded) || values.comment === loaded.comment)
       }
-      pending={mutation.isPending}
+      pending={mutation.isPending || isImporting}
+      publicationStatus={publicationStatus}
+      validationSummary="Form has errors"
       error={mutation.error}
       reload={reload}
       reloading={reloading}
@@ -188,7 +253,11 @@ export function TutorialForm({
         })
       }
     >
-      <TutorialFields />
+      <TutorialFields
+        disabled={mutation.isPending}
+        onImportingChange={setImporting}
+        onPublicationStatusChange={setPublicationStatus}
+      />
     </EntityForm>
   );
 }

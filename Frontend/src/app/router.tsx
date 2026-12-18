@@ -57,6 +57,13 @@ const router = createBrowserRouter([
       {
         element: <Shell />,
         children: [
+          {
+            path: 'third-party-licenses',
+            lazy: async () => ({
+              Component: (await import('./routes/third-party-licenses'))
+                .default,
+            }),
+          },
           { index: true, element: <Navigate replace to="/guitars" /> },
           {
             path: 'tutorials',

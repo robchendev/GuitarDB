@@ -27,7 +27,7 @@ public class TutorialRevisionContent(DataContext context)
   public Task<string?> ValidateCommitAsync(TutorialRevision revision) => Validate(new TutorialCreateRevisionDto
   {
     Name = revision.Name,
-    Body = revision.Body,
+    Body = GzipText.Decompress(revision.Body),
     TagIds = revision.Tags.Select(t => t.Id).ToList(),
     Comment = revision.RevisionMetadata.Comment
   }, false);
@@ -36,9 +36,9 @@ public class TutorialRevisionContent(DataContext context)
   {
     if (input.Name == null || input.Name.Length > 200 || (!draft && string.IsNullOrWhiteSpace(input.Name)))
       return "Name must contain between 1 and 200 characters.";
-    if (input.Body == null || input.Body.Length > 100_000 || (!draft && string.IsNullOrWhiteSpace(input.Body)))
+    if (input.Body == null || (!draft && string.IsNullOrWhiteSpace(input.Body)))
       return "Body must contain between 1 and 100000 characters.";
-    if (TutorialMarkdown.Validate(input.Body) is { } mediaError) return mediaError;
+    if (TutorialMarkdown.Validate(input.Body, draft) is { } mediaError) return mediaError;
     if (input.TagIds == null || input.TagIds.Count > 100 || input.TagIds.Any(id => id <= 0)
       || input.TagIds.Distinct().Count() != input.TagIds.Count)
       return "Tag IDs must be positive, unique, and contain at most 100 entries.";
@@ -51,7 +51,7 @@ public class TutorialRevisionContent(DataContext context)
   public bool HasChanges(Tutorial entity, TutorialCreateRevisionDto input) => Changed(entity, input);
   public bool HasChanges(TutorialRevision revision, TutorialCreateRevisionDto input) => Changed(revision, input);
   private static bool Changed(BaseTutorialEntity entity, TutorialCreateRevisionDto input)
-    => entity.Name != input.Name.Trim() || entity.Body != MultilineText.Normalize(input.Body)
+    => entity.Name != input.Name.Trim() || GzipText.Decompress(entity.Body) != input.Body
       || !entity.Tags.Select(t => t.Id).Order().SequenceEqual(input.TagIds.Order());
 
   public TutorialRevision CreateSnapshot(int metadataId, Tutorial? entity, TutorialCreateRevisionDto input)
@@ -63,7 +63,7 @@ public class TutorialRevisionContent(DataContext context)
   public void UpdateSnapshot(TutorialRevision revision, TutorialCreateRevisionDto input)
   {
     revision.Name = input.Name.Trim();
-    revision.Body = MultilineText.Normalize(input.Body);
+    revision.Body = GzipText.Compress(input.Body);
     SetTags(revision, tags);
   }
   private static void SetTags(BaseTutorialEntity entity, IEnumerable<TutorialTag> values)
@@ -85,7 +85,7 @@ public class TutorialRevisionContent(DataContext context)
   public void Apply(TutorialRevision revision, Tutorial entity)
   {
     entity.Name = revision.Name;
-    entity.Body = MultilineText.Normalize(revision.Body);
+    entity.Body = revision.Body;
     SetTags(entity, revision.Tags);
   }
   public void Link(TutorialRevision revision, Tutorial entity) => revision.Tutorial = entity;

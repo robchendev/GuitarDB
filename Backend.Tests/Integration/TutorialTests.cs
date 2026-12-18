@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Backend.Common;
 using Backend.DTOs;
 using Backend.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -38,10 +39,12 @@ public sealed class TutorialTests : ApiTest
     Assert.Equal("Author", entity.CreatedBy);
     Assert.Equal(draft.CreatedAt, entity.CreatedAt);
     Assert.Equal(committed.Id, entity.BaseRevisionId);
+    const string markdown = "A  new\tpattern.  \n\n\nNext measure.\n\n```text\n  fret  string\t \n```\n";
     var updated = await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync($"/api/tutorials/{id}/revisions",
-      Content(body: "A  new\tpattern.\n\n\nNext measure.", baseRevisionId: committed.Id), Ct));
+      Content(body: markdown, baseRevisionId: committed.Id), Ct));
     Assert.Equal(2, updated.Version);
-    Assert.Equal("A new pattern.\n\nNext measure.", updated.Body);
+    Assert.Equal(markdown, GzipText.Decompress(updated.Body));
+    Assert.Equal(markdown, GzipText.Decompress((await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{id}", Ct))).Body));
     Assert.Empty(updated.Tags);
     Assert.Equal(tag.Id, Assert.Single((await Read<TutorialRevisionSnapshotDto>(
       await Anonymous.GetAsync($"/api/tutorials/revisions/{committed.Id}", Ct))).Tags).Id);
@@ -62,12 +65,58 @@ public sealed class TutorialTests : ApiTest
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/entities/Tutorial/{id}",
       entityLock with { IsLocked = true }, Ct), HttpStatusCode.OK);
     await Status(await author.PostAsJsonAsync($"/api/tutorials/{id}/revisions",
-      Content(name: "Locked edit", baseRevisionId: updated.Id), Ct), HttpStatusCode.Forbidden);
+      Content(name: "Locked edit", body: "```tab\nwrist-thump: enabled\nthumb-slap: disabled\n---\n0.6.4\n```",
+        baseRevisionId: updated.Id), Ct), HttpStatusCode.Forbidden);
+    await InDatabase(async db =>
+    {
+      Assert.Equal(3, await db.TutorialRevisions.CountAsync(Ct));
+      Assert.Equal(3, await db.RevisionMetadatas.CountAsync(Ct));
+    });
+    Assert.Equal(markdown, GzipText.Decompress((await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{id}", Ct))).Body));
     Assert.Equal("Saved work", (await Read<TutorialRevisionSnapshotDto>(
       await author.GetAsync($"/api/tutorials/revisions/{edit.Id}", Ct))).Name);
     var recent = await Read<JsonElement[]>(await Anonymous.GetAsync("/api/revisions/recent", Ct));
     Assert.Contains(recent, r => r.GetProperty("entityType").GetString() == "Tutorial"
       && r.GetProperty("entityId").GetInt32() == id);
+  }
+
+  [Fact]
+  public async Task Inline_notation_remains_in_private_drafts_and_exact_committed_history()
+  {
+    using var author = await Member();
+    using var other = await Member("Other");
+    using var moderator = await Member("Moderator", "Moderator");
+    const string markdown = "\uFEFFIntro  text. \uD83C\uDFB8  \n\n```tab\nthumb-slap: enabled\n---\n\\tempo 120 \\ts 6 8\n. 3.3.8{txt \"O\"} 4.3 5.3 6.3 7.3 8.3\n```\n";
+    var draft = await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync(
+      "/api/tutorials?draft=true", Content(body: markdown), Ct));
+    await Status(await moderator.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct), HttpStatusCode.NotFound);
+    await Status(await Anonymous.GetAsync($"/api/tutorials/revisions/{draft.Id}", Ct), HttpStatusCode.NotFound);
+    await Status(await other.PatchAsJsonAsync($"/api/tutorials/revisions/{draft.Id}",
+      Content(body: markdown, rowVersion: draft.RowVersion), Ct), HttpStatusCode.NotFound);
+    var spaced = markdown.Replace("Intro  text.", "Intro   text.");
+    var saved = await Read<TutorialRevisionSnapshotDto>(await author.PatchAsJsonAsync(
+      $"/api/tutorials/revisions/{draft.Id}", Content(body: spaced, rowVersion: draft.RowVersion), Ct));
+    Assert.Equal(spaced, GzipText.Decompress(saved.Body));
+    var committed = await Read<TutorialRevisionSnapshotDto>(await author.PatchAsJsonAsync(
+      $"/api/tutorials/revisions/{draft.Id}?submit=true", Content(body: spaced, rowVersion: saved.RowVersion), Ct));
+    Assert.Equal(spaced, GzipText.Decompress((await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body));
+    await Status(await author.PatchAsJsonAsync($"/api/tutorials/revisions/{committed.Id}",
+      Content(body: "Cannot edit a committed snapshot", rowVersion: committed.RowVersion), Ct), HttpStatusCode.NotFound);
+    var whitespaceOnly = spaced.Replace("Intro   text.", "Intro    text.");
+    var updated = await PublishEdit(whitespaceOnly, committed.Id);
+    Assert.Equal(whitespaceOnly, GzipText.Decompress(updated.Body));
+    var withoutNotation = await PublishEdit("No notation in the latest version.", updated.Id);
+    Assert.Equal(3, withoutNotation.Version);
+    Assert.Equal(spaced, GzipText.Decompress((await Read<TutorialRevisionSnapshotDto>(
+      await Anonymous.GetAsync($"/api/tutorials/revisions/{committed.Id}", Ct))).Body));
+    Assert.Equal(whitespaceOnly, GzipText.Decompress((await Read<TutorialRevisionSnapshotDto>(
+      await Anonymous.GetAsync($"/api/tutorials/revisions/{updated.Id}", Ct))).Body));
+    Assert.Equal(withoutNotation.Body, (await Read<TutorialDto>(
+      await Anonymous.GetAsync($"/api/tutorials/{committed.TutorialId}", Ct))).Body);
+
+    async Task<TutorialRevisionSnapshotDto> PublishEdit(string body, int baseId)
+      => await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync(
+        $"/api/tutorials/{committed.TutorialId}/revisions", Content(body: body, baseRevisionId: baseId), Ct));
   }
 
   [Fact]
@@ -80,8 +129,11 @@ public sealed class TutorialTests : ApiTest
     var child = await Tag("Fingerstyle", parent.Id);
     var other = await Tag("Basics");
     var technique = await Tag("Technique", group: true);
-    var first = await Publish(author, Content(tags: [child.Id, other.Id]));
+    var title = new string('T', 200);
+    var first = await Publish(author, Content(title, tags: [child.Id, other.Id]));
     var second = await Publish(author, Content("Chords", tags: [other.Id]));
+    Assert.Equal(first.TutorialId, Assert.Single(await Read<TutorialDto[]>(
+      await Anonymous.GetAsync($"/api/tutorials?name={title}", Ct))).Id);
     await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
       new { name = parent.Name, parentId = child.Id }, Ct), HttpStatusCode.BadRequest);
     await Status(await moderator.PostAsJsonAsync("/api/tutorialtags", new { name = "fingerstyle" }, Ct), HttpStatusCode.Conflict);
@@ -110,6 +162,11 @@ public sealed class TutorialTests : ApiTest
     var or = await Filter("or", new { field = "tagId", value = child.Id }, new { field = "tagId", value = other.Id });
     Assert.Equal(2, or.Length);
     Assert.Contains(or, t => t.Id == second.TutorialId);
+    var empty = new { @operator = "or", items = Array.Empty<object>() };
+    Assert.Equal(first.TutorialId, Assert.Single(await Filter("or", empty, new { field = "tagId", value = child.Id })).Id);
+    Assert.Equal(first.TutorialId, Assert.Single(await Filter("or", new { field = "tagId", value = child.Id },
+      new { @operator = "and", items = new[] { empty } })).Id);
+    Assert.Equal(2, (await Filter("or", empty)).Length);
     var dated = await Filter("and", new { field = "tagId", value = child.Id },
       new { field = "createdAfter", value = DateTime.UtcNow.AddDays(-1).ToString("O") });
     Assert.Equal(first.TutorialId, Assert.Single(dated).Id);
@@ -131,7 +188,6 @@ public sealed class TutorialTests : ApiTest
     using var author = await Member();
     using var voter = await Member("Voter");
     using var excluded = await Member("Excluded");
-    using var moderator = await Member("Moderator", "Moderator");
     var old = (await Publish(author, Content("Old tutorial"))).TutorialId!.Value;
     var recent = (await Publish(author, Content("Recent tutorial"))).TutorialId!.Value;
     await InDatabase(async db =>
@@ -161,16 +217,11 @@ public sealed class TutorialTests : ApiTest
     Assert.True(detail.IsLiked);
     await Status(await excluded.DeleteAsync($"/api/tutorials/{old}/like", Ct), HttpStatusCode.NoContent);
     await Status(await excluded.DeleteAsync($"/api/tutorials/{old}/like", Ct), HttpStatusCode.NoContent);
-    var hidden = await Read<TutorialDto>(await moderator.GetAsync($"/api/tutorials/{old}", Ct));
-    await Status(await moderator.PutAsJsonAsync($"/api/tutorials/{old}/visibility",
-      new { isHidden = true, hidden.RowVersion }, Ct), HttpStatusCode.NoContent);
     var page = await Anonymous.GetAsync("/api/tutorials?sort=likes&pageSize=1", Ct);
-    Assert.Equal(recent, Assert.Single(await Read<TutorialDto[]>(page)).Id);
+    Assert.Equal(old, Assert.Single(await Read<TutorialDto[]>(page)).Id);
     using var pagination = JsonDocument.Parse(Assert.Single(page.Headers.GetValues("Pagination")));
-    Assert.Equal(1, pagination.RootElement.GetProperty("totalItems").GetInt32());
-    await Status(await Anonymous.GetAsync($"/api/tutorials/{old}", Ct), HttpStatusCode.NotFound);
-    await Status(await voter.PutAsync($"/api/tutorials/{old}/like", null, Ct), HttpStatusCode.NotFound);
-    Assert.Equal(old, (await Read<TutorialDto>(await moderator.GetAsync($"/api/tutorials/{old}", Ct))).Id);
+    Assert.Equal(2, pagination.RootElement.GetProperty("totalItems").GetInt32());
+    Assert.Equal(2, (await Read<TutorialDto>(await Anonymous.GetAsync($"/api/tutorials/{old}", Ct))).LikeCount);
 
     async Task<TutorialDto[]> Ranking(string sort)
       => await Read<TutorialDto[]>(await Anonymous.GetAsync($"/api/tutorials?sort={sort}", Ct));

@@ -14,6 +14,7 @@ export default defineConfig((environment) =>
         clearMocks: true,
         restoreMocks: true,
         unstubGlobals: true,
+        server: { deps: { inline: ['@coderline/alphatab'] } },
       },
     },
   ),

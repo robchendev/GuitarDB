@@ -11,9 +11,8 @@ namespace Backend.Repository;
 
 public class TutorialRepository(DataContext context)
 {
-  public IQueryable<Tutorial> Visible(bool moderator = false)
-    => context.Tutorials.Where(t => (!t.IsHidden || moderator)
-      && t.Revisions.Any(r => r.RevisionMetadata.Status == RevisionStatus.Committed));
+  public IQueryable<Tutorial> Visible()
+    => context.Tutorials.Where(t => t.Revisions.Any(r => r.RevisionMetadata.Status == RevisionStatus.Committed));
 
   private static IQueryable<TutorialDto> Project(IQueryable<Tutorial> query, int? userId)
     => query.Select(t => new TutorialDto
@@ -29,27 +28,25 @@ public class TutorialRepository(DataContext context)
       CreatedBy = t.CreatedBy == null ? null : t.CreatedBy.UserName,
       LikeCount = t.Likes.Count(like => !like.User.ExcludeVotes),
       IsLiked = t.Likes.Any(like => like.UserId == userId),
-      IsHidden = t.IsHidden,
-      RowVersion = t.RowVersion,
       SourceUrl = t.SourceUrl,
       SourceRevision = t.SourceRevision
     });
 
-  public Task<TutorialDto?> GetByIdAsync(int id, int? userId, bool moderator = false)
-    => Project(Visible(moderator).Where(t => t.Id == id), userId).SingleOrDefaultAsync();
+  public Task<TutorialDto?> GetByIdAsync(int id, int? userId)
+    => Project(Visible().Where(t => t.Id == id), userId).SingleOrDefaultAsync();
 
-  public async Task<PagedList<TutorialDto>> GetAllAsync(TutorialSearchParams parameters, int? userId, bool moderator)
+  public async Task<PagedList<TutorialDto>> GetAllAsync(TutorialSearchParams parameters, int? userId)
   {
-    var query = Visible(moderator);
+    var query = Visible();
     if (parameters.Id is int id) query = query.Where(t => t.Id == id);
     if (!string.IsNullOrWhiteSpace(parameters.Name))
     {
       var name = parameters.Name.ToLowerInvariant();
       query = query.Where(t => t.Name.ToLower().Contains(name));
     }
-    if (parameters.Filters is { } group)
+    if (parameters.Filters is { } group && BuildPredicate(group) is { } predicate)
     {
-      query = query.Where(BuildPredicate(group));
+      query = query.Where(predicate);
     }
     var since = parameters.Sort switch
     {
@@ -64,7 +61,7 @@ public class TutorialRepository(DataContext context)
     return await PagedList<TutorialDto>.CreateAsync(Project(ordered, userId), parameters.Page, parameters.PageSize);
   }
 
-  private static Expression<Func<Tutorial, bool>> BuildPredicate(FilterNode node)
+  private static Expression<Func<Tutorial, bool>>? BuildPredicate(FilterNode node)
   {
     if (node is FilterCondition condition)
     {
@@ -77,12 +74,12 @@ public class TutorialRepository(DataContext context)
       return condition.Field == "createdAfter" ? t => t.CreatedAt >= date : t => t.CreatedAt <= date;
     }
     var group = (FilterGroup)node;
-    Expression<Func<Tutorial, bool>> result = t => true;
-    var first = true;
+    Expression<Func<Tutorial, bool>>? result = null;
     foreach (var child in group.Items)
     {
       var predicate = BuildPredicate(child);
-      if (first) { result = predicate; first = false; continue; }
+      if (predicate == null) continue;
+      if (result == null) { result = predicate; continue; }
       var right = new ReplaceParameter(predicate.Parameters[0], result.Parameters[0]).Visit(predicate.Body)!;
       result = Expression.Lambda<Func<Tutorial, bool>>(group.Operator == FilterOperator.And
         ? Expression.AndAlso(result.Body, right) : Expression.OrElse(result.Body, right), result.Parameters);
@@ -106,9 +103,8 @@ public class TutorialRepository(DataContext context)
     return ids;
   }
 
-  public Task<TutorialRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId, bool moderator = false)
+  public Task<TutorialRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId)
     => context.TutorialRevisions.Where(r => r.Id == revisionId).VisibleTo(userId)
-      .Where(r => r.Tutorial == null || !r.Tutorial.IsHidden || moderator)
       .Select(r => new TutorialRevisionSnapshotDto
       {
         Id = r.Id,

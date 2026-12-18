@@ -19,7 +19,7 @@ public class EntityDirectoryParams : PaginationParams
   public int? Id { get; set; }
 
   [MaxLength(100, ErrorMessage = "Name cannot be more than 100 characters long.")]
-  public string? Name { get; set; }
+  public virtual string? Name { get; set; }
 }
 
 public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IValidatableObject

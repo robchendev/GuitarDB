@@ -91,6 +91,7 @@ export type EntityDefinition<
   revisionContent: (revision: R) => T;
   directoryFields: EntityField<DirectoryRecord>[];
   detailFields: EntityField<T>[];
+  showNameField?: boolean;
   renderContent?: (record: T) => ReactNode;
   detailSections?: { title: string; fields: EntityField<T>[] }[];
   revisionFields: EntityField<R>[];

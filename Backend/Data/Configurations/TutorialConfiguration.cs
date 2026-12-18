@@ -10,7 +10,6 @@ public class TutorialConfiguration : IEntityTypeConfiguration<Tutorial>
   public void Configure(EntityTypeBuilder<Tutorial> builder)
   {
     builder.Property(e => e.Name).HasMaxLength(200);
-    builder.Property(e => e.Body).HasMaxLength(100_000);
     builder.Property(e => e.RowVersion).IsRowVersion();
     builder.Property(e => e.SourceKey).HasMaxLength(500);
     builder.Property(e => e.SourceUrl).HasMaxLength(2000);
@@ -28,7 +27,6 @@ public class TutorialRevisionConfiguration : IEntityTypeConfiguration<TutorialRe
   public void Configure(EntityTypeBuilder<TutorialRevision> builder)
   {
     builder.Property(e => e.Name).HasMaxLength(200);
-    builder.Property(e => e.Body).HasMaxLength(100_000);
     builder.HasOne(e => e.RevisionMetadata).WithOne(e => e.TutorialRevision)
       .HasForeignKey<TutorialRevision>(e => e.Id).OnDelete(DeleteBehavior.Cascade);
     builder.HasOne(e => e.Tutorial).WithMany(e => e.Revisions)

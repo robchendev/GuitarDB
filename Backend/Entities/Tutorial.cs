@@ -8,7 +8,6 @@ public class Tutorial : BaseTutorialEntity, IRevisableEntity
 {
   public int Id { get; set; }
   public bool IsLocked { get; set; }
-  public bool IsHidden { get; set; }
   public uint RowVersion { get; set; }
   public DateTime CreatedAt { get; set; }
   public int? CreatedById { get; set; }

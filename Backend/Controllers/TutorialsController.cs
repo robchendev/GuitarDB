@@ -19,24 +19,28 @@ public class TutorialsController(TutorialService tutorials, DiscussionService di
     => (await tutorials.GetAllAsync(parameters, Actor)).ToPagedActionResult(Response);
   [AllowAnonymous, HttpGet("{id:int}")]
   public async Task<IActionResult> GetById(int id) => (await tutorials.GetByIdAsync(id, Actor)).ToActionResult();
-  [Authorize, HttpPost]
-  public async Task<IActionResult> Create(TutorialCreateRevisionDto input, [FromQuery] bool draft = false)
+  [Authorize, HttpPost, Consumes("application/json")]
+  [RequestSizeLimit(1024 * 1024)]
+  public async Task<IActionResult> Create(TutorialCreateRevisionDto input, [FromQuery] bool draft = false, CancellationToken ct = default)
   {
     input.SaveAsDraft = draft;
-    return (await tutorials.CreateInitialRevisionAsync(input, Actor)).ToActionResult();
+    return (await tutorials.CreateInitialRevisionAsync(input, Actor, ct: ct)).ToActionResult();
   }
-  [Authorize, HttpPost("{id:int}/revisions")]
-  public async Task<IActionResult> CreateRevision(int id, TutorialCreateRevisionDto input, [FromQuery] bool draft = false)
+  [Authorize, HttpPost("{id:int}/revisions"), Consumes("application/json")]
+  [RequestSizeLimit(1024 * 1024)]
+  public async Task<IActionResult> CreateRevision(int id, TutorialCreateRevisionDto input, [FromQuery] bool draft = false, CancellationToken ct = default)
   {
     input.SaveAsDraft = draft;
-    return (await tutorials.CreateRevisionAsync(id, input, Actor)).ToActionResult();
+    return (await tutorials.CreateRevisionAsync(id, input, Actor, ct: ct)).ToActionResult();
   }
-  [Authorize, HttpPatch("revisions/{revisionId:int}")]
-  public async Task<IActionResult> UpdateRevision(int revisionId, TutorialCreateRevisionDto input, [FromQuery] bool submit = false)
+  [Authorize, HttpPatch("revisions/{revisionId:int}"), Consumes("application/json")]
+  [RequestSizeLimit(1024 * 1024)]
+  public async Task<IActionResult> UpdateRevision(int revisionId, TutorialCreateRevisionDto input, [FromQuery] bool submit = false, CancellationToken ct = default)
   {
     input.SubmitDraft = submit;
-    return (await tutorials.UpdateRevisionAsync(revisionId, input, Actor)).ToActionResult();
+    return (await tutorials.UpdateRevisionAsync(revisionId, input, Actor, ct: ct)).ToActionResult();
   }
+
   [AllowAnonymous, HttpGet("{id:int}/revisions")]
   public async Task<IActionResult> History(int id, [FromQuery] RevisionParams parameters)
     => (await tutorials.GetRevisionExcerptsAsync(parameters, id, Actor)).ToHistoryActionResult(Response, "Tutorial");
@@ -52,9 +56,6 @@ public class TutorialsController(TutorialService tutorials, DiscussionService di
   public async Task<IActionResult> Like(int id) => (await tutorials.SetLikeAsync(id, true, Actor)).ToActionResult();
   [Authorize, HttpDelete("{id:int}/like")]
   public async Task<IActionResult> Unlike(int id) => (await tutorials.SetLikeAsync(id, false, Actor)).ToActionResult();
-  [Authorize(Policy = "RequireModeratorRole"), HttpPut("{id:int}/visibility")]
-  public async Task<IActionResult> Visibility(int id, TutorialVisibilityInput input)
-    => (await tutorials.SetVisibilityAsync(id, input, Actor)).ToActionResult();
 
   [AllowAnonymous, HttpGet("{id:int}/comments")]
   public async Task<IActionResult> Comments(int id, [Range(1, int.MaxValue)] int page = 1,
