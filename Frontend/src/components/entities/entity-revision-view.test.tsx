@@ -57,7 +57,7 @@ describe('EntityRevisionView', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Revision v1 | Guitar #7' }),
+      screen.getByRole('heading', { name: 'Revision 1 | Guitar 7' }),
     ).toBeVisible();
     const entityLink = screen.getByRole('link', { name: '#7' });
     expect(entityLink).toHaveAttribute('href', '/guitars/7');

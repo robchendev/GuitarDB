@@ -199,8 +199,8 @@ export function EntityRevisionView<R extends EntityRevision>({
       <header className={styles.heading}>
         <div>
           <h1>
-            {`Revision ${snapshot.version === null ? snapshot.status : `v${snapshot.version}`}`}
-            {entityId !== null && ` | ${entity.label} #${entityId}`}
+            {`Revision ${snapshot.version ?? snapshot.status}`}
+            {entityId !== null && ` | ${entity.label} ${entityId}`}
           </h1>
           <p className={styles.context}>
             {entityId === null ? (
