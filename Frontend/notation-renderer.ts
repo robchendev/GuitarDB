@@ -51,6 +51,38 @@ class TabBrushGlyph extends Glyph {`,
     'if (this.container.beat.brushType !== 0 && isBrushOwner(this.container.beat)) {\n\t\t\tthis.placeEffect(new ScoreBrushGlyph',
   ],
   [
+    `\t_getBrushInfo(beat) {
+\t\tconst brushInfo = new Int32Array(beat.voice.bar.staff.tuning.length);
+\t\tif (beat.brushType) {
+\t\t\tlet stringUsed = 0;
+\t\t\tlet stringCount = 0;
+\t\t\tfor (const n of beat.notes) {
+\t\t\t\tif (n.isTieDestination) continue;
+\t\t\t\tstringUsed |= 1 << n.string - 1;
+\t\t\t\tstringCount++;
+\t\t\t}
+\t\t\tthis._fillBrushInfo(beat, brushInfo, beat.brushType === 4 || beat.brushType === 2, stringUsed, stringCount, beat.brushDuration);
+\t\t}
+\t\treturn brushInfo;
+\t}`,
+    `\t_getBrushInfo(beat) {
+\t\tconst brushInfo = new Int32Array(beat.voice.bar.staff.tuning.length);
+\t\tconst brushBeat = brushBeats(beat).find(other =>
+\t\t\tother.brushType !== 0 && (beat.brushType === 0 || other.brushType === beat.brushType));
+\t\tif (brushBeat) {
+\t\t\tlet stringUsed = 0;
+\t\t\tlet stringCount = 0;
+\t\t\tfor (const n of brushBeat.notes.concat(brushAttackNotes(brushBeat))) {
+\t\t\t\tif (n.isTieDestination || (stringUsed & 1 << n.string - 1) !== 0) continue;
+\t\t\t\tstringUsed |= 1 << n.string - 1;
+\t\t\t\tstringCount++;
+\t\t\t}
+\t\t\tthis._fillBrushInfo(beat, brushInfo, brushBeat.brushType === 4 || brushBeat.brushType === 2, stringUsed, stringCount, brushBeat.brushDuration);
+\t\t}
+\t\treturn brushInfo;
+\t}`,
+  ],
+  [
     '\t\tconst barOccurence = /* @__PURE__ */ new Map();\n\t\twhile (!controller.finished) {',
     `\t\tconst barOccurence = /* @__PURE__ */ new Map();
 \t\tconst playbackWork = score.masterBars.map((_, index) => {
