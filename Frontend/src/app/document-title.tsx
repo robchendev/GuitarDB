@@ -13,6 +13,7 @@ export function DocumentTitle() {
       const main = document.getElementById('main-content');
       const heading = main?.querySelector('h1, h2');
       const name = (
+        heading?.getAttribute('data-document-title') ??
         heading?.textContent ??
         (main?.querySelector('[role="alert"]')
           ? 'Error'
@@ -31,6 +32,8 @@ export function DocumentTitle() {
         childList: true,
         characterData: true,
         subtree: true,
+        attributes: true,
+        attributeFilter: ['data-document-title'],
       });
       // Watch heading replacement without subscribing to editor/render internals.
       for (

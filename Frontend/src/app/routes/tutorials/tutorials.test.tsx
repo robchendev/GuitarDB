@@ -323,10 +323,6 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
       return Promise.resolve(
         json({ ...older, body: compressedBody(older.body) }),
       );
-    if (url.pathname === '/api/tutorials/7')
-      return Promise.resolve(
-        json({ ...tutorialResponse, name: 'Current "Fingerstyle" title' }),
-      );
     if (url.pathname === '/api/tutorials/7/revisions/diff')
       return Promise.resolve(
         json({
@@ -363,15 +359,9 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
     (_, element) =>
       element?.tagName === 'PRE' && element.textContent === newer.body,
   );
-  expect(
-    await screen.findByRole('heading', {
-      name: 'Revision 2 Current "Fingerstyle" title',
-    }),
-  ).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
   await waitFor(() =>
-    expect(document.title).toBe(
-      'Revision 2 Current "Fingerstyle" title | GuitarDB',
-    ),
+    expect(document.title).toBe(`Revision 2 | ${newer.name} | GuitarDB`),
   );
   expect(
     queryClient.getQueryData(['tutorials', 'diff', 7, 12, 11]),
@@ -391,7 +381,12 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
       60,
     ) +
     'Étude 🎸\t  \r\n';
+  newer.name = 'Renamed "fingerstyle" snapshot';
   await queryClient.invalidateQueries();
+  expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
+  await waitFor(() =>
+    expect(document.title).toBe(`Revision 2 | ${newer.name} | GuitarDB`),
+  );
   for (const body of [older.body, newer.body]) {
     const source = await screen.findByText(
       (_, element) =>
