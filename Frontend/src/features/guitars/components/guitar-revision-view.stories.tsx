@@ -83,7 +83,6 @@ const meta = {
     ready: true,
     entity: guitarDefinition,
     entityId: null,
-    entityName: initial.name,
   },
   render: (args) => (
     <MemoryRouter initialEntries={['/guitars/new/revisions/11']}>
@@ -100,7 +99,6 @@ export const Comparison: Story = {
   args: {
     snapshot: newer,
     entityId: 7,
-    entityName: older.name,
     older,
     newer,
     compared: true,
@@ -130,7 +128,6 @@ export const HistoricalRevision: Story = {
   args: {
     snapshot: older,
     entityId: 7,
-    entityName: older.name,
     newer: older,
     editable: false,
     revertible: true,
