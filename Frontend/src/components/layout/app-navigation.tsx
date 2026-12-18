@@ -11,6 +11,7 @@ import {
 } from 'react-icons/md';
 import { Link, NavLink, useLocation } from 'react-router';
 
+import { Logo } from '@/components/ui/logo';
 import { editorSignInPath } from '@/config/paths';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import { useTheme } from '@/hooks/use-theme';
@@ -137,7 +138,10 @@ export function AppNavigation({
           </button>
           <div className={styles.brandGroup}>
             <h1 className={styles.brand}>
-              <Link to="/">GuitarDB</Link>
+              <Link to="/" className={styles.brandContent}>
+                <Logo />
+                GuitarDB
+              </Link>
             </h1>
             {isAdmin && /^\/admin(?:\/|$)/.test(location.pathname) && (
               <span className={styles.badge}>Admin</span>
@@ -231,7 +235,11 @@ export function AppNavigation({
               <MdClose aria-hidden="true" />
             </button>
             <div className={styles.sidebarBrand}>
-              <h2 className={styles.brand} id={titleId}>
+              <h2
+                className={`${styles.brand} ${styles.brandContent}`}
+                id={titleId}
+              >
+                <Logo />
                 GuitarDB
               </h2>
               <button
