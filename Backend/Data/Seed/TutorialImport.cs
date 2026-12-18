@@ -78,6 +78,7 @@ public static class TutorialImport
     await context.SaveChangesAsync();
 
     var content = new TutorialRevisionContent(context);
+    var created = new List<(Tutorial Tutorial, TutorialRevision Snapshot, TutorialCreateRevisionDto Input)>();
     foreach (var (entry, body) in imports)
     {
       var input = new TutorialCreateRevisionDto
@@ -117,8 +118,41 @@ public static class TutorialImport
         Tutorial = tutorial
       });
       await context.SaveChangesAsync();
+      created.Add((tutorial, snapshot, input));
     }
+
+    // Forward links need the IDs generated for every new tutorial.
+    var tutorialIds = await context.TutorialImportRecords.ToDictionaryAsync(record => record.SourceKey, record => record.TutorialId);
+    foreach (var (tutorial, snapshot, input) in created)
+    {
+      input.Body = WithTutorialLinks(input.Body, tutorialIds);
+      if (await content.ValidateAsync(input, tutorial) is { } validationError)
+        throw new InvalidOperationException($"Tutorial import rejected {tutorial.SourceKey}: {validationError}");
+      content.UpdateSnapshot(snapshot, input);
+      content.Apply(snapshot, tutorial);
+    }
+    await context.SaveChangesAsync();
     if (transaction != null) await transaction.CommitAsync();
+  }
+
+  private static string WithTutorialLinks(string body, IReadOnlyDictionary<string, int?> tutorialIds)
+  {
+    const string prefix = "/tutorials/";
+    var links = Markdown.Parse(body, Pipeline).Descendants<LinkInline>()
+      .Where(link => !link.IsImage && link.Url?.StartsWith(prefix, StringComparison.Ordinal) == true)
+      .OrderByDescending(link => link.UrlSpan.Start);
+    foreach (var link in links)
+    {
+      var url = link.Url!;
+      var suffixIndex = url.IndexOfAny(['?', '#']);
+      var number = suffixIndex < 0 ? url[prefix.Length..] : url[prefix.Length..suffixIndex];
+      var sourceKey = $"guitardex:techniques:{number}";
+      if (!tutorialIds.TryGetValue(sourceKey, out var id) || id == null)
+        throw new InvalidOperationException($"Tutorial import link target {sourceKey} does not exist.");
+      var suffix = suffixIndex < 0 ? string.Empty : url[suffixIndex..];
+      body = body[..link.UrlSpan.Start] + $"/tutorials/{id.Value}{suffix}" + body[(link.UrlSpan.End + 1)..];
+    }
+    return body;
   }
 
   private static string WithNotation(ImportEntry entry, int number, string sourceText)
