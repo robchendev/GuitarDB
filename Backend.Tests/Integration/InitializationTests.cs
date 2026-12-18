@@ -325,14 +325,15 @@ public sealed class InitializationTests
     await using (var context = database.CreateContext())
     {
       await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
-      context.Guitars.Add(new Guitar { Name = "Existing guitar data" });
+      context.ForumThreads.Add(new ForumThread { Title = "Existing forum data", Boards = ["general"] });
       await context.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
     using var host = Host(database, "Development", "Valid-test-password-42");
     var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
     Assert.Contains("requires an empty", error.Message);
     await using var after = database.CreateContext();
-    Assert.Equal("Existing guitar data", (await after.Guitars.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Name);
+    Assert.Equal("Existing forum data", (await after.ForumThreads.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Title);
+    Assert.Empty(await after.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await after.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
