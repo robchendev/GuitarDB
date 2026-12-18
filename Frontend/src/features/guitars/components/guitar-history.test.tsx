@@ -12,7 +12,7 @@ describe('public guitar history', () => {
     const response = page([
       { ...revision, parentRevisionId: 10, version: 2, status: 'Committed' },
     ]);
-    response.headers.set('Guitar-Name', 'Named guitar');
+    response.headers.set('Guitar-Name', 'Named "guitar"');
     vi.mocked(fetch).mockResolvedValue(response);
     renderRoute(
       <EntityHistory entity={guitarDefinition} />,
@@ -21,7 +21,7 @@ describe('public guitar history', () => {
     );
     expect(
       await screen.findByRole('heading', {
-        name: 'Revision History for Guitar "Named guitar"',
+        name: 'Revision History for Named "guitar"',
       }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'r11' })).toHaveAttribute(

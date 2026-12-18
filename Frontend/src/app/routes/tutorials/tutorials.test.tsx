@@ -14,6 +14,8 @@ import {
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 
+import { DocumentTitle } from '../../document-title';
+
 import CreateTutorialRoute from './create';
 import EditTutorialRoute from './edit';
 import TutorialRoute from './tutorial';
@@ -122,7 +124,10 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
   });
   const user = userEvent.setup();
   renderRoute(
-    <CreateTutorialRoute />,
+    <main id="main-content">
+      <DocumentTitle />
+      <CreateTutorialRoute />
+    </main>,
     '/tutorials/create',
     '/tutorials/create',
     [
@@ -136,6 +141,7 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
     screen.getByRole('textbox', { name: 'Title' }),
     'Fingerstyle basics',
   );
+  expect(document.title).toBe('Create tutorial | GuitarDB');
   fireEvent.change(
     screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
     {
@@ -197,7 +203,10 @@ it('saves and submits changed tutorial drafts with plaintext input', async () =>
   });
   const user = userEvent.setup();
   renderRoute(
-    <EditTutorialRoute />,
+    <main id="main-content">
+      <DocumentTitle />
+      <EditTutorialRoute />
+    </main>,
     '/tutorials/7/edit',
     '/tutorials/:id/edit',
     [
@@ -211,7 +220,12 @@ it('saves and submits changed tutorial drafts with plaintext input', async () =>
   expect(
     screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
   ).toHaveValue(tutorial.body);
-  expect(screen.getByRole('heading', { name: 'Edit Tutorial' })).toBeVisible();
+  expect(
+    screen.getByRole('heading', { name: `Edit ${tutorial.name}` }),
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(document.title).toBe(`Edit ${tutorial.name} | GuitarDB`),
+  );
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeDisabled();
   await user.clear(title);
   await user.type(title, 'Updated tutorial');
