@@ -6,11 +6,11 @@ namespace Backend.DTOs;
 
 public class PickupCreateRevisionDto : BaseRevisionDto
 {
-  [Range(1, int.MaxValue)]
-  public int? BrandId { get; set; }
-
   [Required(AllowEmptyStrings = true), MaxLength(100)]
   public required string Name { get; set; }
+
+  [Range(1, int.MaxValue)]
+  public int? BrandId { get; set; }
 
   [EnumDataType(typeof(PickupType))]
   public PickupType? Type { get; set; }

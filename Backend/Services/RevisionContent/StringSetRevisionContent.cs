@@ -25,22 +25,19 @@ public class StringSetRevisionContent(DataContext context, IStringSetRepository 
   public int? GetEntityId(StringSetRevision revision) => revision.StringSetId;
 
   public Task<string?> ValidateAsync(StringSetCreateRevisionDto input, StringSet? entity)
-    => ValidateContentAsync(input.BrandId, input.Name, input.WrapMaterial, input.Gauge, entity?.Id);
+    => ValidateContentAsync(input.Name, input.BrandId, entity?.Id);
 
   public Task<string?> ValidateDraftAsync(StringSetCreateRevisionDto input, StringSet? entity)
     => ValidateBrandAsync(input.BrandId);
 
   public Task<string?> ValidateCommitAsync(StringSetRevision revision)
-    => ValidateContentAsync(revision.BrandId, revision.Name, revision.WrapMaterial, revision.Gauge, revision.StringSetId);
+    => ValidateContentAsync(revision.Name, revision.BrandId, revision.StringSetId);
 
-  private async Task<string?> ValidateContentAsync(int? brandId, string name, string material, string gauge, int? entityId)
+  private async Task<string?> ValidateContentAsync(string name, int? brandId, int? entityId)
   {
-    if (brandId is not int id) return "Select a string set brand.";
     if (string.IsNullOrWhiteSpace(name)) return "String set model is required.";
-    if (string.IsNullOrWhiteSpace(material)) return "String set wrap material is required.";
-    if (string.IsNullOrWhiteSpace(gauge)) return "String set gauge is required.";
     return await ValidateBrandAsync(brandId)
-      ?? (await stringSets.ExistsAsync(id, name.Trim(), entityId) ? $"String set '{name.Trim()}' already exists for this brand." : null);
+      ?? (await stringSets.ExistsAsync(name.Trim(), brandId, entityId) ? $"String set '{name.Trim()}' already exists for this brand." : null);
   }
 
   private async Task<string?> ValidateBrandAsync(int? brandId)
@@ -51,7 +48,7 @@ public class StringSetRevisionContent(DataContext context, IStringSetRepository 
 
   private static bool HasContentChanges(BaseStringSetEntity content, StringSetCreateRevisionDto input)
     => content.BrandId != input.BrandId || content.Name != input.Name.Trim()
-      || content.WrapMaterial != input.WrapMaterial.Trim() || content.Gauge != input.Gauge.Trim()
+      || content.WrapMaterial != (input.WrapMaterial ?? "").Trim() || content.Gauge != (input.Gauge ?? "").Trim()
       || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description);
 
   public StringSetRevision CreateSnapshot(int metadataId, StringSet? entity, StringSetCreateRevisionDto input)
@@ -65,8 +62,8 @@ public class StringSetRevisionContent(DataContext context, IStringSetRepository 
   {
     revision.BrandId = input.BrandId;
     revision.Name = input.Name.Trim();
-    revision.WrapMaterial = input.WrapMaterial.Trim();
-    revision.Gauge = input.Gauge.Trim();
+    revision.WrapMaterial = (input.WrapMaterial ?? "").Trim();
+    revision.Gauge = (input.Gauge ?? "").Trim();
     revision.Description = RevisionText.NormalizeDescription(input.Description);
   }
 
