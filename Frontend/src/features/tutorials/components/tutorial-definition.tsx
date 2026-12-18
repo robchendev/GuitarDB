@@ -109,7 +109,12 @@ export const tutorialDefinition: EntityDefinition<
       label: 'Body',
       value: (record) => <MarkdownBody body={record.body} />,
       compare: (before, after) => {
-        const changes = diffWordsWithSpace(before.body, after.body);
+        const changes = diffWordsWithSpace(before.body, after.body, {
+          maxEditLength: 256,
+        }) ?? [
+          { value: before.body, removed: true, added: false },
+          { value: after.body, removed: false, added: true },
+        ];
         return {
           before: <TutorialBodyDiff changes={changes} newer={false} />,
           after: <TutorialBodyDiff changes={changes} newer />,
