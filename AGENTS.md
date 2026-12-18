@@ -53,7 +53,7 @@ Before adding a branch, identify the current requirement or demonstrated failure
 - Use functional React components and hooks, with React Hook Form/Zod for forms.
 - Every GitHub issue created for this repo must be linked to the [GuitarDB project board](https://github.com/users/robchendev/projects/4) (project number `4`, owner `robchendev`). After creating an issue, run: `gh project item-add 4 --owner robchendev --url <issue-url>`
 - Push only with explicit user approval, or as a cloud agent pushing its own task branch to open a PR. Ask before any force-push or history rewrite on pushed commits. Give a new branch its own upstream with `git branch --unset-upstream` then `git push -u origin <branch>`.
-- Assert the actual resulting behavior in tests, treating an absence-only check (a name/flag/step is merely gone) as insufficient, since that passes for any reason, including never existing. Remove obsolete assertions together with the code they tested.
+- Keep assertions focused on expected behavior and the test’s stated purpose. Do not add unrelated checks merely to cover code changes or broaden test descriptions to justify them. Assert resulting behavior rather than absence alone, and remove obsolete assertions and their orphaned setup.
 - Verify the symptom, diagnosis, and fix independently against real inputs and the actual code path before coding, and report back if it doesn't reproduce.
 - For `.md`-only edits, verify they match the code and stay consistent with related docs (this file, `.agents/skills/`, READMEs); run tests too once the change touches code.
 
