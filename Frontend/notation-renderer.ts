@@ -28,7 +28,7 @@ class TabBrushGlyph extends Glyph {`,
     `\t\tconst startY = cy + this.x + tabBarRenderer.getNoteY(this._beat.maxStringNote, 1);
 \t\tconst endY = cy + this.y + tabBarRenderer.getNoteY(this._beat.minStringNote, 3);`,
     `\t\tconst notes = brushAttackNotes(this._beat);
-\t\tconst startY = cy + this.x + Math.min(tabBarRenderer.getNoteY(this._beat.maxStringNote, 1),
+\t\tconst startY = cy + this.y + Math.min(tabBarRenderer.getNoteY(this._beat.maxStringNote, 1),
 \t\t\t...notes.map(note => tabBarRenderer.getNoteY(note, 1)));
 \t\tconst endY = cy + this.y + Math.max(tabBarRenderer.getNoteY(this._beat.minStringNote, 3),
 \t\t\t...notes.map(note => tabBarRenderer.getNoteY(note, 3)));`,
