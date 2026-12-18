@@ -339,7 +339,10 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
     throw new Error(`Unexpected request: ${url.pathname}`);
   });
   renderRoute(
-    <TutorialRevisionRoute />,
+    <main id="main-content">
+      <DocumentTitle />
+      <TutorialRevisionRoute />
+    </main>,
     '/tutorials/7/revisions/12/11',
     '/tutorials/:id/revisions/:revisionId1/:revisionId2',
   );
@@ -356,7 +359,12 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
     (_, element) =>
       element?.tagName === 'PRE' && element.textContent === newer.body,
   );
-  expect(screen.getByRole('heading', { name: 'Revision v2' })).toBeVisible();
+  expect(
+    screen.getByRole('heading', { name: 'Revision v2 for Tutorial #7' }),
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(document.title).toBe('Revision v2 for Tutorial #7 | GuitarDB'),
+  );
   expect(
     queryClient.getQueryData(['tutorials', 'diff', 7, 12, 11]),
   ).toMatchObject({
