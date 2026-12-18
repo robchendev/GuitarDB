@@ -36,11 +36,11 @@ public static class HostExtensions
     await context.Database.MigrateAsync();
     await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
     // Roles are committed with the seeds, so a failed first initialization can still be retried.
-    var seedStagingSamples = environment.IsStaging()
+    var seedStagingData = environment.IsStaging()
       && !await context.Roles.AnyAsync()
       && !await HasEntriesOrUsersAsync(context);
     await Seed.SeedRoles(services.GetRequiredService<RoleManager<Role>>());
-    if (seedDevelopmentData)
+    if (seedDevelopmentData || seedStagingData)
     {
       if (await HasEntriesOrUsersAsync(context))
         throw new InvalidOperationException("Development seeding requires an empty entity and user database. Existing data was not changed.");
@@ -53,7 +53,7 @@ public static class HostExtensions
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
       await Seed.SeedMaterialsAsync(context);
-      await DevelopmentSeedData.InitializeAsync(context, services, admin);
+      await SeedData.InitializeAsync(context, services, admin);
     }
     else
     {
@@ -62,8 +62,6 @@ public static class HostExtensions
 
     await Seed.SeedCountriesAsync(context);
     await Seed.SeedMaterialConstructionGradesAsync(context);
-    if (seedStagingSamples)
-      await StagingSampleData.InitializeAsync(context);
     await TutorialImport.InitializeAsync(context);
 
     await transaction.CommitAsync();

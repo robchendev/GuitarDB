@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Data.Seed;
 
-internal static class DevelopmentSeedData
+internal static class SeedData
 {
   public static async Task InitializeAsync(DataContext context, IServiceProvider services, User admin)
   {
