@@ -72,5 +72,6 @@ public static class HostExtensions
   private static async Task<bool> HasEntriesOrUsersAsync(DataContext context)
     => await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
       || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync()
-      || await context.Guitarists.AnyAsync() || await context.Pickups.AnyAsync() || await context.StringSets.AnyAsync();
+      || await context.Guitarists.AnyAsync() || await context.Pickups.AnyAsync() || await context.StringSets.AnyAsync()
+      || await context.ForumThreads.AnyAsync();
 }
