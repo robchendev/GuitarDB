@@ -7,7 +7,7 @@ public class PickupExcerptDto : IHasId
   public required int Id { get; set; }
   public BrandExcerptDto? Brand { get; set; }
   public required string Name { get; set; }
-  public required string Type { get; set; }
+  public string? Type { get; set; }
 }
 
 public class PickupDto : PickupExcerptDto
