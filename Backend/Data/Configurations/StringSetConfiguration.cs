@@ -14,7 +14,7 @@ public class StringSetConfiguration : IEntityTypeConfiguration<StringSet>
     builder.Property(s => s.Description).HasMaxLength(2000);
     builder.Property(s => s.RowVersion).IsRowVersion();
     builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
-    builder.HasIndex(nameof(StringSet.BrandId), "NormalizedName").IsUnique();
+    builder.HasIndex(nameof(StringSet.BrandId), "NormalizedName").IsUnique().AreNullsDistinct(false);
     builder.HasOne(s => s.Brand).WithMany(b => b.StringSets)
       .HasForeignKey(s => s.BrandId).OnDelete(DeleteBehavior.ClientSetNull);
   }

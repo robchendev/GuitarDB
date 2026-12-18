@@ -44,7 +44,7 @@ public class StringSetRepository(DataContext context) : IStringSetRepository
       parameters.Page, parameters.PageSize);
   }
 
-  public Task<bool> ExistsAsync(int brandId, string name, int? excludeId)
+  public Task<bool> ExistsAsync(int? brandId, string name, int? excludeId)
   {
     var normalizedName = name.ToLowerInvariant();
     return context.StringSets.AnyAsync(s => s.Id != excludeId && s.BrandId == brandId

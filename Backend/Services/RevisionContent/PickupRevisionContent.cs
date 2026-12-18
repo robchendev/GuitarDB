@@ -36,11 +36,10 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
 
   private async Task<string?> ValidateContentAsync(int? brandId, string name, PickupType? type, int? entityId)
   {
-    if (brandId is not int id) return "Select a pickup brand.";
     if (string.IsNullOrWhiteSpace(name)) return "Pickup model is required.";
-    if (type is not { } value || !Enum.IsDefined(value)) return "Select a pickup type.";
+    if (type is { } value && !Enum.IsDefined(value)) return "Invalid pickup type.";
     return await ValidateBrandAsync(brandId)
-      ?? (await pickups.ExistsAsync(id, name.Trim(), entityId) ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
+      ?? (await pickups.ExistsAsync(brandId, name.Trim(), entityId) ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
   }
 
   private async Task<string?> ValidateBrandAsync(int? brandId)

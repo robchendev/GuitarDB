@@ -105,7 +105,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
           Id = p.PickupId,
           Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
           Name = p.Pickup.Name,
-          Type = p.Pickup.Type!.Value.ToString()
+          Type = p.Pickup.Type.HasValue ? p.Pickup.Type.Value.ToString() : null
         }).ToList() : new List<PickupExcerptDto>(),
       StringSet = includeBase && g.StringSet != null ? new StringSetExcerptDto
       {
@@ -197,7 +197,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
             Id = p.PickupId,
             Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
             Name = p.Pickup.Name,
-            Type = p.Pickup.Type!.Value.ToString()
+            Type = p.Pickup.Type.HasValue ? p.Pickup.Type.Value.ToString() : null
           }).ToList(),
         StringSet = r.StringSet == null ? null : new StringSetExcerptDto
         {
