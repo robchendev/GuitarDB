@@ -323,6 +323,10 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
       return Promise.resolve(
         json({ ...older, body: compressedBody(older.body) }),
       );
+    if (url.pathname === '/api/tutorials/7')
+      return Promise.resolve(
+        json({ ...tutorialResponse, name: 'Current "Fingerstyle" title' }),
+      );
     if (url.pathname === '/api/tutorials/7/revisions/diff')
       return Promise.resolve(
         json({
@@ -360,10 +364,14 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
       element?.tagName === 'PRE' && element.textContent === newer.body,
   );
   expect(
-    screen.getByRole('heading', { name: 'Revision 2 | Tutorial 7' }),
+    await screen.findByRole('heading', {
+      name: 'Revision 2 Current "Fingerstyle" title',
+    }),
   ).toBeVisible();
   await waitFor(() =>
-    expect(document.title).toBe('Revision 2 | Tutorial 7 | GuitarDB'),
+    expect(document.title).toBe(
+      'Revision 2 Current "Fingerstyle" title | GuitarDB',
+    ),
   );
   expect(
     queryClient.getQueryData(['tutorials', 'diff', 7, 12, 11]),

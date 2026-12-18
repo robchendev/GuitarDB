@@ -94,6 +94,7 @@ function Paragraphs({ value }: { value: ReactNode }) {
 export function EntityRevisionView<R extends EntityRevision>({
   entity,
   entityId,
+  entityName,
   snapshot,
   older,
   newer,
@@ -106,6 +107,7 @@ export function EntityRevisionView<R extends EntityRevision>({
 }: {
   entity: Frame & { revisionFields: EntityField<R>[] };
   entityId: number | null;
+  entityName: string | undefined;
   snapshot: R;
   older: R | undefined;
   newer: R;
@@ -200,7 +202,7 @@ export function EntityRevisionView<R extends EntityRevision>({
         <div>
           <h1>
             {`Revision ${snapshot.version ?? snapshot.status}`}
-            {entityId !== null && ` | ${entity.label} ${entityId}`}
+            {entityName && ` ${entityName}`}
           </h1>
           <p className={styles.context}>
             {entityId === null ? (

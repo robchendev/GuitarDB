@@ -1,8 +1,14 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { setCurrentUser } from '@/stores/session';
-import { json, requestUrl, revision, sessionUser } from '@/testing/fixtures';
+import {
+  guitar,
+  json,
+  requestUrl,
+  revision,
+  sessionUser,
+} from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 import { readableDate } from '@/utils/dates';
 import { EntityRevision } from '@/components/entities/entity-revision';
@@ -88,9 +94,18 @@ describe('revision comparison views', () => {
   );
 
   it('uses the explicit comparison rather than silently replacing it with the parent', async () => {
-    const snapshot = { ...revision, parentRevisionId: 8 };
+    const snapshot = {
+      ...revision,
+      version: 2,
+      status: 'Committed',
+      parentRevisionId: 8,
+    };
     vi.mocked(fetch).mockImplementation((input) => {
       const url = new URL(requestUrl(input));
+      if (url.pathname === '/api/guitars/7')
+        return Promise.resolve(
+          json({ ...guitar, name: 'Current "renamed" guitar' }),
+        );
       if (url.pathname.endsWith('/diff'))
         return Promise.resolve(
           json({
@@ -98,7 +113,7 @@ describe('revision comparison views', () => {
             rowVersion: 42,
             changes: {
               id: { old: 9, new: 11 },
-              version: { old: 1, new: null },
+              version: { old: 1, new: 2 },
               createdAt: { old: revision.createdAt, new: revision.createdAt },
               createdBy: { old: 'Author', new: 'Author' },
               comment: { old: 'Original', new: revision.comment },
@@ -134,6 +149,11 @@ describe('revision comparison views', () => {
       '/guitars/:id/revisions/:revisionId1/:revisionId2',
     );
     const table = await screen.findByRole('table', { name: 'Guitar revision' });
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Revision 2 Current "renamed" guitar',
+      }),
+    ).toBeVisible();
     const action = within(table).getByRole('row', {
       name: /Last recorded action/,
     });
@@ -174,6 +194,9 @@ describe('revision comparison views', () => {
     );
     await screen.findByRole('table', { name: 'Guitar revision' });
     expect(
+      screen.getByRole('heading', { name: `Revision Draft ${revision.name}` }),
+    ).toBeVisible();
+    expect(
       screen.getByRole('link', { name: 'Edit This Revision' }),
     ).toHaveAttribute('href', '/guitars/new/revisions/11/edit');
     expect(
@@ -198,9 +221,16 @@ describe('revision comparison views', () => {
   });
 
   it('keeps access failures actionable', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      json('Revision not found or user has no access', 404),
-    );
+    let available = false;
+    vi.mocked(fetch).mockImplementation((input) => {
+      if (new URL(requestUrl(input)).pathname === '/api/guitars/7')
+        return Promise.resolve(json('Current guitar unavailable', 404));
+      return Promise.resolve(
+        available
+          ? json({ ...revision, version: 1, status: 'Committed' })
+          : json('Revision not found or user has no access', 404),
+      );
+    });
     renderRoute(
       <EntityRevision entity={guitarDefinition} />,
       '/guitars/7/revisions/11',
@@ -211,5 +241,12 @@ describe('revision comparison views', () => {
     );
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    available = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('table', { name: 'Guitar revision' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Current guitar unavailable',
+    );
+    expect(screen.getByRole('heading', { name: 'Revision 1' })).toBeVisible();
   });
 });
