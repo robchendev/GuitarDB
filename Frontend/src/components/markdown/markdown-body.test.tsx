@@ -31,18 +31,17 @@ describe('MarkdownBody', () => {
   });
 
   it('passes inline source and options to the notation renderer', async () => {
-    render(
-      <MarkdownBody
-        body={
-          'Before notation.\n\n```tab\nwrist-thump: enabled\nthumb-slap: disabled\n---\n. 3.3.4\n```\n\nAfter notation.'
-        }
-      />,
-    );
-    expect(
-      await screen.findByRole('figure', { name: 'Notation' }),
-    ).toHaveTextContent('. 3.3.4{"wristThump":true,"thumbSlap":false}');
-    expect(screen.getByText('Before notation.')).toBeInTheDocument();
-    expect(screen.getByText('After notation.')).toBeInTheDocument();
+    const body =
+      'Before notation.\r\n\r\n```tab\r\nwrist-thump: enabled\r\nthumb-slap: disabled\r\n---\r\n. 3.3.4\r\n```\r\n\r\nAfter notation.';
+    const { rerender } = render(<MarkdownBody body={body} />);
+    for (const prefix of ['', '\uFEFF']) {
+      rerender(<MarkdownBody body={`${prefix}${body}`} />);
+      expect(
+        await screen.findByRole('figure', { name: 'Notation' }),
+      ).toHaveTextContent('. 3.3.4{"wristThump":true,"thumbSlap":false}');
+      expect(screen.getByText('Before notation.')).toBeInTheDocument();
+      expect(screen.getByText('After notation.')).toBeInTheDocument();
+    }
   });
 
   it('recognizes mixed-case legacy video fences', () => {

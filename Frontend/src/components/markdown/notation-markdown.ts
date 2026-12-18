@@ -4,6 +4,16 @@ import type { Nodes } from 'mdast';
 import { parseNotationFence } from './notation-options';
 import type { NotationDiagnostic } from './notation-import';
 
+export function markdownSourceRange(body: string, position: Nodes['position']) {
+  const start = position?.start.offset;
+  const end = position?.end.offset;
+  // Unified omits one leading BOM from its source coordinates.
+  const offset = body.startsWith('\uFEFF') ? 1 : 0;
+  return start === undefined || end === undefined
+    ? null
+    : { start: start + offset, end: end + offset };
+}
+
 export function tutorialNotation(body: string) {
   let blockCount = 0;
   let sourceLength = 0;
@@ -12,13 +22,13 @@ export function tutorialNotation(body: string) {
   const sources: { source: string; start: number }[] = [];
   const visit = (node: Nodes) => {
     if (node.type === 'code' && node.lang?.toLowerCase() === 'tab') {
-      const start = node.position?.start.offset;
-      const end = node.position?.end.offset;
+      const range = markdownSourceRange(body, node.position);
       const notation =
-        start === undefined || end === undefined || node.meta
+        !range || node.meta
           ? null
-          : parseNotationFence(body.slice(start, end));
-      if (notation && start !== undefined && end !== undefined) {
+          : parseNotationFence(body.slice(range.start, range.end));
+      if (notation && range) {
+        const { start, end } = range;
         blockCount++;
         sourceLength += notation.source.length;
         const raw = body.slice(start, end);

@@ -3,6 +3,7 @@ import { createContext, lazy, Suspense, useContext } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 import styles from './markdown-body.module.css';
+import { markdownSourceRange } from './notation-markdown';
 import { parseNotationFence } from './notation-options';
 import { NotationError } from './notation-error';
 import { httpsUrl, youtubeVideoId } from './youtube';
@@ -103,14 +104,10 @@ const components: Components = {
           typeof name === 'string' && name.toLowerCase() === 'language-tab',
       )
     ) {
+      const range = markdownSourceRange(source, node?.position);
       const notation =
-        node?.position && !code.data?.meta
-          ? parseNotationFence(
-              source.slice(
-                node.position.start.offset,
-                node.position.end.offset,
-              ),
-            )
+        range && !code.data?.meta
+          ? parseNotationFence(source.slice(range.start, range.end))
           : null;
       if (notation)
         return (

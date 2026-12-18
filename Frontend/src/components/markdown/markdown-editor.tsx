@@ -62,7 +62,7 @@ export function MarkdownEditor({
 }) {
   const id = useId();
   const textarea = useRef<HTMLTextAreaElement | null>(null);
-  const latest = useRef(value);
+  const latest = useRef('');
   const selection = useRef<Selection | null>(null);
   const insertion = useRef<Selection | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -73,13 +73,15 @@ export function MarkdownEditor({
   useEffect(() => () => controller.current?.abort(), []);
 
   useLayoutEffect(() => {
-    if (insertion.current && latest.current !== value)
+    if (!textarea.current) return;
+    const next = textarea.current.value;
+    if (insertion.current && latest.current !== next)
       insertion.current = moveSelection(
         insertion.current,
         latest.current,
-        value,
+        next,
       );
-    latest.current = value;
+    latest.current = next;
   }, [value]);
 
   function rememberSelection(element: HTMLTextAreaElement) {
