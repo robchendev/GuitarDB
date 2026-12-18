@@ -290,7 +290,7 @@ export function MarkdownEditor({
             ref={textarea}
           />
         </NotationSource>
-        {validationFeedback}
+        {!preview && validationFeedback}
         <label className={styles.upload}>
           Tab file (.gp, .gpx, .gp5, .gp4, .gp3, .xml, .musicxml, .mxl)
           <input
