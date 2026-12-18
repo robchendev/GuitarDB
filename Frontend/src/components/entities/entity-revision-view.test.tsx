@@ -45,6 +45,7 @@ describe('EntityRevisionView', () => {
         <EntityRevisionView
           entity={entity}
           entityId={7}
+          entityName={'Renamed "114ce"'}
           snapshot={snapshot}
           older={undefined}
           newer={snapshot}
@@ -57,7 +58,7 @@ describe('EntityRevisionView', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Revision 1 | Guitar 7' }),
+      screen.getByRole('heading', { name: 'Revision 1 Renamed "114ce"' }),
     ).toBeVisible();
     const entityLink = screen.getByRole('link', { name: '#7' });
     expect(entityLink).toHaveAttribute('href', '/guitars/7');
@@ -78,6 +79,7 @@ describe('EntityRevisionView', () => {
         <EntityRevisionView
           entity={entity}
           entityId={null}
+          entityName={draft.name}
           snapshot={draft}
           older={undefined}
           newer={draft}
@@ -90,7 +92,7 @@ describe('EntityRevisionView', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Revision Draft' }),
+      screen.getByRole('heading', { name: 'Revision Draft 114ce' }),
     ).toBeVisible();
     expect(screen.getByText(/New guitar proposal/)).toBeVisible();
     expect(screen.queryByRole('link', { name: /^#/ })).not.toBeInTheDocument();

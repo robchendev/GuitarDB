@@ -31,9 +31,8 @@ export function EntityRevision<
   const current = useQuery({
     ...entity.get(entityId ?? 0),
     enabled:
-      Boolean(user) &&
       entityId !== null &&
-      first.data?.status === 'Committed' &&
+      first.data !== undefined &&
       entity.entityId(first.data) === entityId,
   });
   const comparisonId =
@@ -128,6 +127,13 @@ export function EntityRevision<
       <EntityRevisionView
         entity={entity}
         entityId={snapshotEntityId}
+        entityName={
+          snapshotEntityId === null
+            ? snapshot.name
+            : current.isSuccess
+              ? current.data.name
+              : undefined
+        }
         snapshot={snapshot}
         older={older}
         newer={newer ?? snapshot}
