@@ -30,10 +30,10 @@
       \ottava regular
       \simile none
       \ks c
-        (0.3 0.2 3.1).4{ad 30 dy mf instrument acousticguitarsteel beam Up}
-        (0.3 0.2 3.1).4{ad 0 beam Up}
-        (3.1 0.2).4{ad 0 beam Up}
-        3.1.4{ad 0 beam Up}
+        (0.3 0.2 3.1).4{ad 100 dy mf instrument acousticguitarsteel beam Up}
+        (0.3 0.2 3.1).4{ad 100 beam Up}
+        (3.1 0.2).4{ad 100 beam Up}
+        3.1.4{ad 100 beam Up}
     \voice
       \clef g2
       \ottava regular
