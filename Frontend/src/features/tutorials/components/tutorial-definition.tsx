@@ -1,5 +1,6 @@
 import { cachedFilter } from '@/components/entities/filter-options';
 import { MarkdownBody } from '@/components/markdown/markdown-body';
+import { MarkdownViewer } from '@/components/markdown/markdown-viewer';
 import type { EntityDefinition } from '@/types/entities';
 import type { FilterField } from '@/types/entity-filters';
 import { readableDate } from '@/utils/dates';
@@ -107,7 +108,7 @@ export const tutorialDefinition: EntityDefinition<
     {
       key: 'body',
       label: 'Body',
-      value: (record) => <MarkdownBody body={record.body} />,
+      value: (record) => <MarkdownViewer body={record.body} />,
       compare: (before, after) => {
         const changes = diffWordsWithSpace(before.body, after.body, {
           maxEditLength: 256,

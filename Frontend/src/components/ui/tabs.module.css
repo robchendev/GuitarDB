@@ -16,3 +16,23 @@
     font-weight: var(--tab-current-weight, inherit);
   }
 }
+
+.modes {
+  gap: 0;
+  border-block-end: 1px solid var(--color-panel);
+
+  button {
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  [aria-selected="true"] {
+    border-block-end-color: var(--color-focus);
+    background: var(--bgColor-accent-muted);
+    font-weight: 600;
+  }
+}
