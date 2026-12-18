@@ -31,6 +31,7 @@ import { renderRoute } from '@/testing/render';
 const current = {
   ...guitar,
   baseRevisionId: 30,
+  hasGuitars: false,
   gender: null,
   guitars: [],
   brands: [],
@@ -47,6 +48,7 @@ const historical = {
   brandId: 7,
   luthierId: 7,
   guitaristId: 7,
+  hasGuitars: false,
   name: 'Historical name',
   description: 'Historical description',
   country: { id: 'US', name: 'United States' },
