@@ -21,7 +21,7 @@ describe('public guitar history', () => {
     );
     expect(
       await screen.findByRole('heading', {
-        name: 'Revision History for Named "guitar"',
+        name: 'Revision History | Named "guitar"',
       }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'r11' })).toHaveAttribute(

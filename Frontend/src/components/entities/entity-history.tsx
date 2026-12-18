@@ -43,7 +43,7 @@ export function EntityHistory<
       <EntityFrame entity={entity} id={entityId} />
       <h2>
         Revision History
-        {result.data ? ` for ${result.data.name}` : ''}
+        {result.data ? ` | ${result.data.name}` : ''}
       </h2>
       <PaginationControls
         page={pagination.page}
