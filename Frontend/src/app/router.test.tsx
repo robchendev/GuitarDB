@@ -203,15 +203,37 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   ).toBeVisible();
 });
 
-it('home resolves to the real guitar directory and an unknown route renders the real not-found page', async () => {
+it('home stays separate from guitars and titles follow real routes, history, auth and not-found pages', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.mocked(fetch).mockResolvedValue(page([]));
   render(
     <AppProvider>
       <AppRouter />
     </AppProvider>,
   );
+  expect(await screen.findByText('TODO')).toBeVisible();
+  expect(window.location.pathname).toBe('/');
+  await waitFor(() =>
+    expect(document.title).toBe('The Guitar Database | GuitarDB'),
+  );
+  const visit = (path: string) => {
+    act(() => {
+      window.history.pushState(null, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+  };
+  visit('/guitars');
   expect(await screen.findByText('No guitars found.')).toBeVisible();
-  expect(window.location.pathname).toBe('/guitars');
+  await waitFor(() => expect(document.title).toBe('Guitars | GuitarDB'));
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(document.title).toBe('The Guitar Database | GuitarDB'),
+  );
+  act(() => window.history.forward());
+  await waitFor(() => expect(document.title).toBe('Guitars | GuitarDB'));
+  visit('/signin');
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await waitFor(() => expect(document.title).toBe('Sign in | GuitarDB'));
   act(() => {
     window.history.pushState(null, '', '/not-an-application-route');
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -219,6 +241,8 @@ it('home resolves to the real guitar directory and an unknown route renders the 
   await waitFor(() =>
     expect(screen.getByRole('heading', { name: 'Not Found' })).toBeVisible(),
   );
+  expect(document.title).toBe('Not Found | GuitarDB');
+  expect(document.head.querySelectorAll('title')).toHaveLength(1);
 });
 
 it('a rejected session returns to sign-in without a persistent banner and preserves the intended editor', async () => {
