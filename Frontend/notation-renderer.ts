@@ -6,6 +6,51 @@ import { notationSourceArchive } from './notation-source.ts';
 
 const replacements: readonly (readonly [string, string])[] = [
   [
+    'class TabBrushGlyph extends Glyph {',
+    `function brushBeats(beat) {
+\treturn beat.voice.bar.voices.flatMap(voice => voice.beats.filter(other =>
+\t\t!other.isRest && other.displayStart === beat.displayStart &&
+\t\tother.graceType === beat.graceType &&
+\t\t(beat.graceType === 0 || other.graceIndex === beat.graceIndex &&
+\t\t\tother.graceGroup.beats.length === beat.graceGroup.beats.length)));
+}
+function brushAttackNotes(beat) {
+\treturn brushBeats(beat).filter(other => other !== beat).flatMap(other =>
+\t\tother.notes.filter(note => note.isVisible && !note.isTieDestination));
+}
+function isBrushOwner(beat) {
+\treturn !brushBeats(beat).some(other =>
+\t\tother.voice.index < beat.voice.index && other.brushType === beat.brushType);
+}
+class TabBrushGlyph extends Glyph {`,
+  ],
+  [
+    `\t\tconst startY = cy + this.x + tabBarRenderer.getNoteY(this._beat.maxStringNote, 1);
+\t\tconst endY = cy + this.y + tabBarRenderer.getNoteY(this._beat.minStringNote, 3);`,
+    `\t\tconst notes = brushAttackNotes(this._beat);
+\t\tconst startY = cy + this.x + Math.min(tabBarRenderer.getNoteY(this._beat.maxStringNote, 1),
+\t\t\t...notes.map(note => tabBarRenderer.getNoteY(note, 1)));
+\t\tconst endY = cy + this.y + Math.max(tabBarRenderer.getNoteY(this._beat.minStringNote, 3),
+\t\t\t...notes.map(note => tabBarRenderer.getNoteY(note, 3)));`,
+  ],
+  [
+    `\t\t\tconst startY = cy + this.y + (scoreBarRenderer.getNoteY(this._beat.maxNote, 3) - lineSize);
+\t\t\tconst endY = cy + this.y + scoreBarRenderer.getNoteY(this._beat.minNote, 1) + lineSize;`,
+    `\t\t\tconst notes = brushAttackNotes(this._beat);
+\t\t\tconst startY = cy + this.y + Math.min(scoreBarRenderer.getNoteY(this._beat.maxNote, 3),
+\t\t\t\t...notes.map(note => scoreBarRenderer.getNoteY(note, 3))) - lineSize;
+\t\t\tconst endY = cy + this.y + Math.max(scoreBarRenderer.getNoteY(this._beat.minNote, 1),
+\t\t\t\t...notes.map(note => scoreBarRenderer.getNoteY(note, 1))) + lineSize;`,
+  ],
+  [
+    'if (this.container.beat.brushType !== 0 && !this.container.beat.isRest) {',
+    'if (this.container.beat.brushType !== 0 && !this.container.beat.isRest && isBrushOwner(this.container.beat)) {',
+  ],
+  [
+    'if (this.container.beat.brushType !== 0) {\n\t\t\tthis.placeEffect(new ScoreBrushGlyph',
+    'if (this.container.beat.brushType !== 0 && isBrushOwner(this.container.beat)) {\n\t\t\tthis.placeEffect(new ScoreBrushGlyph',
+  ],
+  [
     '\t\tconst barOccurence = /* @__PURE__ */ new Map();\n\t\twhile (!controller.finished) {',
     `\t\tconst barOccurence = /* @__PURE__ */ new Map();
 \t\tconst playbackWork = score.masterBars.map((_, index) => {
