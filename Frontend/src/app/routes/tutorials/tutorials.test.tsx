@@ -211,7 +211,9 @@ it('saves and submits changed tutorial drafts with plaintext input', async () =>
   expect(
     screen.getByRole('textbox', { name: 'Body (markdown supported)' }),
   ).toHaveValue(tutorial.body);
-  expect(screen.getByRole('heading', { name: 'Edit Tutorial' })).toBeVisible();
+  expect(
+    screen.getByRole('heading', { name: `Edit ${tutorial.name}` }),
+  ).toBeVisible();
   expect(screen.getByRole('button', { name: 'Edit tutorial' })).toBeDisabled();
   await user.clear(title);
   await user.type(title, 'Updated tutorial');

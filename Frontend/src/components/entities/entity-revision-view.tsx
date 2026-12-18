@@ -198,10 +198,10 @@ export function EntityRevisionView<R extends EntityRevision>({
       <EntityFrame entity={entity} id={entityId} />
       <header className={styles.heading}>
         <div>
-          <h1>
-            {entity.showIds === false
-              ? `Revision ${snapshot.version === null ? snapshot.status : `v${snapshot.version}`}`
-              : `Revision #${snapshot.id}`}
+          <h1
+            data-document-title={`Revision ${snapshot.version ?? snapshot.status} | ${snapshot.name}`}
+          >
+            {`Revision ${snapshot.version === null ? snapshot.status : `v${snapshot.version}`}`}
           </h1>
           <p className={styles.context}>
             {entityId === null ? (

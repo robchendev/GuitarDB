@@ -42,7 +42,6 @@ export function EntityForm<
   children,
   draft,
   revertVersion,
-  showIds = true,
   publicationStatus = 'valid',
   validationSummary,
 }: {
@@ -50,7 +49,7 @@ export function EntityForm<
   mode: EditorMode;
   id: number | null;
   schema: z.ZodType<Output, Input>;
-  defaultValues: DefaultValues<Input>;
+  defaultValues: DefaultValues<Input> & { name: string };
   unchanged: (values: Input) => boolean;
   onSubmit: (
     values: Output & { baseRevisionId?: number },
@@ -63,7 +62,6 @@ export function EntityForm<
   children: ReactNode;
   draft?: DraftOptions<Input> | undefined;
   revertVersion?: number | undefined;
-  showIds?: boolean;
   publicationStatus?: PublicationStatus;
   validationSummary?: string;
 }) {
@@ -110,11 +108,7 @@ export function EntityForm<
   const action = mode === 'create' ? 'Create' : 'Edit';
   const subject = `${label.toLowerCase()}${mode === 'revision' ? ' revision' : ''}`;
   const title =
-    mode === 'create'
-      ? `${action} ${subject}`
-      : mode === 'edit'
-        ? `Edit ${label}${showIds ? ` (ID: ${id})` : ''}`
-        : `Edit ${label} Revision${showIds ? ` (Revision ID: ${id})` : ''}`;
+    mode === 'create' ? `${action} ${subject}` : `Edit ${defaultValues.name}`;
   return (
     <FormProvider {...form}>
       <form
