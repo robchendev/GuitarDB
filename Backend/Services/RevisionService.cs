@@ -19,7 +19,8 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
   : IRevisionService
 {
   public Task<ServiceResult<int>> SubmitAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TInput input, RevisionActor actor)
+    IRevisionContent<TEntity, TRevision, TInput> content, int? entityId, TInput input, RevisionActor actor,
+    CancellationToken ct = default)
     where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
@@ -62,10 +63,11 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       if (!input.SaveAsDraft)
         return await CommitAsync(content, entity, parent, revision, userId);
       return ServiceResult<int>.Success(200, metadata.Id);
-    });
+    }, ct);
 
   public Task<ServiceResult<int>> EditAsync<TEntity, TRevision, TInput>(
-    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, TInput input, RevisionActor actor)
+    IRevisionContent<TEntity, TRevision, TInput> content, int revisionId, TInput input, RevisionActor actor,
+    CancellationToken ct = default)
     where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity
     where TInput : BaseRevisionDto
@@ -111,7 +113,7 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       return input.SubmitDraft
         ? await CommitAsync(content, entity, parent, revision, userId)
         : ServiceResult<int>.Success(200, revisionId);
-    });
+    }, ct);
 
   private async Task<string?> PublicationErrorAsync<TEntity>(int userId, TEntity? entity)
     where TEntity : class, IRevisableEntity
@@ -229,16 +231,18 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
     metadata.UpdatedById = actorId;
   }
 
-  private async Task<ServiceResult<int>> ExecuteAsync(RevisionActor actor, Func<int, Task<ServiceResult<int>>> work)
+  private async Task<ServiceResult<int>> ExecuteAsync(RevisionActor actor, Func<int, Task<ServiceResult<int>>> work,
+    CancellationToken ct = default)
   {
     if (actor.UserId == null) return ServiceResult<int>.Failure(401, "Sign in to continue.");
     try
     {
-      await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+      await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
       var result = await work(actor.UserId.Value);
       if (!result.IsSuccess) return result;
-      if (context.ChangeTracker.HasChanges()) await context.SaveChangesAsync();
-      await transaction.CommitAsync();
+      if (context.ChangeTracker.HasChanges()) await context.SaveChangesAsync(ct);
+      ct.ThrowIfCancellationRequested();
+      await transaction.CommitAsync(ct);
       return result;
     }
     catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresWriteConflict.IsMatch(ex))

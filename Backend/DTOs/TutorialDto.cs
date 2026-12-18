@@ -1,10 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using Backend.Common;
 using Backend.DTOs.Abstract;
 using Backend.DTOs.Interfaces;
 
 namespace Backend.DTOs;
 
-public record TutorialTagDto(int Id, string Name, int? ParentId, bool IsGroupOnly = false);
+public record TutorialTagDto(int Id, string Name, int? ParentId, bool IsGroupOnly);
 
 public class TutorialTagInput
 {
@@ -19,7 +20,7 @@ public class TutorialCreateRevisionDto : BaseRevisionDto
 {
   [Required(AllowEmptyStrings = true), MaxLength(200)]
   public required string Name { get; set; }
-  [Required(AllowEmptyStrings = true), MaxLength(100_000)]
+  [Required(AllowEmptyStrings = true), MaxLength(TutorialMarkdown.MaxBodyLength)]
   public required string Body { get; set; }
   [Required, MaxLength(100)]
   public List<int> TagIds { get; set; } = [];
@@ -30,15 +31,13 @@ public class TutorialDto
   public int Id { get; set; }
   public int? BaseRevisionId { get; set; }
   public string Name { get; set; } = string.Empty;
-  public string Body { get; set; } = string.Empty;
+  public byte[] Body { get; set; } = [];
   public List<TutorialTagDto> Tags { get; set; } = [];
   public DateTime CreatedAt { get; set; }
   public int? CreatedById { get; set; }
   public string? CreatedBy { get; set; }
   public int LikeCount { get; set; }
   public bool IsLiked { get; set; }
-  public bool IsHidden { get; set; }
-  public uint RowVersion { get; set; }
   public string? SourceUrl { get; set; }
   public string? SourceRevision { get; set; }
 }
@@ -48,7 +47,7 @@ public class TutorialRevisionSnapshotDto : IRevisionSnapshotDto
   public required int Id { get; set; }
   public int? TutorialId { get; set; }
   public string Name { get; set; } = string.Empty;
-  public string Body { get; set; } = string.Empty;
+  public byte[] Body { get; set; } = [];
   public List<TutorialTagDto> Tags { get; set; } = [];
   public string Comment { get; set; } = string.Empty;
   public string Status { get; set; } = string.Empty;
@@ -62,5 +61,3 @@ public class TutorialRevisionSnapshotDto : IRevisionSnapshotDto
   public string? UpdatedBy { get; set; }
   public int? UpdatedById { get; set; }
 }
-
-public record TutorialVisibilityInput(bool IsHidden, uint RowVersion);

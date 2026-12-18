@@ -20,6 +20,7 @@ import type {
 } from '../types/tutorial';
 
 import { TutorialTags } from './tutorial-tags';
+import { TutorialBodyDiff } from './tutorial-body-diff';
 
 export const tutorialFieldLabels = {
   name: 'Title',
@@ -53,6 +54,7 @@ export const tutorialDefinition: EntityDefinition<
   fieldLabels: tutorialFieldLabels,
   omitDescription: true,
   showIds: false,
+  showNameField: false,
   nameMaxLength: 200,
   get: getTutorialQueryOptions,
   revision: getTutorialRevisionQueryOptions,
@@ -79,7 +81,6 @@ export const tutorialDefinition: EntityDefinition<
     baseRevisionId: revision.id,
     likeCount: 0,
     isLiked: false,
-    isHidden: false,
   }),
   directoryFields: [
     tags,
@@ -107,11 +108,20 @@ export const tutorialDefinition: EntityDefinition<
       key: 'body',
       label: 'Body',
       value: (record) => <MarkdownBody body={record.body} />,
-      compare: (before, after) => ({
-        before: <MarkdownBody body={before.body} />,
-        after: <MarkdownBody body={after.body} />,
-      }),
+      compare: (before, after) => {
+        const changes = diffWordsWithSpace(before.body, after.body, {
+          maxEditLength: 256,
+        }) ?? [
+          { value: before.body, removed: true, added: false },
+          { value: after.body, removed: false, added: true },
+        ];
+        return {
+          before: <TutorialBodyDiff changes={changes} newer={false} />,
+          after: <TutorialBodyDiff changes={changes} newer />,
+        };
+      },
     },
     tags,
   ],
 };
+import { diffWordsWithSpace } from 'diff';

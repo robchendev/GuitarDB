@@ -112,20 +112,14 @@ export function TutorialTagManager() {
                   type="button"
                   disabled={mutation.isPending}
                   onClick={() => {
-                    const original = allTags.find(
-                      (entry) => entry.id === tag.id,
-                    );
-                    if (!original) return;
                     mutation.reset();
-                    setSelected(original);
+                    setSelected(tag);
                     setDeleting(null);
                     form.reset({
-                      name: original.name,
+                      name: tag.name,
                       parentId:
-                        original.parentId === null
-                          ? ''
-                          : String(original.parentId),
-                      isGroupOnly: original.isGroupOnly,
+                        tag.parentId === null ? '' : String(tag.parentId),
+                      isGroupOnly: tag.isGroupOnly,
                     });
                   }}
                 >

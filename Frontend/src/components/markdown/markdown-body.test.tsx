@@ -1,11 +1,68 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MarkdownBody } from './markdown-body';
 import { youtubeVideoId } from './youtube';
 
+vi.mock('./notation-block', () => ({
+  NotationBlock: ({
+    source,
+    options,
+  }: {
+    source: string;
+    options: unknown;
+  }) => (
+    <figure aria-label="Notation">
+      {source}
+      {JSON.stringify(options)}
+    </figure>
+  ),
+}));
+
 describe('MarkdownBody', () => {
-  it('renders text on both sides of captioned inline video blocks', () => {
+  it('renders invalid legacy Tab references as an accessible error instead of code', () => {
+    render(
+      <MarkdownBody
+        body={'```tab\nid: 11111111-1111-1111-1111-111111111111\n```'}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Invalid tab$/);
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
+  it('passes inline source and options to the notation renderer', async () => {
+    const body =
+      'Before notation.\r\n\r\n```tab\r\nwrist-thump: enabled\r\nthumb-slap: disabled\r\n---\r\n. 3.3.4\r\n```\r\n\r\nAfter notation.';
+    const { rerender } = render(<MarkdownBody body={body} />);
+    for (const prefix of ['', '\uFEFF']) {
+      rerender(<MarkdownBody body={`${prefix}${body}`} />);
+      expect(
+        await screen.findByRole('figure', { name: 'Notation' }),
+      ).toHaveTextContent('. 3.3.4{"wristThump":true,"thumbSlap":false}');
+      expect(screen.getByText('Before notation.')).toBeInTheDocument();
+      expect(screen.getByText('After notation.')).toBeInTheDocument();
+    }
+  });
+
+  it('recognizes mixed-case legacy video fences', () => {
+    render(
+      <MarkdownBody
+        body={
+          '```YouTube\nhttps://www.youtube.com/watch?v=abcdefghijk\nPractice slowly\n```'
+        }
+      />,
+    );
+    expect(screen.getByTitle('Practice slowly')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk',
+    );
+    expect(screen.getByText('Practice slowly')).toHaveProperty(
+      'tagName',
+      'FIGCAPTION',
+    );
+  });
+
+  it('renders captioned video, formatted text and HTTPS images', () => {
     const body =
       'Before **practice**.\n\n```youtube\nhttps://youtu.be/abcdefghijk\nPractice slowly\n```\n\nAfter practice.\n\n![Fingering](https://example.com/fingering.png)';
     const { rerender } = render(<MarkdownBody body={body} />);
@@ -24,20 +81,47 @@ describe('MarkdownBody', () => {
       'src',
       'https://example.com/fingering.png',
     );
+    expect(screen.getByText('Fingering')).toHaveProperty(
+      'tagName',
+      'FIGCAPTION',
+    );
     rerender(<MarkdownBody body={`${body}\n\nMore practice.`} />);
     expect(screen.getByTitle('Practice slowly')).toBe(player);
   });
 
-  it('keeps ordinary code fences as code and supports captionless video', () => {
-    render(
+  it('embeds standalone YouTube links while preserving inline media, ordinary links and escaped code', () => {
+    const { container } = render(
       <MarkdownBody
         body={
-          '```text\nExample\n```\n\n```youtube\nhttps://www.youtube.com/watch?v=abcdefghijk\n```'
+          '```text\nExample\n```\n\nhttps://youtu.be/abcdefghijk\n\n<https://youtu.be/abcdefghijk>\n\n[Practice](https://youtu.be/abcdefghijk)\n\nSee [this video](https://youtu.be/abcdefghijk) during practice.\n\nInline ![Hand](https://example.com/hand.png) photo.\n\n[Ordinary](https://example.com/video)\n\n![Unsafe](http://example.com/unsafe.png)\n\n<script>alert(1)</script>'
         }
       />,
     );
     expect(screen.getByText('Example')).toHaveProperty('tagName', 'CODE');
-    expect(screen.getByTitle('YouTube video')).toBeInTheDocument();
+    expect(screen.getAllByTitle('YouTube video')).toHaveLength(2);
+    expect(screen.getByTitle('Practice')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk',
+    );
+    expect(screen.getByText('Practice')).toHaveProperty(
+      'tagName',
+      'FIGCAPTION',
+    );
+    expect(screen.getByRole('link', { name: 'this video' })).toHaveAttribute(
+      'href',
+      'https://youtu.be/abcdefghijk',
+    );
+    expect(screen.getByRole('link', { name: 'Ordinary' })).toHaveAttribute(
+      'href',
+      'https://example.com/video',
+    );
+    expect(screen.getByAltText('Hand').parentElement).toHaveProperty(
+      'tagName',
+      'P',
+    );
+    expect(container.querySelector('p figure')).toBeNull();
+    expect(container.querySelector('script')).toBeNull();
+    expect(screen.queryByAltText('Unsafe')).toBeNull();
     expect(youtubeVideoId('https://www.youtube.com/shorts/abcdefghijk')).toBe(
       'abcdefghijk',
     );

@@ -1,20 +1,44 @@
+import { gunzipSync } from 'fflate';
 import { z } from 'zod';
 
 import type { EntityFormProps } from '@/types/entities';
 import { revisionMetadataSchema } from '@/types/revisions';
+import {
+  maxTutorialBodyLength,
+  tutorialNotation,
+  inspectTutorialNotation,
+  invalidNotationMessage,
+} from '@/components/markdown/notation-markdown';
 
 export const tutorialTagSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
   parentId: z.number().int().positive().nullable(),
-  isGroupOnly: z.boolean().default(false),
+  isGroupOnly: z.boolean(),
 });
 export type TutorialTag = z.infer<typeof tutorialTagSchema>;
+
+const bodySchema = z.base64().transform((value, context) => {
+  try {
+    return new TextDecoder('utf-8', {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(
+      gunzipSync(Uint8Array.from(atob(value), (char) => char.charCodeAt(0))),
+    );
+  } catch {
+    context.addIssue({
+      code: 'custom',
+      message: 'Invalid compressed tutorial body.',
+    });
+    return z.NEVER;
+  }
+});
 
 const contentSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
-  body: z.string(),
+  body: bodySchema,
   tags: tutorialTagSchema.array(),
   description: z.null().default(null),
 });
@@ -26,8 +50,6 @@ export const tutorialSchema = contentSchema.extend({
   createdBy: z.string().nullable(),
   likeCount: z.number().int().nonnegative(),
   isLiked: z.boolean(),
-  isHidden: z.boolean(),
-  rowVersion: z.number().int().nonnegative(),
 });
 export type Tutorial = z.infer<typeof tutorialSchema>;
 
@@ -47,6 +69,7 @@ export const tutorialDiffSchema = z.object({
   changes: z
     .object({
       id: change(z.number().int()),
+      body: change(bodySchema).optional(),
     })
     .catchall(z.unknown()),
 });
@@ -57,7 +80,24 @@ export const tutorialInputSchema = z.object({
   body: z
     .string()
     .min(1)
-    .max(100_000)
+    .max(maxTutorialBodyLength)
+    .superRefine(async (value, context) => {
+      const notation = tutorialNotation(value);
+      const error =
+        value.length <= maxTutorialBodyLength
+          ? (await inspectTutorialNotation(notation)).error
+          : null;
+      if (error)
+        context.addIssue({
+          code: 'custom',
+          message: error === 'Invalid tab' ? invalidNotationMessage : error,
+        });
+      if (notation.proseLength > 100_000)
+        context.addIssue({
+          code: 'custom',
+          message: 'Body exceeds 100000 prose characters.',
+        });
+    })
     .refine((value) => value.trim().length > 0),
   tagIds: z.number().int().positive().array(),
   comment: z.string().trim().min(1).max(300),

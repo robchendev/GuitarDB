@@ -1,3 +1,6 @@
+using System.Text.Json;
+using AlphaTab;
+using AlphaTab.Importer;
 using Backend.Common;
 using Backend.Data.Seed;
 using Backend.Entities;
@@ -8,6 +11,8 @@ namespace Backend.Tests.Integration;
 
 public sealed class TutorialImportTests
 {
+  private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
   [Fact]
   public async Task Published_techniques_import_as_valid_committed_snapshots_with_media()
   {
@@ -26,17 +31,44 @@ public sealed class TutorialImportTests
       .ThenInclude(r => r.RevisionMetadata).AsSplitQuery().ToListAsync();
     Assert.Equal(31, tutorials.Count);
     Assert.Equal(31, await read.Set<TutorialImportRecord>().CountAsync());
+    using var source = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine("Data", "Seed", "SeedData", "Tutorials.json"), Ct));
+    var bodies = source.RootElement.EnumerateArray().ToDictionary(
+      entry => entry.GetProperty("SourceKey").GetString()!, entry => entry.GetProperty("Body").GetString()!);
     Assert.All(tutorials, tutorial =>
     {
-      Assert.Null(TutorialMarkdown.Validate(tutorial.Body));
-      Assert.Contains("```youtube\nhttps://www.youtube.com/watch?v=", tutorial.Body);
-      Assert.Contains("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", tutorial.Body);
-      Assert.DoesNotContain("Source: [My Guitardex]", tutorial.Body);
+      var body = GzipText.Decompress(tutorial.Body);
+      Assert.Null(TutorialMarkdown.Validate(body));
+      Assert.Contains("```youtube\nhttps://www.youtube.com/watch?v=", body);
+      Assert.Contains("```tab\nwrist-thump: ", body);
+      Assert.DoesNotContain("tablature](https://raw.githubusercontent.com/robchendev/Guitardex/", body);
+      var original = bodies[tutorial.SourceKey!];
+      var imageStart = original.IndexOf("![", StringComparison.Ordinal);
+      var imageEnd = original.IndexOf(')', imageStart) + 1;
+      var fenceStart = body.IndexOf("```tab\n", StringComparison.Ordinal);
+      var fenceEnd = body.IndexOf("```", fenceStart + 7, StringComparison.Ordinal) + 3;
+      Assert.Equal(original.Remove(imageStart, imageEnd - imageStart), body.Remove(fenceStart, fenceEnd - fenceStart));
+      Assert.DoesNotContain("Source: [My Guitardex]", body);
       Assert.Contains($"/blob/{tutorial.SourceRevision}/dynamic/techniques/", tutorial.SourceUrl!);
       Assert.InRange(tutorial.CreatedAt, started, DateTime.UtcNow);
       Assert.Contains(tutorial.Tags, tag => tag.Name == "Fingerstyle");
       Assert.Equal(2, tutorial.Tags.Count);
       var snapshot = Assert.Single(tutorial.Revisions);
+      var number = int.Parse(tutorial.SourceKey!.Split(':')[^1], System.Globalization.CultureInfo.InvariantCulture);
+      var sourceText = File.ReadAllText(Path.Combine("Data", "Seed", "SeedData", "TutorialNotation", $"{number:D2}.alphatex"));
+      var snapshotBody = GzipText.Decompress(snapshot.Body);
+      Assert.Contains("---\n" + sourceText.TrimEnd('\r', '\n') + "\n```", snapshotBody);
+      var importer = new AlphaTexImporter();
+      importer.InitFromString(sourceText, new Settings());
+      var score = importer.ReadScore();
+      Assert.Equal(60, score.MasterBars[0].TempoAutomations.Last(tempo => tempo.RatioPosition == 0).Value);
+      var beats = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+        .SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty || voice.Bar.IsEmpty && voice.Index == 0)
+        .SelectMany(voice => voice.Beats).ToArray();
+      var wristThump = beats.Any(beat => beat.Text?.Trim() == "O") ? "enabled" : "disabled";
+      var thumbSlapSound = beats.Any(beat => beat.Notes.Any(note => note.IsDead && !note.IsGhost && !note.IsPercussion))
+        ? "enabled" : "disabled";
+      Assert.Contains($"wrist-thump: {wristThump}\n", snapshotBody);
+      Assert.Contains($"thumb-slap: {thumbSlapSound}\n", snapshotBody);
       Assert.Equal(tutorial.Name, snapshot.Name);
       Assert.Equal(tutorial.Body, snapshot.Body);
       Assert.Equal(RevisionStatus.Committed, snapshot.RevisionMetadata.Status);
@@ -46,13 +78,15 @@ public sealed class TutorialImportTests
     });
     var thumbSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:1");
     Assert.Equal("Thumb Slap", thumbSlap.Name);
-    Assert.Contains("https://www.youtube.com/watch?v=uLGajwU3eEU", thumbSlap.Body);
+    Assert.Contains("https://www.youtube.com/watch?v=uLGajwU3eEU", GzipText.Decompress(thumbSlap.Body));
     Assert.Contains(thumbSlap.Tags, tag => tag.Name == "Percussion");
     var strum = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:13");
-    Assert.Contains("[nail attack](https://guitardex.com/t/12)", strum.Body);
-    Assert.Contains("fret wire (the metal strips on your fretboard)", thumbSlap.Body);
+    Assert.Contains("[nail attack](https://guitardex.com/t/12)", GzipText.Decompress(strum.Body));
+    Assert.Contains("fret wire (the metal strips on your fretboard)", GzipText.Decompress(thumbSlap.Body));
+    var leftHandSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:24");
+    Assert.Contains("thumb-slap: enabled", GzipText.Decompress(leftHandSlap.Body));
     var harpHarmonic = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:9");
-    Assert.EndsWith("This frees up your ring finger to be used on playing the normally picked notes.", harpHarmonic.Body);
+    Assert.EndsWith("This frees up your ring finger to be used on playing the normally picked notes.", GzipText.Decompress(harpHarmonic.Body));
     var technique = await read.TutorialTags.Include(tag => tag.Parent).SingleAsync(tag => tag.Name == "Technique");
     Assert.Null(technique.ParentId);
     Assert.True(technique.IsGroupOnly);
@@ -71,7 +105,7 @@ public sealed class TutorialImportTests
       await TutorialImport.InitializeAsync(context);
       var edited = await context.Tutorials.SingleAsync(t => t.SourceKey == "guitardex:techniques:1");
       edited.Name = "Community-edited thumb slap";
-      edited.Body = "Community-edited content.";
+      edited.Body = GzipText.Compress("Community-edited content.");
       context.Tutorials.Remove(await context.Tutorials.SingleAsync(t => t.SourceKey == "guitardex:techniques:2"));
       var tag = await context.TutorialTags.SingleAsync(t => t.Name == "Percussion");
       tag.Name = "Percussive Techniques";
@@ -85,11 +119,36 @@ public sealed class TutorialImportTests
     Assert.Equal(30, await read.Tutorials.CountAsync());
     var preserved = await read.Tutorials.SingleAsync(t => t.SourceKey == "guitardex:techniques:1");
     Assert.Equal("Community-edited thumb slap", preserved.Name);
-    Assert.Equal("Community-edited content.", preserved.Body);
+    Assert.Equal("Community-edited content.", GzipText.Decompress(preserved.Body));
     var tombstone = await read.Set<TutorialImportRecord>().SingleAsync(record => record.SourceKey == "guitardex:techniques:2");
     Assert.Null(tombstone.TutorialId);
     Assert.Equal(31, await read.TutorialRevisions.CountAsync());
     Assert.Null((await read.TutorialTags.SingleAsync(t => t.Name == "Percussive Techniques")).ParentId);
     Assert.Equal(13, await read.TutorialTags.CountAsync());
+  }
+
+  [Fact]
+  public async Task Failed_initial_snapshot_rolls_back_the_import_and_can_be_retried()
+  {
+    await using var database = new TestDatabase();
+    await database.CreateAsync();
+    await using (var context = database.CreateContext())
+    {
+      await context.Database.ExecuteSqlRawAsync(
+        "ALTER TABLE tutorial_revisions ADD CONSTRAINT seed_snapshot_failure CHECK (false)", Ct);
+      await Assert.ThrowsAsync<DbUpdateException>(() => TutorialImport.InitializeAsync(context));
+    }
+    await using (var context = database.CreateContext())
+    {
+      Assert.Equal(0, await context.Tutorials.CountAsync(Ct));
+      Assert.Equal(0, await context.TutorialRevisions.CountAsync(Ct));
+      Assert.Equal(0, await context.RevisionMetadatas.CountAsync(Ct));
+      Assert.Equal(0, await context.Set<TutorialImportRecord>().CountAsync(Ct));
+      await context.Database.ExecuteSqlRawAsync(
+        "ALTER TABLE tutorial_revisions DROP CONSTRAINT seed_snapshot_failure", Ct);
+      await TutorialImport.InitializeAsync(context);
+      Assert.Equal(31, await context.Tutorials.CountAsync(Ct));
+      Assert.Equal(31, await context.TutorialRevisions.CountAsync(Ct));
+    }
   }
 }
