@@ -82,7 +82,7 @@ public sealed class TutorialImportTests
     Assert.Contains("https://www.youtube.com/watch?v=uLGajwU3eEU", GzipText.Decompress(thumbSlap.Body));
     Assert.Contains(thumbSlap.Tags, tag => tag.Name == "Percussion");
     var strum = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:13");
-    Assert.Contains("[nail attack](https://guitardex.com/t/12)", GzipText.Decompress(strum.Body));
+    Assert.Contains("[nail attack](/tutorials/12)", GzipText.Decompress(strum.Body));
     Assert.Contains("fret wire (the metal strips on your fretboard)", GzipText.Decompress(thumbSlap.Body));
     var leftHandSlap = Assert.Single(tutorials, tutorial => tutorial.SourceKey == "guitardex:techniques:24");
     Assert.Contains("thumb-slap: enabled", GzipText.Decompress(leftHandSlap.Body));
