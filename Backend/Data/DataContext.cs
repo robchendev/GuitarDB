@@ -29,7 +29,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<Tutorial> Tutorials { get; set; }
   public DbSet<TutorialTag> TutorialTags { get; set; }
   public DbSet<TutorialLike> TutorialLikes { get; set; }
-  public DbSet<TutorialComment> TutorialComments { get; set; }
   public DbSet<TutorialImportRecord> TutorialImportRecords { get; set; }
   public DbSet<Pickup> Pickups { get; set; }
   public DbSet<StringSet> StringSets { get; set; }

@@ -2,7 +2,6 @@ using Backend.Data;
 using Backend.Data.Seed;
 using Backend.Entities;
 using Backend.Entities.Catalog;
-using Backend.Entities.Revision;
 using System.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -37,32 +36,24 @@ public static class HostExtensions
     await context.Database.MigrateAsync();
     await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
     // Roles are committed with the seeds, so a failed first initialization can still be retried.
-    var seedStagingSamples = environment.IsStaging()
+    var seedStagingData = environment.IsStaging()
       && !await context.Roles.AnyAsync()
       && !await HasEntriesOrUsersAsync(context);
     await Seed.SeedRoles(services.GetRequiredService<RoleManager<Role>>());
-    if (seedDevelopmentData)
+    if (seedDevelopmentData || seedStagingData)
     {
       if (await HasEntriesOrUsersAsync(context))
         throw new InvalidOperationException("Development seeding requires an empty entity and user database. Existing data was not changed.");
 
       var password = services.GetRequiredService<IConfiguration>()["DevelopmentSeedPassword"]
         ?? throw new InvalidOperationException("Set DevelopmentSeedPassword privately before seeding development users.");
-      await Seed.SeedUsers(services.GetRequiredService<UserManager<User>>(), password);
-      await Seed.SeedTable<RevisionMetadata>(context, "RevisionMetadatas.json");
+      var admin = await Seed.SeedAdminAsync(services.GetRequiredService<UserManager<User>>(), password);
       await Seed.SeedTable<Country>(context, "Countries.json");
       await Seed.SeedTable<GuitarType>(context, "GuitarTypes.json");
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
       await Seed.SeedMaterialsAsync(context);
-      await Seed.SeedTable<Brand>(context, "Brands.json");
-      await Seed.SeedTable<BrandRevision>(context, "BrandRevisions.json");
-      await Seed.SeedTable<StringSet>(context, "StringSets.json");
-      await Seed.SeedTable<StringSetRevision>(context, "StringSetRevisions.json");
-      await Seed.SeedTable<Luthier>(context, "Luthiers.json");
-      await Seed.SeedTable<LuthierRevision>(context, "LuthierRevisions.json");
-      await Seed.SeedTable<Guitar>(context, "Guitars.json");
-      await Seed.SeedTable<GuitarRevision>(context, "GuitarRevisions.json");
+      await SeedData.InitializeAsync(context, services, admin);
     }
     else
     {
@@ -71,8 +62,6 @@ public static class HostExtensions
 
     await Seed.SeedCountriesAsync(context);
     await Seed.SeedMaterialConstructionGradesAsync(context);
-    if (seedStagingSamples)
-      await StagingSampleData.InitializeAsync(context);
     await TutorialImport.InitializeAsync(context);
 
     await transaction.CommitAsync();
@@ -81,5 +70,6 @@ public static class HostExtensions
   private static async Task<bool> HasEntriesOrUsersAsync(DataContext context)
     => await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
       || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync()
-      || await context.Guitarists.AnyAsync() || await context.Pickups.AnyAsync() || await context.StringSets.AnyAsync();
+      || await context.Guitarists.AnyAsync() || await context.Pickups.AnyAsync() || await context.StringSets.AnyAsync()
+      || await context.ForumThreads.AnyAsync();
 }

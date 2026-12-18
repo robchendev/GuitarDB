@@ -130,7 +130,7 @@ public static class TutorialImport
       throw new InvalidOperationException($"Tutorial import must contain one notation image for {entry.SourceKey}.");
     var wristThump = number is 4 or 5 or 19 or 25 ? "enabled" : "disabled";
     var thumbSlap = number is 1 or 2 or 3 or 12 or 13 or 23 or 24 or 25 ? "enabled" : "disabled";
-    var fence = $"```tab\nwrist-thump: {wristThump}\nthumb-slap: {thumbSlap}\n---\n{sourceText.TrimEnd('\r', '\n')}\n```";
+    var fence = $"```tab\nwrist-thump: {wristThump}\nthumb-slap: {thumbSlap}\nstretch-force: 0.75\n---\n{sourceText.TrimEnd('\r', '\n')}\n```";
     return entry.Body[..images[0].Span.Start] + fence + entry.Body[(images[0].Span.End + 1)..];
   }
 

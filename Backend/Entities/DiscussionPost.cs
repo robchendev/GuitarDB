@@ -27,9 +27,3 @@ public class ReviewComment : DiscussionPost
   public int ReviewId { get; set; }
   public GuitarReview Review { get; set; } = null!;
 }
-
-public class TutorialComment : DiscussionPost
-{
-  public int TutorialId { get; set; }
-  public Tutorial Tutorial { get; set; } = null!;
-}
