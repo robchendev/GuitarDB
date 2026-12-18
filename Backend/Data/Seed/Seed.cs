@@ -23,27 +23,12 @@ public class Seed
     }
   }
 
-  public static async Task SeedUsers(UserManager<User> userManager, string password)
+  public static async Task<User> SeedAdminAsync(UserManager<User> userManager, string password)
   {
-    var seedPath = Path.Combine(SeedDataDir, "Users.json");
-    var seedData = await File.ReadAllTextAsync(seedPath);
-    var users = JsonSerializer.Deserialize<List<User>>(seedData, options)
-      ?? throw new InvalidOperationException("User seed data contained no valid users.");
-
-    foreach (var user in users)
-    {
-      if (user.UserName == null)
-      {
-        throw new InvalidOperationException("User seed data is missing a username.");
-      }
-
-      RequireSuccess(await userManager.CreateAsync(user, password));
-      RequireSuccess(await userManager.AddToRoleAsync(user, ApplicationRoles.Normal));
-    }
-
     var admin = new User { UserName = "admin" };
     RequireSuccess(await userManager.CreateAsync(admin, password));
     RequireSuccess(await userManager.AddToRolesAsync(admin, [ApplicationRoles.Normal, ApplicationRoles.Admin, ApplicationRoles.Moderator]));
+    return admin;
   }
 
   public static async Task SeedCountriesAsync(DataContext context)
@@ -116,7 +101,7 @@ public class Seed
     Console.WriteLine($"Successfully seeded {typeof(T).Name} data.");
   }
 
-  private static async Task<List<T>> LoadSeedDataAsync<T>(string seedFileName)
+  internal static async Task<List<T>> LoadSeedDataAsync<T>(string seedFileName)
   {
     var seedPath = Path.Combine(SeedDataDir, seedFileName);
 

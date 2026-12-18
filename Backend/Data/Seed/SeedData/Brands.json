@@ -1,23 +1,34 @@
 [
   {
     "Name": "Taylor Guitars",
-    "Description": "Taylor Guitars description here",
-    "CountryId": "us"
+    "Comment": "Source: https://www.taylorguitars.com/guitars/acoustic/114ce"
   },
   {
     "Name": "Martin Guitars",
-    "Description": null,
-    "CountryId": "us"
+    "Comment": "Source: https://www.martinguitar.com/10Y25D28.html"
   },
   {
-    "Name": "Natasha Guitars",
-    "Description": "Dedicated to making pristine instruments since 2016, Natasha is a company that is keen on innovating and developing new ways around guitars. Whether it's material sustainability, or instrument playability, we welcome you to try our guitars for a great surprise.\nOur logo, a lowercase \"n\" gracefully entwined with a vibrant leaf, symbolizes the wood’s rebirth, divorced from the soil, and harmonizing uniquely with music, as we aspire to contribute our distinctive touch to the global guitar industry.",
-    "CountryId": "cn"
+    "Name": "Yamaha",
+    "Comment": "Source: https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/acoustic-guitars/fg-series/fg-800/lineup.html"
   },
   {
-    "Name": "D'Addario"
+    "Name": "Gibson",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-j-45-standard-vintage-sunburst"
   },
   {
-    "Name": "Elixir"
+    "Name": "Fender",
+    "Comment": "Source: https://www.fender.com/products/cd-60s-dreadnought"
+  },
+  {
+    "Name": "Epiphone",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/epiphone-songmaker-dr-100-square-shoulder-left-handed-natural"
+  },
+  {
+    "Name": "D'Addario",
+    "Comment": "Source: https://www.daddario.com/en-eu/products/ej16-phosphor-bronze-acoustic-guitar-strings-light-12-53"
+  },
+  {
+    "Name": "Elixir",
+    "Comment": "Source: https://global.elixirstrings.com/guitar-strings/acoustic-phosphor-bronze-nanoweb-coating"
   }
 ]
