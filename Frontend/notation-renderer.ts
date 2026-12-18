@@ -236,6 +236,23 @@ function patchEntry(source: string) {
 }
 
 export function notationRenderer(): Plugin {
+  let sourceUrl = '';
+  const sourceNotice = (): Plugin => ({
+    name: 'notation-source-notice',
+    outputOptions(options) {
+      options.comments = { legal: true };
+    },
+    renderChunk: {
+      order: 'post',
+      handler(code, chunk) {
+        if (chunk.moduleIds.some((id) => id.includes('/@coderline/alphatab/')))
+          return {
+            code: `/*! alphaTab 1.9.0 modified source: ${sourceUrl} */\n${code}`,
+            map: null,
+          };
+      },
+    },
+  });
   const packageRoot = new URL(
     './node_modules/@coderline/alphatab/',
     import.meta.url,
@@ -285,8 +302,15 @@ export function notationRenderer(): Plugin {
   for (const name of files.keys())
     if (name.endsWith('.mjs')) files.delete(name);
   return {
+    ...sourceNotice(),
     name: 'notation-renderer',
     enforce: 'pre',
+    config: () => ({ worker: { plugins: () => [sourceNotice()] } }),
+    configResolved(config) {
+      const base =
+        config.base === './' || config.base === '' ? '../' : config.base;
+      sourceUrl = `${base}notation-source/alphaTab-1.9.0-source.tgz`;
+    },
     transform(source, id) {
       if (id.split('?')[0]?.endsWith('/alphaTab.core.mjs'))
         return { code: patch(source), map: null };
