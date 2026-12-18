@@ -25,7 +25,6 @@ export type Pickup = z.infer<typeof pickupSchema>;
 export const pickupRevisionSchema = pickupSchema.extend({
   ...revisionMetadataSchema.shape,
   pickupId: z.number().int().positive().nullable(),
-  type: pickupTypeSchema.nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
@@ -55,12 +54,8 @@ export type PickupDiff = z.infer<typeof pickupDiffSchema>;
 export const pickupFormSchema = createRevisionContentSchema(
   pickupFieldLabels,
 ).extend({
-  brand: relationshipOptionSchema
-    .nullable()
-    .refine((value): boolean => value !== null, 'Select a brand.'),
-  type: z
-    .union([pickupTypeSchema, z.literal('')])
-    .refine((type): boolean => type !== '', 'Select a pickup type.'),
+  brand: relationshipOptionSchema.nullable(),
+  type: z.union([pickupTypeSchema, z.literal('')]),
 });
 
 export type PickupValues = z.infer<typeof pickupFormSchema>;

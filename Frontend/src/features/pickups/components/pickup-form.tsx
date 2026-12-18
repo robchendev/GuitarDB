@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import fieldStyles from '@/components/ui/form/field.module.css';
 import { pickupRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
@@ -31,6 +32,9 @@ function PickupFields() {
       <RelationshipPicker
         label={pickupFieldLabels.brand}
         plural="brands"
+        name={field.name}
+        onBlur={field.onBlur}
+        selectRef={field.ref}
         value={field.value}
         onChange={field.onChange}
         queryOptions={getBrandsQueryOptions}
@@ -40,8 +44,8 @@ function PickupFields() {
         <label htmlFor="pickup-type">{pickupFieldLabels.type}</label>{' '}
         <select
           id="pickup-type"
+          className={fieldStyles.input}
           {...register('type')}
-          required
           aria-invalid={Boolean(errors.type)}
           aria-describedby={errors.type ? 'pickup-type-error' : undefined}
         >
@@ -50,7 +54,15 @@ function PickupFields() {
             <option key={type}>{type}</option>
           ))}
         </select>
-        {errors.type && <p id="pickup-type-error">{errors.type.message}</p>}
+        {errors.type && (
+          <p
+            id="pickup-type-error"
+            className={fieldStyles.invalidFeedback}
+            role="alert"
+          >
+            {errors.type.message}
+          </p>
+        )}
       </div>
     </>
   );

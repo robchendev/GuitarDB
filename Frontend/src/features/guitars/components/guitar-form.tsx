@@ -221,13 +221,17 @@ export function GuitarForm({
         <GuitarPickupsField />
         <Controller<Values, 'stringSet'>
           name="stringSet"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <RelationshipPicker
               label="Installed string set"
               plural="string sets"
+              name={field.name}
+              onBlur={field.onBlur}
+              selectRef={field.ref}
               value={field.value}
               onChange={field.onChange}
               queryOptions={getStringSetLookupQueryOptions}
+              fieldError={fieldState.error?.message}
             />
           )}
         />

@@ -4,6 +4,7 @@ import {
   type UseQueryOptions,
 } from '@tanstack/react-query';
 import { useState } from 'react';
+import type { SelectInstance } from 'react-select';
 
 import { EntityLookup } from './entity-lookup';
 
@@ -13,6 +14,9 @@ export function RelationshipPicker<
 >({
   label,
   plural,
+  name,
+  onBlur,
+  selectRef,
   value,
   onChange,
   queryOptions,
@@ -20,6 +24,9 @@ export function RelationshipPicker<
 }: {
   label: string;
   plural: string;
+  name: string;
+  onBlur: () => void;
+  selectRef: (instance: SelectInstance<T> | null) => void;
   value: T | null;
   onChange: (value: T | null) => void;
   queryOptions: (name: string) => UseQueryOptions<T[], Error, T[], TKey>;
@@ -36,6 +43,9 @@ export function RelationshipPicker<
     <EntityLookup
       label={label}
       plural={plural}
+      name={name}
+      onBlur={onBlur}
+      selectRef={selectRef}
       selected={value}
       query={lookup}
       pending={result.isFetching}
