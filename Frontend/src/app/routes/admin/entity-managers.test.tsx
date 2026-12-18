@@ -34,6 +34,7 @@ describe.each([
       name: `Workshop ${label}`,
       description: null,
       country: null,
+      hasGuitars: false,
     };
     let deletions = 0;
     const listRequests: URL[] = [];
