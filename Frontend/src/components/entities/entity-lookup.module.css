@@ -24,6 +24,10 @@
   outline-offset: 2px;
 }
 
+.control:has([aria-invalid="true"]) {
+  border-color: var(--color-error);
+}
+
 .controlDisabled {
   border-color: var(--borderColor-muted);
   background: color-mix(in srgb, var(--color-page) 95%, black);

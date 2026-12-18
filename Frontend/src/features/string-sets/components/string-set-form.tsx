@@ -31,6 +31,9 @@ function StringSetFields() {
       <RelationshipPicker
         label={stringSetFieldLabels.brand}
         plural="brands"
+        name={field.name}
+        onBlur={field.onBlur}
+        selectRef={field.ref}
         value={field.value}
         onChange={field.onChange}
         queryOptions={getBrandsQueryOptions}
@@ -39,13 +42,11 @@ function StringSetFields() {
       <TextInput
         label={stringSetFieldLabels.wrapMaterial}
         {...register('wrapMaterial')}
-        required
         error={errors.wrapMaterial?.message}
       />
       <TextInput
         label={stringSetFieldLabels.gauge}
         {...register('gauge')}
-        required
         error={errors.gauge?.message}
       />
     </>

@@ -18,5 +18,6 @@ export function stringSetLabel({
   wrapMaterial,
   gauge,
 }: StringSetExcerpt) {
-  return `${brand ? `${brand.name} ` : ''}${name} (${wrapMaterial}, ${gauge})`;
+  const specification = [wrapMaterial, gauge].filter(Boolean).join(', ');
+  return `${brand ? `${brand.name} ` : ''}${name}${specification ? ` (${specification})` : ''}`;
 }

@@ -56,11 +56,9 @@ export type StringSetDiff = z.infer<typeof stringSetDiffSchema>;
 export const stringSetFormSchema = createRevisionContentSchema(
   stringSetFieldLabels,
 ).extend({
-  brand: relationshipOptionSchema
-    .nullable()
-    .refine((value): boolean => value !== null, 'Select a brand.'),
-  wrapMaterial: z.string().trim().min(1, 'Enter the wrap material.').max(100),
-  gauge: z.string().trim().min(1, 'Enter the gauge.').max(50),
+  brand: relationshipOptionSchema.nullable(),
+  wrapMaterial: z.string().trim().max(100),
+  gauge: z.string().trim().max(50),
 });
 
 export type StringSetValues = z.infer<typeof stringSetFormSchema>;
