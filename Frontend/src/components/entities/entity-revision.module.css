@@ -87,18 +87,23 @@
   gap: 6px;
 }
 
-.added {
-  background: var(--diffBlob-additionLine-bgColor);
-}
-
+.added,
 .removed {
-  background: var(--diffBlob-deletionLine-bgColor);
+  --notation-token-weight: 50%;
 }
 
-[data-color-mode="dark"] .added {
+.added {
   background: var(--diffBlob-additionWord-bgColor);
 }
 
-[data-color-mode="dark"] .removed {
+.removed {
   background: var(--diffBlob-deletionWord-bgColor);
+}
+
+[data-color-mode="dark"] .added {
+  background: #004e1f;
+}
+
+[data-color-mode="dark"] .removed {
+  background: #7b242d;
 }
