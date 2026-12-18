@@ -13,6 +13,7 @@ import { deferred } from '@/testing/fixtures';
 
 import { MarkdownEditor } from './markdown-editor';
 import { importNotation } from './notation-import';
+import { NotationSource } from './notation-source';
 
 vi.mock('./notation-import', () => ({ importNotation: vi.fn() }));
 
@@ -48,7 +49,7 @@ function Editor({ initial = '' }: { initial?: string }) {
 
 it('preserves typed multiline Markdown while editing the body', async () => {
   const user = userEvent.setup();
-  render(<Editor />);
+  const { container, rerender } = render(<Editor />);
   const body = screen.getByRole('textbox', {
     name: 'Body (markdown supported)',
   });
@@ -59,26 +60,51 @@ it('preserves typed multiline Markdown while editing the body', async () => {
   expect(screen.getByText('Closing text.')).toBeVisible();
   await user.click(screen.getByRole('tab', { name: 'Editor' }));
   expect(body).toHaveValue('Intro text.\n\nClosing text.');
+  const notation =
+    '\uFEFFIntro. 🎸\r\n\r\n```tab\r\nwrist-thump: enabled\r\n---\r\n\\title "Étude 🎸" . 0.6.4\r\n```';
+  rerender(
+    <NotationSource
+      value={notation}
+      textarea={{ current: null }}
+      diagnostics={[]}
+    >
+      {null}
+    </NotationSource>,
+  );
+  await waitFor(() =>
+    expect(
+      [...container.querySelectorAll('pre span')].map(
+        (token) => token.textContent,
+      ),
+    ).toEqual(
+      expect.arrayContaining(['wrist-thump', '\\title', '"Étude 🎸"', '0']),
+    ),
+  );
+  expect(container.querySelector('pre')?.textContent).toBe(notation);
 });
 
 it('imports locally at the retained selection without losing edits made during import', async () => {
   const user = userEvent.setup();
   const { promise, resolve } = deferred<typeof score>();
   vi.mocked(importNotation).mockReturnValueOnce(promise);
-  render(<Editor initial="Before. selected After." />);
+  render(
+    <Editor initial={'First.\r\n\r\nKeep this.\r\n\r\nOther words.\r\n'} />,
+  );
   const body = screen.getByRole<HTMLTextAreaElement>('textbox', {
     name: 'Body (markdown supported)',
   });
   body.focus();
-  body.setSelectionRange(8, 16);
+  body.setSelectionRange(13, 17);
   await user.upload(
     screen.getByLabelText(picker),
     new File(['score'], 'score.gp'),
   );
   expect(screen.getByRole('status')).toHaveTextContent('Importing notation...');
-  fireEvent.change(body, { target: { value: 'New Before. selected After.' } });
   fireEvent.change(body, {
-    target: { value: 'New Before. selected After. closing' },
+    target: { value: 'First.\n\nKeep this.\n\nOther sentences.\n' },
+  });
+  fireEvent.change(body, {
+    target: { value: 'New First.\n\nKeep this.\n\nOther sentences.\n' },
   });
   await act(async () => {
     resolve(score);
@@ -86,7 +112,7 @@ it('imports locally at the retained selection without losing edits made during i
   });
   await waitFor(() =>
     expect(body.value).toBe(
-      'New Before. \n\n```tab\n---\n. 3.3.4\n```\n\n After. closing',
+      'New First.\n\nKeep \n\n```tab\n---\n. 3.3.4\n```\n\n.\n\nOther sentences.\n',
     ),
   );
   expect(body).toHaveFocus();

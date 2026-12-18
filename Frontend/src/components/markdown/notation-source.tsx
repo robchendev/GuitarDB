@@ -13,6 +13,7 @@ import {
 
 import styles from './notation-source.module.css';
 import type { NotationDiagnostic } from './notation-import';
+import { markdownSourceRange } from './notation-markdown';
 
 type Range = {
   start: number;
@@ -25,9 +26,9 @@ function sourceBlocks(body: string) {
   if (!body.includes('```tab')) return blocks;
   const visit = (node: Nodes) => {
     if (node.type === 'code' && node.lang === 'tab') {
-      const start = node.position?.start.offset;
-      const end = node.position?.end.offset;
-      if (start !== undefined && end !== undefined) {
+      const range = markdownSourceRange(body, node.position);
+      if (range) {
+        const { start, end } = range;
         const raw = body.slice(start, end);
         const opening = /^```tab\r?\n/.exec(raw);
         if (opening) {
