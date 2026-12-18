@@ -6,6 +6,14 @@ import { notationSourceArchive } from './notation-source.ts';
 
 const replacements: readonly (readonly [string, string])[] = [
   [
+    `\t_resolveShowAttribution() {
+\t\treturn this.renderer.score.masterBars.length > ScoreLayout._attributionFreeBarCount || this.renderer.tracks.length > ScoreLayout._attributionFreeTrackCount;
+\t}`,
+    `\t_resolveShowAttribution() {
+\t\treturn true;
+\t}`,
+  ],
+  [
     'class TabBrushGlyph extends Glyph {',
     `function brushBeats(beat) {
 \treturn beat.voice.bar.voices.flatMap(voice => voice.beats.filter(other =>

@@ -93,13 +93,51 @@
 }
 
 .slider {
+  appearance: none;
   display: block;
   width: 100%;
   min-height: 24px;
-  accent-color: var(--color-focus);
+  background: linear-gradient(
+      to right,
+      var(--color-panel) 0 min(50%, var(--slider-position)),
+      var(--color-focus) 0 max(50%, var(--slider-position)),
+      var(--color-panel) 0
+    )
+    center / calc(100% - 16px) 6px no-repeat;
   cursor: pointer;
 
-  &[data-unanswered] {
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--color-focus);
+  }
+
+  &::-moz-range-track {
+    height: 6px;
+    background: transparent;
+  }
+
+  &::-moz-range-progress {
+    background: transparent;
+  }
+
+  &::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-focus);
+  }
+
+  &[data-unanswered],
+  &:disabled {
     opacity: 0.5;
   }
 }
