@@ -91,13 +91,15 @@ export function EntityDetails<
               {entity.showNameField !== false && (
                 <Field label={entity.fieldLabels.name} value={record.name} />
               )}
-              {entity.detailFields.map((field) => (
-                <Field
-                  key={field.key}
-                  label={field.label}
-                  value={field.value(record)}
-                />
-              ))}
+              {entity.detailFields
+                .filter((field) => field.visible?.(record) !== false)
+                .map((field) => (
+                  <Field
+                    key={field.key}
+                    label={field.label}
+                    value={field.value(record)}
+                  />
+                ))}
             </>
           )
         }

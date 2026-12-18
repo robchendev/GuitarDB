@@ -43,6 +43,7 @@ export const brandDefinition: EntityDefinition<
     {
       key: 'guitars',
       label: 'Guitars',
+      visible: ({ hasGuitars }) => hasGuitars,
       value: ({ id }) => (
         <Link to={guitarsByMakerPath('brandId', id)}>
           Guitars by this maker
