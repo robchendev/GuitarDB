@@ -182,6 +182,9 @@ describe('guitar submission', () => {
     const description = await screen.findByRole('textbox', {
       name: 'Description',
     });
+    expect(
+      screen.getByRole('heading', { name: `Edit ${revision.name}` }),
+    ).toBeVisible();
     await user.type(description, ' unsaved edit');
     act(() => {
       queryClient.setQueryData(['guitars', 'revision', 11], {
