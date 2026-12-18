@@ -208,7 +208,7 @@ export async function importNotation(file: File) {
       throw new Error('The archive is not a supported Guitar Pro score.');
   }
   const adapter = xml ? adaptMusicXml(data) : null;
-  const { importer, exporter, Settings, LogLevel } = await import(
+  const { importer, exporter, midi, Settings, LogLevel } = await import(
     '@coderline/alphatab'
   );
   const settings = new Settings();
@@ -226,6 +226,7 @@ export async function importNotation(file: File) {
   score.instructions = score.notices = '';
   score.style?.headerAndFooter.clear();
   validateNotation(score);
+  midi.MidiFileGenerator.generateSyncPoints(score);
   const source = new exporter.AlphaTexExporter().exportToString(
     score,
     settings,
@@ -254,7 +255,9 @@ function validateNotation(score: model.Score) {
 export async function parseNotationSource(source: string) {
   if (!source.trim() || source.length > maxNotationSourceLength)
     throw new Error('Notation source must contain 1 to 32768 characters.');
-  const { importer, Settings, LogLevel } = await import('@coderline/alphatab');
+  const { importer, midi, Settings, LogLevel } = await import(
+    '@coderline/alphatab'
+  );
   const settings = new Settings();
   settings.core.logLevel = LogLevel.None;
   // A native default lets explicit opening declarations, including hidden ones, take precedence.
@@ -324,6 +327,7 @@ export async function parseNotationSource(source: string) {
     throw new NotationParseError([...diagnostics.values()]);
   }
   validateNotation(score);
+  midi.MidiFileGenerator.generateSyncPoints(score);
   const bpm = notationOpeningBpm(score);
   if (!Number.isFinite(bpm) || bpm < 20 || bpm > 600)
     throw new NotationParseError([]);

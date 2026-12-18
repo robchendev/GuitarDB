@@ -1,7 +1,10 @@
 using System.Text.RegularExpressions;
+using System.Reflection;
 using AlphaTab;
 using AlphaTab.Importer;
 using AlphaTab.Importer.AlphaTex;
+using AlphaTab.Midi;
+using AlphaTab.Model;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
@@ -90,6 +93,7 @@ public static partial class TutorialMarkdown
         .SelectMany(voice => voice.Beats).ToArray();
       return score.MasterBars.Count is 0 or > 1024 || staves.Length is 0 or > 16
         || beats.Length > 16_384 || beats.Sum(beat => beat.Notes.Count) > 20_000
+        || !WithinPlaybackBudget(score)
           ? "The score exceeds the supported notation complexity."
           : null;
     }
@@ -97,6 +101,45 @@ public static partial class TutorialMarkdown
     {
       return "Invalid tab";
     }
+  }
+
+  private static bool WithinPlaybackBudget(Score score)
+  {
+    // alphaTab 1.9 keeps its native repeat/direction controller internal.
+    var type = typeof(MidiFileGenerator).Assembly.GetType("AlphaTab.Midi.MidiPlaybackController", throwOnError: true)!;
+    var controller = Activator.CreateInstance(type, score)!;
+    var finished = type.GetProperty("Finished")!;
+    var index = type.GetProperty("Index")!;
+    var shouldPlay = type.GetProperty("ShouldPlay")!;
+    var process = type.GetMethod("ProcessCurrent")!;
+    var next = type.GetMethod("MoveNext")!;
+    var generator = new MidiFileGenerator(score, new Settings(), new AlphaSynthMidiFileHandler(new MidiFile()));
+    var resolve = typeof(MidiFileGenerator).GetMethod("_getPlaybackBar", BindingFlags.Instance | BindingFlags.NonPublic)!;
+    var work = score.MasterBars.Select((_, barIndex) =>
+    {
+      var source = score.Tracks.SelectMany(track => track.Staves)
+        .Select(staff => (Bar)resolve.Invoke(generator, [staff.Bars[barIndex]])!)
+        .SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty || voice.Bar.IsEmpty && voice.Index == 0)
+        .SelectMany(voice => voice.Beats).ToArray();
+      return (Beats: source.Length, Notes: source.Sum(beat => beat.Notes.Count));
+    }).ToArray();
+    var visits = 0;
+    var beats = 0;
+    var notes = 0;
+    while (!(bool)finished.GetValue(controller)!)
+    {
+      if (++visits > 16_384) return false;
+      var current = (int)(double)index.GetValue(controller)!;
+      process.Invoke(controller, null);
+      if ((bool)shouldPlay.GetValue(controller)!)
+      {
+        beats += work[current].Beats;
+        notes += work[current].Notes;
+        if (beats > 16_384 || notes > 20_000) return false;
+      }
+      next.Invoke(controller, null);
+    }
+    return true;
   }
 
   private static bool IsTab(FencedCodeBlock block)
