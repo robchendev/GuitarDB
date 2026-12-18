@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Reflection;
+using System.Globalization;
 using AlphaTab;
 using AlphaTab.Importer;
 using AlphaTab.Importer.AlphaTex;
@@ -176,6 +177,14 @@ public static partial class TutorialMarkdown
       var key = line[..colon].Trim(' ', '\t');
       var value = line[(colon + 1)..].Trim(' ', '\t');
       if (!keys.Add(key)) return false;
+      if (key == "stretch-force")
+      {
+        if (value.Any(character => !char.IsAsciiDigit(character) && character != '.')
+          || !double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var force)
+          || !double.IsFinite(force) || force <= 0)
+          return false;
+        continue;
+      }
       if (key is not ("wrist-thump" or "thumb-slap") || value is not ("enabled" or "disabled"))
         return false;
     }

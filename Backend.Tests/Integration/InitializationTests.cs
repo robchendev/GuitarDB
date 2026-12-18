@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Backend.Data;
 using Backend.Entities;
+using Backend.Entities.Abstract;
 using Backend.Extensions;
 using Backend.Enums;
 using Microsoft.AspNetCore.Identity;
@@ -128,6 +129,12 @@ public sealed class InitializationTests
     Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await context.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     using (var host = Host(database)) await host.RequireInitializedDatabaseAsync();
+    using (var staging = Host(database, "Staging"))
+    {
+      await staging.InitializeDatabaseAsync(seedDevelopmentData: false);
+      Assert.Empty(await context.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await context.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    }
     var invalid = await Run("--SeedDevelopmentData=true", "--InitializeDatabase=false");
     Assert.NotEqual(0, invalid.ExitCode);
     Assert.Contains("SeedDevelopmentData requires InitializeDatabase", invalid.Error);
@@ -181,42 +188,147 @@ public sealed class InitializationTests
   }
 
   [Fact]
-  public async Task Development_seed_creates_usable_accounts_roles_and_consistent_entity_snapshots()
+  public async Task Development_and_staging_seed_the_same_accounts_roles_and_consistent_entity_snapshots()
   {
-    await using var database = new TestDatabase();
-    await database.CreateAsync(migrate: false);
-    using var host = Host(database, "Development", "Disposable-seed-password-42");
-    await host.InitializeDatabaseAsync(seedDevelopmentData: true);
-    await host.RequireInitializedDatabaseAsync();
-    using var scope = host.Services.CreateScope();
-    var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-    var admin = await users.FindByNameAsync("admin");
-    Assert.NotNull(admin);
-    Assert.True(await users.CheckPasswordAsync(admin, "Disposable-seed-password-42"));
-    Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, (await users.GetRolesAsync(admin)).Order());
-    await using var context = database.CreateContext();
-    Assert.True(await context.Users.AnyAsync(user => user.Id != admin.Id, cancellationToken: TestContext.Current.CancellationToken));
-    var guitar = await context.Guitars.Include(g => g.Brand).ThenInclude(b => b!.Country)
-      .Include(g => g.Luthier).FirstAsync(g => g.BrandId != null && g.LuthierId != null, cancellationToken: TestContext.Current.CancellationToken);
-    Assert.NotNull(guitar.Brand);
-    Assert.NotNull(guitar.Brand.Country);
-    Assert.NotNull(guitar.Luthier);
-    var snapshot = await context.GuitarRevisions.Include(r => r.RevisionMetadata)
-      .Where(r => r.GuitarId == guitar.Id && r.RevisionMetadata.Status == RevisionStatus.Committed)
-      .OrderByDescending(r => r.RevisionMetadata.Version).FirstAsync(cancellationToken: TestContext.Current.CancellationToken);
-    Assert.Equal(guitar.Name, snapshot.Name);
-    Assert.Equal(guitar.Description, snapshot.Description);
-    Assert.Equal(guitar.BrandId, snapshot.BrandId);
-    Assert.Equal(guitar.LuthierId, snapshot.LuthierId);
-    var metadata = await context.RevisionMetadatas.Include(m => m.GuitarRevision)
-      .Include(m => m.BrandRevision).Include(m => m.LuthierRevision)
-      .Include(m => m.StringSetRevision).Include(m => m.MaterialRevision)
-      .Include(m => m.MaterialConstructionGradeRevision)
-      .Include(m => m.TutorialRevision)
-      .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-    Assert.NotEmpty(metadata);
-    Assert.All(metadata, row =>
-      Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.StringSetRevision, row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision }.OfType<object>()));
+    foreach (var environment in new[] { "Development", "Staging" })
+    {
+      var ct = TestContext.Current.CancellationToken;
+      await using var database = new TestDatabase();
+      await database.CreateAsync(migrate: false);
+      using var host = Host(database, environment, "Disposable-seed-password-42");
+      await host.InitializeDatabaseAsync(seedDevelopmentData: environment == "Development");
+      await host.RequireInitializedDatabaseAsync();
+      using var scope = host.Services.CreateScope();
+      var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+      var admin = await users.FindByNameAsync("admin");
+      Assert.NotNull(admin);
+      Assert.True(await users.CheckPasswordAsync(admin, "Disposable-seed-password-42"));
+      Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, (await users.GetRolesAsync(admin)).Order());
+      await using var context = database.CreateContext();
+      Assert.Equal(admin.Id, (await context.Users.SingleAsync(ct)).Id);
+
+      void AssertSnapshot<TEntity, TRevision>(TEntity entity, TRevision snapshot)
+        where TEntity : class
+        where TRevision : class, IRevisionEntity
+      {
+        foreach (var property in context.Entry(entity).Properties
+          .Where(property => !property.Metadata.IsShadowProperty()
+            && property.Metadata.Name is not ("Id" or "IsLocked" or "RowVersion")))
+          Assert.Equal(property.CurrentValue, context.Entry(snapshot).Property(property.Metadata.Name).CurrentValue);
+      }
+
+      var brands = await context.Brands.Include(brand => brand.Revisions).ToListAsync(ct);
+      Assert.Equal(new[] { "D'Addario", "Elixir", "Epiphone", "Fender", "Gibson", "Martin Guitars", "Taylor Guitars", "Yamaha" },
+        brands.Select(brand => brand.Name).Order(StringComparer.Ordinal));
+      Assert.All(brands, brand => AssertSnapshot(brand, Assert.Single(brand.Revisions)));
+      var luthiers = await context.Luthiers.Include(luthier => luthier.Revisions).ToListAsync(ct);
+      Assert.Equal(new[] { "Andreas Cuntz", "Michael Greenfield" }, luthiers.Select(luthier => luthier.Name).Order());
+      Assert.All(luthiers, luthier => AssertSnapshot(luthier, Assert.Single(luthier.Revisions)));
+
+      var expectedModels = new Dictionary<string, (string? Brand, string? Luthier)>
+      {
+        ["114ce"] = ("Taylor Guitars", null),
+        ["GS Mini Mahogany"] = ("Taylor Guitars", null),
+        ["D-28"] = ("Martin Guitars", null),
+        ["D-18"] = ("Martin Guitars", null),
+        ["FG800"] = ("Yamaha", null),
+        ["FS800"] = ("Yamaha", null),
+        ["J-45 Standard"] = ("Gibson", null),
+        ["Hummingbird Standard"] = ("Gibson", null),
+        ["CD-60S"] = ("Fender", null),
+        ["Songmaker DR-100"] = ("Epiphone", null),
+        ["G1"] = (null, "Michael Greenfield"),
+        ["G2"] = (null, "Michael Greenfield"),
+        ["CWG 23"] = (null, "Andreas Cuntz"),
+        ["CWP 00 Marie"] = (null, "Andreas Cuntz")
+      };
+      var guitars = await context.Guitars.Include(guitar => guitar.Brand).Include(guitar => guitar.Luthier)
+        .Include(guitar => guitar.GuitarType).Include(guitar => guitar.Revisions).ToListAsync(ct);
+      Assert.Equal(expectedModels.Keys.Order(), guitars.Select(guitar => guitar.Name).Order());
+      Assert.All(guitars, guitar =>
+      {
+        Assert.Equal(expectedModels[guitar.Name], (guitar.Brand?.Name, guitar.Luthier?.Name));
+        Assert.Equal("Acoustic", guitar.GuitarType?.Name);
+        Assert.Equal(6, guitar.NumberOfStrings);
+        AssertSnapshot(guitar, Assert.Single(guitar.Revisions));
+      });
+      Assert.All(luthiers, luthier => Assert.Equal(2, guitars.Count(guitar => guitar.LuthierId == luthier.Id)));
+
+      var guitarists = await context.Guitarists.Include(guitarist => guitarist.Revisions).ToListAsync(ct);
+      Assert.Equal(new[] { "Alexandr Misko", "Andy McKee", "Antoine Dufour", "Don Ross", "Eddie van der Meer",
+        "Jon Gomm", "Kaki King", "Kotaro Oshio", "Mike Dawes", "Sungha Jung", "Tommy Emmanuel" },
+        guitarists.Select(guitarist => guitarist.Name).Order(StringComparer.Ordinal));
+      Assert.All(guitarists, guitarist =>
+      {
+        var snapshot = Assert.Single(guitarist.Revisions);
+        AssertSnapshot(guitarist, snapshot);
+        Assert.Single(guitarist.Websites);
+        Assert.Equal(guitarist.Websites.Select(website => (website.Position, website.Url)),
+          snapshot.Websites.Select(website => (website.Position, website.Url)));
+        Assert.Empty(guitarist.Guitars);
+        Assert.Empty(guitarist.Brands);
+        Assert.Empty(guitarist.Luthiers);
+      });
+
+      var strings = await context.StringSets.Include(set => set.Brand).Include(set => set.Revisions).ToListAsync(ct);
+      Assert.Equal(new[]
+      {
+        ("11052", "Elixir", "80/20 Bronze", "Light (.012-.053)"),
+        ("16052", "Elixir", "Phosphor Bronze", "Light (.012-.053)"),
+        ("EJ11", "D'Addario", "80/20 Bronze", "Light (.012-.053)"),
+        ("EJ16", "D'Addario", "Phosphor Bronze", "Light (.012-.053)"),
+        ("EJ17", "D'Addario", "Phosphor Bronze", "Medium (.013-.056)")
+      }, strings.OrderBy(set => set.Name).Select(set => (set.Name, set.Brand!.Name, set.WrapMaterial, set.Gauge)));
+      Assert.All(strings, set => AssertSnapshot(set, Assert.Single(set.Revisions)));
+
+      var thread = await context.ForumThreads.Include(thread => thread.Posts).SingleAsync(ct);
+      Assert.Equal("Hello world!", thread.Title);
+      Assert.Equal(new[] { "general" }, thread.Boards);
+      var post = Assert.Single(thread.Posts);
+      Assert.Equal("Hello world!", post.Body);
+      Assert.Equal(admin.Id, post.AuthorId);
+      Assert.Equal(1, post.Number);
+      Assert.Equal(1, await context.ForumPosts.CountAsync(ct));
+      Assert.Empty(await context.SoundProfileVotes.ToListAsync(ct));
+      Assert.Empty(await context.GuitarReviews.ToListAsync(ct));
+
+      var metadata = await context.RevisionMetadatas.Include(m => m.GuitarRevision)
+        .Include(m => m.BrandRevision).Include(m => m.LuthierRevision).Include(m => m.GuitaristRevision)
+        .Include(m => m.StringSetRevision).Include(m => m.MaterialRevision)
+        .Include(m => m.MaterialConstructionGradeRevision)
+        .Include(m => m.TutorialRevision)
+        .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
+      Assert.Equal(40 + await context.Materials.CountAsync(ct) + await context.MaterialConstructionGrades.CountAsync(ct)
+        + await context.Tutorials.CountAsync(ct), metadata.Count);
+      Assert.All(metadata, row =>
+      {
+        Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.GuitaristRevision,
+          row.StringSetRevision, row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision }.OfType<object>());
+        Assert.Equal(RevisionStatus.Committed, row.Status);
+        Assert.Equal(1, row.Version);
+        Assert.Null(row.CreatedById);
+      });
+      host.Services.GetRequiredService<IConfiguration>()["DevelopmentSeedPassword"] = "Changed-configuration-password-42";
+      await host.InitializeDatabaseAsync(seedDevelopmentData: false);
+      await host.InitializeDatabaseAsync(seedDevelopmentData: false);
+      await host.RequireInitializedDatabaseAsync();
+      if (environment == "Development")
+      {
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
+        Assert.Contains("requires an empty", refusal.Message);
+      }
+      Assert.Equal(metadata.Count, await context.RevisionMetadatas.CountAsync(ct));
+      Assert.Equal(14, await context.Guitars.CountAsync(ct));
+      Assert.Equal(11, await context.Guitarists.CountAsync(ct));
+      Assert.Equal(1, await context.Users.CountAsync(ct));
+      Assert.Equal(admin.PasswordHash, await context.Users.AsNoTracking().Select(user => user.PasswordHash).SingleAsync(ct));
+      Assert.Equal(post.Id, (await context.ForumPosts.SingleAsync(ct)).Id);
+
+      await using var factory = new ApiFactory(database.ConnectionString);
+      using var client = factory.CreateClient();
+      using var response = await client.GetAsync($"/api/forums/threads/{thread.Id}", ct);
+      response.EnsureSuccessStatusCode();
+    }
   }
 
   [Fact]
@@ -227,16 +339,27 @@ public sealed class InitializationTests
     await using (var context = database.CreateContext())
     {
       await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
-      context.Guitars.Add(new Guitar { Name = "Existing guitar data" });
+      context.ForumThreads.Add(new ForumThread { Title = "Existing forum data", Boards = ["general"] });
       await context.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
     using var host = Host(database, "Development", "Valid-test-password-42");
     var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
     Assert.Contains("requires an empty", error.Message);
     await using var after = database.CreateContext();
-    Assert.Equal("Existing guitar data", (await after.Guitars.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Name);
+    Assert.Equal("Existing forum data", (await after.ForumThreads.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Title);
+    Assert.Empty(await after.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await after.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+
+    using var staging = Host(database, "Staging");
+    await staging.InitializeDatabaseAsync(seedDevelopmentData: false);
+    await staging.InitializeDatabaseAsync(seedDevelopmentData: false);
+    await staging.RequireInitializedDatabaseAsync();
+    Assert.Equal("Existing forum data", (await after.ForumThreads.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Title);
+    Assert.Empty(await after.Guitars.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    Assert.Equal(new[] { "Admin", "Moderator", "Normal" },
+      await after.Roles.OrderBy(role => role.Name).Select(role => role.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
   }
 
   [Theory]
@@ -244,16 +367,20 @@ public sealed class InitializationTests
   [InlineData("weak")]
   public async Task Missing_or_invalid_seed_credentials_fail_visibly_without_partial_users_or_roles(string? password)
   {
-    await using var database = new TestDatabase();
-    await database.CreateAsync();
-    await using (var context = database.CreateContext()) await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
-    using var host = Host(database, "Development", password);
-    var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.InitializeDatabaseAsync(seedDevelopmentData: true));
-    Assert.Contains(password == null ? "DevelopmentSeedPassword" : "Identity initialization failed", error.Message);
-    await using var after = database.CreateContext();
-    Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Empty(await after.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
-    Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    foreach (var environment in new[] { "Development", "Staging" })
+    {
+      await using var database = new TestDatabase();
+      await database.CreateAsync();
+      await using (var context = database.CreateContext()) await context.Roles.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
+      using var host = Host(database, environment, password);
+      var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        host.InitializeDatabaseAsync(seedDevelopmentData: environment == "Development"));
+      Assert.Contains(password == null ? "DevelopmentSeedPassword" : "Identity initialization failed", error.Message);
+      await using var after = database.CreateContext();
+      Assert.Empty(await after.Users.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await after.Roles.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+      Assert.Empty(await after.RevisionMetadatas.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
+    }
   }
 
 }

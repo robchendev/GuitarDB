@@ -1,0 +1,69 @@
+[
+  {
+    "Name": "Eddie van der Meer",
+    "CountryId": "nl",
+    "Description": "Fingerstyle guitarist known for acoustic arrangements of popular music.",
+    "Websites": ["https://eddievandermeer.com"],
+    "Comment": "Source: https://eddievandermeer.com"
+  },
+  {
+    "Name": "Tommy Emmanuel",
+    "Description": "Acoustic guitarist known for solo fingerstyle performances.",
+    "Websites": ["https://tommyemmanuel.com"],
+    "Comment": "Source: https://tommyemmanuel.com/bio/"
+  },
+  {
+    "Name": "Andy McKee",
+    "Description": "Fingerstyle guitarist and composer for steel-string acoustic guitar.",
+    "Websites": ["https://andymckee.com"],
+    "Comment": "Source: https://andymckee.com/bio"
+  },
+  {
+    "Name": "Sungha Jung",
+    "Description": "Acoustic fingerstyle guitarist and arranger.",
+    "Websites": ["https://sunghajung.com"],
+    "Comment": "Source: https://sunghajung.com/page_zceS36/145"
+  },
+  {
+    "Name": "Mike Dawes",
+    "Description": "Fingerstyle guitarist known for performing multiple parts on a single guitar.",
+    "Websites": ["https://www.mikedawes.com"],
+    "Comment": "Source: https://www.mikedawes.com/pages/about"
+  },
+  {
+    "Name": "Alexandr Misko",
+    "Description": "Modern fingerstyle guitarist, composer and arranger.",
+    "Websites": ["https://alexandrmisko.com"],
+    "Comment": "Source: https://alexandrmisko.com/pages/bio"
+  },
+  {
+    "Name": "Don Ross",
+    "Description": "Fingerstyle guitarist and composer, and two-time US National Fingerpick Guitar Championship winner.",
+    "Websites": ["https://donrossonline.com"],
+    "Comment": "Source: https://donrossonline.com/biography/"
+  },
+  {
+    "Name": "Antoine Dufour",
+    "Description": "Modern fingerstyle acoustic guitarist and composer.",
+    "Websites": ["https://antoinesguitars.com"],
+    "Comment": "Source: https://antoinesguitars.com/"
+  },
+  {
+    "Name": "Kotaro Oshio",
+    "Description": "Acoustic guitarist known for open tunings and tapping techniques.",
+    "Websites": ["https://www.kotaro-oshio.com"],
+    "Comment": "Source: https://www.kotaro-oshio.com/biography/"
+  },
+  {
+    "Name": "Jon Gomm",
+    "Description": "Acoustic guitarist and singer-songwriter known for percussive playing and altered tunings.",
+    "Websites": ["https://www.jongomm.com"],
+    "Comment": "Source: https://www.jongomm.com/who"
+  },
+  {
+    "Name": "Kaki King",
+    "Description": "Fingerstyle guitarist and composer known for percussive techniques.",
+    "Websites": ["https://www.kakiking.com"],
+    "Comment": "Source: https://www.youtube.com/watch?v=34tJdULZFz0 (Elixir Strings artist lesson)"
+  }
+]

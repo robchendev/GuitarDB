@@ -55,7 +55,7 @@ function tokenRanges(
     const separator = /^---\r?\n/m.exec(block.content);
     const header = block.content.slice(0, separator?.index);
     for (const match of header.matchAll(
-      /^[ \t]*(wrist-thump|thumb-slap)(?=[ \t]*:)/gm,
+      /^[ \t]*(wrist-thump|thumb-slap|stretch-force)(?=[ \t]*:)/gm,
     )) {
       const key = match[1];
       if (key) {

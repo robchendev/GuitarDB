@@ -32,7 +32,7 @@ public class TutorialMarkdownTests
   [InlineData("\\tempo 600 \"Fast\"")]
   public void Accepts_native_starting_tempo(string tempo)
   {
-    var body = $"```tab\n---\n{tempo} . 0.6.4\n```";
+    var body = $"```tab\nstretch-force: 0.75\n---\n{tempo} . 0.6.4\n```";
     Assert.Null(TutorialMarkdown.Validate(body));
   }
 
@@ -91,6 +91,12 @@ public class TutorialMarkdownTests
     {
       Assert.Equal("The score exceeds the supported notation complexity.", TutorialMarkdown.Validate(Fence(repeated)));
       Assert.Null(TutorialMarkdown.Validate(Fence(repeated), draft: true));
+    }
+    foreach (var force in new[] { "0", "-0.5", "NaN", "Infinity", "0x1", "0.75junk" })
+    {
+      var invalidForce = $"```tab\nstretch-force: {force}\n---\n. 3.3.4\n```";
+      Assert.NotNull(TutorialMarkdown.Validate(invalidForce));
+      Assert.Null(TutorialMarkdown.Validate(invalidForce, draft: true));
     }
   }
 }
