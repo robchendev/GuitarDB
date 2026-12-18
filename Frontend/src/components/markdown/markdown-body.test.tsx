@@ -20,28 +20,47 @@ vi.mock('./notation-block', () => ({
 }));
 
 describe('MarkdownBody', () => {
-  it('renders invalid legacy Tab references as an accessible error instead of code', () => {
-    render(
+  it('renders invalid tab frontmatter as an accessible error instead of code', () => {
+    const { rerender } = render(
       <MarkdownBody
         body={'```tab\nid: 11111111-1111-1111-1111-111111111111\n```'}
       />,
     );
     expect(screen.getByRole('alert')).toHaveTextContent(/^Invalid tab$/);
     expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    for (const force of ['0', '-0.5', 'NaN', 'Infinity', '0x1', '0.75junk']) {
+      rerender(
+        <MarkdownBody
+          body={`\`\`\`tab\nstretch-force: ${force}\n---\n. 3.3.4\n\`\`\``}
+        />,
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(/^Invalid tab$/);
+      expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    }
   });
 
   it('passes inline source and options to the notation renderer', async () => {
     const body =
-      'Before notation.\r\n\r\n```tab\r\nwrist-thump: enabled\r\nthumb-slap: disabled\r\n---\r\n. 3.3.4\r\n```\r\n\r\nAfter notation.';
+      'Before notation.\r\n\r\n```tab\r\nwrist-thump: enabled\r\nthumb-slap: disabled\r\nstretch-force: 0.75\r\n---\r\n. 3.3.4\r\n```\r\n\r\nAfter notation.';
     const { rerender } = render(<MarkdownBody body={body} />);
     for (const prefix of ['', '\uFEFF']) {
       rerender(<MarkdownBody body={`${prefix}${body}`} />);
       expect(
         await screen.findByRole('figure', { name: 'Notation' }),
-      ).toHaveTextContent('. 3.3.4{"wristThump":true,"thumbSlap":false}');
+      ).toHaveTextContent(
+        '. 3.3.4{"wristThump":true,"thumbSlap":false,"stretchForce":0.75}',
+      );
       expect(screen.getByText('Before notation.')).toBeInTheDocument();
       expect(screen.getByText('After notation.')).toBeInTheDocument();
     }
+    rerender(
+      <MarkdownBody body={body.replace('stretch-force: 0.75\r\n', '')} />,
+    );
+    expect(
+      await screen.findByRole('figure', { name: 'Notation' }),
+    ).toHaveTextContent(
+      '. 3.3.4{"wristThump":true,"thumbSlap":false,"stretchForce":1}',
+    );
   });
 
   it('recognizes mixed-case legacy video fences', () => {

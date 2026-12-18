@@ -165,7 +165,7 @@ export function NotationView({
       },
       display: {
         padding: [8, 8, 8, 8],
-        stretchForce: 0.5,
+        stretchForce: options.stretchForce,
         layoutMode: LayoutMode.Page,
         staveProfile: StaveProfile.Default,
         systemsLayoutMode: SystemsLayoutMode.Automatic,
@@ -409,7 +409,7 @@ export function NotationView({
       renderer.stop();
       renderer.destroy();
     };
-  }, [notation, options.wristThump, options.thumbSlap]);
+  }, [notation, options.wristThump, options.thumbSlap, options.stretchForce]);
 
   useEffect(() => {
     const renderer = api.current;
@@ -428,7 +428,14 @@ export function NotationView({
 
   useEffect(() => {
     changeDisplay.current?.(standard, tab);
-  }, [notation, standard, tab, options.wristThump, options.thumbSlap]);
+  }, [
+    notation,
+    standard,
+    tab,
+    options.wristThump,
+    options.thumbSlap,
+    options.stretchForce,
+  ]);
 
   function download() {
     setDownloadError('');

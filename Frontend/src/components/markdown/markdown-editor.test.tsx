@@ -61,7 +61,7 @@ it('preserves typed multiline Markdown while editing the body', async () => {
   await user.click(screen.getByRole('tab', { name: 'Editor' }));
   expect(body).toHaveValue('Intro text.\n\nClosing text.');
   const notation =
-    '\uFEFFIntro. 🎸\r\n\r\n```tab\r\nwrist-thump: enabled\r\n---\r\n\\title "Étude 🎸" . 0.6.4\r\n```';
+    '\uFEFFIntro. 🎸\r\n\r\n```tab\r\nwrist-thump: enabled\r\nstretch-force: 0.75\r\n---\r\n\\title "Étude 🎸" . 0.6.4\r\n```';
   rerender(
     <NotationSource
       value={notation}
@@ -77,7 +77,13 @@ it('preserves typed multiline Markdown while editing the body', async () => {
         (token) => token.textContent,
       ),
     ).toEqual(
-      expect.arrayContaining(['wrist-thump', '\\title', '"Étude 🎸"', '0']),
+      expect.arrayContaining([
+        'wrist-thump',
+        'stretch-force',
+        '\\title',
+        '"Étude 🎸"',
+        '0',
+      ]),
     ),
   );
   expect(container.querySelector('pre')?.textContent).toBe(notation);
