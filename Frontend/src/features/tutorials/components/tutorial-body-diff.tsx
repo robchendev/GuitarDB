@@ -8,7 +8,7 @@ export function TutorialBodyDiff({
   changes,
   newer,
 }: {
-  changes: Change[];
+  changes: Pick<Change, 'value' | 'added' | 'removed'>[];
   newer: boolean;
 }) {
   return (

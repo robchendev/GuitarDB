@@ -321,7 +321,7 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
   const older = {
     ...newer,
     id: 11,
-    body: 'Earlier **practice**.',
+    body: newer.body.replace('slowly', 'steadily'),
     version: 1,
     parentRevisionId: null,
   };
@@ -381,6 +381,28 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
   ).toMatchObject({
     changes: { body: { old: older.body, new: newer.body } },
   });
+  expect(screen.getByText('steadily')).toHaveProperty('tagName', 'SPAN');
+  expect(screen.getByText('slowly')).toHaveProperty('tagName', 'SPAN');
+  older.body =
+    '\uFEFF' +
+    'Use a relaxed right hand to play this pattern. Count each beat slowly, then add the bass note.\r\n\r\n'.repeat(
+      60,
+    );
+  newer.body =
+    '\uFEFF' +
+    'Practice the melody with even timing. Keep the thumb steady while moving the fingers across adjacent strings.\r\n\r\n'.repeat(
+      60,
+    ) +
+    'Étude 🎸\t  \r\n';
+  await queryClient.invalidateQueries();
+  for (const body of [older.body, newer.body]) {
+    const source = await screen.findByText(
+      (_, element) =>
+        element?.tagName === 'PRE' && element.textContent === body,
+    );
+    expect(source.children).toHaveLength(1);
+    expect(source.firstElementChild?.textContent).toBe(body);
+  }
 });
 
 it('renames and moves a tag while excluding its descendants as parents', async () => {
