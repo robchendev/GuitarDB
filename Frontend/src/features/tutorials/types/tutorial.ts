@@ -76,10 +76,10 @@ export const tutorialDiffSchema = z.object({
 export type TutorialDiff = z.infer<typeof tutorialDiffSchema>;
 
 export const tutorialInputSchema = z.object({
-  name: z.string().trim().min(1).max(200),
+  name: z.string().trim().min(1, 'Enter a tutorial title.').max(200),
   body: z
     .string()
-    .min(1)
+    .min(1, 'Enter the tutorial body.')
     .max(maxTutorialBodyLength)
     .superRefine(async (value, context) => {
       const notation = tutorialNotation(value);
@@ -98,9 +98,9 @@ export const tutorialInputSchema = z.object({
           message: 'Body exceeds 100000 prose characters.',
         });
     })
-    .refine((value) => value.trim().length > 0),
+    .refine((value) => value.trim().length > 0, 'Enter the tutorial body.'),
   tagIds: z.number().int().positive().array(),
-  comment: z.string().trim().min(1).max(300),
+  comment: z.string().trim().min(1, 'Enter an edit summary.').max(300),
 });
 export type TutorialInput = z.infer<typeof tutorialInputSchema>;
 export type TutorialFormProps = EntityFormProps<Tutorial, TutorialRevision>;

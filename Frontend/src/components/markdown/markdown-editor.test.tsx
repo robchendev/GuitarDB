@@ -42,6 +42,7 @@ function Editor({ initial = '' }: { initial?: string }) {
       onBlur={() => {}}
       name="body"
       inputRef={() => {}}
+      error={undefined}
       maxLength={100_000}
     />
   );
