@@ -38,7 +38,7 @@ function YouTubeVideo({ id, caption = '' }: { id: string; caption?: string }) {
         title={caption || 'YouTube video'}
         loading="lazy"
         sandbox="allow-scripts allow-same-origin allow-presentation"
-        allow="fullscreen; picture-in-picture"
+        allow="fullscreen; picture-in-picture; clipboard-write"
         referrerPolicy="strict-origin-when-cross-origin"
         allowFullScreen
       />
