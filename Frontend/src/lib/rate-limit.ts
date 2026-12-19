@@ -25,12 +25,12 @@ export function retryAfterSeconds(headers: Headers): number | undefined {
 
 export function rateLimitMessage(seconds?: number): string {
   if (seconds === undefined || seconds <= 0)
-    return 'Please give GuitarDB a moment, then try again.';
+    return 'You are being rate limited, try again later.';
   const [amount, unit] =
     seconds < 60
       ? [Math.ceil(seconds), 'second']
       : seconds < 3600
         ? [Math.ceil(seconds / 60), 'minute']
         : [Math.ceil(seconds / 3600), 'hour'];
-  return `Please give GuitarDB a moment. Try again in ${amount} ${unit}${amount === 1 ? '' : 's'}.`;
+  return `You are being rate limited, try again in ${amount} ${unit}${amount === 1 ? '' : 's'}.`;
 }
