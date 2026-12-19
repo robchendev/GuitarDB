@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
 import actions from '@/components/ui/actions.module.css';
+import { lookupLabel } from '@/utils/lookup';
 
 import { getTutorialOptions } from '../api/get-tutorial-options';
 import type { TutorialInput } from '../types/tutorial';
@@ -55,7 +56,6 @@ export function TutorialPrerequisites({
         selectRef={field.ref}
         onBlur={field.onBlur}
         fieldError={fieldState.error?.message}
-        showIds={false}
         maxSearchLength={200}
         isOptionDisabled={(option) =>
           option.id === tutorialId ||
@@ -69,11 +69,13 @@ export function TutorialPrerequisites({
         >
           {selected.map((tutorial) => (
             <li key={tutorial.id}>
-              <Link to={`/tutorials/${tutorial.id}`}>{tutorial.name}</Link>{' '}
+              <Link to={`/tutorials/${tutorial.id}`}>
+                {lookupLabel(tutorial)}
+              </Link>{' '}
               <button
                 type="button"
                 className={actions.secondary}
-                aria-label={`Remove ${tutorial.name}`}
+                aria-label={`Remove ${lookupLabel(tutorial)}`}
                 onClick={() =>
                   field.onChange(
                     selected.filter(({ id }) => id !== tutorial.id),
