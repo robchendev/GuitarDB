@@ -1,6 +1,7 @@
 import type { ElementContent } from 'hast';
 import { createContext, lazy, Suspense, useContext, useMemo } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import { MdExpandMore, MdMenuBook } from 'react-icons/md';
 
 import styles from './markdown-body.module.css';
 import { markdownSourceRange } from './notation-markdown';
@@ -178,14 +179,20 @@ export function MarkdownBody({
   return (
     <div className={styles.body}>
       {glossary.definitions.size > 0 && (
-        <details>
-          <summary>Glossary [{glossary.definitions.size}]</summary>
+        <details className={styles.glossary}>
+          <summary>
+            <MdMenuBook aria-hidden="true" />
+            <span>Glossary [{glossary.definitions.size}]</span>
+            <MdExpandMore className={styles.chevron} aria-hidden="true" />
+          </summary>
           <dl>
             {[...glossary.definitions]
               .sort(([left], [right]) => left.localeCompare(right))
               .map(([term, definition]) => (
                 <div key={term}>
-                  <dt>{term}</dt>
+                  <dt>
+                    <span>{term}</span>:
+                  </dt>{' '}
                   <dd>{definition}</dd>
                 </div>
               ))}

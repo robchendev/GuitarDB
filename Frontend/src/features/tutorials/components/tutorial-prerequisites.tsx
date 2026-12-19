@@ -4,9 +4,12 @@ import { useController } from 'react-hook-form';
 import { Link } from 'react-router';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
+import actions from '@/components/ui/actions.module.css';
 
 import { getTutorialOptions } from '../api/get-tutorial-options';
 import type { TutorialInput } from '../types/tutorial';
+
+import styles from './tutorial-form.module.css';
 
 export function TutorialPrerequisites({
   tutorialId,
@@ -60,12 +63,16 @@ export function TutorialPrerequisites({
         }
       />
       {selected.length > 0 && (
-        <ul aria-label="Selected prerequisites">
+        <ul
+          className={styles.prerequisiteList}
+          aria-label="Selected prerequisites"
+        >
           {selected.map((tutorial) => (
             <li key={tutorial.id}>
               <Link to={`/tutorials/${tutorial.id}`}>{tutorial.name}</Link>{' '}
               <button
                 type="button"
+                className={actions.secondary}
                 aria-label={`Remove ${tutorial.name}`}
                 onClick={() =>
                   field.onChange(

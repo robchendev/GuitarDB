@@ -6,6 +6,75 @@
     margin-block-start: 1rem;
   }
 
+  .glossary {
+    border: 1px solid var(--borderColor-default);
+    border-radius: var(--control-radius, 8px);
+
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 44px;
+      padding: 0.75rem 1rem;
+      border-radius: inherit;
+      list-style: none;
+      line-height: 1.5;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:hover span {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+
+      svg {
+        flex-shrink: 0;
+        font-size: 1.25rem;
+      }
+    }
+
+    &[open] {
+      summary {
+        border-bottom: 1px solid var(--borderColor-default);
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+
+      .chevron {
+        transform: rotate(180deg);
+      }
+    }
+
+    dl {
+      padding: 0.5rem 1rem 0.75rem;
+      line-height: 1.5;
+
+      > div + div {
+        margin-block-start: 0.25rem;
+      }
+    }
+
+    dt,
+    dd {
+      display: inline;
+    }
+
+    dt {
+      font-weight: 600;
+
+      span {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+    }
+  }
+
   h2,
   h3,
   h4 {
