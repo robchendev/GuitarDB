@@ -22,23 +22,33 @@ public class TutorialRevisionContent(DataContext context)
     EntityName = r.Name
   });
   public int? GetEntityId(TutorialRevision revision) => revision.TutorialId;
-  public Task<string?> ValidateAsync(TutorialCreateRevisionDto input, Tutorial? entity) => Validate(input, false);
-  public Task<string?> ValidateDraftAsync(TutorialCreateRevisionDto input, Tutorial? entity) => Validate(input, true);
+  public Task<string?> ValidateAsync(TutorialCreateRevisionDto input, Tutorial? entity) => Validate(input, entity?.Id, false);
+  public Task<string?> ValidateDraftAsync(TutorialCreateRevisionDto input, Tutorial? entity) => Validate(input, entity?.Id, true);
   public Task<string?> ValidateCommitAsync(TutorialRevision revision) => Validate(new TutorialCreateRevisionDto
   {
     Name = revision.Name,
     Body = GzipText.Decompress(revision.Body),
     TagIds = revision.Tags.Select(t => t.Id).ToList(),
+    PrerequisiteIds = revision.Prerequisites.Select(p => p.PrerequisiteId).ToList(),
     Comment = revision.RevisionMetadata.Comment
-  }, false);
+  }, revision.TutorialId, false);
 
-  private async Task<string?> Validate(TutorialCreateRevisionDto input, bool draft)
+  private async Task<string?> Validate(TutorialCreateRevisionDto input, int? tutorialId, bool draft)
   {
     if (input.Name == null || input.Name.Length > 200 || (!draft && string.IsNullOrWhiteSpace(input.Name)))
       return "Name must contain between 1 and 200 characters.";
     if (input.Body == null || (!draft && string.IsNullOrWhiteSpace(input.Body)))
       return "Body must contain between 1 and 100000 characters.";
     if (TutorialMarkdown.Validate(input.Body, draft) is { } mediaError) return mediaError;
+    if (input.PrerequisiteIds == null || input.PrerequisiteIds.Any(id => id <= 0)
+      || input.PrerequisiteIds.Distinct().Count() != input.PrerequisiteIds.Count)
+      return "Prerequisite IDs must be positive and unique.";
+    if (tutorialId is int id && input.PrerequisiteIds.Contains(id))
+      return "A tutorial cannot require itself.";
+    if (input.PrerequisiteIds.Count > 0 && await context.Tutorials.CountAsync(t =>
+      input.PrerequisiteIds.Contains(t.Id) && t.Revisions.Any(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed))
+      != input.PrerequisiteIds.Count)
+      return "One or more prerequisite tutorials do not exist.";
     if (input.TagIds == null || input.TagIds.Count > 100 || input.TagIds.Any(id => id <= 0)
       || input.TagIds.Distinct().Count() != input.TagIds.Count)
       return "Tag IDs must be positive, unique, and contain at most 100 entries.";
@@ -52,7 +62,8 @@ public class TutorialRevisionContent(DataContext context)
   public bool HasChanges(TutorialRevision revision, TutorialCreateRevisionDto input) => Changed(revision, input);
   private static bool Changed(BaseTutorialEntity entity, TutorialCreateRevisionDto input)
     => entity.Name != input.Name.Trim() || GzipText.Decompress(entity.Body) != input.Body
-      || !entity.Tags.Select(t => t.Id).Order().SequenceEqual(input.TagIds.Order());
+      || !entity.Tags.Select(t => t.Id).Order().SequenceEqual(input.TagIds.Order())
+      || !entity.Prerequisites.Select(p => p.PrerequisiteId).Order().SequenceEqual(input.PrerequisiteIds.Order());
 
   public TutorialRevision CreateSnapshot(int metadataId, Tutorial? entity, TutorialCreateRevisionDto input)
   {
@@ -65,6 +76,15 @@ public class TutorialRevisionContent(DataContext context)
     revision.Name = input.Name.Trim();
     revision.Body = GzipText.Compress(input.Body);
     SetTags(revision, tags);
+    SetPrerequisites(revision, input.PrerequisiteIds);
+  }
+  private static void SetPrerequisites(BaseTutorialEntity entity, IEnumerable<int> values)
+  {
+    var desired = values.ToHashSet();
+    foreach (var link in entity.Prerequisites.Where(p => !desired.Contains(p.PrerequisiteId)).ToList())
+      entity.Prerequisites.Remove(link);
+    foreach (var id in desired.Where(id => entity.Prerequisites.All(p => p.PrerequisiteId != id)))
+      entity.Prerequisites.Add(new TutorialPrerequisite { PrerequisiteId = id });
   }
   private static void SetTags(BaseTutorialEntity entity, IEnumerable<TutorialTag> values)
   {
@@ -87,6 +107,7 @@ public class TutorialRevisionContent(DataContext context)
     entity.Name = revision.Name;
     entity.Body = revision.Body;
     SetTags(entity, revision.Tags);
+    SetPrerequisites(entity, revision.Prerequisites.Select(p => p.PrerequisiteId));
   }
   public void Link(TutorialRevision revision, Tutorial entity) => revision.Tutorial = entity;
 }
