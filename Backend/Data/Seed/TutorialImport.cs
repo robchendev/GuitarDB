@@ -123,9 +123,18 @@ public static class TutorialImport
 
     // Forward links need the IDs generated for every new tutorial.
     var tutorialIds = await context.TutorialImportRecords.ToDictionaryAsync(record => record.SourceKey, record => record.TutorialId);
+    var entriesByName = entries.ToDictionary(entry => entry.Name, StringComparer.Ordinal);
     foreach (var (tutorial, snapshot, input) in created)
     {
       input.Body = WithTutorialLinks(input.Body, tutorialIds);
+      var entry = entriesByName[input.Name];
+      input.PrerequisiteIds = entry.Prerequisites.Select(name =>
+      {
+        if (!entriesByName.TryGetValue(name, out var prerequisite)
+          || !tutorialIds.TryGetValue(prerequisite.SourceKey, out var id) || id == null)
+          throw new InvalidOperationException($"Tutorial import prerequisite {name} does not exist.");
+        return id.Value;
+      }).ToList();
       if (await content.ValidateAsync(input, tutorial) is { } validationError)
         throw new InvalidOperationException($"Tutorial import rejected {tutorial.SourceKey}: {validationError}");
       content.UpdateSnapshot(snapshot, input);
@@ -168,5 +177,5 @@ public static class TutorialImport
     return entry.Body[..images[0].Span.Start] + fence + entry.Body[(images[0].Span.End + 1)..];
   }
 
-  private sealed record ImportEntry(string SourceKey, string SourceUrl, string Name, string Body, List<string> Tags);
+  private sealed record ImportEntry(string SourceKey, string SourceUrl, string Name, string Body, List<string> Tags, List<string> Prerequisites);
 }

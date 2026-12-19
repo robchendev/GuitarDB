@@ -1,4 +1,5 @@
 using Backend.Entities;
+using Backend.Entities.Abstract;
 using Backend.Entities.Revision;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -19,7 +20,19 @@ public class TutorialConfiguration : IEntityTypeConfiguration<Tutorial>
     builder.HasOne(e => e.CreatedBy).WithMany().HasForeignKey(e => e.CreatedById).OnDelete(DeleteBehavior.SetNull);
     builder.HasMany(e => e.Tags).WithMany().UsingEntity("TutorialTagLinks");
     builder.Navigation(e => e.Tags).AutoInclude();
+    ConfigurePrerequisites(builder, "tutorial_prerequisites", "TutorialId");
   }
+
+  internal static void ConfigurePrerequisites<T>(EntityTypeBuilder<T> builder, string table, string ownerKey)
+    where T : BaseTutorialEntity
+    => builder.OwnsMany(e => e.Prerequisites, links =>
+    {
+      links.ToTable(table);
+      links.WithOwner().HasForeignKey(ownerKey);
+      links.HasKey(ownerKey, nameof(TutorialPrerequisite.PrerequisiteId));
+      links.HasOne(e => e.Prerequisite).WithMany().HasForeignKey(e => e.PrerequisiteId)
+        .OnDelete(DeleteBehavior.Restrict);
+    });
 }
 
 public class TutorialRevisionConfiguration : IEntityTypeConfiguration<TutorialRevision>
@@ -33,6 +46,7 @@ public class TutorialRevisionConfiguration : IEntityTypeConfiguration<TutorialRe
       .HasForeignKey(e => e.TutorialId).OnDelete(DeleteBehavior.SetNull);
     builder.HasMany(e => e.Tags).WithMany().UsingEntity("TutorialRevisionTags");
     builder.Navigation(e => e.Tags).AutoInclude();
+    TutorialConfiguration.ConfigurePrerequisites(builder, "tutorial_revision_prerequisites", "TutorialRevisionId");
   }
 }
 
