@@ -6,6 +6,7 @@ using Backend.DTOs.Interfaces;
 namespace Backend.DTOs;
 
 public record TutorialTagDto(int Id, string Name, int? ParentId, bool IsGroupOnly);
+public record TutorialLinkDto(int Id, string Name);
 
 public class TutorialTagInput
 {
@@ -24,6 +25,7 @@ public class TutorialCreateRevisionDto : BaseRevisionDto
   public required string Body { get; set; }
   [Required, MaxLength(100)]
   public List<int> TagIds { get; set; } = [];
+  public List<int> PrerequisiteIds { get; set; } = [];
 }
 
 public class TutorialDto
@@ -33,6 +35,8 @@ public class TutorialDto
   public string Name { get; set; } = string.Empty;
   public byte[] Body { get; set; } = [];
   public List<TutorialTagDto> Tags { get; set; } = [];
+  public List<TutorialLinkDto> Prerequisites { get; set; } = [];
+  public List<TutorialLinkDto> ContinueLearning { get; set; } = [];
   public DateTime CreatedAt { get; set; }
   public int? CreatedById { get; set; }
   public string? CreatedBy { get; set; }
@@ -49,6 +53,7 @@ public class TutorialRevisionSnapshotDto : IRevisionSnapshotDto
   public string Name { get; set; } = string.Empty;
   public byte[] Body { get; set; } = [];
   public List<TutorialTagDto> Tags { get; set; } = [];
+  public List<TutorialLinkDto> Prerequisites { get; set; } = [];
   public string Comment { get; set; } = string.Empty;
   public string Status { get; set; } = string.Empty;
   public int? Version { get; set; }

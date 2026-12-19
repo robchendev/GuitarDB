@@ -22,6 +22,7 @@ import type {
 
 import { TutorialTags } from './tutorial-tags';
 import { TutorialBodyDiff } from './tutorial-body-diff';
+import { TutorialLinks } from './tutorial-links';
 
 export const tutorialFieldLabels = {
   name: 'Title',
@@ -33,6 +34,13 @@ const tags = {
   label: 'Tags',
   value: (record: { tags: Tutorial['tags'] }) => (
     <TutorialTags tags={record.tags} />
+  ),
+};
+const prerequisites = {
+  key: 'prerequisites',
+  label: 'Prerequisites',
+  value: (record: { prerequisites: Tutorial['prerequisites'] }) => (
+    <TutorialLinks tutorials={record.prerequisites} />
   ),
 };
 const dateFields: FilterField[] = ['createdAfter', 'createdBefore'].map(
@@ -82,6 +90,7 @@ export const tutorialDefinition: EntityDefinition<
     baseRevisionId: revision.id,
     likeCount: 0,
     isLiked: false,
+    continueLearning: [],
   }),
   directoryFields: [
     tags,
@@ -93,6 +102,12 @@ export const tutorialDefinition: EntityDefinition<
     { key: 'likeCount', label: 'Likes', value: (record) => record.likeCount },
   ],
   detailFields: [
+    { ...prerequisites, label: 'Required' },
+    {
+      key: 'continueLearning',
+      label: 'Continue learning',
+      value: (record) => <TutorialLinks tutorials={record.continueLearning} />,
+    },
     {
       ...tags,
       value: (record) => <TutorialTags tags={record.tags} showGroups />,
@@ -123,6 +138,7 @@ export const tutorialDefinition: EntityDefinition<
       },
     },
     tags,
+    prerequisites,
   ],
 };
 import { diffWordsWithSpace } from 'diff';
