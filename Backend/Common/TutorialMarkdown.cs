@@ -27,6 +27,7 @@ public static partial class TutorialMarkdown
     if (body.Length > MaxBodyLength)
       return "Body exceeds the supported length.";
     var document = Markdown.Parse(body, Pipeline);
+    if (ValidateGlossary(document) is { } glossaryError) return glossaryError;
     if (body.Length - document.Descendants<FencedCodeBlock>()
       .Where(block => IsTab(block) && TryNotationSource(body, block, out _))
       .Sum(block => block.Span.Length) > MaxProseLength)
@@ -65,6 +66,27 @@ public static partial class TutorialMarkdown
     }
     if (totalNotationLength > MaxTotalNotationLength)
       return "Total alphaTex source exceeds the supported length.";
+    return null;
+  }
+
+  private static string? ValidateGlossary(MarkdownDocument document)
+  {
+    var blocks = document.Descendants<FencedCodeBlock>().Where(block => block.Info == "glossary").ToArray();
+    if (blocks.Length > 1) return "Use one glossary block per tutorial.";
+    var definitions = new Dictionary<string, string>(StringComparer.Ordinal);
+    foreach (var block in blocks)
+      foreach (var line in block.Lines.ToString().Split('\n'))
+      {
+        if (string.IsNullOrWhiteSpace(line)) continue;
+        var delimiter = line.IndexOf('|');
+        var term = delimiter < 0 ? "" : line[..delimiter].Trim();
+        var definition = delimiter < 0 ? "" : line[(delimiter + 1)..].Trim();
+        if (term.Length == 0 || definition.Length == 0)
+          return "Each glossary line must contain a term and definition separated by |.";
+        if (definitions.TryGetValue(term, out var previous) && previous != definition)
+          return $"Glossary term \"{term}\" has conflicting definitions.";
+        definitions[term] = definition;
+      }
     return null;
   }
 

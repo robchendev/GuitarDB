@@ -10,6 +10,8 @@ import {
 } from '@/components/entities/entity-form';
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import { MarkdownEditor } from '@/components/markdown/markdown-editor';
+import { tutorialGlossary } from '@/components/markdown/glossary-markdown';
+import { ApiError } from '@/utils/errors';
 import {
   maxTutorialBodyLength,
   tutorialNotation,
@@ -27,28 +29,54 @@ import {
 import { useSaveTutorial } from '../api/save-tutorial';
 import {
   tutorialInputSchema,
+  tutorialRevisionInput,
   type TutorialInput,
   type TutorialFormProps,
 } from '../types/tutorial';
 
 import styles from './tutorial-form.module.css';
+import { TutorialPrerequisites } from './tutorial-prerequisites';
 
 function TutorialFields({
   onImportingChange,
   onPublicationStatusChange,
   disabled,
+  tutorialId,
+  error,
 }: {
   onImportingChange: (importing: boolean) => void;
   onPublicationStatusChange: (status: PublicationStatus) => void;
   disabled: boolean;
+  tutorialId: number | null;
+  error: Error | null;
 }) {
   const {
     register,
     control,
+    setError,
     formState: { errors },
   } = useFormContext<TutorialInput>();
   const body = useWatch<TutorialInput, 'body'>({ control, name: 'body' });
   const notation = useMemo(() => tutorialNotation(body), [body]);
+  const glossaryError = useMemo(() => tutorialGlossary(body).error, [body]);
+  useEffect(() => {
+    if (!(error instanceof ApiError) || error.status !== 400) return;
+    if (
+      error.message.startsWith('Glossary term ') ||
+      error.message === 'Use one glossary block per tutorial.' ||
+      error.message ===
+        'Each glossary line must contain a term and definition separated by |.'
+    )
+      setError('body', { type: 'server', message: error.message });
+    if (
+      [
+        'Prerequisite IDs must be positive and unique.',
+        'A tutorial cannot require itself.',
+        'One or more prerequisite tutorials do not exist.',
+      ].includes(error.message)
+    )
+      setError('prerequisites', { type: 'server', message: error.message });
+  }, [error, setError]);
   const [validated, setValidated] = useState<{
     body: string;
     result: Awaited<ReturnType<typeof inspectTutorialNotation>>;
@@ -56,11 +84,12 @@ function TutorialFields({
   const notationError =
     notation.error ??
     (validated?.body === body ? validated.result.error : null);
-  const publicationStatus = notationError
-    ? 'invalid'
-    : notation.sources.length > 0 && validated?.body !== body
-      ? 'checking'
-      : 'valid';
+  const publicationStatus =
+    glossaryError || notationError
+      ? 'invalid'
+      : notation.sources.length > 0 && validated?.body !== body
+        ? 'checking'
+        : 'valid';
   useLayoutEffect(
     () => onPublicationStatusChange(publicationStatus),
     [onPublicationStatusChange, publicationStatus],
@@ -101,6 +130,7 @@ function TutorialFields({
         {...register('name')}
         error={errors.name?.message}
       />
+      <TutorialPrerequisites tutorialId={tutorialId} />
       <Controller
         control={control}
         name="body"
@@ -112,9 +142,10 @@ function TutorialFields({
             name={field.name}
             inputRef={field.ref}
             error={
-              notationError === 'Invalid tab'
+              glossaryError ??
+              (notationError === 'Invalid tab'
                 ? invalidNotationMessage
-                : (notationError ?? errors.body?.message)
+                : (notationError ?? errors.body?.message))
             }
             diagnostics={
               validated?.body === body ? validated.result.diagnostics : []
@@ -203,6 +234,7 @@ export function TutorialForm({
       : mode === 'edit'
         ? id
         : null,
+    tutorialRevisionInput,
   );
   const navigate = useNavigate();
   return (
@@ -217,6 +249,7 @@ export function TutorialForm({
         name: loaded?.name ?? '',
         body: loaded?.body ?? '',
         tagIds: loaded?.tags.map((tag) => tag.id) ?? [],
+        prerequisites: loaded?.prerequisites ?? [],
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`
@@ -232,6 +265,8 @@ export function TutorialForm({
         values.body === loaded.body &&
         JSON.stringify([...values.tagIds].sort()) ===
           JSON.stringify(loaded.tags.map((tag) => tag.id).sort()) &&
+        JSON.stringify(values.prerequisites.map(({ id }) => id).sort()) ===
+          JSON.stringify(loaded.prerequisites.map(({ id }) => id).sort()) &&
         (!('comment' in loaded) || values.comment === loaded.comment)
       }
       pending={mutation.isPending || isImporting}
@@ -253,6 +288,8 @@ export function TutorialForm({
       }
     >
       <TutorialFields
+        error={mutation.error}
+        tutorialId={draft?.entityId ?? null}
         disabled={mutation.isPending}
         onImportingChange={setImporting}
         onPublicationStatusChange={setPublicationStatus}

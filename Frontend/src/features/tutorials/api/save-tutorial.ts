@@ -5,7 +5,11 @@ import { request } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
 import type { EditorMode } from '@/types/entities';
 
-import { tutorialRevisionSchema, type TutorialInput } from '../types/tutorial';
+import {
+  tutorialRevisionInput,
+  tutorialRevisionSchema,
+  type TutorialInput,
+} from '../types/tutorial';
 
 export function useSaveTutorial(
   mode: EditorMode,
@@ -32,7 +36,7 @@ export function useSaveTutorial(
         const result = await request(path, tutorialRevisionSchema, {
           method: mode === 'revision' ? 'PATCH' : 'POST',
           body: JSON.stringify({
-            ...input,
+            ...tutorialRevisionInput(input),
             ...(mode === 'revision' && { rowVersion }),
           }),
         });

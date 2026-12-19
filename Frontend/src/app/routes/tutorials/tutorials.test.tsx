@@ -31,6 +31,8 @@ const tutorial = {
   name: 'Fingerstyle basics',
   body: 'Start **slowly**.\n\n```youtube\nhttps://youtu.be/abcdefghijk\nRight hand\n```\n\nKeep practicing.\n\nÉtude 🎸\t  ',
   tags: [tags[1]],
+  prerequisites: [],
+  continueLearning: [],
   createdAt: '2026-12-01T10:00:00Z',
   createdById: 1,
   createdBy: 'Author',
