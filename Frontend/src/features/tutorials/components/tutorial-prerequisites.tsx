@@ -31,20 +31,10 @@ export function TutorialPrerequisites({
         label="Add prerequisite"
         plural="tutorials"
         selected={null}
-        name={field.name}
-        selectRef={field.ref}
-        onBlur={field.onBlur}
-        fieldError={fieldState.error?.message}
         query={lookup}
         results={result.data}
         pending={result.isFetching}
         error={result.error}
-        showIds={false}
-        maxSearchLength={200}
-        isOptionDisabled={(option) =>
-          option.id === tutorialId ||
-          selected.some(({ id }) => id === option.id)
-        }
         onSearch={(search) => {
           if (search === lookup) void result.refetch();
           else setLookup(search);
@@ -58,6 +48,16 @@ export function TutorialPrerequisites({
             field.onChange([...selected, option]);
           setLookup(null);
         }}
+        name={field.name}
+        selectRef={field.ref}
+        onBlur={field.onBlur}
+        fieldError={fieldState.error?.message}
+        showIds={false}
+        maxSearchLength={200}
+        isOptionDisabled={(option) =>
+          option.id === tutorialId ||
+          selected.some(({ id }) => id === option.id)
+        }
       />
       {selected.length > 0 && (
         <ul aria-label="Selected prerequisites">
