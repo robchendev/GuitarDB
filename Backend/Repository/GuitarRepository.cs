@@ -47,7 +47,8 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
   public Task<List<GuitarOptionDto>> LookupAsync(
     EntityDirectoryParams parameters)
   {
-    var search = (parameters.Name ?? "").Trim().ToLowerInvariant();
+    var search = string.Join(' ', (parameters.Name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+      .ToLowerInvariant();
     var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w != "-").Take(5).ToList();
     var query = context.Guitars.AsQueryable();
     if (parameters.Id != null) query = query.Where(r => r.Id == parameters.Id);
