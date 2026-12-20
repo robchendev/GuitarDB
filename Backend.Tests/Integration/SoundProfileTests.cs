@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Backend.Tests.Integration;
@@ -29,7 +30,8 @@ public sealed class SoundProfileTests : ApiTest
   public async Task Summary_uses_global_request_limit_without_consuming_guitar_detail_reads()
   {
     var guitar = await Guitar();
-    for (var request = 0; request < 25; request++)
+    var limits = Factory.Services.GetRequiredService<IOptions<ApiRateLimitOptions>>().Value;
+    for (var request = 0; request < limits.DetailReads.Value; request++)
     {
       await Status(await Anonymous.GetAsync($"/api/guitars/{guitar}", TestContext.Current.CancellationToken), HttpStatusCode.OK);
       await Status(await Anonymous.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.OK);
@@ -47,7 +49,8 @@ public sealed class SoundProfileTests : ApiTest
 
     using var globalHost = new ApiFactory(Database.ConnectionString);
     using var client = globalHost.CreateClient();
-    for (var request = 0; request < 90; request++)
+    var globalLimits = globalHost.Services.GetRequiredService<IOptions<ApiRateLimitOptions>>().Value;
+    for (var request = 0; request < globalLimits.Requests.Value; request++)
       await Status(await client.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.OK);
     await Status(await client.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.TooManyRequests);
   }
