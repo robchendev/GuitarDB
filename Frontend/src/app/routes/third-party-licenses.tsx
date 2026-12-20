@@ -1,8 +1,19 @@
 export default function ThirdPartyLicenses() {
   const source = `${import.meta.env.BASE_URL}notation-source/`;
+  const repository = 'https://github.com/robchendev/GuitarDB';
+  const revision = import.meta.env.VITE_SOURCE_COMMIT;
   return (
     <>
-      <h1>Third-party licenses</h1>
+      <h1>Licenses</h1>
+      <h2>GuitarDB</h2>
+      <ul>
+        <li>
+          <a href={`${repository}/tree/${revision}`}>Source code</a>
+        </li>
+        <li>
+          <a href={`${repository}/blob/${revision}/LICENSE`}>License</a>
+        </li>
+      </ul>
       <h2>alphaTab 1.9.0</h2>
       <ul>
         <li>

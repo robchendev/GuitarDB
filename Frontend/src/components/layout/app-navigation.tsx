@@ -336,6 +336,9 @@ export function AppNavigation({
                 Guitarists
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/third-party-licenses">Licenses</NavLink>
+            </li>
           </ul>
           {isModerator && (
             <div className={styles.adminSection}>
