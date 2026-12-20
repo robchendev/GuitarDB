@@ -4,7 +4,8 @@ import type { DirectorySearchParams } from '@/types/entity-filters';
 
 export const guitarKeys = {
   all: ['guitars'] as const,
-  list: (params: DirectorySearchParams) => ['guitars', 'list', params] as const,
+  list: (params: DirectorySearchParams, sort = 'newest') =>
+    ['guitars', 'list', params, sort] as const,
   detail: (id: number) => ['guitars', 'detail', id] as const,
 };
 

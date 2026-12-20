@@ -12,13 +12,15 @@ export function useGuitars(
   params: DirectorySearchParams,
   enabled: boolean,
   retainPreviousPage = false,
+  sort = 'newest',
 ) {
-  const queryKey = guitarKeys.list(params);
+  const queryKey = guitarKeys.list(params, sort);
   return useQuery({
     queryKey,
     enabled,
     queryFn: async ({ signal }) => {
       const search = directorySearchQuery(params);
+      search.set('sort', sort);
       return requestPage(`guitars/?${search}`, guitarSchema, params, signal);
     },
     placeholderData: (data, previousQuery) =>
