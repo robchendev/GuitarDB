@@ -6,12 +6,21 @@ using Backend.Entities.Revision;
 using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Repository;
 
 public class RevisionMetadataRepository(DataContext context, IEnumerable<IRevisionIdentitySource> identitySources)
   : IRevisionMetadataRepository
 {
+  public Task<List<DateTime>> GetRecentPublicationTimesAsync(int userId, DateTime since, int limit)
+    => context.RevisionMetadatas
+      .Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed && r.UpdatedAt > since)
+      .OrderByDescending(r => r.UpdatedAt)
+      .Select(r => r.UpdatedAt!.Value)
+      .Take(limit)
+      .ToListAsync();
+
   private IQueryable<RevisionMetadataWithEntityIdentifierDto> Project(IQueryable<RevisionMetadata> metadata)
   {
     var identities = identitySources.Select(source => source.Identities).Aggregate((left, right) => left.Concat(right));

@@ -11,11 +11,14 @@ using Backend.Entities.Revision;
 using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Backend.Interfaces.Services;
+using Backend.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Backend.Services;
 
-public class RevisionService(DataContext context, IRevisionMetadataRepository metadataRepository, ILogger<RevisionService> logger)
+public class RevisionService(DataContext context, IRevisionMetadataRepository metadataRepository, ILogger<RevisionService> logger,
+  TimeProvider time, IOptions<ApiRateLimitOptions> rateLimits)
   : IRevisionService
 {
   public Task<ServiceResult<int>> SubmitAsync<TEntity, TRevision, TInput>(
@@ -51,7 +54,7 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
         Status = RevisionStatus.Draft,
         ParentRevisionId = parent?.Id,
         CreatedById = userId,
-        CreatedAt = DateTime.UtcNow,
+        CreatedAt = time.GetUtcNow().UtcDateTime,
         Comment = input.Comment
       };
       context.RevisionMetadatas.Add(metadata);
@@ -138,6 +141,8 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
   {
     var error = await content.ValidateCommitAsync(revision);
     if (error != null) return ServiceResult<int>.Failure(400, error);
+    if (await PublicationRetryAfterAsync(userId) is { } retryAfter)
+      return ServiceResult<int>.Failure(StatusCodes.Status429TooManyRequests, ApiRateLimits.RejectionMessage, retryAfter);
     if (entity == null)
     {
       entity = content.CreateEntity(revision);
@@ -151,6 +156,24 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
     StampUpdate(metadata, userId);
     await context.SaveChangesAsync();
     return ServiceResult<int>.Success(200, revision.Id);
+  }
+
+  private async Task<TimeSpan?> PublicationRetryAfterAsync(int userId)
+  {
+    var now = time.GetUtcNow().UtcDateTime;
+    var limits = rateLimits.Value.RevisionPublications;
+    RateLimitWindow[] windows = [limits.ShortWindow, limits.LongWindow];
+    var publications = await metadataRepository.GetRecentPublicationTimesAsync(userId,
+      now - windows.Max(window => window.Window), windows.Max(window => window.Value));
+    TimeSpan? retryAfter = null;
+    foreach (var window in windows)
+    {
+      if (publications.Count < window.Value) continue;
+      var remaining = publications[window.Value - 1] + window.Window - now;
+      if (remaining > TimeSpan.Zero && (retryAfter == null || remaining > retryAfter))
+        retryAfter = remaining;
+    }
+    return retryAfter;
   }
 
   public Task<PagedList<RevisionMetadataExcerptDto>> GetRevisionExcerptsAsync(
@@ -225,9 +248,9 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
     return !draft && string.IsNullOrWhiteSpace(input.Comment) ? "Comment is required." : null;
   }
 
-  private static void StampUpdate(RevisionMetadata metadata, int actorId)
+  private void StampUpdate(RevisionMetadata metadata, int actorId)
   {
-    metadata.UpdatedAt = DateTime.UtcNow;
+    metadata.UpdatedAt = time.GetUtcNow().UtcDateTime;
     metadata.UpdatedById = actorId;
   }
 

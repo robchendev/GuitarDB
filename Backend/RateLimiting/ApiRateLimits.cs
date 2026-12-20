@@ -23,6 +23,8 @@ public sealed record ApiRateLimitMetadata(ApiRateLimitScope Scope);
 
 public static class ApiRateLimits
 {
+  internal const string RejectionMessage = "You are being rate limited.";
+
   public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
   {
     services.AddOptions<ApiRateLimitOptions>()
@@ -93,7 +95,7 @@ public static class ApiRateLimits
     return context.Response.WriteAsJsonAsync(new
     {
       status = StatusCodes.Status429TooManyRequests,
-      title = "You are being rate limited."
+      title = RejectionMessage
     }, cancellationToken);
   }
 
