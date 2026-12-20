@@ -32,15 +32,12 @@ public class StringSetRepository(DataContext context) : IStringSetRepository
     var query = context.StringSets.AsQueryable();
     if (parameters.Id is int id)
       query = query.Where(s => s.Id == id);
-    if (!string.IsNullOrWhiteSpace(parameters.Name))
-    {
-      var term = parameters.Name.Trim().ToLowerInvariant();
-      query = query.Where(s => ((s.Brand == null ? "" : s.Brand.Name + " ") + s.Name + " "
-        + s.WrapMaterial + " " + s.Gauge).ToLower().Contains(term));
-    }
+    query = RelationshipLookup.Apply(query.OrderBy(s => s.Brand!.Name).ThenBy(s => s.Name).ThenBy(s => s.Id),
+      parameters.Name, s => s.Name, s => (s.Brand == null ? "" : s.Brand.Name + " ") + s.Name + " "
+        + s.WrapMaterial + " " + s.Gauge);
 
     return PagedList<StringSetDto>.CreateAsync(
-      Project(query.OrderBy(s => s.Brand!.Name).ThenBy(s => s.Name).ThenBy(s => s.Id), false),
+      Project(query, false),
       parameters.Page, parameters.PageSize);
   }
 
