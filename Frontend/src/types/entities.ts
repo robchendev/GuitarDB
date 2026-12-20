@@ -59,6 +59,7 @@ export type EntityFrame = {
   navigation?: (id: number) => ReactNode;
   omitDescription?: boolean;
   nameMaxLength?: number;
+  showIds?: boolean;
 };
 export type EntityManagement = {
   useDelete: () => UseMutationResult<void, Error, number>;

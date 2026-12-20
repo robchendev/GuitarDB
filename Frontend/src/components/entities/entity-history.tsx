@@ -59,7 +59,7 @@ export function EntityHistory<
             <thead>
               <tr>
                 <th scope="col">Version</th>
-                <th scope="col">Metadata</th>
+                {entity.showIds !== false && <th scope="col">Metadata</th>}
                 <th scope="col">Date</th>
                 <th scope="col">Author</th>
                 <th scope="col">Comment</th>
@@ -69,15 +69,29 @@ export function EntityHistory<
               {result.data.items.map((revision) => (
                 <tr key={revision.id}>
                   <td>
-                    {revision.version ? `v${revision.version}` : 'pending'}
+                    {entity.showIds === false ? (
+                      <Link
+                        to={`${entity.path}/${entityId}/revisions/${revision.id}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+                      >
+                        {revision.version === null
+                          ? revision.status
+                          : `v${revision.version}`}
+                      </Link>
+                    ) : revision.version ? (
+                      `v${revision.version}`
+                    ) : (
+                      'pending'
+                    )}
                   </td>
-                  <td>
-                    <Link
-                      to={`${entity.path}/${entityId}/revisions/${revision.id}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
-                    >
-                      r{revision.id}
-                    </Link>
-                  </td>
+                  {entity.showIds !== false && (
+                    <td>
+                      <Link
+                        to={`${entity.path}/${entityId}/revisions/${revision.id}${revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+                      >
+                        r{revision.id}
+                      </Link>
+                    </td>
+                  )}
                   <td>
                     {readableDate(revision.updatedAt ?? revision.createdAt)}
                   </td>
