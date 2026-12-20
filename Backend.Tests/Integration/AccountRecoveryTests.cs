@@ -7,6 +7,7 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Extensions;
 using Backend.Interfaces.Services;
+using Backend.RateLimiting;
 using Backend.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Backend.Tests.Integration;
 
@@ -275,7 +277,8 @@ public sealed class AccountRecoveryTests : ApiTest
   {
     object input = action == "forgot-password" ? new { email = "unknown@example.test" }
       : new { userId = 1, token = "invalid", newPassword = Password, confirmNewPassword = Password };
-    for (var i = 0; i < 6; i++)
+    var limits = Factory.Services.GetRequiredService<IOptions<ApiRateLimitOptions>>().Value.SignIns;
+    for (var i = 0; i < Math.Min(limits.ShortWindow.Value, limits.LongWindow.Value); i++)
       await Status(await Anonymous.PostAsJsonAsync($"/api/account/{action}", input, TestContext.Current.CancellationToken),
         action == "forgot-password" ? HttpStatusCode.Accepted : HttpStatusCode.BadRequest);
     var limited = await Anonymous.PostAsJsonAsync($"/api/account/{action}", input, TestContext.Current.CancellationToken);
