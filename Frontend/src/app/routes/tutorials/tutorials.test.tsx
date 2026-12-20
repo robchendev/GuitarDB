@@ -79,7 +79,9 @@ it('preserves nested tag filters when changing the like ranking', async () => {
     await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
   );
   await user.keyboard('{Enter}');
-  await user.click(await screen.findByRole('option', { name: 'Fingerstyle' }));
+  await user.click(
+    await screen.findByRole('option', { name: 'Fingerstyle (#3)' }),
+  );
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Sort' }),
     'likes7d',

@@ -120,14 +120,7 @@ export function EntityRevisionView<R extends EntityRevision>({
     label: string;
     value: (revision: EntityRevision) => ReactNode;
   }[] = [
-    ...(entity.showIds === false
-      ? []
-      : [
-          {
-            label: 'Revision ID',
-            value: (revision: EntityRevision) => revision.id,
-          },
-        ]),
+    { label: 'Revision ID', value: (revision) => revision.id },
     { label: 'Version', value: (revision) => revision.version },
     {
       label: 'Author',

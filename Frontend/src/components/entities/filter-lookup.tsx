@@ -13,7 +13,7 @@ import type {
 import styles from './filter-tree-search.module.css';
 
 export function FilterLookup({
-  definition: { label, Options, valueType, showIds = true },
+  definition: { label, Options, valueType },
   value,
   onChange,
   onDismiss,
@@ -79,17 +79,14 @@ export function FilterLookup({
         refresh,
         retry,
       }) => {
-        const selection = name ?? (showIds ? `#${value}` : undefined);
-        const caption =
-          value === null || selection === undefined
-            ? label
-            : `${label}: ${selection}`;
+        const selection = name ?? `#${value}`;
+        const caption = value === null ? label : `${label}: ${selection}`;
         const hasError = error !== null || selectedError !== null;
         const feedback =
           selectedError?.message ??
           (query === null ? error?.message : undefined) ??
           (value !== null && selectedResolved && name === undefined
-            ? `${label}${showIds ? ` #${value}` : ''} was not found.`
+            ? `${label} #${value} was not found.`
             : null);
         return (
           <div
@@ -175,7 +172,6 @@ export function FilterLookup({
                   onSearch={setQuery}
                   results={results}
                   groupBy={(option) => option.group}
-                  showIds={showIds}
                   pending={pending}
                   error={error}
                   focusOnMount

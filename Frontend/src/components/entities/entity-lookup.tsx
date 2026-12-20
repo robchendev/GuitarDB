@@ -57,7 +57,6 @@ export function EntityLookup<T extends LookupReference>({
   inlineMenu = false,
   maxSearchLength = 100,
   groupBy,
-  showIds = true,
 }: {
   label: string;
   staticLabel?: boolean;
@@ -81,7 +80,6 @@ export function EntityLookup<T extends LookupReference>({
   inlineMenu?: boolean;
   maxSearchLength?: number;
   groupBy?: (option: T) => string | undefined;
-  showIds?: boolean;
 }) {
   const id = useId();
   const select = useRef<SelectInstance<T>>(null);
@@ -200,7 +198,7 @@ export function EntityLookup<T extends LookupReference>({
         }}
         options={groupedOptions}
         isLoading={matches && pending}
-        getOptionLabel={showIds ? lookupLabel : (option) => option.name}
+        getOptionLabel={lookupLabel}
         getOptionValue={lookupKey}
         filterOption={null}
         {...(isOptionDisabled ? { isOptionDisabled } : {})}
@@ -213,8 +211,7 @@ export function EntityLookup<T extends LookupReference>({
           collapsedPlaceholder === undefined || !listOpen
         }
         placeholder={
-          (listOpen ? undefined : collapsedPlaceholder) ??
-          (showIds ? 'Name or #ID' : 'Name')
+          (listOpen ? undefined : collapsedPlaceholder) ?? 'Name or #ID'
         }
         loadingMessage={() => 'Loading...'}
         noOptionsMessage={() =>
