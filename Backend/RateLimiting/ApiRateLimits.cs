@@ -87,18 +87,13 @@ public static class ApiRateLimits
   internal static Task WriteRejectionAsync(HttpContext context, TimeSpan? retryAfter, CancellationToken cancellationToken)
   {
     context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-    var title = "You are being rate limited, try again later.";
     if (retryAfter.HasValue)
-    {
-      var seconds = Math.Max(0, Math.Ceiling(retryAfter.Value.TotalSeconds));
-      var formattedSeconds = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
-      context.Response.Headers.RetryAfter = formattedSeconds;
-      title = $"You are being rate limited, try again in {formattedSeconds} second{(seconds == 1 ? "" : "s")}.";
-    }
+      context.Response.Headers.RetryAfter = Math.Max(0, Math.Ceiling(retryAfter.Value.TotalSeconds))
+        .ToString(System.Globalization.CultureInfo.InvariantCulture);
     return context.Response.WriteAsJsonAsync(new
     {
       status = StatusCodes.Status429TooManyRequests,
-      title
+      title = "You are being rate limited."
     }, cancellationToken);
   }
 
