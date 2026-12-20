@@ -1,3 +1,5 @@
+[License](LICENSE)
+
 ## Planning
 
 View [Planned Features](https://github.com/users/robchendev/projects/4)
