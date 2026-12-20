@@ -4,7 +4,7 @@ import { directorySearchQuery } from '@/lib/entities/filter-tree';
 import { requestPage, retainPageData } from '@/lib/pagination';
 import type { DirectorySearchParams } from '@/types/entity-filters';
 
-import { guitarSchema } from '../types/guitar';
+import { guitarDirectorySchema } from '../types/guitar';
 
 import { guitarKeys } from './query-keys';
 
@@ -21,7 +21,12 @@ export function useGuitars(
     queryFn: async ({ signal }) => {
       const search = directorySearchQuery(params);
       search.set('sort', sort);
-      return requestPage(`guitars/?${search}`, guitarSchema, params, signal);
+      return requestPage(
+        `guitars/?${search}`,
+        guitarDirectorySchema,
+        params,
+        signal,
+      );
     },
     placeholderData: (data, previousQuery) =>
       retainPreviousPage
