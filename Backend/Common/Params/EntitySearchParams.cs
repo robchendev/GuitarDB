@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using Backend.Common.Interfaces;
+using Backend.Data;
 using Backend.Entities;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,11 +25,15 @@ public class EntityDirectoryParams : PaginationParams
 }
 
 public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IValidatableObject
+  where TEntity : class, IHasId
 {
   [ModelBinder(BinderType = typeof(FilterTreeBinder))]
   public FilterGroup? Filters { get; set; }
   internal abstract IReadOnlyDictionary<string, FilterRule> FilterFields { get; }
   internal abstract string DirectoryName { get; }
+  internal virtual string OrderBy => "entry.id DESC";
+  internal virtual IOrderedQueryable<TEntity> Order(IQueryable<TEntity> query, DataContext context)
+    => query.OrderByDescending(entity => entity.Id);
 
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
   {
@@ -46,7 +52,23 @@ public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IV
 
 public class GuitarSearchParams : DirectorySearchParams<Guitar>
 {
+  [AllowedValues("newest", "popularity")]
+  public string Sort { get; set; } = "newest";
+
   internal override string DirectoryName => "guitars";
+  internal override string OrderBy => Sort == "popularity"
+    ? """
+      (SELECT count(*) FROM sound_profile_votes AS vote
+        WHERE vote.guitar_id = entry.id AND vote.user_id NOT IN
+          (SELECT voter.id FROM "AspNetUsers" AS voter WHERE voter.exclude_votes)) DESC, entry.id DESC
+      """
+    : base.OrderBy;
+  internal override IOrderedQueryable<Guitar> Order(IQueryable<Guitar> query, DataContext context)
+    => Sort == "popularity"
+      ? query.OrderByDescending(guitar => guitar.SoundProfileVotes.Count(vote =>
+          !context.Users.Where(voter => voter.ExcludeVotes).Select(voter => voter.Id).Contains(vote.UserId)))
+        .ThenByDescending(guitar => guitar.Id)
+      : base.Order(query, context);
 
   internal override IReadOnlyDictionary<string, FilterRule> FilterFields => Fields;
   private static readonly IReadOnlyDictionary<string, FilterRule> Fields =
