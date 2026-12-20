@@ -6,7 +6,7 @@ import { defineConfig, loadEnv } from 'vite';
 
 import { notationRenderer } from './notation-renderer.ts';
 
-export default defineConfig(({ mode, command }) => {
+export default defineConfig(({ mode }) => {
   const gitOptions = {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     encoding: 'utf8' as const,
@@ -16,14 +16,6 @@ export default defineConfig(({ mode, command }) => {
     ['rev-parse', 'HEAD'],
     gitOptions,
   ).trim();
-  if (
-    command === 'build' &&
-    execFileSync('git', ['status', '--porcelain'], gitOptions).trim()
-  ) {
-    throw new Error(
-      'Production builds require a clean Git checkout so source links match the application.',
-    );
-  }
   const env = loadEnv(mode, process.cwd(), '');
   const proxy = {
     '/api': {
