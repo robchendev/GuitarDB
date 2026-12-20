@@ -34,7 +34,7 @@ internal static class FilterTreeQuery
       query = query.Where(entity => entity.Id == id);
     if (normalizedName is not null)
       query = query.Where(entity => EF.Property<string>(entity, "NormalizedName").Contains(normalizedName));
-    return PagedList<TResult>.CreateAsync(project(query.OrderByDescending(entity => entity.Id)), parameters.Page, parameters.PageSize);
+    return PagedList<TResult>.CreateAsync(project(parameters.Order(query, context)), parameters.Page, parameters.PageSize);
   }
 
   private static async Task<PagedList<TResult>> FilteredPageAsync<TEntity, TResult>(DataContext context,
@@ -71,7 +71,7 @@ internal static class FilterTreeQuery
       LEFT JOIN LATERAL (
         SELECT entry.id FROM {table} AS entry
         WHERE {predicate} AND {offset} < totals.total
-        ORDER BY entry.id DESC LIMIT {limit} OFFSET {offset}
+        ORDER BY {parameters.OrderBy} LIMIT {limit} OFFSET {offset}
       ) AS page ON true
       """;
 
@@ -92,8 +92,8 @@ internal static class FilterTreeQuery
 
     // EF only compiles the fixed projection by page IDs, never the dynamic filter.
     var pageIds = ids.ToArray();
-    var items = pageIds.Length == 0 ? [] : await project(context.Set<TEntity>()
-      .Where(entity => pageIds.Contains(entity.Id)).OrderByDescending(entity => entity.Id)).ToListAsync();
+    var items = pageIds.Length == 0 ? [] : await project(parameters.Order(context.Set<TEntity>()
+      .Where(entity => pageIds.Contains(entity.Id)), context)).ToListAsync();
     await transaction.CommitAsync();
     return new PagedList<TResult>(items, count, parameters.Page, parameters.PageSize);
   }
