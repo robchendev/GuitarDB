@@ -27,18 +27,18 @@ internal static class FilterTreeQuery
     where TEntity : class, IHasId
   {
     if (parameters.Filters is { } group && group.Conditions().Any())
-      return FilteredPageAsync(context, parameters, normalizedName, group, project);
+      return FilteredPageAsync(context, parameters, normalizedName, project);
 
     IQueryable<TEntity> query = context.Set<TEntity>();
     if (parameters.Id is int id)
       query = query.Where(entity => entity.Id == id);
     if (normalizedName is not null)
       query = query.Where(entity => EF.Property<string>(entity, "NormalizedName").Contains(normalizedName));
-    return PagedList<TResult>.CreateAsync(project(parameters.Order(query, context)), parameters.Page, parameters.PageSize);
+    return PagedList<TResult>.CreateAsync(project(query.OrderByDescending(entity => entity.Id)), parameters.Page, parameters.PageSize);
   }
 
   private static async Task<PagedList<TResult>> FilteredPageAsync<TEntity, TResult>(DataContext context,
-    DirectorySearchParams<TEntity> parameters, string? normalizedName, FilterGroup group,
+    DirectorySearchParams<TEntity> parameters, string? normalizedName,
     Func<IQueryable<TEntity>, IQueryable<TResult>> project)
     where TEntity : class, IHasId
   {
@@ -53,15 +53,7 @@ internal static class FilterTreeQuery
       command.CommandTimeout = timeout;
 
     // Only rule-defined SQL and parameter positions are composed here. No user values become SQL text.
-    var predicate = Build(group, parameters.FilterFields, command)
-      ?? throw new InvalidOperationException("A filtered page requires at least one condition.");
-    if (parameters.Id is int id)
-      predicate += $" AND entry.id = {AddParameter(command, id)}";
-    if (normalizedName is not null)
-    {
-      var pattern = "%" + normalizedName.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-      predicate += $" AND entry.normalized_name LIKE {AddParameter(command, pattern)} ESCAPE chr(92)";
-    }
+    var predicate = Predicate(parameters, normalizedName, command);
     var offset = AddParameter(command, ((long)parameters.Page - 1) * parameters.PageSize);
     var limit = AddParameter(command, parameters.PageSize);
     var table = parameters.DirectoryName;
@@ -71,7 +63,7 @@ internal static class FilterTreeQuery
       LEFT JOIN LATERAL (
         SELECT entry.id FROM {table} AS entry
         WHERE {predicate} AND {offset} < totals.total
-        ORDER BY {parameters.OrderBy} LIMIT {limit} OFFSET {offset}
+        ORDER BY entry.id DESC LIMIT {limit} OFFSET {offset}
       ) AS page ON true
       """;
 
@@ -92,8 +84,8 @@ internal static class FilterTreeQuery
 
     // EF only compiles the fixed projection by page IDs, never the dynamic filter.
     var pageIds = ids.ToArray();
-    var items = pageIds.Length == 0 ? [] : await project(parameters.Order(context.Set<TEntity>()
-      .Where(entity => pageIds.Contains(entity.Id)), context)).ToListAsync();
+    var items = pageIds.Length == 0 ? [] : await project(context.Set<TEntity>()
+      .Where(entity => pageIds.Contains(entity.Id)).OrderByDescending(entity => entity.Id)).ToListAsync();
     await transaction.CommitAsync();
     return new PagedList<TResult>(items, count, parameters.Page, parameters.PageSize);
   }
@@ -116,7 +108,20 @@ internal static class FilterTreeQuery
     return rule.Predicate.Replace("{value}", AddParameter(command, value), StringComparison.Ordinal);
   }
 
-  private static string AddParameter(DbCommand command, object value)
+  internal static string Predicate<TEntity>(DirectorySearchParams<TEntity> parameters, string? normalizedName, DbCommand command)
+  {
+    var predicate = parameters.Filters is { } group ? Build(group, parameters.FilterFields, command) ?? "true" : "true";
+    if (parameters.Id is int id)
+      predicate += $" AND entry.id = {AddParameter(command, id)}";
+    if (normalizedName is not null)
+    {
+      var pattern = "%" + normalizedName.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+      predicate += $" AND entry.normalized_name LIKE {AddParameter(command, pattern)} ESCAPE chr(92)";
+    }
+    return predicate;
+  }
+
+  internal static string AddParameter(DbCommand command, object value)
   {
     var parameter = command.CreateParameter();
     parameter.Value = value;
