@@ -62,6 +62,7 @@ export const tutorialDefinition: EntityDefinition<
   path: '/tutorials',
   fieldLabels: tutorialFieldLabels,
   omitDescription: true,
+  showIds: false,
   showNameField: false,
   nameMaxLength: 200,
   get: getTutorialQueryOptions,
@@ -70,14 +71,17 @@ export const tutorialDefinition: EntityDefinition<
   history: getTutorialHistoryQueryOptions,
   useDirectory: useTutorials,
   filterFields: [
-    cachedFilter(
-      'tagId',
-      'Tag',
-      'id',
-      tutorialTagsQueryOptions,
-      selectableTutorialTags,
-      true,
-    ),
+    {
+      ...cachedFilter(
+        'tagId',
+        'Tag',
+        'id',
+        tutorialTagsQueryOptions,
+        selectableTutorialTags,
+        true,
+      ),
+      showIds: false,
+    },
     ...dateFields,
   ],
   entityId: (revision) => revision.tutorialId,
