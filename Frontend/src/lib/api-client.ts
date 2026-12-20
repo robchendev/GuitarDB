@@ -128,7 +128,7 @@ async function performRequest<T>(
   if (!response.ok) {
     if (response.status === 429) {
       const retryAfter = retryAfterSeconds(response.headers);
-      throw new ApiError(429, rateLimitMessage(retryAfter), retryAfter);
+      throw new ApiError(429, rateLimitMessage(), retryAfter);
     }
     if (
       response.status === 401 &&

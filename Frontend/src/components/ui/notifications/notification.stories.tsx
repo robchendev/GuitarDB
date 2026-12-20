@@ -40,13 +40,7 @@ type Story = StoryObj<typeof meta>;
 export const Success: Story = {};
 export const Error: Story = { args: { kind: 'error' } };
 export const RateLimited: Story = {
-  args: { kind: 'rate-limit', message: rateLimitMessage(45) },
-};
-export const RateLimitedWithoutWait: Story = {
   args: { kind: 'rate-limit', message: rateLimitMessage() },
-};
-export const RegistrationLimited: Story = {
-  args: { kind: 'rate-limit', message: rateLimitMessage(86400) },
 };
 export const LongMessage: Story = {
   args: {
