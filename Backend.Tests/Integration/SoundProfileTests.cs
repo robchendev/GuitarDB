@@ -29,7 +29,7 @@ public sealed class SoundProfileTests : ApiTest
   public async Task Summary_uses_global_request_limit_without_consuming_guitar_detail_reads()
   {
     var guitar = await Guitar();
-    for (var request = 0; request < 15; request++)
+    for (var request = 0; request < 23; request++)
     {
       await Status(await Anonymous.GetAsync($"/api/guitars/{guitar}", TestContext.Current.CancellationToken), HttpStatusCode.OK);
       await Status(await Anonymous.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.OK);
@@ -47,7 +47,7 @@ public sealed class SoundProfileTests : ApiTest
 
     using var globalHost = new ApiFactory(Database.ConnectionString);
     using var client = globalHost.CreateClient();
-    for (var request = 0; request < 60; request++)
+    for (var request = 0; request < 90; request++)
       await Status(await client.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.OK);
     await Status(await client.GetAsync($"{Url(guitar)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.TooManyRequests);
   }

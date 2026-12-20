@@ -275,7 +275,7 @@ public sealed class AccountRecoveryTests : ApiTest
   {
     object input = action == "forgot-password" ? new { email = "unknown@example.test" }
       : new { userId = 1, token = "invalid", newPassword = Password, confirmNewPassword = Password };
-    for (var i = 0; i < 6; i++)
+    for (var i = 0; i < 9; i++)
       await Status(await Anonymous.PostAsJsonAsync($"/api/account/{action}", input, TestContext.Current.CancellationToken),
         action == "forgot-password" ? HttpStatusCode.Accepted : HttpStatusCode.BadRequest);
     var limited = await Anonymous.PostAsJsonAsync($"/api/account/{action}", input, TestContext.Current.CancellationToken);
