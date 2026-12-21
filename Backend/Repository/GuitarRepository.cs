@@ -38,7 +38,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
 
   public async Task<GuitarDto?> GetByIdAsync(int id)
   {
-    return await Project(context.Guitars.Where(g => g.Id == id), true)
+    return await Project(context.Guitars.Where(g => g.Id == id), true, countVotes: false)
       .SingleOrDefaultAsync();
   }
 
@@ -61,16 +61,23 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     if (context.Database.GetCommandTimeout() is int timeout)
       command.CommandTimeout = timeout;
     var predicate = FilterTreeQuery.Predicate(parameters, name, command);
+    var voteFilter = predicate == "true" ? "" :
+      $"AND vote.guitar_id = ANY (ARRAY(SELECT entry.id FROM guitars AS entry WHERE {predicate}))";
     var offset = FilterTreeQuery.AddParameter(command, ((long)parameters.Page - 1) * parameters.PageSize);
     var limit = FilterTreeQuery.AddParameter(command, parameters.PageSize);
     command.CommandText = $"""
       SELECT totals.total, page.id, page.votes
       FROM (SELECT count(*)::int AS total FROM guitars AS entry WHERE {predicate}) AS totals
       LEFT JOIN LATERAL (
-        SELECT entry.id, (SELECT count(*)::int FROM sound_profile_votes AS vote
-          WHERE vote.guitar_id = entry.id AND vote.user_id NOT IN
-            (SELECT voter.id FROM "AspNetUsers" AS voter WHERE voter.exclude_votes)) AS votes
+        SELECT entry.id, COALESCE(public_votes.votes, 0) AS votes
         FROM guitars AS entry
+        LEFT JOIN (
+          SELECT vote.guitar_id, count(*)::int AS votes
+          FROM sound_profile_votes AS vote
+          WHERE vote.user_id NOT IN (SELECT voter.id FROM "AspNetUsers" AS voter WHERE voter.exclude_votes)
+            {voteFilter}
+          GROUP BY vote.guitar_id
+        ) AS public_votes ON public_votes.guitar_id = entry.id
         WHERE {predicate} AND {offset} < totals.total
         ORDER BY votes DESC, entry.id DESC LIMIT {limit} OFFSET {offset}
       ) AS page ON true
