@@ -65,13 +65,14 @@ public class DiscussionRepository(DataContext context)
         (location.IsReview ? item.GuitarReviewId == location.Id : item.ForumThreadId == location.Id))
         .ExecuteDeleteAsync(ct);
 
-    return location.IsReview
-      ? context.Database.ExecuteSqlAsync($"""
-        INSERT INTO discussion_follows (guitar_review_id, user_id) VALUES ({location.Id}, {userId}) ON CONFLICT DO NOTHING
-        """, ct)
-      : context.Database.ExecuteSqlAsync($"""
-        INSERT INTO discussion_follows (forum_thread_id, user_id) VALUES ({location.Id}, {userId}) ON CONFLICT DO NOTHING
-        """, ct);
+    return EntityUpsert.AddAsync(context, context.DiscussionFollows.Where(item => item.UserId == userId &&
+      (location.IsReview ? item.GuitarReviewId == location.Id : item.ForumThreadId == location.Id)),
+      new DiscussionFollow
+      {
+        UserId = userId,
+        GuitarReviewId = location.IsReview ? location.Id : null,
+        ForumThreadId = location.IsReview ? null : location.Id
+      }, location.IsReview ? "ix_discussion_follows_guitar_review_id_user_id" : "ix_discussion_follows_forum_thread_id_user_id", ct);
   }
 
   private IQueryable<DiscussionPost> Posts(DiscussionLocation location) => location.IsReview

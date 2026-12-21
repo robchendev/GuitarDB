@@ -94,10 +94,8 @@ public class TutorialService(
       if (liked && !await context.Users.AnyAsync(u => u.Id == userId && u.CanVote))
         return ServiceResult<bool>.Failure(403, "Voting is not permitted.");
       if (liked)
-        await context.Database.ExecuteSqlAsync($"""
-          INSERT INTO tutorial_likes (tutorial_id, user_id, created_at)
-          VALUES ({id}, {userId}, {DateTime.UtcNow}) ON CONFLICT DO NOTHING
-          """);
+        await EntityUpsert.AddAsync(context, context.TutorialLikes.Where(like => like.TutorialId == id && like.UserId == userId),
+          new TutorialLike { TutorialId = id, UserId = userId, CreatedAt = DateTime.UtcNow }, "pk_tutorial_likes", default);
       else
         await context.TutorialLikes.Where(l => l.TutorialId == id && l.UserId == userId).ExecuteDeleteAsync();
       await tx.CommitAsync();
