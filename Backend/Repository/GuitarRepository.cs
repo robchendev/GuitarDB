@@ -1,3 +1,4 @@
+using System.Data;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
@@ -6,6 +7,7 @@ using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Backend.Repository;
 
@@ -41,8 +43,72 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
   }
 
   public Task<PagedList<GuitarDto>> GetAllAsync(GuitarSearchParams parameters)
-    => FilterTreeQuery.PageAsync(context, parameters,
-      string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower(), query => Project(query));
+  {
+    var name = string.IsNullOrWhiteSpace(parameters.Name) ? null : parameters.Name.ToLower();
+    return parameters.Sort == "popularity"
+      ? PopularityPageAsync(parameters, name)
+      : FilterTreeQuery.PageAsync(context, parameters, name, query => Project(query));
+  }
+
+  private async Task<PagedList<GuitarDto>> PopularityPageAsync(GuitarSearchParams parameters, string? name)
+  {
+    ArgumentOutOfRangeException.ThrowIfLessThan(parameters.Page, 1);
+    ArgumentOutOfRangeException.ThrowIfLessThan(parameters.PageSize, 1);
+
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    await using var command = context.Database.GetDbConnection().CreateCommand();
+    command.Transaction = transaction.GetDbTransaction();
+    if (context.Database.GetCommandTimeout() is int timeout)
+      command.CommandTimeout = timeout;
+    var predicate = FilterTreeQuery.Predicate(parameters, name, command);
+    var offset = FilterTreeQuery.AddParameter(command, ((long)parameters.Page - 1) * parameters.PageSize);
+    var limit = FilterTreeQuery.AddParameter(command, parameters.PageSize);
+    command.CommandText = $"""
+      SELECT totals.total, page.id, page.votes
+      FROM (SELECT count(*)::int AS total FROM guitars AS entry WHERE {predicate}) AS totals
+      LEFT JOIN LATERAL (
+        SELECT entry.id, (SELECT count(*)::int FROM sound_profile_votes AS vote
+          WHERE vote.guitar_id = entry.id AND vote.user_id NOT IN
+            (SELECT voter.id FROM "AspNetUsers" AS voter WHERE voter.exclude_votes)) AS votes
+        FROM guitars AS entry
+        WHERE {predicate} AND {offset} < totals.total
+        ORDER BY votes DESC, entry.id DESC LIMIT {limit} OFFSET {offset}
+      ) AS page ON true
+      ORDER BY page.votes DESC, page.id DESC
+      """;
+
+    var votes = new Dictionary<int, int>();
+    var pageIds = new List<int>();
+    int total;
+    await using (var reader = await command.ExecuteReaderAsync())
+    {
+      if (!await reader.ReadAsync())
+        throw new InvalidOperationException("The guitar directory count query did not return a row.");
+      total = reader.GetInt32(0);
+      do
+      {
+        if (!reader.IsDBNull(1))
+        {
+          var id = reader.GetInt32(1);
+          pageIds.Add(id);
+          votes.Add(id, reader.GetInt32(2));
+        }
+      }
+      while (await reader.ReadAsync());
+    }
+
+    var ids = pageIds.ToArray();
+    var items = ids.Length == 0 ? [] : await Project(context.Guitars.Where(g => ids.Contains(g.Id)), countVotes: false).ToListAsync();
+    var byId = items.ToDictionary(g => g.Id);
+    var ordered = ids.Select(id =>
+    {
+      var item = byId[id];
+      item.Votes = votes[id];
+      return item;
+    }).ToArray();
+    await transaction.CommitAsync();
+    return new PagedList<GuitarDto>(ordered, total, parameters.Page, parameters.PageSize);
+  }
 
   public Task<List<GuitarOptionDto>> LookupAsync(
     EntityDirectoryParams parameters)
@@ -69,10 +135,12 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       .ToListAsync();
   }
 
-  private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false)
+  private IQueryable<GuitarDto> Project(IQueryable<Guitar> query, bool includeBase = false, bool countVotes = true)
     => query.Select(g => new GuitarDto
     {
       Id = g.Id,
+      Votes = countVotes ? g.SoundProfileVotes.Count(vote =>
+        !context.Users.Where(voter => voter.ExcludeVotes).Select(voter => voter.Id).Contains(vote.UserId)) : 0,
       BaseRevisionId = includeBase ? g.Revisions.Where(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault() : null,
       Name = g.Name,

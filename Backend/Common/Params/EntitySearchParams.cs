@@ -46,6 +46,9 @@ public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IV
 
 public class GuitarSearchParams : DirectorySearchParams<Guitar>
 {
+  [AllowedValues("newest", "popularity")]
+  public string Sort { get; set; } = "newest";
+
   internal override string DirectoryName => "guitars";
 
   internal override IReadOnlyDictionary<string, FilterRule> FilterFields => Fields;

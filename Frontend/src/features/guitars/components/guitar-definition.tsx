@@ -22,7 +22,11 @@ import {
   guitarHandednessLabels,
 } from '../constants/field-labels';
 import { guitarMaterialFields } from '../constants/material-fields';
-import { guitarSchema, type Guitar } from '../types/guitar';
+import {
+  guitarSchema,
+  type Guitar,
+  type GuitarDirectory,
+} from '../types/guitar';
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 
 import styles from './guitar-definition.module.css';
@@ -210,7 +214,8 @@ const materialCategories: FilterCategory[] = [
 export const guitarDefinition: EntityDefinition<
   Guitar,
   GuitarRevision,
-  GuitarDiff
+  GuitarDiff,
+  GuitarDirectory
 > = {
   label: 'Guitar',
   plural: 'Guitars',
@@ -252,7 +257,7 @@ export const guitarDefinition: EntityDefinition<
           <Link to={`/luthiers/${luthier.id}`}>{luthier.name}</Link>
         ) : null,
     },
-    { ...country, value: ({ country }) => country?.name },
+    { key: 'votes', label: 'Votes', value: ({ votes }) => votes || null },
   ],
   detailFields: [brand, luthier, country],
   detailSections: [
