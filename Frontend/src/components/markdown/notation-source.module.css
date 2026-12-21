@@ -48,19 +48,35 @@
 }
 
 .directive {
-  color: var(--codeMirror-syntax-fgColor-keyword);
+  color: color-mix(
+    in srgb,
+    var(--codeMirror-syntax-fgColor-keyword) var(--notation-token-weight, 100%),
+    var(--color-text)
+  );
 }
 
 .number {
-  color: var(--codeMirror-syntax-fgColor-constant);
+  color: color-mix(
+    in srgb,
+    var(--codeMirror-syntax-fgColor-constant) var(--notation-token-weight, 100%),
+    var(--color-text)
+  );
 }
 
 .string {
-  color: var(--codeMirror-syntax-fgColor-string);
+  color: color-mix(
+    in srgb,
+    var(--codeMirror-syntax-fgColor-string) var(--notation-token-weight, 100%),
+    var(--color-text)
+  );
 }
 
 .option {
-  color: var(--codeMirror-syntax-fgColor-entity);
+  color: color-mix(
+    in srgb,
+    var(--codeMirror-syntax-fgColor-entity) var(--notation-token-weight, 100%),
+    var(--color-text)
+  );
 }
 
 .invalid {

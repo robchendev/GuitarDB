@@ -1,6 +1,48 @@
+import { useSearchParams } from 'react-router';
+
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { useGuitars } from '@/features/guitars/api/get-guitars';
 import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
+import type { DirectorySearchParams } from '@/types/entity-filters';
+
+import styles from './guitars.module.css';
+
+function useSortedGuitars(
+  params: DirectorySearchParams,
+  enabled: boolean,
+  retain: boolean,
+) {
+  const [search] = useSearchParams();
+  return useGuitars(params, enabled, retain, search.get('sort') ?? 'newest');
+}
+
+const directoryDefinition = {
+  ...guitarDefinition,
+  useDirectory: useSortedGuitars,
+};
 
 export default function GuitarDirectoryRoute() {
-  return <EntityDirectoryPage entity={guitarDefinition} />;
+  const [search, setSearch] = useSearchParams();
+  return (
+    <EntityDirectoryPage
+      entity={directoryDefinition}
+      toolbar={
+        <label className={styles.sort}>
+          Sort
+          <select
+            value={search.get('sort') ?? 'newest'}
+            onChange={(event) => {
+              const next = new URLSearchParams(search);
+              next.set('sort', event.currentTarget.value);
+              next.delete('p');
+              setSearch(next);
+            }}
+          >
+            <option value="newest">Newest</option>
+            <option value="popularity">Popularity</option>
+          </select>
+        </label>
+      }
+    />
+  );
 }

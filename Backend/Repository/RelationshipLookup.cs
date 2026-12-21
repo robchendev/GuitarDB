@@ -24,10 +24,9 @@ internal static class RelationshipLookup
     Expression<Func<T, string>> nameSelector, Expression<Func<T, string>> searchTextSelector)
     where T : class, IHasId
   {
-    var parts = (name ?? "").Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-      .Where(w => w != "-").ToArray();
-    var search = string.Join(' ', parts);
-    var words = parts.Take(5).ToArray();
+    var search = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+      .Where(w => w != "-")).ToLowerInvariant();
+    var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(5).ToArray();
     if (words.Length == 0) return query;
 
     foreach (var word in words)

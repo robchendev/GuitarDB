@@ -14,9 +14,9 @@ public class PickupRepository(DataContext context) : IPickupRepository
     => context.Pickups.Where(p => p.Id == id).Select(p => new PickupDto
     {
       Id = p.Id,
-      Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
       Name = p.Name,
-      Type = p.Type!.Value.ToString(),
+      Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
+      Type = p.Type.HasValue ? p.Type.Value.ToString() : null,
       Description = p.Description,
       BaseRevisionId = p.Revisions.Where(r => r.RevisionMetadata.Status == RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault()
@@ -34,14 +34,14 @@ public class PickupRepository(DataContext context) : IPickupRepository
       .Select(p => new PickupDto
       {
         Id = p.Id,
-        Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
         Name = p.Name,
-        Type = p.Type!.Value.ToString(),
+        Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
+        Type = p.Type.HasValue ? p.Type.Value.ToString() : null,
         Description = p.Description
       }), parameters.Page, parameters.PageSize);
   }
 
-  public Task<bool> ExistsAsync(int brandId, string name, int? excludeId)
+  public Task<bool> ExistsAsync(string name, int? brandId, int? excludeId)
   {
     var normalizedName = name.ToLowerInvariant();
     return context.Pickups.AnyAsync(p => p.Id != excludeId &&
@@ -65,9 +65,9 @@ public class PickupRepository(DataContext context) : IPickupRepository
       .Select(r => new PickupRevisionSnapshotDto
       {
         Id = r.Id,
+        Name = r.Name,
         PickupId = r.PickupId,
         Brand = r.Brand == null ? null : new BrandExcerptDto { Id = r.Brand.Id, Name = r.LegacyMaker ?? r.Brand.Name },
-        Name = r.Name,
         Type = r.Type.HasValue ? r.Type.Value.ToString() : null,
         Description = r.Description,
         Comment = r.RevisionMetadata.Comment,

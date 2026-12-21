@@ -6,7 +6,7 @@ public static class RevisionCommandResultExtensions
     where T : class
   {
     if (!result.IsSuccess)
-      return ServiceResult<T>.Failure(result.StatusCode, result.Message!);
+      return ServiceResult<T>.Failure(result.StatusCode, result.Message!, result.RetryAfter);
 
     var data = await load(result.Data)
       ?? throw new InvalidOperationException($"The saved revision command result with ID '{result.Data}' could not be loaded.");

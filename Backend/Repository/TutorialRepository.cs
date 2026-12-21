@@ -23,6 +23,8 @@ public class TutorialRepository(DataContext context)
       BaseRevisionId = t.Revisions.Where(r => r.RevisionMetadata.Status == RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault(),
       Tags = t.Tags.OrderBy(tag => tag.Name).ThenBy(tag => tag.Id).Select(tag => new TutorialTagDto(tag.Id, tag.Name, tag.ParentId, tag.IsGroupOnly)).ToList(),
+      Prerequisites = t.Prerequisites.OrderBy(p => p.Prerequisite.Name).ThenBy(p => p.PrerequisiteId)
+        .Select(p => new TutorialLinkDto(p.PrerequisiteId, p.Prerequisite.Name)).ToList(),
       CreatedAt = t.CreatedAt,
       CreatedById = t.CreatedById,
       CreatedBy = t.CreatedBy == null ? null : t.CreatedBy.UserName,
@@ -32,8 +34,14 @@ public class TutorialRepository(DataContext context)
       SourceRevision = t.SourceRevision
     });
 
-  public Task<TutorialDto?> GetByIdAsync(int id, int? userId)
-    => Project(Visible().Where(t => t.Id == id), userId).SingleOrDefaultAsync();
+  public async Task<TutorialDto?> GetByIdAsync(int id, int? userId)
+  {
+    var tutorial = await Project(Visible().Where(t => t.Id == id), userId).SingleOrDefaultAsync();
+    if (tutorial != null)
+      tutorial.ContinueLearning = await Visible().Where(t => t.Prerequisites.Any(p => p.PrerequisiteId == id))
+        .OrderBy(t => t.Name).ThenBy(t => t.Id).Select(t => new TutorialLinkDto(t.Id, t.Name)).ToListAsync();
+    return tutorial;
+  }
 
   public async Task<PagedList<TutorialDto>> GetAllAsync(TutorialSearchParams parameters, int? userId)
   {
@@ -112,6 +120,8 @@ public class TutorialRepository(DataContext context)
         Name = r.Name,
         Body = r.Body,
         Tags = r.Tags.OrderBy(t => t.Name).ThenBy(t => t.Id).Select(t => new TutorialTagDto(t.Id, t.Name, t.ParentId, t.IsGroupOnly)).ToList(),
+        Prerequisites = r.Prerequisites.OrderBy(p => p.Prerequisite.Name).ThenBy(p => p.PrerequisiteId)
+          .Select(p => new TutorialLinkDto(p.PrerequisiteId, p.Prerequisite.Name)).ToList(),
         Version = r.RevisionMetadata.Version,
         ParentRevisionId = r.RevisionMetadata.ParentRevisionId,
         RowVersion = r.RevisionMetadata.RowVersion,

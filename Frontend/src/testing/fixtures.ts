@@ -130,6 +130,7 @@ export const specificationOptions = {
 export const guitar = {
   ...guitarMaterials,
   id: 7,
+  votes: 0,
   name: 'Test guitar',
   description: 'Original paragraph',
   brand: null,

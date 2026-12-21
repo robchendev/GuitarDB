@@ -12,6 +12,7 @@ public sealed class ApiRateLimitOptions : IValidatableObject
   public int DirectoryConcurrency { get; set; }
 
   public SignInRateLimitOptions SignIns { get; set; } = new();
+  public RevisionPublicationRateLimitOptions RevisionPublications { get; set; } = new();
   public RateLimitWindow Registrations { get; set; } = new();
 
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -23,6 +24,8 @@ public sealed class ApiRateLimitOptions : IValidatableObject
       (nameof(DirectoryReads), DirectoryReads),
       ($"{nameof(SignIns)}.{nameof(SignInRateLimitOptions.ShortWindow)}", SignIns?.ShortWindow),
       ($"{nameof(SignIns)}.{nameof(SignInRateLimitOptions.LongWindow)}", SignIns?.LongWindow),
+      ($"{nameof(RevisionPublications)}.{nameof(RevisionPublicationRateLimitOptions.ShortWindow)}", RevisionPublications?.ShortWindow),
+      ($"{nameof(RevisionPublications)}.{nameof(RevisionPublicationRateLimitOptions.LongWindow)}", RevisionPublications?.LongWindow),
       (nameof(Registrations), Registrations)
     ];
     foreach (var (name, limit) in windows)
@@ -41,6 +44,12 @@ public sealed class ApiRateLimitOptions : IValidatableObject
 }
 
 public sealed class SignInRateLimitOptions
+{
+  public RateLimitWindow ShortWindow { get; set; } = new();
+  public RateLimitWindow LongWindow { get; set; } = new();
+}
+
+public sealed class RevisionPublicationRateLimitOptions
 {
   public RateLimitWindow ShortWindow { get; set; } = new();
   public RateLimitWindow LongWindow { get; set; } = new();
