@@ -13,26 +13,37 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 {
   private static readonly string[] traits =
     ["tone", "sustain", "attack", "noteSeparation", "overtones", "fullness", "dynamicRange", "acousticVolume"];
+  private static readonly Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> frequencyProjection = BuildFrequencyProjection();
+
+  private static Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> BuildFrequencyProjection()
+  {
+    var group = Expression.Parameter(typeof(IGrouping<int, SoundProfileVote>), "group");
+    var vote = Expression.Parameter(typeof(SoundProfileVote), "vote");
+    string[] properties = [nameof(SoundProfileVote.Tone), nameof(SoundProfileVote.Sustain), nameof(SoundProfileVote.Attack),
+      nameof(SoundProfileVote.NoteSeparation), nameof(SoundProfileVote.Overtones), nameof(SoundProfileVote.Fullness),
+      nameof(SoundProfileVote.DynamicRange), nameof(SoundProfileVote.AcousticVolume)];
+    var counts = properties.SelectMany(property => Enumerable.Range(0, 11).Select(value =>
+      Expression.Call(typeof(Enumerable), nameof(Enumerable.Count), [typeof(SoundProfileVote)], group,
+        Expression.Lambda<Func<SoundProfileVote, bool>>(Expression.Equal(Expression.Property(vote, property),
+          Expression.Convert(Expression.Constant((short)value), typeof(short?))), vote))));
+    return Expression.Lambda<Func<IGrouping<int, SoundProfileVote>, int[]>>(Expression.NewArrayInit(typeof(int), counts), group);
+  }
 
   public Task<bool> GuitarExistsAsync(int guitarId, CancellationToken cancellationToken)
     => context.Guitars.AnyAsync(g => g.Id == guitarId, cancellationToken);
 
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
-    // Each database-constrained 0..10 trait returns at most 11 frequency bins.
-    var votes = context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && !vote.User.ExcludeVotes);
-    var frequencies = await Histogram(vote => vote.Tone, 0)
-      .Concat(Histogram(vote => vote.Sustain, 1))
-      .Concat(Histogram(vote => vote.Attack, 2))
-      .Concat(Histogram(vote => vote.NoteSeparation, 3))
-      .Concat(Histogram(vote => vote.Overtones, 4))
-      .Concat(Histogram(vote => vote.Fullness, 5))
-      .Concat(Histogram(vote => vote.DynamicRange, 6))
-      .Concat(Histogram(vote => vote.AcousticVolume, 7))
-      .ToListAsync(cancellationToken);
+    // The fixed 0..10 domain needs 88 counts, independent of the number of votes.
+    var frequencies = await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && !vote.User.ExcludeVotes)
+      .GroupBy(vote => 1).Select(frequencyProjection).SingleOrDefaultAsync(cancellationToken) ?? new int[88];
     return traits.Select((trait, index) =>
     {
-      var bins = frequencies.Where(bin => bin.Trait == index).OrderBy(bin => bin.Value).ToArray();
+      var bins = Enumerable.Range(0, 11).Select(value => new
+      {
+        Value = (short)value,
+        Count = frequencies[index * 11 + value]
+      }).ToArray();
       var count = bins.Sum(bin => bin.Count);
       if (count == 0) return (trait, Summary: new SoundProfileTraitDto(0, null, null));
       var lower = (count - 1) / 2;
@@ -48,10 +59,6 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
       return (trait, Summary: new SoundProfileTraitDto(count,
         bins.Sum(bin => (long)bin.Value * bin.Count) / (double)count, (lowerValue + upperValue) / 2.0));
     }).ToDictionary(item => item.trait, item => item.Summary);
-
-    IQueryable<TraitFrequency> Histogram(Expression<Func<SoundProfileVote, short?>> value, int trait)
-      => votes.Select(value).Where(answer => answer != null).GroupBy(answer => answer)
-        .Select(group => new TraitFrequency { Trait = trait, Value = group.Key!.Value, Count = group.Count() });
   }
 
   public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, SoundProfileParams parameters, bool moderator = false)
@@ -188,12 +195,5 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
     var review = await RemoveReviewAsync(guitarId, userId, cancellationToken);
     var vote = await RemoveVoteAsync(guitarId, userId, cancellationToken);
     return review || vote;
-  }
-
-  private sealed class TraitFrequency
-  {
-    public int Trait { get; set; }
-    public short Value { get; set; }
-    public int Count { get; set; }
   }
 }

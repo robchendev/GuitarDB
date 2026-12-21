@@ -10,6 +10,7 @@ public class DiscussionNotificationRepository(DataContext context)
 {
   public async Task DeliverAsync(DiscussionPost post, int senderId, string[] usernames, int? replyAuthorId, CancellationToken ct)
   {
+    const int batchSize = 1000;
     if (replyAuthorId == senderId) replyAuthorId = null;
     int? forumPostId = post is ForumPost ? post.Id : null;
     int? forumThreadId = post is ForumPost { Number: > 1 } reply ? reply.ThreadId : null;
@@ -43,7 +44,7 @@ public class DiscussionNotificationRepository(DataContext context)
     while (true)
     {
       var page = await recipients.Where(recipient => recipient.UserId > after)
-        .OrderBy(recipient => recipient.UserId).Take(256).ToArrayAsync(ct);
+        .OrderBy(recipient => recipient.UserId).Take(batchSize).ToArrayAsync(ct);
       if (page.Length == 0) break;
       var notifications = page.Select(recipient => new DiscussionNotification
       {
@@ -59,7 +60,7 @@ public class DiscussionNotificationRepository(DataContext context)
       context.DiscussionNotifications.AddRange(notifications);
       await context.SaveChangesAsync(ct);
       foreach (var notification in notifications) context.Entry(notification).State = EntityState.Detached;
-      if (page.Length < 256) break;
+      if (page.Length < batchSize) break;
       after = page[^1].UserId;
     }
     if (transaction != null) await transaction.CommitAsync(ct);
