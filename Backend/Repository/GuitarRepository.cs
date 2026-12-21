@@ -69,7 +69,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       LEFT JOIN LATERAL (
         SELECT entry.id, (SELECT count(*)::int FROM sound_profile_votes AS vote
           WHERE vote.guitar_id = entry.id AND vote.user_id NOT IN
-            (SELECT voter.id FROM "AspNetUsers" AS voter WHERE voter.exclude_votes)) AS votes
+            (SELECT voter.id FROM "AspNetUsers" AS voter WHERE NOT voter.count_votes)) AS votes
         FROM guitars AS entry
         WHERE {predicate} AND {offset} < totals.total
         ORDER BY votes DESC, entry.id DESC LIMIT {limit} OFFSET {offset}
@@ -140,7 +140,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     {
       Id = g.Id,
       Votes = countVotes ? g.SoundProfileVotes.Count(vote =>
-        !context.Users.Where(voter => voter.ExcludeVotes).Select(voter => voter.Id).Contains(vote.UserId)) : 0,
+        !context.Users.Where(voter => !voter.CountVotes).Select(voter => voter.Id).Contains(vote.UserId)) : 0,
       BaseRevisionId = includeBase ? g.Revisions.Where(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault() : null,
       Name = g.Name,

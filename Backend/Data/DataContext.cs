@@ -86,6 +86,8 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
     builder.Entity<User>().Property(u => u.CanEdit).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.CanVote).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.CanReview).HasDefaultValue(true).HasSentinel(true);
+    builder.Entity<User>().Property(u => u.CanPostInForum).HasDefaultValue(true).HasSentinel(true);
+    builder.Entity<User>().Property(u => u.CountVotes).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.NotifyMentions).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.NotifyReplies).HasDefaultValue(true).HasSentinel(true);
     builder.Entity<User>().Property(u => u.NotifyReviewComments).HasDefaultValue(true).HasSentinel(true);
