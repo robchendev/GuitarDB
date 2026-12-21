@@ -7,7 +7,6 @@ using Backend.Entities;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Backend.Repository;
 
@@ -56,61 +55,28 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     ArgumentOutOfRangeException.ThrowIfLessThan(parameters.PageSize, 1);
 
     await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
-    await using var command = context.Database.GetDbConnection().CreateCommand();
-    command.Transaction = transaction.GetDbTransaction();
-    if (context.Database.GetCommandTimeout() is int timeout)
-      command.CommandTimeout = timeout;
-    var predicate = FilterTreeQuery.Predicate(parameters, name, command);
-    var voteFilter = predicate == "true" ? "" :
-      $"AND vote.guitar_id = ANY (ARRAY(SELECT entry.id FROM guitars AS entry WHERE {predicate}))";
-    var offset = FilterTreeQuery.AddParameter(command, ((long)parameters.Page - 1) * parameters.PageSize);
-    var limit = FilterTreeQuery.AddParameter(command, parameters.PageSize);
-    command.CommandText = $"""
-      SELECT totals.total, page.id, page.votes
-      FROM (SELECT count(*)::int AS total FROM guitars AS entry WHERE {predicate}) AS totals
-      LEFT JOIN LATERAL (
-        SELECT entry.id, COALESCE(public_votes.votes, 0) AS votes
-        FROM guitars AS entry
-        LEFT JOIN (
-          SELECT vote.guitar_id, count(*)::int AS votes
-          FROM sound_profile_votes AS vote
-          WHERE vote.user_id NOT IN (SELECT voter.id FROM "AspNetUsers" AS voter WHERE voter.exclude_votes)
-            {voteFilter}
-          GROUP BY vote.guitar_id
-        ) AS public_votes ON public_votes.guitar_id = entry.id
-        WHERE {predicate} AND {offset} < totals.total
-        ORDER BY votes DESC, entry.id DESC LIMIT {limit} OFFSET {offset}
-      ) AS page ON true
-      ORDER BY page.votes DESC, page.id DESC
-      """;
-
-    var votes = new Dictionary<int, int>();
-    var pageIds = new List<int>();
-    int total;
-    await using (var reader = await command.ExecuteReaderAsync())
-    {
-      if (!await reader.ReadAsync())
-        throw new InvalidOperationException("The guitar directory count query did not return a row.");
-      total = reader.GetInt32(0);
-      do
-      {
-        if (!reader.IsDBNull(1))
-        {
-          var id = reader.GetInt32(1);
-          pageIds.Add(id);
-          votes.Add(id, reader.GetInt32(2));
-        }
-      }
-      while (await reader.ReadAsync());
-    }
-
-    var ids = pageIds.ToArray();
+    var candidates = FilterTreeQuery.ApplyScalarFilters(context, parameters, name);
+    var total = await candidates.CountAsync();
+    var offset = ((long)parameters.Page - 1) * parameters.PageSize;
+    var publicVotes = context.SoundProfileVotes.Where(vote =>
+      !context.Users.Where(voter => voter.ExcludeVotes).Select(voter => voter.Id).Contains(vote.UserId));
+    if (parameters.Id.HasValue || name is not null || parameters.Filters?.Conditions().Any() == true)
+      publicVotes = publicVotes.Where(vote => candidates.Select(guitar => guitar.Id).Contains(vote.GuitarId));
+    var counts = publicVotes.GroupBy(vote => vote.GuitarId)
+      .Select(group => new { GuitarId = group.Key, Votes = (int?)group.Count() });
+    var ranked = from guitar in candidates
+                 join count in counts on guitar.Id equals count.GuitarId into votes
+                 from count in votes.DefaultIfEmpty()
+                 select new { guitar.Id, Votes = count.Votes ?? 0 };
+    var page = offset >= total ? [] : await ranked.OrderByDescending(guitar => guitar.Votes)
+      .ThenByDescending(guitar => guitar.Id).Skip((int)offset).Take(parameters.PageSize).ToArrayAsync();
+    var ids = page.Select(guitar => guitar.Id).ToArray();
     var items = ids.Length == 0 ? [] : await Project(context.Guitars.Where(g => ids.Contains(g.Id)), countVotes: false).ToListAsync();
     var byId = items.ToDictionary(g => g.Id);
-    var ordered = ids.Select(id =>
+    var ordered = page.Select(guitar =>
     {
-      var item = byId[id];
-      item.Votes = votes[id];
+      var item = byId[guitar.Id];
+      item.Votes = guitar.Votes;
       return item;
     }).ToArray();
     await transaction.CommitAsync();

@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Linq.Expressions;
 using System.Text.Json;
 using Backend.Common.Interfaces;
 using Backend.Common.Params;
@@ -9,18 +10,64 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Backend.Common;
 
-internal sealed record FilterRule(string Predicate, Func<JsonElement, object?> ReadValue);
+internal sealed record FilterRule(string Predicate, Func<JsonElement, object?> ReadValue, string? Column = null);
 
 internal static class FilterTreeQuery
 {
-  public static FilterRule ById(string column) => new($"entry.{column} = {{value}}", ReadId);
+  public static FilterRule ById(string column) => new($"entry.{column} = {{value}}", ReadId, column);
 
   public static FilterRule ByCountry() => new("entry.country_id = {value}",
     value => value.ValueKind == JsonValueKind.String && value.GetString() is { Length: 2 } code && code.All(char.IsAsciiLetter)
-      ? code : null);
+      ? code : null, "country_id");
 
   public static FilterRule ByGuitaristLink(string table, string column)
     => new($"EXISTS (SELECT 1 FROM {table} AS link WHERE link.guitarist_id = entry.id AND link.{column} = {{value}})", ReadId);
+
+  public static IQueryable<TEntity> ApplyScalarFilters<TEntity>(DataContext context,
+    DirectorySearchParams<TEntity> parameters, string? normalizedName)
+    where TEntity : class, IHasId
+  {
+    IQueryable<TEntity> query = context.Set<TEntity>();
+    var entity = Expression.Parameter(typeof(TEntity), "entity");
+    if (parameters.Filters is { } group && Build(group) is { } predicate)
+      query = query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
+    if (parameters.Id is int id)
+      query = query.Where(entry => entry.Id == id);
+    if (normalizedName is not null)
+      query = query.Where(entry => EF.Property<string>(entry, "NormalizedName").Contains(normalizedName));
+    return query;
+
+    Expression? Build(FilterGroup filters)
+    {
+      Expression? result = null;
+      foreach (var item in filters.Items)
+      {
+        var part = item switch
+        {
+          FilterGroup subgroup => Build(subgroup),
+          FilterCondition condition => Bind(condition),
+          _ => throw new InvalidOperationException("Unsupported entity filter node.")
+        };
+        if (part is null)
+          continue;
+        result = result is null ? part : filters.Operator == FilterOperator.Or
+          ? Expression.OrElse(result, part) : Expression.AndAlso(result, part);
+      }
+      return result;
+    }
+
+    Expression Bind(FilterCondition condition)
+    {
+      if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || rule.ReadValue(condition.Value) is not { } value)
+        throw new InvalidOperationException("Entity filter must be validated before building its query.");
+      if (rule.Column is null)
+        throw new InvalidOperationException("The entity filter does not target a scalar property.");
+      var property = context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
+        .Single(property => property.GetColumnName() == rule.Column);
+      Expression<Func<object>> parameter = () => value;
+      return Expression.Equal(Expression.Property(entity, property.Name), Expression.Convert(parameter.Body, property.ClrType));
+    }
+  }
 
   public static Task<PagedList<TResult>> PageAsync<TEntity, TResult>(DataContext context, DirectorySearchParams<TEntity> parameters,
     string? normalizedName, Func<IQueryable<TEntity>, IQueryable<TResult>> project)
