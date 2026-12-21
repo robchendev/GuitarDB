@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
@@ -12,35 +13,52 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 {
   private static readonly string[] traits =
     ["tone", "sustain", "attack", "noteSeparation", "overtones", "fullness", "dynamicRange", "acousticVolume"];
+  private static readonly Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> frequencyProjection = BuildFrequencyProjection();
+
+  private static Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> BuildFrequencyProjection()
+  {
+    var group = Expression.Parameter(typeof(IGrouping<int, SoundProfileVote>), "group");
+    var vote = Expression.Parameter(typeof(SoundProfileVote), "vote");
+    string[] properties = [nameof(SoundProfileVote.Tone), nameof(SoundProfileVote.Sustain), nameof(SoundProfileVote.Attack),
+      nameof(SoundProfileVote.NoteSeparation), nameof(SoundProfileVote.Overtones), nameof(SoundProfileVote.Fullness),
+      nameof(SoundProfileVote.DynamicRange), nameof(SoundProfileVote.AcousticVolume)];
+    var counts = properties.SelectMany(property => Enumerable.Range(0, 11).Select(value =>
+      Expression.Call(typeof(Enumerable), nameof(Enumerable.Count), [typeof(SoundProfileVote)], group,
+        Expression.Lambda<Func<SoundProfileVote, bool>>(Expression.Equal(Expression.Property(vote, property),
+          Expression.Convert(Expression.Constant((short)value), typeof(short?))), vote))));
+    return Expression.Lambda<Func<IGrouping<int, SoundProfileVote>, int[]>>(Expression.NewArrayInit(typeof(int), counts), group);
+  }
 
   public Task<bool> GuitarExistsAsync(int guitarId, CancellationToken cancellationToken)
     => context.Guitars.AnyAsync(g => g.Id == guitarId, cancellationToken);
 
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
-    // Keep all eight ordered-set aggregates in one scan; PostgreSQL ignores NULL answers.
-    var row = await context.Database.SqlQuery<AggregateRow>($"""
-      SELECT
-        ARRAY[count(tone)::int, count(sustain)::int, count(attack)::int, count(note_separation)::int,
-          count(overtones)::int, count(fullness)::int, count(dynamic_range)::int, count(acoustic_volume)::int] AS counts,
-        ARRAY[avg(tone)::float8, avg(sustain)::float8, avg(attack)::float8, avg(note_separation)::float8,
-          avg(overtones)::float8, avg(fullness)::float8, avg(dynamic_range)::float8, avg(acoustic_volume)::float8] AS averages,
-        ARRAY[percentile_cont(0.5) WITHIN GROUP (ORDER BY tone),
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY sustain),
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY attack),
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY note_separation),
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY overtones),
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY fullness),
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY dynamic_range),
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY acoustic_volume)] AS medians
-      FROM sound_profile_votes v JOIN "AspNetUsers" u ON u.id = v.user_id
-      WHERE guitar_id = {guitarId} AND NOT u.exclude_votes
-      """).SingleAsync(cancellationToken);
-    return traits.Select((trait, index) => new
+    // The fixed 0..10 domain needs 88 counts, independent of the number of votes.
+    var frequencies = await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && !vote.User.ExcludeVotes)
+      .GroupBy(vote => 1).Select(frequencyProjection).SingleOrDefaultAsync(cancellationToken) ?? new int[88];
+    return traits.Select((trait, index) =>
     {
-      Trait = trait,
-      Summary = new SoundProfileTraitDto(row.Counts[index], row.Averages[index], row.Medians[index])
-    }).ToDictionary(item => item.Trait, item => item.Summary);
+      var bins = Enumerable.Range(0, 11).Select(value => new
+      {
+        Value = (short)value,
+        Count = frequencies[index * 11 + value]
+      }).ToArray();
+      var count = bins.Sum(bin => bin.Count);
+      if (count == 0) return (trait, Summary: new SoundProfileTraitDto(0, null, null));
+      var lower = (count - 1) / 2;
+      var upper = count / 2;
+      var seen = 0;
+      short lowerValue = 0, upperValue = 0;
+      foreach (var bin in bins)
+      {
+        if (seen <= lower && seen + bin.Count > lower) lowerValue = bin.Value;
+        if (seen <= upper && seen + bin.Count > upper) upperValue = bin.Value;
+        seen += bin.Count;
+      }
+      return (trait, Summary: new SoundProfileTraitDto(count,
+        bins.Sum(bin => (long)bin.Value * bin.Count) / (double)count, (lowerValue + upperValue) / 2.0));
+    }).ToDictionary(item => item.trait, item => item.Summary);
   }
 
   public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, SoundProfileParams parameters, bool moderator = false)
@@ -130,24 +148,39 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 
   public async Task SaveVoteAsync(int guitarId, int userId, SoundProfileInput input, CancellationToken cancellationToken)
   {
-    await context.Database.ExecuteSqlAsync($"""
-      INSERT INTO sound_profile_votes
-        (guitar_id, user_id, updated_at, tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume)
-      VALUES ({guitarId}, {userId}, {DateTime.UtcNow}, {input.Tone}, {input.Sustain}, {input.Attack},
-        {input.NoteSeparation}, {input.Overtones}, {input.Fullness}, {input.DynamicRange}, {input.AcousticVolume})
-      ON CONFLICT (guitar_id, user_id) DO UPDATE SET
-        updated_at = EXCLUDED.updated_at, tone = EXCLUDED.tone, sustain = EXCLUDED.sustain,
-        attack = EXCLUDED.attack, note_separation = EXCLUDED.note_separation, overtones = EXCLUDED.overtones,
-        fullness = EXCLUDED.fullness, dynamic_range = EXCLUDED.dynamic_range, acoustic_volume = EXCLUDED.acoustic_volume
-      """, cancellationToken);
+    var now = DateTime.UtcNow;
+    await EntityUpsert.SaveAsync(context, new SoundProfileVote
+    {
+      GuitarId = guitarId,
+      UserId = userId,
+      UpdatedAt = now,
+      Tone = input.Tone,
+      Sustain = input.Sustain,
+      Attack = input.Attack,
+      NoteSeparation = input.NoteSeparation,
+      Overtones = input.Overtones,
+      Fullness = input.Fullness,
+      DynamicRange = input.DynamicRange,
+      AcousticVolume = input.AcousticVolume
+    }, () => context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && vote.UserId == userId)
+      .ExecuteUpdateAsync(setters => setters.SetProperty(vote => vote.UpdatedAt, now)
+        .SetProperty(vote => vote.Tone, input.Tone).SetProperty(vote => vote.Sustain, input.Sustain)
+        .SetProperty(vote => vote.Attack, input.Attack).SetProperty(vote => vote.NoteSeparation, input.NoteSeparation)
+        .SetProperty(vote => vote.Overtones, input.Overtones).SetProperty(vote => vote.Fullness, input.Fullness)
+        .SetProperty(vote => vote.DynamicRange, input.DynamicRange).SetProperty(vote => vote.AcousticVolume, input.AcousticVolume),
+        cancellationToken), "ix_sound_profile_votes_guitar_id_user_id", cancellationToken);
   }
 
   public async Task SaveReviewAsync(int guitarId, int userId, string review, CancellationToken cancellationToken)
-    => await context.Database.ExecuteSqlAsync($"""
-      INSERT INTO guitar_reviews (guitar_id, user_id, updated_at, review, is_hidden)
-      VALUES ({guitarId}, {userId}, {DateTime.UtcNow}, {review}, FALSE)
-      ON CONFLICT (guitar_id, user_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, review = EXCLUDED.review
-      """, cancellationToken);
+  {
+    var now = DateTime.UtcNow;
+    await EntityUpsert.SaveAsync(context,
+      new GuitarReview { GuitarId = guitarId, UserId = userId, UpdatedAt = now, Review = review, IsHidden = false },
+      () => context.GuitarReviews.Where(item => item.GuitarId == guitarId && item.UserId == userId)
+        .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.UpdatedAt, now)
+          .SetProperty(item => item.Review, review), cancellationToken),
+      "ix_guitar_reviews_guitar_id_user_id", cancellationToken);
+  }
 
   public async Task<bool> RemoveVoteAsync(int guitarId, int userId, CancellationToken cancellationToken)
     => await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && vote.UserId == userId)
@@ -162,12 +195,5 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
     var review = await RemoveReviewAsync(guitarId, userId, cancellationToken);
     var vote = await RemoveVoteAsync(guitarId, userId, cancellationToken);
     return review || vote;
-  }
-
-  private sealed class AggregateRow
-  {
-    public int[] Counts { get; set; } = [];
-    public double?[] Averages { get; set; } = [];
-    public double?[] Medians { get; set; } = [];
   }
 }
