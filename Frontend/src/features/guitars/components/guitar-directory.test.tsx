@@ -464,7 +464,7 @@ describe('entity directory navigation', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Stage');
   });
 
-  it('renders names, brands, luthiers and votes with explicit unassigned cells from one page request', async () => {
+  it('renders names, makers and votes with explicit unassigned cells from one page request', async () => {
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(
       page([
         {
@@ -479,19 +479,19 @@ describe('entity directory navigation', () => {
     );
     renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     const assigned = await screen.findByRole('row', {
-      name: 'Assigned model Workshop Brand Independent Builder 3',
+      name: 'Assigned model Workshop Brand, Independent Builder 3',
     });
     const table = screen.getByRole('table');
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((heading) => heading.textContent),
-    ).toEqual(['Name', 'Brand', 'Luthier', 'Votes']);
+    ).toEqual(['Name', 'Maker', 'Votes']);
     expect(
       within(assigned)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Assigned model', 'Workshop Brand', 'Independent Builder', '3']);
+    ).toEqual(['Assigned model', 'Workshop Brand, Independent Builder', '3']);
     expect(within(assigned).getAllByRole('link')).toHaveLength(3);
     expect(
       within(assigned).getByRole('link', { name: 'Assigned model' }),
@@ -503,13 +503,13 @@ describe('entity directory navigation', () => {
       within(assigned).getByRole('link', { name: 'Independent Builder' }),
     ).toHaveAttribute('href', '/luthiers/9');
     const unassigned = screen.getByRole('row', {
-      name: 'Unassigned model \u2014 \u2014 \u2014',
+      name: 'Unassigned model \u2014 \u2014',
     });
     expect(
       within(unassigned)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Unassigned model', '\u2014', '\u2014', '\u2014']);
+    ).toEqual(['Unassigned model', '\u2014', '\u2014']);
     expect(fetch).toHaveBeenCalledOnce();
     expect(new URL(requestUrl(fetch.mock.calls[0]?.[0])).pathname).toBe(
       '/api/guitars/',
