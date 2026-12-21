@@ -59,7 +59,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     var total = await candidates.CountAsync();
     var offset = ((long)parameters.Page - 1) * parameters.PageSize;
     var publicVotes = context.SoundProfileVotes.Where(vote =>
-      !context.Users.Where(voter => voter.ExcludeVotes).Select(voter => voter.Id).Contains(vote.UserId));
+      !context.Users.Any(voter => voter.ExcludeVotes && voter.Id == vote.UserId));
     if (parameters.Id.HasValue || name is not null || parameters.Filters?.Conditions().Any() == true)
       publicVotes = publicVotes.Where(vote => candidates.Select(guitar => guitar.Id).Contains(vote.GuitarId));
     var counts = publicVotes.GroupBy(vote => vote.GuitarId)
