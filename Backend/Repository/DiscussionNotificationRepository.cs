@@ -1,4 +1,3 @@
-using System.Data;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
@@ -10,7 +9,6 @@ public class DiscussionNotificationRepository(DataContext context)
 {
   public async Task DeliverAsync(DiscussionPost post, int senderId, string[] usernames, int? replyAuthorId, CancellationToken ct)
   {
-    const int batchSize = 1000;
     if (replyAuthorId == senderId) replyAuthorId = null;
     int? forumPostId = post is ForumPost ? post.Id : null;
     int? forumThreadId = post is ForumPost { Number: > 1 } reply ? reply.ThreadId : null;
@@ -18,52 +16,37 @@ public class DiscussionNotificationRepository(DataContext context)
     int? reviewCommentId = guitarReviewId.HasValue ? post.Id : null;
     if (usernames.Length == 0 && replyAuthorId == null && forumThreadId == null && guitarReviewId == null) return;
 
-    await using var transaction = context.Database.CurrentTransaction is null
-      ? await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct) : null;
-    var recipients = context.Users.Where(user => user.NotifyMentions && usernames.Contains(user.NormalizedUserName!))
-      .Select(user => new { UserId = user.Id, Mentioned = true, Replied = false, Followed = false, ReviewCommented = false })
-      .Concat(context.Users.Where(user => user.NotifyReplies && replyAuthorId != null && user.Id == replyAuthorId)
-        .Select(user => new { UserId = user.Id, Mentioned = false, Replied = true, Followed = false, ReviewCommented = false }))
-      .Concat(context.DiscussionFollows.Where(follow =>
-          (forumThreadId != null && follow.ForumThreadId == forumThreadId)
-          || (guitarReviewId != null && follow.GuitarReviewId == guitarReviewId))
-        .Select(follow => new { follow.UserId, Mentioned = false, Replied = false, Followed = true, ReviewCommented = false }))
-      .Concat(context.GuitarReviews.Where(review => guitarReviewId != null && review.Id == guitarReviewId && review.User.NotifyReviewComments)
-        .Select(review => new { review.UserId, Mentioned = false, Replied = false, Followed = false, ReviewCommented = true }))
-      .Where(recipient => recipient.UserId != senderId)
-      .GroupBy(recipient => recipient.UserId)
-      .Select(group => new
-      {
-        UserId = group.Key,
-        Mentioned = group.Count(recipient => recipient.Mentioned) > 0,
-        Replied = group.Count(recipient => recipient.Replied) > 0,
-        Followed = group.Count(recipient => recipient.Followed) > 0,
-        ReviewCommented = group.Count(recipient => recipient.ReviewCommented) > 0
-      });
-    var after = 0;
-    while (true)
-    {
-      var page = await recipients.Where(recipient => recipient.UserId > after)
-        .OrderBy(recipient => recipient.UserId).Take(batchSize).ToArrayAsync(ct);
-      if (page.Length == 0) break;
-      var notifications = page.Select(recipient => new DiscussionNotification
-      {
-        RecipientId = recipient.UserId,
-        ForumPostId = forumPostId,
-        ReviewCommentId = reviewCommentId,
-        Mentioned = recipient.Mentioned,
-        Replied = recipient.Replied,
-        Followed = recipient.Followed,
-        ReviewCommented = recipient.ReviewCommented,
-        CreatedAt = post.CreatedAt
-      }).ToArray();
-      context.DiscussionNotifications.AddRange(notifications);
-      await context.SaveChangesAsync(ct);
-      foreach (var notification in notifications) context.Entry(notification).State = EntityState.Detached;
-      if (page.Length < batchSize) break;
-      after = page[^1].UserId;
-    }
-    if (transaction != null) await transaction.CommitAsync(ct);
+    await context.Database.ExecuteSqlAsync($"""
+      WITH recipients (user_id, mentioned, replied, followed, review_commented) AS (
+        SELECT id, TRUE, FALSE, FALSE, FALSE
+        FROM "AspNetUsers"
+        WHERE notify_mentions AND normalized_user_name = ANY({usernames})
+
+        UNION ALL
+        SELECT id, FALSE, TRUE, FALSE, FALSE
+        FROM "AspNetUsers"
+        WHERE notify_replies AND id = CAST({replyAuthorId} AS integer)
+
+        UNION ALL
+        SELECT user_id, FALSE, FALSE, TRUE, FALSE
+        FROM discussion_follows
+        WHERE forum_thread_id = CAST({forumThreadId} AS integer)
+          OR guitar_review_id = CAST({guitarReviewId} AS integer)
+
+        UNION ALL
+        SELECT r.user_id, FALSE, FALSE, FALSE, TRUE
+        FROM guitar_reviews r
+        JOIN "AspNetUsers" u ON u.id = r.user_id
+        WHERE r.id = CAST({guitarReviewId} AS integer) AND u.notify_review_comments
+      )
+      INSERT INTO discussion_notifications
+        (recipient_id, forum_post_id, review_comment_id, mentioned, replied, followed, review_commented, created_at)
+      SELECT user_id, CAST({forumPostId} AS integer), CAST({reviewCommentId} AS integer),
+        bool_or(mentioned), bool_or(replied), bool_or(followed), bool_or(review_commented), {post.CreatedAt}
+      FROM recipients
+      WHERE user_id <> {senderId}
+      GROUP BY user_id
+      """, ct);
   }
 
   private IQueryable<DiscussionNotification> Visible(int recipientId)
