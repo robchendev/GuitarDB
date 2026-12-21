@@ -78,6 +78,8 @@ public class TutorialService(
       diff.Changes["body"] = new Change { Old = old.Body, New = next.Body };
     if (!old.Tags.Select(t => t.Id).Order().SequenceEqual(next.Tags.Select(t => t.Id).Order()))
       diff.Changes["tags"] = new Change { Old = old.Tags, New = next.Tags };
+    if (!old.Prerequisites.Select(t => t.Id).Order().SequenceEqual(next.Prerequisites.Select(t => t.Id).Order()))
+      diff.Changes["prerequisites"] = new Change { Old = old.Prerequisites, New = next.Prerequisites };
     return diff;
   }
 

@@ -44,29 +44,10 @@ export function GuitarForm({
     <EntityForm<Values>
       label="Guitar"
       mode={mode}
-      revertVersion={revertVersion}
       id={id}
       schema={formSchema}
-      draft={draftOptions<Values>(
-        'guitars',
-        mode,
-        loaded,
-        loaded && 'guitarId' in loaded
-          ? loaded.guitarId
-          : mode === 'edit'
-            ? id
-            : null,
-        ({ pickups, stringSet, ...values }) => ({
-          ...values,
-          pickupIds: pickups.map(({ id }) => id),
-          stringSetId: stringSet?.id ?? null,
-          brandSearch: undefined,
-          luthierSearch: undefined,
-        }),
-      )}
       defaultValues={{
         name: loaded?.name ?? '',
-        description: loaded?.description ?? '',
         comment:
           revertVersion !== undefined
             ? `Revert to version ${revertVersion}`
@@ -75,6 +56,7 @@ export function GuitarForm({
               : loaded && 'comment' in loaded
                 ? loaded.comment
                 : '',
+        description: loaded?.description ?? '',
         brandId: loaded?.brand?.id ?? null,
         brandSearch: loaded?.brand?.name ?? '',
         luthierId: loaded?.luthier?.id ?? null,
@@ -145,10 +127,10 @@ export function GuitarForm({
       reloading={reloading}
       onSubmit={(input, markSubmitted) => {
         const content = {
-          baseRevisionId: input.baseRevisionId,
           name: input.name,
-          description: input.description,
           comment: input.comment,
+          baseRevisionId: input.baseRevisionId,
+          description: input.description,
           brandId: input.brandId,
           luthierId: input.luthierId,
           pickupIds: input.pickups.map(({ id }) => id),
@@ -192,6 +174,26 @@ export function GuitarForm({
           },
         });
       }}
+      revertVersion={revertVersion}
+      draft={draftOptions<Values>(
+        'guitars',
+        mode,
+        loaded,
+        loaded && 'guitarId' in loaded
+          ? loaded.guitarId
+          : mode === 'edit'
+            ? id
+            : null,
+        ({ name, comment, pickups, stringSet, ...values }) => ({
+          name,
+          comment,
+          ...values,
+          pickupIds: pickups.map(({ id }) => id),
+          stringSetId: stringSet?.id ?? null,
+          brandSearch: undefined,
+          luthierSearch: undefined,
+        }),
+      )}
     >
       <RevisionFields
         labels={guitarFieldLabels}
@@ -210,10 +212,10 @@ export function GuitarForm({
           render={({ field }) => (
             <CountrySelect
               label={guitarFieldLabels.country}
-              hint={entityFieldHints.guitar.country}
               value={field.value}
-              selectedCountry={loaded?.country ?? null}
               onChange={field.onChange}
+              hint={entityFieldHints.guitar.country}
+              selectedCountry={loaded?.country ?? null}
             />
           )}
         />
@@ -221,13 +223,17 @@ export function GuitarForm({
         <GuitarPickupsField />
         <Controller<Values, 'stringSet'>
           name="stringSet"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <RelationshipPicker
               label="Installed string set"
               plural="string sets"
-              value={field.value}
+              name={field.name}
+              onBlur={field.onBlur}
+              selectRef={field.ref}
               onChange={field.onChange}
               queryOptions={getStringSetLookupQueryOptions}
+              value={field.value}
+              fieldError={fieldState.error?.message}
             />
           )}
         />

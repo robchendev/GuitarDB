@@ -26,7 +26,9 @@ export function matchesLookup(option: LookupReference, query: string) {
       String(option.id).toLowerCase() === search.slice(1).trim()
     );
   }
-  const words = search.split(/\s+/).filter((w) => w !== '' && w !== '-');
+  const words = search
+    .split(/[\s\p{White_Space}]+/u)
+    .filter((w) => w !== '' && w !== '-');
   return words.every(
     (word) =>
       option.name.toLowerCase().includes(word) ||

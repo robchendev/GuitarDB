@@ -1,4 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import actions from '@/components/ui/actions.module.css';
 import field from '@/components/ui/form/field.module.css';
@@ -53,8 +60,8 @@ export function MarkdownEditor({
   onChange: (value: string) => void;
   onBlur: () => void;
   name: string;
-  inputRef: (element: HTMLTextAreaElement | null) => void;
-  error?: string | undefined;
+  inputRef: (element: Pick<HTMLTextAreaElement, 'focus'> | null) => void;
+  error: string | undefined;
   maxLength: number;
   onImportingChange?: (importing: boolean) => void;
   disabled?: boolean;
@@ -69,6 +76,17 @@ export function MarkdownEditor({
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+
+  useImperativeHandle(
+    inputRef,
+    () => ({
+      focus() {
+        setPreview(false);
+        requestAnimationFrame(() => textarea.current?.focus());
+      },
+    }),
+    [],
+  );
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -163,13 +181,18 @@ export function MarkdownEditor({
     }
   }
 
+  const validationFeedback = error && (
+    <p className={field.invalidFeedback} id={`${id}-error`} role="alert">
+      {error}
+    </p>
+  );
   return (
     <div className={`${field.control} ${styles.editor}`}>
       <label id={`${id}-label`} htmlFor={`${id}-body`}>
         Body (markdown supported)
       </label>
       <div
-        className={`${tabs.tabs} ${styles.modes}`}
+        className={`${tabs.tabs} ${tabs.modes}`}
         role="tablist"
         tabIndex={-1}
         aria-labelledby={`${id}-label`}
@@ -264,12 +287,10 @@ export function MarkdownEditor({
               const files = [...event.dataTransfer.files];
               if (files.length) void importFiles(files);
             }}
-            ref={(element) => {
-              textarea.current = element;
-              inputRef(element);
-            }}
+            ref={textarea}
           />
         </NotationSource>
+        {!preview && validationFeedback}
         <label className={styles.upload}>
           Tab file (.gp, .gpx, .gp5, .gp4, .gp3, .xml, .musicxml, .mxl)
           <input
@@ -294,11 +315,7 @@ export function MarkdownEditor({
       >
         {preview && <MarkdownBody body={value} allowDownload />}
       </div>
-      {error && (
-        <p className={field.invalidFeedback} id={`${id}-error`} role="alert">
-          {error}
-        </p>
-      )}
+      {preview && validationFeedback}
       {diagnostics.length > 0 && (
         <ul id={`${id}-diagnostics`}>
           {diagnostics.map((diagnostic) => (

@@ -41,3 +41,9 @@ export const guitarSchema = z.object({
 });
 
 export type Guitar = z.infer<typeof guitarSchema>;
+
+export const guitarDirectorySchema = guitarSchema.extend({
+  votes: z.number().int().nonnegative(),
+});
+
+export type GuitarDirectory = z.infer<typeof guitarDirectorySchema>;

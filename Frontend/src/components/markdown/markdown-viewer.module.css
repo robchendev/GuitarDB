@@ -1,8 +1,14 @@
+.viewer {
+  min-width: 0;
+}
+
 .source {
   margin: 0;
   padding-block: 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 0.875rem;
   line-height: 1.6;
+  tab-size: 8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

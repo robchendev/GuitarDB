@@ -26,21 +26,20 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
   public int? GetEntityId(PickupRevision revision) => revision.PickupId;
 
   public Task<string?> ValidateAsync(PickupCreateRevisionDto input, Pickup? entity)
-    => ValidateContentAsync(input.BrandId, input.Name, input.Type, entity?.Id);
+    => ValidateContentAsync(input.Name, input.BrandId, input.Type, entity?.Id);
 
   public async Task<string?> ValidateDraftAsync(PickupCreateRevisionDto input, Pickup? entity)
     => input.Type is { } type && !Enum.IsDefined(type) ? "Invalid pickup type." : await ValidateBrandAsync(input.BrandId);
 
   public Task<string?> ValidateCommitAsync(PickupRevision revision)
-    => ValidateContentAsync(revision.BrandId, revision.Name, revision.Type, revision.PickupId);
+    => ValidateContentAsync(revision.Name, revision.BrandId, revision.Type, revision.PickupId);
 
-  private async Task<string?> ValidateContentAsync(int? brandId, string name, PickupType? type, int? entityId)
+  private async Task<string?> ValidateContentAsync(string name, int? brandId, PickupType? type, int? entityId)
   {
-    if (brandId is not int id) return "Select a pickup brand.";
     if (string.IsNullOrWhiteSpace(name)) return "Pickup model is required.";
-    if (type is not { } value || !Enum.IsDefined(value)) return "Select a pickup type.";
+    if (type is { } value && !Enum.IsDefined(value)) return "Invalid pickup type.";
     return await ValidateBrandAsync(brandId)
-      ?? (await pickups.ExistsAsync(id, name.Trim(), entityId) ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
+      ?? (await pickups.ExistsAsync(name.Trim(), brandId, entityId) ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
   }
 
   private async Task<string?> ValidateBrandAsync(int? brandId)

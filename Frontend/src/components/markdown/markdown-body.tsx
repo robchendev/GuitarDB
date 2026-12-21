@@ -1,12 +1,15 @@
 import type { ElementContent } from 'hast';
-import { createContext, lazy, Suspense, useContext } from 'react';
+import { createContext, lazy, Suspense, useContext, useMemo } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import { MdExpandMore, MdMenuBook } from 'react-icons/md';
 
 import styles from './markdown-body.module.css';
 import { markdownSourceRange } from './notation-markdown';
 import { parseNotationFence } from './notation-options';
 import { NotationError } from './notation-error';
 import { httpsUrl, youtubeVideoId } from './youtube';
+import { tutorialGlossary } from './glossary-markdown';
+import { GlossaryTerm } from './glossary-term';
 
 const NotationBlock = lazy(() =>
   import('./notation-block').then((module) => ({
@@ -15,6 +18,9 @@ const NotationBlock = lazy(() =>
 );
 const DownloadContext = createContext(false);
 const SourceContext = createContext('');
+const GlossaryContext = createContext<ReturnType<
+  typeof tutorialGlossary
+> | null>(null);
 
 function textContent(node: ElementContent): string {
   return node.type === 'text'
@@ -32,7 +38,7 @@ function YouTubeVideo({ id, caption = '' }: { id: string; caption?: string }) {
         title={caption || 'YouTube video'}
         loading="lazy"
         sandbox="allow-scripts allow-same-origin allow-presentation"
-        allow="fullscreen; picture-in-picture"
+        allow="fullscreen; picture-in-picture; clipboard-write"
         referrerPolicy="strict-origin-when-cross-origin"
         allowFullScreen
       />
@@ -42,6 +48,17 @@ function YouTubeVideo({ id, caption = '' }: { id: string; caption?: string }) {
 }
 
 const components: Components = {
+  code: function MarkdownCode({ node, children, className }) {
+    const glossary = useContext(GlossaryContext);
+    const start = node?.position?.start.offset;
+    const reference =
+      start === undefined ? undefined : glossary?.references.get(start);
+    return reference ? (
+      <GlossaryTerm {...reference} />
+    ) : (
+      <code className={className}>{children}</code>
+    );
+  },
   a: ({ href, children }) =>
     href ? (
       <a href={href} rel="noreferrer noopener">
@@ -94,7 +111,15 @@ const components: Components = {
   pre: function MarkdownPre({ children, node }) {
     const source = useContext(SourceContext);
     const allowDownload = useContext(DownloadContext);
+    const glossary = useContext(GlossaryContext);
     const code = node?.children[0];
+    if (
+      code?.type === 'element' &&
+      code.tagName === 'code' &&
+      Array.isArray(code.properties.className) &&
+      code.properties.className.includes('language-glossary')
+    )
+      return glossary?.error ? <pre>{children}</pre> : null;
     if (
       code?.type === 'element' &&
       code.tagName === 'code' &&
@@ -150,17 +175,46 @@ export function MarkdownBody({
   body: string;
   allowDownload?: boolean;
 }) {
+  const glossary = useMemo(() => tutorialGlossary(body), [body]);
   return (
     <div className={styles.body}>
+      {glossary.definitions.size > 0 && (
+        <details className={styles.glossary}>
+          <summary>
+            <MdMenuBook aria-hidden="true" />
+            <span>Glossary [{glossary.definitions.size}]</span>
+            <MdExpandMore className={styles.chevron} aria-hidden="true" />
+          </summary>
+          <dl>
+            {[...glossary.definitions]
+              .sort(([left], [right]) => left.localeCompare(right))
+              .map(([term, definition]) => (
+                <div key={term}>
+                  <dt>
+                    <span>{term}</span>:
+                  </dt>{' '}
+                  <dd>{definition}</dd>
+                </div>
+              ))}
+          </dl>
+        </details>
+      )}
       <DownloadContext value={allowDownload}>
         <SourceContext value={body}>
-          <ReactMarkdown
-            skipHtml
-            urlTransform={(value) => httpsUrl(value)?.href ?? ''}
-            components={components}
-          >
-            {body}
-          </ReactMarkdown>
+          <GlossaryContext value={glossary}>
+            <ReactMarkdown
+              skipHtml
+              urlTransform={(value, key) =>
+                key === 'href' &&
+                /^\/tutorials\/[1-9]\d*(?:[?#][^\s\\]*)?$/.test(value)
+                  ? value
+                  : (httpsUrl(value)?.href ?? '')
+              }
+              components={components}
+            >
+              {body}
+            </ReactMarkdown>
+          </GlossaryContext>
         </SourceContext>
       </DownloadContext>
     </div>

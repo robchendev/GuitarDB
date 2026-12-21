@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
@@ -6,6 +7,15 @@ import { defineConfig, loadEnv } from 'vite';
 import { notationRenderer } from './notation-renderer.ts';
 
 export default defineConfig(({ mode }) => {
+  const gitOptions = {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    encoding: 'utf8' as const,
+  };
+  const sourceCommit = execFileSync(
+    'git',
+    ['rev-parse', 'HEAD'],
+    gitOptions,
+  ).trim();
   const env = loadEnv(mode, process.cwd(), '');
   const proxy = {
     '/api': {
@@ -14,6 +24,9 @@ export default defineConfig(({ mode }) => {
     },
   };
   return {
+    define: {
+      'import.meta.env.VITE_SOURCE_COMMIT': JSON.stringify(sourceCommit),
+    },
     plugins: [react(), notationRenderer()],
     optimizeDeps: { exclude: ['@coderline/alphatab'] },
     resolve: {

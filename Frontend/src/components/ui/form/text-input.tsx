@@ -2,21 +2,22 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { FaRegEye, FaRegEyeSlash } from 'react-icons/fa';
 
+import type { FieldValidationProps } from './field';
 import styles from './field.module.css';
 
-type Props = ComponentProps<'input'> & {
-  label: string;
-  labelAction?: ReactNode;
-  hint?: string | undefined;
-  error?: string | undefined;
-  passwordRevealShortcut?: boolean;
-};
+type Props = Omit<ComponentProps<'input'>, 'required'> &
+  FieldValidationProps & {
+    label: string;
+    labelAction?: ReactNode;
+    hint?: string | undefined;
+    passwordRevealShortcut?: boolean;
+  };
 
 export function TextInput({
   label,
+  error,
   labelAction,
   hint,
-  error,
   type = 'text',
   passwordRevealShortcut = false,
   ...props

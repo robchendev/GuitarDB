@@ -1088,7 +1088,7 @@ namespace Backend.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
-                    b.Property<int>("Type")
+                    b.Property<int?>("Type")
                         .HasColumnType("integer")
                         .HasColumnName("type");
 
@@ -1098,6 +1098,8 @@ namespace Backend.Migrations
                     b.HasIndex("BrandId", "NormalizedName")
                         .IsUnique()
                         .HasDatabaseName("ix_pickups_brand_id_normalized_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BrandId", "NormalizedName"), false);
 
                     b.ToTable("pickups", (string)null);
                 });
@@ -1925,6 +1927,8 @@ namespace Backend.Migrations
                     b.HasIndex("BrandId", "NormalizedName")
                         .IsUnique()
                         .HasDatabaseName("ix_string_sets_brand_id_normalized_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BrandId", "NormalizedName"), false);
 
                     b.ToTable("string_sets", (string)null);
                 });
@@ -3774,6 +3778,40 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tutorial_revisions_tutorials_tutorial_id");
 
+                    b.OwnsMany("Backend.Entities.TutorialPrerequisite", "Prerequisites", b1 =>
+                        {
+                            b1.Property<int>("TutorialRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("tutorial_revision_id");
+
+                            b1.Property<int>("PrerequisiteId")
+                                .HasColumnType("integer")
+                                .HasColumnName("prerequisite_id");
+
+                            b1.HasKey("TutorialRevisionId", "PrerequisiteId")
+                                .HasName("pk_tutorial_revision_prerequisites");
+
+                            b1.HasIndex("PrerequisiteId")
+                                .HasDatabaseName("ix_tutorial_revision_prerequisites_prerequisite_id");
+
+                            b1.ToTable("tutorial_revision_prerequisites", (string)null);
+
+                            b1.HasOne("Backend.Entities.Tutorial", "Prerequisite")
+                                .WithMany()
+                                .HasForeignKey("PrerequisiteId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_tutorial_revision_prerequisites_tutorials_prerequisite_id");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TutorialRevisionId")
+                                .HasConstraintName("fk_tutorial_revision_prerequisites_tutorial_revisions_tutorial");
+
+                            b1.Navigation("Prerequisite");
+                        });
+
+                    b.Navigation("Prerequisites");
+
                     b.Navigation("RevisionMetadata");
 
                     b.Navigation("Tutorial");
@@ -3818,7 +3856,40 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tutorials_users_created_by_id");
 
+                    b.OwnsMany("Backend.Entities.TutorialPrerequisite", "Prerequisites", b1 =>
+                        {
+                            b1.Property<int>("TutorialId")
+                                .HasColumnType("integer")
+                                .HasColumnName("tutorial_id");
+
+                            b1.Property<int>("PrerequisiteId")
+                                .HasColumnType("integer")
+                                .HasColumnName("prerequisite_id");
+
+                            b1.HasKey("TutorialId", "PrerequisiteId");
+
+                            b1.HasIndex("PrerequisiteId")
+                                .HasDatabaseName("ix_tutorial_prerequisites_prerequisite_id");
+
+                            b1.ToTable("tutorial_prerequisites", (string)null);
+
+                            b1.HasOne("Backend.Entities.Tutorial", "Prerequisite")
+                                .WithMany()
+                                .HasForeignKey("PrerequisiteId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_tutorial_prerequisites_tutorials_prerequisite_id");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TutorialId")
+                                .HasConstraintName("fk_tutorial_prerequisites_tutorials_tutorial_id");
+
+                            b1.Navigation("Prerequisite");
+                        });
+
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("Prerequisites");
                 });
 
             modelBuilder.Entity("Backend.Entities.TutorialImportRecord", b =>

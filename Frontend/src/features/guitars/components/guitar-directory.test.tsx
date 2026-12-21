@@ -464,7 +464,7 @@ describe('entity directory navigation', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Stage');
   });
 
-  it('renders names, brands, luthiers and countries with explicit unassigned cells from one page request', async () => {
+  it('renders names, brands, luthiers and votes with explicit unassigned cells from one page request', async () => {
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(
       page([
         {
@@ -472,31 +472,26 @@ describe('entity directory navigation', () => {
           name: 'Assigned model',
           brand: { id: 4, name: 'Workshop Brand' },
           luthier: { id: 9, name: 'Independent Builder' },
-          country: { id: 'US', name: 'United States' },
+          votes: 3,
         },
         { ...guitar, id: 8, name: 'Unassigned model' },
       ]),
     );
     renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
     const assigned = await screen.findByRole('row', {
-      name: 'Assigned model Workshop Brand Independent Builder United States',
+      name: 'Assigned model Workshop Brand Independent Builder 3',
     });
     const table = screen.getByRole('table');
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((heading) => heading.textContent),
-    ).toEqual(['Name', 'Brand', 'Luthier', 'Made in']);
+    ).toEqual(['Name', 'Brand', 'Luthier', 'Votes']);
     expect(
       within(assigned)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual([
-      'Assigned model',
-      'Workshop Brand',
-      'Independent Builder',
-      'United States',
-    ]);
+    ).toEqual(['Assigned model', 'Workshop Brand', 'Independent Builder', '3']);
     expect(within(assigned).getAllByRole('link')).toHaveLength(3);
     expect(
       within(assigned).getByRole('link', { name: 'Assigned model' }),

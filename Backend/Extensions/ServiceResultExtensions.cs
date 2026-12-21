@@ -1,4 +1,5 @@
 using Backend.Common;
+using Backend.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Extensions;
@@ -6,9 +7,11 @@ namespace Backend.Extensions;
 public static class ServiceResultExtensions
 {
   public static IActionResult ToActionResult<T>(this ServiceResult<T> result)
-    => result.IsSuccess
-      ? new ObjectResult(result.Data) { StatusCode = result.StatusCode }
-      : new ObjectResult(result.Message) { StatusCode = result.StatusCode };
+    => result.StatusCode == StatusCodes.Status429TooManyRequests
+      ? new RateLimitActionResult(result.RetryAfter)
+      : result.IsSuccess
+        ? new ObjectResult(result.Data) { StatusCode = result.StatusCode }
+        : new ObjectResult(result.Message) { StatusCode = result.StatusCode };
 
   public static IActionResult ToPagedActionResult<T>(this PagedList<T> page, HttpResponse response)
   {
@@ -33,5 +36,11 @@ public static class ServiceResultExtensions
     response.Headers.Append($"{entityType}-Name", encodeName ? Uri.EscapeDataString(history.EntityName) : history.EntityName);
     response.Headers.AccessControlExposeHeaders = $"Pagination, {entityType}-Name";
     return new ObjectResult(history.Revisions) { StatusCode = result.StatusCode };
+  }
+
+  private sealed class RateLimitActionResult(TimeSpan? retryAfter) : IActionResult
+  {
+    public Task ExecuteResultAsync(ActionContext context)
+      => ApiRateLimits.WriteRejectionAsync(context.HttpContext, retryAfter, context.HttpContext.RequestAborted);
   }
 }
