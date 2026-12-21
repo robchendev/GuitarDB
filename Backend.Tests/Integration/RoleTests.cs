@@ -47,7 +47,7 @@ public sealed class RoleTests : ApiTest
     using var moderator = await Member("Reviewer", "Moderator");
     using var author = await Member();
     var ordinary = Assert.Single(await Read<UserControlsDto[]>(await moderator.GetAsync("/api/moderation/users?username=Author", Ct)));
-    var revoke = new UserControlsInput(false, true, false, true, ordinary.ConcurrencyStamp);
+    var revoke = new UserControlsInput(false, true, false, true, false, ordinary.ConcurrencyStamp);
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/users/{ordinary.Id}", revoke, Ct), HttpStatusCode.OK);
     await Status(await author.GetAsync("/api/account/checkAuth", Ct), HttpStatusCode.OK);
     var permissions = await Read<ContributionPermissionsDto>(await author.GetAsync("/api/moderation/permissions", Ct));
@@ -55,7 +55,7 @@ public sealed class RoleTests : ApiTest
     Assert.True(permissions.CanVote);
     Assert.False(permissions.CanReview);
     var staff = Assert.Single(await Read<UserControlsDto[]>(await moderator.GetAsync("/api/moderation/users?username=Reviewer", Ct)));
-    var staffInput = new UserControlsInput(true, false, true, false, staff.ConcurrencyStamp);
+    var staffInput = new UserControlsInput(true, false, true, true, true, staff.ConcurrencyStamp);
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/users/{staff.Id}", staffInput, Ct), HttpStatusCode.Forbidden);
     await Status(await admin.PutAsJsonAsync($"/api/moderation/users/{staff.Id}", staffInput, Ct), HttpStatusCode.OK);
     Assert.Equal(2, (await Read<JsonElement[]>(await admin.GetAsync("/api/moderation/audit", Ct))).Length);
@@ -70,7 +70,7 @@ public sealed class RoleTests : ApiTest
     await Status(await owner.PutAsJsonAsync("/api/guitarist-links/visibility", new { showUsername = true }, Ct), HttpStatusCode.OK);
     await Status(await owner.GetAsync("/api/account/checkAuth", Ct), HttpStatusCode.OK);
     await Status(await moderator.PutAsJsonAsync($"/api/moderation/users/{before.Id}",
-      new UserControlsInput(false, true, true, false, before.ConcurrencyStamp), Ct), HttpStatusCode.Conflict);
+      new UserControlsInput(false, true, true, true, true, before.ConcurrencyStamp), Ct), HttpStatusCode.Conflict);
     var current = Assert.Single(await Read<UserControlsDto[]>(await moderator.GetAsync("/api/moderation/users?username=Author", Ct)));
     Assert.True(current.CanEdit);
     Assert.NotEqual(before.ConcurrencyStamp, current.ConcurrencyStamp);

@@ -35,7 +35,7 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
       users = users.Where(u => u.NormalizedUserName != null && u.NormalizedUserName.Contains(name));
     }
     return PagedList<UserControlsDto>.CreateAsync(users.OrderBy(u => u.Id).Select(u => new UserControlsDto(
-      u.Id, u.UserName, u.CanEdit, u.CanVote, u.CanReview, u.ExcludeVotes,
+      u.Id, u.UserName, u.CanEdit, u.CanVote, u.CanReview, u.CanPostInForum, u.CountVotes,
       u.UserRoles.Any(r => r.Role.Name == ApplicationRoles.Admin || r.Role.Name == ApplicationRoles.Moderator),
       u.ConcurrencyStamp!)), parameters.Page, parameters.PageSize);
   }
@@ -51,16 +51,17 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
         return ServiceResult<int>.Failure(403, "Only admins can change controls for staff accounts.");
       if (user.ConcurrencyStamp != input.ConcurrencyStamp)
         return ServiceResult<int>.Failure(409, "The account changed. Reload before saving.");
-      var before = new { user.CanEdit, user.CanVote, user.CanReview, user.ExcludeVotes };
+      var before = new { user.CanEdit, user.CanVote, user.CanReview, user.CanPostInForum, user.CountVotes };
       user.CanEdit = input.CanEdit;
       user.CanVote = input.CanVote;
       user.CanReview = input.CanReview;
-      user.ExcludeVotes = input.ExcludeVotes;
+      user.CanPostInForum = input.CanPostInForum;
+      user.CountVotes = input.CountVotes;
       user.ConcurrencyStamp = Guid.NewGuid().ToString();
       user.UpdatedAt = DateTime.UtcNow;
       user.UpdatedById = actorId;
       Record(context, actorId, "Account controls", "User", id, before,
-        new { user.CanEdit, user.CanVote, user.CanReview, user.ExcludeVotes });
+        new { user.CanEdit, user.CanVote, user.CanReview, user.CanPostInForum, user.CountVotes });
       return ServiceResult<int>.Success(200, id);
     });
 

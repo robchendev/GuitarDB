@@ -34,7 +34,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
           percentile_cont(0.5) WITHIN GROUP (ORDER BY dynamic_range),
           percentile_cont(0.5) WITHIN GROUP (ORDER BY acoustic_volume)] AS medians
       FROM sound_profile_votes v JOIN "AspNetUsers" u ON u.id = v.user_id
-      WHERE guitar_id = {guitarId} AND NOT u.exclude_votes
+      WHERE guitar_id = {guitarId} AND u.count_votes
       """).SingleAsync(cancellationToken);
     return traits.Select((trait, index) => new
     {

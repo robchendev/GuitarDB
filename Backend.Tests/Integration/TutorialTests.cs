@@ -193,7 +193,7 @@ public sealed class TutorialTests : ApiTest
     await InDatabase(async db =>
     {
       (await db.Tutorials.SingleAsync(t => t.Id == old, Ct)).CreatedAt = DateTime.UtcNow.AddYears(-1);
-      (await db.Users.SingleAsync(u => u.UserName == "Excluded", Ct)).ExcludeVotes = true;
+      (await db.Users.SingleAsync(u => u.UserName == "Excluded", Ct)).CountVotes = false;
       await db.SaveChangesAsync(Ct);
     });
     foreach (var client in new[] { author, voter, excluded })

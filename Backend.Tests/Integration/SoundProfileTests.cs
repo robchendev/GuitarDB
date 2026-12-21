@@ -568,7 +568,7 @@ public sealed class SoundProfileTests : ApiTest
     Assert.Equal(6, before.Median);
     await InDatabase(async db =>
     {
-      (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).ExcludeVotes = true;
+      (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).CountVotes = false;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
     await Save(first, guitar, new { tone = 4 });
@@ -581,7 +581,7 @@ public sealed class SoundProfileTests : ApiTest
     Assert.Equal("Retained review.", own.Review);
     await InDatabase(async db =>
     {
-      (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).ExcludeVotes = false;
+      (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).CountVotes = true;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
     var restored = (await Summary(guitar))["tone"];
@@ -707,7 +707,7 @@ public sealed class SoundProfileTests : ApiTest
     await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     var user = await db.Users.SingleAsync(TestContext.Current.CancellationToken);
     Assert.False(user.ShowGuitaristLink);
-    Assert.False(user.ExcludeVotes);
+    Assert.True(user.CountVotes);
     Assert.True(user.CanEdit && user.CanVote && user.CanReview);
     var settings = await db.ModerationSettings.SingleAsync(TestContext.Current.CancellationToken);
     Assert.False(settings.EditingPaused || settings.ReviewsPaused);
