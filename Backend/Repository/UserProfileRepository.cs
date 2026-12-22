@@ -72,19 +72,29 @@ public class UserProfileRepository(DataContext context)
         AcousticVolume = preference.AcousticVolume
       }, preference.IsPrivate)).SingleOrDefaultAsync(ct);
 
-  public Task<int> SavePreferenceAsync(int userId, UserSoundProfilePreferenceDto input, CancellationToken ct)
-    => context.Database.ExecuteSqlAsync($"""
-      INSERT INTO user_sound_profile_preferences
-        (user_id, is_private, tone, sustain, attack, note_separation, overtones, fullness, dynamic_range, acoustic_volume)
-      SELECT id, {input.IsPrivate}, {input.Traits.Tone}, {input.Traits.Sustain}, {input.Traits.Attack},
-        {input.Traits.NoteSeparation}, {input.Traits.Overtones}, {input.Traits.Fullness},
-        {input.Traits.DynamicRange}, {input.Traits.AcousticVolume}
-      FROM "AspNetUsers" WHERE id = {userId}
-      ON CONFLICT (user_id) DO UPDATE SET
-        is_private = EXCLUDED.is_private, tone = EXCLUDED.tone, sustain = EXCLUDED.sustain, attack = EXCLUDED.attack,
-        note_separation = EXCLUDED.note_separation, overtones = EXCLUDED.overtones, fullness = EXCLUDED.fullness,
-        dynamic_range = EXCLUDED.dynamic_range, acoustic_volume = EXCLUDED.acoustic_volume
-      """, ct);
+  public async Task<int> SavePreferenceAsync(int userId, UserSoundProfilePreferenceDto input, CancellationToken ct)
+  {
+    if (!await context.Users.AnyAsync(user => user.Id == userId, ct)) return 0;
+    return await EntityUpsert.SaveAsync(context, new UserSoundProfilePreference
+    {
+      UserId = userId,
+      IsPrivate = input.IsPrivate,
+      Tone = input.Traits.Tone,
+      Sustain = input.Traits.Sustain,
+      Attack = input.Traits.Attack,
+      NoteSeparation = input.Traits.NoteSeparation,
+      Overtones = input.Traits.Overtones,
+      Fullness = input.Traits.Fullness,
+      DynamicRange = input.Traits.DynamicRange,
+      AcousticVolume = input.Traits.AcousticVolume
+    }, () => context.UserSoundProfilePreferences.Where(preference => preference.UserId == userId)
+      .ExecuteUpdateAsync(setters => setters.SetProperty(preference => preference.IsPrivate, input.IsPrivate)
+        .SetProperty(preference => preference.Tone, input.Traits.Tone).SetProperty(preference => preference.Sustain, input.Traits.Sustain)
+        .SetProperty(preference => preference.Attack, input.Traits.Attack).SetProperty(preference => preference.NoteSeparation, input.Traits.NoteSeparation)
+        .SetProperty(preference => preference.Overtones, input.Traits.Overtones).SetProperty(preference => preference.Fullness, input.Traits.Fullness)
+        .SetProperty(preference => preference.DynamicRange, input.Traits.DynamicRange).SetProperty(preference => preference.AcousticVolume, input.Traits.AcousticVolume),
+        ct), "pk_user_sound_profile_preferences", ct);
+  }
 
   public Task DeletePreferenceAsync(int userId, CancellationToken ct)
     => context.UserSoundProfilePreferences.Where(preference => preference.UserId == userId).ExecuteDeleteAsync(ct);
