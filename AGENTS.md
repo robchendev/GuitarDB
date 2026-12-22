@@ -42,6 +42,7 @@ Before adding a branch, identify the current requirement or demonstrated failure
 - Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
 - Before adding user-facing instructional copy, including form hints, helper text, and instructional tooltips, show the exact wording to the repository owner and wait for explicit approval.
 - Keep agent-only execution rules in `AGENTS.md` or skills.
+- Use EF Core/LINQ by default. Use raw SQL only when absolutely necessary, and always obtain the user's explicit approval first.
 - Use resource-oriented API routes. Name resources in URLs and express operations with HTTP methods: `POST` to create, `PUT` to replace, `PATCH` to update fields, and `DELETE` to remove. Avoid action segments such as `/create`, `/create-revision`, and `/edit` when the HTTP method already expresses the operation.
 - Normalize user-entered multiline text with `MultilineText.Normalize` in the backend before saving. Collapse repeated spaces and tabs, preserve line breaks and paragraph breaks, and limit consecutive blank lines to one.
 - Do not put form groups or guidance in decorative boxes. Avoid extra container borders and padding.
