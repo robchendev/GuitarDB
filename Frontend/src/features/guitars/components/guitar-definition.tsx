@@ -246,15 +246,17 @@ export const guitarDefinition: EntityDefinition<
   revisionContent: (revision) => guitarSchema.parse(revision),
   directoryFields: [
     {
-      ...brand,
-      value: ({ brand }) =>
-        brand ? <Link to={`/brands/${brand.id}`}>{brand.name}</Link> : null,
-    },
-    {
-      ...luthier,
-      value: ({ luthier }) =>
-        luthier ? (
-          <Link to={`/luthiers/${luthier.id}`}>{luthier.name}</Link>
+      key: 'maker',
+      label: 'Maker',
+      value: ({ brand, luthier }) =>
+        brand || luthier ? (
+          <>
+            {brand && <Link to={`/brands/${brand.id}`}>{brand.name}</Link>}
+            {brand && luthier && ', '}
+            {luthier && (
+              <Link to={`/luthiers/${luthier.id}`}>{luthier.name}</Link>
+            )}
+          </>
         ) : null,
     },
     { key: 'votes', label: 'Votes', value: ({ votes }) => votes || null },
