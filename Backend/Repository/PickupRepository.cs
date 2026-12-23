@@ -27,13 +27,10 @@ public class PickupRepository(DataContext context) : IPickupRepository
     var query = context.Pickups.AsQueryable();
     if (parameters.Id is int id)
       query = query.Where(p => p.Id == id);
-    if (!string.IsNullOrWhiteSpace(parameters.Name))
-    {
-      var term = parameters.Name.Trim().ToLowerInvariant();
-      query = query.Where(p => ((p.Brand == null ? "" : p.Brand.Name + " ") + p.Name).ToLower().Contains(term));
-    }
+    query = RelationshipLookup.Apply(query.OrderBy(p => p.Brand!.Name).ThenBy(p => p.Name).ThenBy(p => p.Id),
+      parameters.Name, p => p.Name, p => (p.Brand == null ? "" : p.Brand.Name + " ") + p.Name);
 
-    return PagedList<PickupDto>.CreateAsync(query.OrderBy(p => p.Brand!.Name).ThenBy(p => p.Name).ThenBy(p => p.Id)
+    return PagedList<PickupDto>.CreateAsync(query
       .Select(p => new PickupDto
       {
         Id = p.Id,
