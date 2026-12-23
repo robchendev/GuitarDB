@@ -24,8 +24,8 @@ internal static class RelationshipLookup
     Expression<Func<T, string>> nameSelector, Expression<Func<T, string>> searchTextSelector)
     where T : class, IHasId
   {
-    var search = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-      .Where(w => w != "-")).ToLowerInvariant();
+    var literal = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+    var search = string.Join(' ', literal.Split(' ').Where(w => w != "-"));
     var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(5).ToArray();
     if (words.Length == 0) return query;
 
@@ -34,7 +34,7 @@ internal static class RelationshipLookup
       query = query.Where(WithText(searchTextSelector, (entry, text) => text.ToLower().Contains(word)));
     }
     return query
-      .OrderByDescending(WithText(nameSelector, (entry, text) => text.ToLower() == search || words.Contains(text.ToLower())))
+      .OrderByDescending(WithText(nameSelector, (entry, text) => text.ToLower() == literal || text.ToLower() == search || words.Contains(text.ToLower())))
       .ThenByDescending(WithText(nameSelector, (entry, text) => words.Any(word => text.ToLower().Contains(word))))
       .ThenByDescending(entry => entry.Id);
   }

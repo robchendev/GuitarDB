@@ -35,4 +35,24 @@ public sealed class RelationshipLookupTests : ApiTest
     Assert.Equal(new[] { guitars[0].Id, guitars[3].Id, guitars[1].Id, guitars[2].Id },
       options.Select(option => option.Id));
   }
+
+  [Fact]
+  public async Task Guitar_lookup_prioritizes_literal_names_with_standalone_hyphens()
+  {
+    var exact = new Guitar { Name = "Les Paul Standard - 50s" };
+    var partial = new Guitar { Name = "Les Paul Standard - 50s Plus" };
+    await InDatabase(async db =>
+    {
+      // Save separately so the newer partial match wins any descending-ID tie.
+      db.Guitars.Add(exact);
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+      db.Guitars.Add(partial);
+      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+
+    var name = Uri.EscapeDataString("Les Paul Standard - 50s");
+    using var response = await Anonymous.GetAsync($"/api/guitars/lookup?name={name}", TestContext.Current.CancellationToken);
+    var options = await Read<GuitarOptionDto[]>(response);
+    Assert.Equal(new[] { exact.Id, partial.Id }, options.Select(option => option.Id));
+  }
 }
