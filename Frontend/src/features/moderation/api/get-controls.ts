@@ -15,7 +15,8 @@ export const userControlsSchema = z.object({
   canEdit: z.boolean(),
   canVote: z.boolean(),
   canReview: z.boolean(),
-  excludeVotes: z.boolean(),
+  canPostInForum: z.boolean(),
+  countVotes: z.boolean(),
   isStaff: z.boolean(),
   concurrencyStamp: z.string(),
 });

@@ -35,7 +35,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
     // The fixed 0..10 domain needs 88 counts, independent of the number of votes.
-    var frequencies = await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && !vote.User.ExcludeVotes)
+    var frequencies = await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && vote.User.CountVotes)
       .GroupBy(vote => 1).Select(frequencyProjection).SingleOrDefaultAsync(cancellationToken) ?? new int[88];
     return traits.Select((trait, index) =>
     {

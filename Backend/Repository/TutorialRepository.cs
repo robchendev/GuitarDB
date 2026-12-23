@@ -28,7 +28,7 @@ public class TutorialRepository(DataContext context)
       CreatedAt = t.CreatedAt,
       CreatedById = t.CreatedById,
       CreatedBy = t.CreatedBy == null ? null : t.CreatedBy.UserName,
-      LikeCount = t.Likes.Count(like => !like.User.ExcludeVotes),
+      LikeCount = t.Likes.Count(like => like.User.CountVotes),
       IsLiked = t.Likes.Any(like => like.UserId == userId),
       SourceUrl = t.SourceUrl,
       SourceRevision = t.SourceRevision
@@ -64,7 +64,7 @@ public class TutorialRepository(DataContext context)
     };
     var ordered = parameters.Sort == "newest"
       ? query.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id)
-      : query.OrderByDescending(t => t.Likes.Count(l => !l.User.ExcludeVotes && l.CreatedAt >= since))
+      : query.OrderByDescending(t => t.Likes.Count(l => l.User.CountVotes && l.CreatedAt >= since))
         .ThenByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
     return await PagedList<TutorialDto>.CreateAsync(Project(ordered, userId), parameters.Page, parameters.PageSize);
   }

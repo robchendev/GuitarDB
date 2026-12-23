@@ -64,6 +64,8 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
       if (input.Boards.Length > boards.Length || input.Boards.Distinct().Count() != input.Boards.Length
         || input.Boards.Any(id => !boards.Any(board => board.Id == id)))
         return ServiceResult<DiscussionPostLinkDto>.Failure(400, "Choose one or more valid boards.");
+      if (!await CanPostInForumAsync(actorId, ct))
+        return ServiceResult<DiscussionPostLinkDto>.Failure(403, ForumPostingNotPermitted);
       var thread = await repository.AddThreadAsync(new ForumThread
       {
         Title = input.Title.Trim(),
@@ -78,6 +80,8 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
     DiscussionActor actor, CancellationToken ct)
     => WriteAsync(actor, async actorId =>
     {
+      if (!target.IsReview && !await CanPostInForumAsync(actorId, ct))
+        return ServiceResult<DiscussionPostLinkDto>.Failure(403, ForumPostingNotPermitted);
       if (await repository.FindAsync(target, actor, ct) is not { } location)
         return ServiceResult<DiscussionPostLinkDto>.Failure(404, "Discussion not found.");
       if (location.IsHidden)
@@ -141,6 +145,11 @@ public class DiscussionService(DiscussionRepository repository, DiscussionNotifi
       if (result.IsSuccess) await context.SaveChangesAsync(ct);
       return result;
     }, ct);
+
+  private const string ForumPostingNotPermitted = "Forum posting is not permitted.";
+
+  private Task<bool> CanPostInForumAsync(int userId, CancellationToken ct)
+    => context.Users.AnyAsync(u => u.Id == userId && u.CanPostInForum, ct);
 
   private void Audit(int actorId, string action, DiscussionPost post, object before, object after)
     => ModerationService.Record(context, actorId, action, post is ReviewComment ? "Review comment" : "Forum post",
