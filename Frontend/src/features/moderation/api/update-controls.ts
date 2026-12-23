@@ -35,7 +35,8 @@ export function useUpdateUserControls(id: number) {
         | 'canEdit'
         | 'canVote'
         | 'canReview'
-        | 'excludeVotes'
+        | 'canPostInForum'
+        | 'countVotes'
         | 'concurrencyStamp'
       >,
     ) =>

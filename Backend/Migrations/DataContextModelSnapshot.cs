@@ -2109,6 +2109,12 @@ namespace Backend.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("can_edit");
 
+                    b.Property<bool>("CanPostInForum")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("can_post_in_forum");
+
                     b.Property<bool>("CanReview")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -2126,6 +2132,12 @@ namespace Backend.Migrations
                         .HasColumnType("text")
                         .HasColumnName("concurrency_stamp");
 
+                    b.Property<bool>("CountVotes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("count_votes");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2138,10 +2150,6 @@ namespace Backend.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean")
                         .HasColumnName("email_confirmed");
-
-                    b.Property<bool>("ExcludeVotes")
-                        .HasColumnType("boolean")
-                        .HasColumnName("exclude_votes");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean")

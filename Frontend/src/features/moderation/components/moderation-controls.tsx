@@ -59,8 +59,12 @@ export function ModerationControls() {
           <strong>Review text:</strong> Allow posting or editing reviews.
         </li>
         <li>
-          <strong>Exclude votes from statistics:</strong> Keep past and future
-          votes out of public statistics.
+          <strong>Forum:</strong> Allow starting forum threads or replying in
+          the forum.
+        </li>
+        <li>
+          <strong>Count votes in statistics:</strong> Include past and future
+          votes in public statistics.
         </li>
       </ul>
       <form
@@ -138,7 +142,8 @@ const inputSchema = userControlsSchema.pick({
   canEdit: true,
   canVote: true,
   canReview: true,
-  excludeVotes: true,
+  canPostInForum: true,
+  countVotes: true,
   concurrencyStamp: true,
 });
 function AccountControls({
@@ -171,8 +176,11 @@ function AccountControls({
           <input type="checkbox" {...register('canReview')} /> Review text
         </label>{' '}
         <label>
-          <input type="checkbox" {...register('excludeVotes')} /> Exclude votes
-          from statistics
+          <input type="checkbox" {...register('canPostInForum')} /> Forum
+        </label>{' '}
+        <label>
+          <input type="checkbox" {...register('countVotes')} /> Count votes in
+          statistics
         </label>{' '}
         <button className={actions.secondary} type="submit">
           Save controls for {user.username ?? `user ${user.id}`}
