@@ -214,7 +214,7 @@ export function EntityRevisionView<R extends EntityRevision>({
             )}
             {' · '}
             {newer.status}
-            {newer.isModerated && ' · Edited by moderators'}
+            {newer.isModerated && ' · This revision was moderated'}
             {ready && revertible && (
               <>
                 {' · '}
