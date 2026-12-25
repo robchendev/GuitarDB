@@ -34,16 +34,26 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.pickupRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+
 @media (width <= 48rem) {
   .pairRow,
-  .tripleRow {
+  .tripleRow,
+  .pickupRow {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .pickupMode {
   display: flex;
+  min-height: 34px;
   flex-wrap: wrap;
+  align-items: center;
   gap: 16px;
 
   > label {

@@ -138,7 +138,7 @@ export function GuitarSpecifications({
       <fieldset className={styles.specifications}>
         <legend>Body</legend>
         <div className={styles.fields}>
-          <div className={styles.pairRow}>
+          <div className={styles.tripleRow}>
             <GuitarSelectField
               name="guitarType"
               label={guitarFieldLabels.guitarType}
@@ -158,32 +158,6 @@ export function GuitarSpecifications({
               selected={initial?.guitarBodyShape ?? null}
               disabled={!result.data || committedCorrection}
             />
-          </div>
-          <div
-            className={
-              type === GuitarType.HollowOrSemiHollowElectric
-                ? styles.tripleRow
-                : styles.pairRow
-            }
-          >
-            {type === GuitarType.HollowOrSemiHollowElectric && (
-              <GuitarSelectField
-                name="bodyConstruction"
-                label={guitarFieldLabels.bodyConstruction}
-                options={bodyConstructionLabels}
-                required
-                disabled={committedCorrection}
-              />
-            )}
-            {hasResonantBody(type) && (
-              <GuitarCatalogField
-                name="guitarBracingTypeId"
-                label={guitarFieldLabels.guitarBracingType}
-                options={result.data?.bracingTypes ?? []}
-                selected={initial?.guitarBracingType ?? null}
-                disabled={!result.data || committedCorrection}
-              />
-            )}
             <GuitarSelectField
               name="isLeftHanded"
               label={guitarFieldLabels.isLeftHanded}
@@ -194,6 +168,26 @@ export function GuitarSpecifications({
               disabled={committedCorrection}
             />
           </div>
+          {hasResonantBody(type) && (
+            <div className={styles.pairRow}>
+              {type === GuitarType.HollowOrSemiHollowElectric && (
+                <GuitarSelectField
+                  name="bodyConstruction"
+                  label={guitarFieldLabels.bodyConstruction}
+                  options={bodyConstructionLabels}
+                  required
+                  disabled={committedCorrection}
+                />
+              )}
+              <GuitarCatalogField
+                name="guitarBracingTypeId"
+                label={guitarFieldLabels.guitarBracingType}
+                options={result.data?.bracingTypes ?? []}
+                selected={initial?.guitarBracingType ?? null}
+                disabled={!result.data || committedCorrection}
+              />
+            </div>
+          )}
         </div>
       </fieldset>
       <fieldset className={styles.specifications}>

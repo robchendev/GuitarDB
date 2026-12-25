@@ -62,7 +62,7 @@ function PickupInstallationField({
     void trigger(`pickups.${index}`);
   }
   return (
-    <div className={styles.fields}>
+    <div className={styles.pickupRow}>
       <div
         className={styles.pickupMode}
         role="group"
@@ -91,103 +91,99 @@ function PickupInstallationField({
           Pickup text
         </label>
       </div>
-      <div className={styles.pairRow}>
-        {mode === 'product' ? (
-          <EntityLookup
-            label={`Pickup product ${index + 1}`}
-            plural="pickups"
-            disabled={disabled}
-            selected={
-              installation.pickup
-                ? {
-                    id: installation.pickup.id,
-                    name: pickupLabel(installation.pickup),
-                  }
-                : null
-            }
-            query={lookup}
-            pending={result.isFetching}
-            error={result.error}
-            fieldError={errors.pickups?.[index]?.pickupText?.message}
-            results={result.data?.map((pickup) => ({
-              id: pickup.id,
-              name: pickupLabel(pickup),
-            }))}
-            onSearch={(search) => {
-              if (search === lookup) void result.refetch();
-              else setLookup(search);
-            }}
-            onSelect={(option) => {
-              const pickup =
-                result.data?.find(({ id }) => id === option?.id) ?? null;
-              setValue(`pickups.${index}.pickup`, pickup, {
-                shouldDirty: true,
-              });
-              setValue(`pickups.${index}.pickupId`, pickup?.id ?? null, {
-                shouldDirty: true,
-              });
-              void trigger(`pickups.${index}`);
-              setLookup(null);
-            }}
-          />
-        ) : (
-          <Controller
-            control={control}
-            name={`pickups.${index}.pickupText`}
-            render={({ field, fieldState }) => (
-              <TextInput
-                label={`Pickup text ${index + 1}`}
-                disabled={disabled}
-                name={field.name}
-                ref={field.ref}
-                onBlur={field.onBlur}
-                value={field.value ?? ''}
-                onChange={(event) => field.onChange(event.target.value || null)}
-                error={fieldState.error?.message}
-              />
-            )}
-          />
-        )}
+      {mode === 'product' ? (
+        <EntityLookup
+          label={`Pickup product ${index + 1}`}
+          plural="pickups"
+          disabled={disabled}
+          selected={
+            installation.pickup
+              ? {
+                  id: installation.pickup.id,
+                  name: pickupLabel(installation.pickup),
+                }
+              : null
+          }
+          query={lookup}
+          pending={result.isFetching}
+          error={result.error}
+          fieldError={errors.pickups?.[index]?.pickupText?.message}
+          results={result.data?.map((pickup) => ({
+            id: pickup.id,
+            name: pickupLabel(pickup),
+          }))}
+          onSearch={(search) => {
+            if (search === lookup) void result.refetch();
+            else setLookup(search);
+          }}
+          onSelect={(option) => {
+            const pickup =
+              result.data?.find(({ id }) => id === option?.id) ?? null;
+            setValue(`pickups.${index}.pickup`, pickup, {
+              shouldDirty: true,
+            });
+            setValue(`pickups.${index}.pickupId`, pickup?.id ?? null, {
+              shouldDirty: true,
+            });
+            void trigger(`pickups.${index}`);
+            setLookup(null);
+          }}
+        />
+      ) : (
         <Controller
           control={control}
-          name={`pickups.${index}.position`}
+          name={`pickups.${index}.pickupText`}
           render={({ field, fieldState }) => (
-            <div className={fieldStyles.control}>
-              <label htmlFor={id}>Pickup position {index + 1}</label>
-              <select
-                id={id}
-                className={fieldStyles.input}
-                disabled={disabled}
-                name={field.name}
-                ref={field.ref}
-                onBlur={field.onBlur}
-                value={field.value ?? ''}
-                aria-invalid={fieldState.invalid}
-                aria-describedby={fieldState.error ? `${id}-error` : undefined}
-                onChange={(event) =>
-                  field.onChange(
-                    event.target.value === ''
-                      ? null
-                      : Number(event.target.value),
-                  )
-                }
-              >
-                <option value="">Not specified</option>
-                {Object.entries(pickupPositionLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              {fieldState.error && (
-                <p id={`${id}-error`} role="alert">
-                  {fieldState.error.message}
-                </p>
-              )}
-            </div>
+            <TextInput
+              label={`Pickup text ${index + 1}`}
+              disabled={disabled}
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              value={field.value ?? ''}
+              onChange={(event) => field.onChange(event.target.value || null)}
+              error={fieldState.error?.message}
+            />
           )}
         />
-      </div>
+      )}
+      <Controller
+        control={control}
+        name={`pickups.${index}.position`}
+        render={({ field, fieldState }) => (
+          <div className={fieldStyles.control}>
+            <label htmlFor={id}>Pickup position {index + 1}</label>
+            <select
+              id={id}
+              className={fieldStyles.input}
+              disabled={disabled}
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              value={field.value ?? ''}
+              aria-invalid={fieldState.invalid}
+              aria-describedby={fieldState.error ? `${id}-error` : undefined}
+              onChange={(event) =>
+                field.onChange(
+                  event.target.value === '' ? null : Number(event.target.value),
+                )
+              }
+            >
+              <option value="">Not specified</option>
+              {Object.entries(pickupPositionLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {fieldState.error && (
+              <p id={`${id}-error`} role="alert">
+                {fieldState.error.message}
+              </p>
+            )}
+          </div>
+        )}
+      />
     </div>
   );
 }
