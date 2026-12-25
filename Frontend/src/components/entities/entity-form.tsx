@@ -108,7 +108,11 @@ export function EntityForm<
   const action = mode === 'create' ? 'Create' : 'Edit';
   const subject = `${label.toLowerCase()}${mode === 'revision' ? ' revision' : ''}`;
   const title =
-    mode === 'create' ? `${action} ${subject}` : `Edit ${defaultValues.name}`;
+    mode === 'create'
+      ? `${action} ${subject}`
+      : mode === 'revision'
+        ? `Edit revision: ${defaultValues.name}`
+        : `Edit ${defaultValues.name}`;
   return (
     <FormProvider {...form}>
       <form
