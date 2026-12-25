@@ -1,5 +1,5 @@
-import { SoundProfilePage } from '@/features/guitars/components/sound-profile-page';
+import { GuitarReviewsPage } from '@/features/guitars/components/guitar-reviews-page';
 
 export default function GuitarReviewsRoute() {
-  return <SoundProfilePage view="reviews" />;
+  return <GuitarReviewsPage />;
 }

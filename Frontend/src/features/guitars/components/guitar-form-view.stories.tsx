@@ -17,6 +17,7 @@ import { guitarSpecificationInput } from '@/testing/fixtures';
 import { guitarFieldLabels } from '../constants/field-labels';
 import type { Mode, Values } from '../types/editor';
 import { formSchema } from '../types/editor';
+import { GuitarType } from '../types/specifications';
 
 type PreviewProps = {
   mode: Mode;
@@ -170,7 +171,7 @@ export function GuitarFormPreview(props: PreviewProps) {
     pickups: [],
     stringSet: null,
     countryId: mode === 'create' ? null : 'US',
-    guitarTypeId: null,
+    guitarType: GuitarType.Acoustic,
     guitarBodyShapeId: null,
     guitarBracingTypeId: null,
     numberOfStrings: null,
@@ -178,6 +179,13 @@ export function GuitarFormPreview(props: PreviewProps) {
     scaleLength: null,
     isLeftHanded: null,
     weightGrams: null,
+    bodyMaterialId: null,
+    bodyConstruction: null,
+    hasVibrato: null,
+    bridgeStringLocking: null,
+    nutStringLocking: null,
+    supportsCoilSplitting: null,
+    supportsCoilTapping: null,
   };
   return (
     <div style={{ maxWidth: 1120 }}>

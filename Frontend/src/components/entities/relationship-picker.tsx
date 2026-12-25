@@ -21,6 +21,7 @@ export function RelationshipPicker<
   queryOptions,
   value,
   fieldError,
+  disabled = false,
 }: {
   label: string;
   plural: string;
@@ -31,6 +32,7 @@ export function RelationshipPicker<
   queryOptions: (name: string) => UseQueryOptions<T[], Error, T[], TKey>;
   value: T | null;
   fieldError?: string | undefined;
+  disabled?: boolean;
 }) {
   const [lookup, setLookup] = useState<string | null>(null);
   const result = useQuery({
@@ -60,6 +62,7 @@ export function RelationshipPicker<
       onBlur={onBlur}
       selectRef={selectRef}
       fieldError={fieldError}
+      disabled={disabled}
     />
   );
 }

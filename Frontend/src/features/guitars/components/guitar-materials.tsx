@@ -5,7 +5,10 @@ import { QueryFeedback } from '@/components/entities/query-feedback';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 
 import { guitarFieldLabels } from '../constants/field-labels';
-import { guitarMaterialFields } from '../constants/material-fields';
+import {
+  guitarMaterialFields,
+  isGuitarMaterialApplicable,
+} from '../constants/material-fields';
 import type { Values } from '../types/editor';
 import type { Guitar } from '../types/guitar';
 
@@ -21,7 +24,13 @@ const materialRows = guitarMaterialFields
     ),
   }));
 
-export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
+export function GuitarMaterials({
+  initial,
+  committedCorrection,
+}: {
+  initial: Guitar | null;
+  committedCorrection: boolean;
+}) {
   const { control, setValue } = useFormContext<Values>();
   const values = useWatch({ control });
   const result = useQuery(getSpecificationOptionsQueryOptions());
@@ -30,34 +39,38 @@ export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
       <legend>Materials</legend>
       <QueryFeedback query={result} loading="Loading material options..." />
       <div className={styles.materials}>
-        {materialRows.map(({ key, constructionGrade }) => (
-          <div className={styles.materialRow} key={key}>
-            <GuitarCatalogField
-              name={`${key}Id`}
-              label={guitarFieldLabels[key]}
-              options={result.data?.materials ?? []}
-              selected={initial?.[key] ?? null}
-              disabled={!result.data}
-              onClear={() => {
-                if (constructionGrade)
-                  setValue(`${constructionGrade.key}Id`, null, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-              }}
-            />
-            {constructionGrade && (
+        {materialRows
+          .filter(({ key }) =>
+            isGuitarMaterialApplicable(key, values.guitarType),
+          )
+          .map(({ key, constructionGrade }) => (
+            <div className={styles.materialRow} key={key}>
               <GuitarCatalogField
-                name={`${constructionGrade.key}Id`}
-                label={guitarFieldLabels[constructionGrade.key]}
-                options={result.data?.[constructionGrade.options] ?? []}
-                selected={initial?.[constructionGrade.key] ?? null}
-                disabled={!result.data}
-                requiresMaterial={values[`${key}Id`] == null}
+                name={`${key}Id`}
+                label={guitarFieldLabels[key]}
+                options={result.data?.materials ?? []}
+                selected={initial?.[key] ?? null}
+                disabled={!result.data || committedCorrection}
+                onClear={() => {
+                  if (constructionGrade)
+                    setValue(`${constructionGrade.key}Id`, null, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                }}
               />
-            )}
-          </div>
-        ))}
+              {constructionGrade && (
+                <GuitarCatalogField
+                  name={`${constructionGrade.key}Id`}
+                  label={guitarFieldLabels[constructionGrade.key]}
+                  options={result.data?.[constructionGrade.options] ?? []}
+                  selected={initial?.[constructionGrade.key] ?? null}
+                  disabled={!result.data || committedCorrection}
+                  requiresMaterial={values[`${key}Id`] == null}
+                />
+              )}
+            </div>
+          ))}
       </div>
     </fieldset>
   );

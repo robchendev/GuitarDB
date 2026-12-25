@@ -10,7 +10,15 @@ import fieldStyles from '@/components/ui/form/field.module.css';
 import { pickupRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
 import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
-import { pickupTypeSchema } from '@/types/pickup';
+import {
+  MAGNETIC_COIL_CONSTRUCTION_LABELS,
+  PICKUP_POWER_REQUIREMENT_LABELS,
+  PICKUP_SENSING_TECHNOLOGY_LABELS,
+  PickupSensingTechnology,
+  magneticCoilConstructionSchema,
+  pickupPowerRequirementSchema,
+  pickupSensingTechnologySchema,
+} from '@/types/pickup';
 
 import { useSavePickup } from '../api/save-pickup';
 import {
@@ -21,12 +29,35 @@ import {
   type PickupValues,
 } from '../types/pickup';
 
-function PickupFields() {
+function optionalClassification(value: unknown) {
+  return value === null || value === '' ? null : Number(value);
+}
+
+function PickupFields({
+  classificationsDisabled,
+}: {
+  classificationsDisabled: boolean;
+}) {
   const { field } = useController<PickupValues, 'brand'>({ name: 'brand' });
+  const { field: technologiesField } = useController<
+    PickupValues,
+    'sensingTechnologies'
+  >({ name: 'sensingTechnologies' });
   const {
-    register,
+    field: { ref: magneticCoilRef, ...magneticCoilField },
+  } = useController<PickupValues, 'magneticCoilConstruction'>({
+    name: 'magneticCoilConstruction',
+  });
+  const {
+    field: { ref: powerRef, ...powerField },
+  } = useController<PickupValues, 'powerRequirement'>({
+    name: 'powerRequirement',
+  });
+  const {
+    setValue,
     formState: { errors },
   } = useFormContext<PickupValues>();
+  const technologies = technologiesField.value ?? [];
   return (
     <>
       <RelationshipPicker
@@ -40,27 +71,140 @@ function PickupFields() {
         value={field.value}
         fieldError={errors.brand?.message}
       />
-      <div>
-        <label htmlFor="pickup-type">{pickupFieldLabels.type}</label>{' '}
-        <select
-          id="pickup-type"
-          className={fieldStyles.input}
-          {...register('type')}
-          aria-invalid={Boolean(errors.type)}
-          aria-describedby={errors.type ? 'pickup-type-error' : undefined}
-        >
-          <option value="">Select a pickup type</option>
-          {pickupTypeSchema.options.map((type) => (
-            <option key={type}>{type}</option>
-          ))}
-        </select>
-        {errors.type && (
+      <div
+        role="group"
+        aria-labelledby="pickup-sensing-technologies-label"
+        aria-describedby={
+          errors.sensingTechnologies
+            ? 'pickup-sensing-technologies-error'
+            : undefined
+        }
+      >
+        <p id="pickup-sensing-technologies-label">
+          {pickupFieldLabels.sensingTechnologies}
+        </p>
+        {pickupSensingTechnologySchema.options.map((technology, index) => (
+          <label key={technology}>
+            <input
+              type="checkbox"
+              name={technologiesField.name}
+              ref={index === 0 ? technologiesField.ref : undefined}
+              onBlur={technologiesField.onBlur}
+              checked={technologies.includes(technology)}
+              disabled={classificationsDisabled}
+              aria-invalid={Boolean(errors.sensingTechnologies)}
+              aria-describedby={
+                errors.sensingTechnologies
+                  ? 'pickup-sensing-technologies-error'
+                  : undefined
+              }
+              onChange={(event) => {
+                const selected = event.target.checked
+                  ? [...technologies, technology]
+                  : technologies.filter((value) => value !== technology);
+                technologiesField.onChange(selected.length ? selected : null);
+                if (
+                  technology === PickupSensingTechnology.Magnetic &&
+                  !event.target.checked
+                )
+                  setValue('magneticCoilConstruction', null, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+              }}
+            />
+            {PICKUP_SENSING_TECHNOLOGY_LABELS[technology]}
+          </label>
+        ))}
+        {errors.sensingTechnologies && (
           <p
-            id="pickup-type-error"
+            id="pickup-sensing-technologies-error"
             className={fieldStyles.invalidFeedback}
             role="alert"
           >
-            {errors.type.message}
+            {errors.sensingTechnologies.message}
+          </p>
+        )}
+      </div>
+      {technologies.includes(PickupSensingTechnology.Magnetic) && (
+        <div>
+          <label htmlFor="pickup-magnetic-coil-construction">
+            {pickupFieldLabels.magneticCoilConstruction}
+          </label>
+          <select
+            id="pickup-magnetic-coil-construction"
+            className={fieldStyles.input}
+            name={magneticCoilField.name}
+            ref={magneticCoilRef}
+            onBlur={magneticCoilField.onBlur}
+            value={magneticCoilField.value ?? ''}
+            onChange={(event) =>
+              magneticCoilField.onChange(
+                optionalClassification(event.target.value),
+              )
+            }
+            disabled={classificationsDisabled}
+            aria-invalid={Boolean(errors.magneticCoilConstruction)}
+            aria-describedby={
+              errors.magneticCoilConstruction
+                ? 'pickup-magnetic-coil-construction-error'
+                : undefined
+            }
+          >
+            <option value="">Unknown</option>
+            {magneticCoilConstructionSchema.options.map((construction) => (
+              <option key={construction} value={construction}>
+                {MAGNETIC_COIL_CONSTRUCTION_LABELS[construction]}
+              </option>
+            ))}
+          </select>
+          {errors.magneticCoilConstruction && (
+            <p
+              id="pickup-magnetic-coil-construction-error"
+              className={fieldStyles.invalidFeedback}
+              role="alert"
+            >
+              {errors.magneticCoilConstruction.message}
+            </p>
+          )}
+        </div>
+      )}
+      <div>
+        <label htmlFor="pickup-power-requirement">
+          {pickupFieldLabels.powerRequirement}
+        </label>
+        <select
+          id="pickup-power-requirement"
+          className={fieldStyles.input}
+          name={powerField.name}
+          ref={powerRef}
+          onBlur={powerField.onBlur}
+          value={powerField.value ?? ''}
+          onChange={(event) =>
+            powerField.onChange(optionalClassification(event.target.value))
+          }
+          disabled={classificationsDisabled}
+          aria-invalid={Boolean(errors.powerRequirement)}
+          aria-describedby={
+            errors.powerRequirement
+              ? 'pickup-power-requirement-error'
+              : undefined
+          }
+        >
+          <option value="">Unknown</option>
+          {pickupPowerRequirementSchema.options.map((powerRequirement) => (
+            <option key={powerRequirement} value={powerRequirement}>
+              {PICKUP_POWER_REQUIREMENT_LABELS[powerRequirement]}
+            </option>
+          ))}
+        </select>
+        {errors.powerRequirement && (
+          <p
+            id="pickup-power-requirement-error"
+            className={fieldStyles.invalidFeedback}
+            role="alert"
+          >
+            {errors.powerRequirement.message}
           </p>
         )}
       </div>
@@ -77,6 +221,11 @@ export function PickupForm({
   revertVersion,
 }: PickupFormProps) {
   const [loaded] = useState(initial);
+  const correctingCommittedRevision =
+    mode === 'revision' &&
+    loaded !== null &&
+    'status' in loaded &&
+    loaded.status === 'Committed';
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
   const mutation = useSavePickup(mode, id, rowVersion);
@@ -100,7 +249,9 @@ export function PickupForm({
                 ? loaded.comment
                 : '',
         brand: loaded?.brand ?? null,
-        type: loaded?.type ?? '',
+        sensingTechnologies: loaded?.sensingTechnologies ?? null,
+        magneticCoilConstruction: loaded?.magneticCoilConstruction ?? null,
+        powerRequirement: loaded?.powerRequirement ?? null,
         description: loaded?.description ?? '',
       }}
       unchanged={(values) =>
@@ -108,7 +259,17 @@ export function PickupForm({
         (!('comment' in loaded) || values.comment === loaded.comment) &&
         values.name === loaded.name &&
         values.brand?.id === loaded.brand?.id &&
-        values.type === (loaded.type ?? '') &&
+        (values.sensingTechnologies === null
+          ? loaded.sensingTechnologies === null
+          : loaded.sensingTechnologies !== null &&
+            values.sensingTechnologies.length ===
+              loaded.sensingTechnologies.length &&
+            values.sensingTechnologies.every(
+              (technology, index) =>
+                technology === loaded.sensingTechnologies?.[index],
+            )) &&
+        values.magneticCoilConstruction === loaded.magneticCoilConstruction &&
+        values.powerRequirement === loaded.powerRequirement &&
         values.description === (loaded.description ?? '')
       }
       pending={mutation.isPending}
@@ -145,7 +306,7 @@ export function PickupForm({
           description: 'Describe the pickup.',
         }}
       >
-        <PickupFields />
+        <PickupFields classificationsDisabled={correctingCommittedRevision} />
       </RevisionFields>
     </EntityForm>
   );

@@ -6,7 +6,6 @@ import { request } from '@/lib/api-client';
 import { catalogExcerptSchema } from '@/types/catalog';
 
 const specificationOptionsSchema = z.object({
-  guitarTypes: catalogExcerptSchema.array(),
   bodyShapes: catalogExcerptSchema.array(),
   bracingTypes: catalogExcerptSchema.array(),
   materials: catalogExcerptSchema.array(),

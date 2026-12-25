@@ -15,12 +15,14 @@ export function CountrySelect({
   value,
   selectedCountry,
   onChange,
+  disabled = false,
 }: {
   label: string;
   hint?: string;
   value: string | null;
   selectedCountry?: Country | null;
   onChange: (id: string | null) => void;
+  disabled?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const result = useQuery(getCountriesQueryOptions());
@@ -42,7 +44,7 @@ export function CountrySelect({
         results={countries.filter((country) => matchesLookup(country, query))}
         pending={result.isFetching}
         error={null}
-        disabled={!result.data}
+        disabled={disabled || !result.data}
       />
       <QueryFeedback query={result} loading="Loading countries..." />
     </div>
