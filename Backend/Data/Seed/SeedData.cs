@@ -7,6 +7,8 @@ using Backend.Entities.Revision;
 using Backend.Enums;
 using Backend.Interfaces.Services;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Backend.Data.Seed;
 
@@ -28,32 +30,39 @@ internal static class SeedData
       await AddBaselineAsync<StringSet, StringSetRevision, StringSetCreateRevisionDto>(context, services, input);
     }
 
-    var acousticType = await context.GuitarTypes.SingleAsync(type => type.Name == "Acoustic");
+    foreach (var input in await Seed.LoadSeedDataAsync<PickupSeed>("Pickups.json"))
+    {
+      input.BrandId = brands[input.BrandName].Id;
+      await AddBaselineAsync<Pickup, PickupRevision, PickupCreateRevisionDto>(context, services, input);
+    }
+
     var bodyShapes = await context.GuitarBodyShapes.ToDictionaryAsync(shape => shape.Name, shape => shape.Id);
     var bracingTypes = await context.GuitarBracingTypes.ToDictionaryAsync(type => type.Name, type => type.Id);
     var materials = await context.Materials.ToDictionaryAsync(material => material.Name, material => material.Id);
     var grades = await context.MaterialConstructionGrades.ToDictionaryAsync(grade => grade.Name, grade => grade.Id);
+    var pickupIds = await context.Pickups.ToDictionaryAsync(pickup => pickup.Name, pickup => pickup.Id);
     var guitars = new Dictionary<string, Guitar>(StringComparer.Ordinal);
-    foreach (var input in await Seed.LoadSeedDataAsync<GuitarSeed>("Guitars.json"))
+    foreach (var seed in await Seed.LoadSeedDataAsync<JsonObject>("Guitars.json"))
     {
-      input.BrandId = input.BrandName == null ? null : brands[input.BrandName].Id;
-      input.LuthierId = input.LuthierName == null ? null : luthiers[input.LuthierName].Id;
-      input.GuitarTypeId = acousticType.Id;
-      input.GuitarBodyShapeId = input.BodyShape == null ? null : bodyShapes[input.BodyShape];
-      input.GuitarBracingTypeId = input.BracingType == null ? null : bracingTypes[input.BracingType];
-      input.FingerboardMaterialId = input.FingerboardMaterial == null ? null : materials[input.FingerboardMaterial];
-      input.NeckMaterialId = input.NeckMaterial == null ? null : materials[input.NeckMaterial];
-      input.TopMaterialId = input.TopMaterial == null ? null : materials[input.TopMaterial];
-      input.BackMaterialId = input.BackMaterial == null ? null : materials[input.BackMaterial];
-      input.SidesMaterialId = input.SidesMaterial == null ? null : materials[input.SidesMaterial];
-      input.BridgeMaterialId = input.BridgeMaterial == null ? null : materials[input.BridgeMaterial];
-      input.BindingMaterialId = input.BindingMaterial == null ? null : materials[input.BindingMaterial];
-      input.SaddleMaterialId = input.SaddleMaterial == null ? null : materials[input.SaddleMaterial];
-      input.NutMaterialId = input.NutMaterial == null ? null : materials[input.NutMaterial];
-      input.BridgePinMaterialId = input.BridgePinMaterial == null ? null : materials[input.BridgePinMaterial];
-      input.TopMaterialConstructionGradeId = input.TopMaterialConstructionGrade == null ? null : grades[input.TopMaterialConstructionGrade];
-      input.BackMaterialConstructionGradeId = input.BackMaterialConstructionGrade == null ? null : grades[input.BackMaterialConstructionGrade];
-      input.SidesMaterialConstructionGradeId = input.SidesMaterialConstructionGrade == null ? null : grades[input.SidesMaterialConstructionGrade];
+      if (!seed.Remove("GuitarType", out var guitarType))
+        throw new InvalidOperationException("Every guitar seed requires a guitar type.");
+      seed["guitarType"] = guitarType;
+      Resolve(seed, "BrandName", "BrandId", brands.ToDictionary(pair => pair.Key, pair => pair.Value.Id));
+      Resolve(seed, "LuthierName", "LuthierId", luthiers.ToDictionary(pair => pair.Key, pair => pair.Value.Id));
+      Resolve(seed, "BodyShape", "GuitarBodyShapeId", bodyShapes);
+      Resolve(seed, "BracingType", "GuitarBracingTypeId", bracingTypes);
+      foreach (var part in new[] { "Fingerboard", "Neck", "Top", "Back", "Sides", "Bridge", "Binding", "Saddle", "Nut", "BridgePin", "Body" })
+      {
+        Resolve(seed, $"{part}Material", $"{part}MaterialId", materials);
+        Resolve(seed, $"{part}MaterialConstructionGrade", $"{part}MaterialConstructionGradeId", grades);
+      }
+      if (seed["Pickups"] is JsonArray installations)
+        foreach (var installation in installations)
+          Resolve(installation!.AsObject(), "PickupName", "PickupId", pickupIds);
+      var input = seed.Deserialize<GuitarCreateRevisionDto>(new JsonSerializerOptions
+      {
+        PropertyNameCaseInsensitive = true
+      }) ?? throw new InvalidOperationException("Invalid guitar seed.");
       guitars.Add(input.Name, await AddBaselineAsync<Guitar, GuitarRevision, GuitarCreateRevisionDto>(context, services, input));
     }
 
@@ -99,25 +108,10 @@ internal static class SeedData
     return entity;
   }
 
-  private sealed class GuitarSeed : GuitarCreateRevisionDto
+  private static void Resolve(JsonObject seed, string reference, string property, IReadOnlyDictionary<string, int> ids)
   {
-    public string? BrandName { get; set; }
-    public string? LuthierName { get; set; }
-    public string? BodyShape { get; set; }
-    public string? BracingType { get; set; }
-    public string? FingerboardMaterial { get; set; }
-    public string? NeckMaterial { get; set; }
-    public string? TopMaterial { get; set; }
-    public string? BackMaterial { get; set; }
-    public string? SidesMaterial { get; set; }
-    public string? BridgeMaterial { get; set; }
-    public string? BindingMaterial { get; set; }
-    public string? SaddleMaterial { get; set; }
-    public string? NutMaterial { get; set; }
-    public string? BridgePinMaterial { get; set; }
-    public string? TopMaterialConstructionGrade { get; set; }
-    public string? BackMaterialConstructionGrade { get; set; }
-    public string? SidesMaterialConstructionGrade { get; set; }
+    if (seed.Remove(reference, out var name))
+      seed[property] = name == null ? null : JsonValue.Create(ids[name.GetValue<string>()]);
   }
 
   private sealed class GuitaristSeed : GuitaristCreateRevisionDto
@@ -127,6 +121,11 @@ internal static class SeedData
   }
 
   private sealed class StringSetSeed : StringSetCreateRevisionDto
+  {
+    public required string BrandName { get; set; }
+  }
+
+  private sealed class PickupSeed : PickupCreateRevisionDto
   {
     public required string BrandName { get; set; }
   }

@@ -68,8 +68,14 @@ public class PickupService(
       diff.Changes["name"] = new Change { Old = oldRevision.Name, New = newRevision.Name };
     if (oldRevision.Brand?.Id != newRevision.Brand?.Id || oldRevision.Brand?.Name != newRevision.Brand?.Name)
       diff.Changes["brand"] = new Change { Old = oldRevision.Brand, New = newRevision.Brand };
-    if (oldRevision.Type != newRevision.Type)
-      diff.Changes["type"] = new Change { Old = oldRevision.Type, New = newRevision.Type };
+    if (oldRevision.SensingTechnologies is null
+      ? newRevision.SensingTechnologies is not null
+      : newRevision.SensingTechnologies is null || !oldRevision.SensingTechnologies.SequenceEqual(newRevision.SensingTechnologies))
+      diff.Changes["sensingTechnologies"] = new Change { Old = oldRevision.SensingTechnologies, New = newRevision.SensingTechnologies };
+    if (oldRevision.MagneticCoilConstruction != newRevision.MagneticCoilConstruction)
+      diff.Changes["magneticCoilConstruction"] = new Change { Old = oldRevision.MagneticCoilConstruction, New = newRevision.MagneticCoilConstruction };
+    if (oldRevision.PowerRequirement != newRevision.PowerRequirement)
+      diff.Changes["powerRequirement"] = new Change { Old = oldRevision.PowerRequirement, New = newRevision.PowerRequirement };
     if (oldRevision.Description != newRevision.Description)
       diff.Changes["description"] = new Change { Old = oldRevision.Description, New = newRevision.Description };
     return diff;

@@ -40,7 +40,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   // catalog entities (do not have navigation nor revision)
   public DbSet<GuitarBodyShape> GuitarBodyShapes { get; set; }
   public DbSet<GuitarBracingType> GuitarBracingTypes { get; set; }
-  public DbSet<GuitarType> GuitarTypes { get; set; }
   public DbSet<Country> Countries { get; set; }
 
   public DbSet<ModerationSettings> ModerationSettings { get; set; }

@@ -134,26 +134,6 @@ namespace Backend.Migrations
                     b.ToTable("guitar_bracing_types", (string)null);
                 });
 
-            modelBuilder.Entity("Backend.Entities.Catalog.GuitarType", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.HasKey("Id")
-                        .HasName("pk_guitar_types");
-
-                    b.ToTable("guitar_types", (string)null);
-                });
-
             modelBuilder.Entity("Backend.Entities.DiscussionFollow", b =>
                 {
                     b.Property<int>("Id")
@@ -375,6 +355,14 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("binding_material_id");
 
+                    b.Property<int?>("BodyConstruction")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_construction");
+
+                    b.Property<int?>("BodyMaterialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_material_id");
+
                     b.Property<int?>("BrandId")
                         .HasColumnType("integer")
                         .HasColumnName("brand_id");
@@ -391,6 +379,10 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("bridge_pin_material_id");
 
+                    b.Property<bool?>("BridgeStringLocking")
+                        .HasColumnType("boolean")
+                        .HasColumnName("bridge_string_locking");
+
                     b.Property<string>("CountryId")
                         .HasColumnType("text")
                         .HasColumnName("country_id");
@@ -400,6 +392,11 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<decimal?>("FingerboardEndRadiusMm")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("fingerboard_end_radius_mm");
+
                     b.Property<int?>("FingerboardMaterialConstructionGradeId")
                         .HasColumnType("integer")
                         .HasColumnName("fingerboard_material_construction_grade_id");
@@ -407,6 +404,15 @@ namespace Backend.Migrations
                     b.Property<int?>("FingerboardMaterialId")
                         .HasColumnType("integer")
                         .HasColumnName("fingerboard_material_id");
+
+                    b.Property<decimal?>("FingerboardRadiusMm")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("fingerboard_radius_mm");
+
+                    b.Property<int?>("FingerboardRadiusType")
+                        .HasColumnType("integer")
+                        .HasColumnName("fingerboard_radius_type");
 
                     b.Property<int?>("GuitarBodyShapeId")
                         .HasColumnType("integer")
@@ -416,9 +422,17 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("guitar_bracing_type_id");
 
-                    b.Property<int?>("GuitarTypeId")
+                    b.Property<int>("GuitarType")
                         .HasColumnType("integer")
-                        .HasColumnName("guitar_type_id");
+                        .HasColumnName("guitar_type");
+
+                    b.Property<bool?>("HasOnboardPreamp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_onboard_preamp");
+
+                    b.Property<bool?>("HasVibrato")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_vibrato");
 
                     b.Property<bool?>("IsLeftHanded")
                         .HasColumnType("boolean")
@@ -427,6 +441,10 @@ namespace Backend.Migrations
                     b.Property<bool>("IsLocked")
                         .HasColumnType("boolean")
                         .HasColumnName("is_locked");
+
+                    b.Property<bool?>("LockingTuners")
+                        .HasColumnType("boolean")
+                        .HasColumnName("locking_tuners");
 
                     b.Property<int?>("LuthierId")
                         .HasColumnType("integer")
@@ -437,6 +455,10 @@ namespace Backend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
+
+                    b.Property<int?>("NeckJoint")
+                        .HasColumnType("integer")
+                        .HasColumnName("neck_joint");
 
                     b.Property<int?>("NeckMaterialConstructionGradeId")
                         .HasColumnType("integer")
@@ -463,6 +485,15 @@ namespace Backend.Migrations
                     b.Property<int?>("NutMaterialId")
                         .HasColumnType("integer")
                         .HasColumnName("nut_material_id");
+
+                    b.Property<bool?>("NutStringLocking")
+                        .HasColumnType("boolean")
+                        .HasColumnName("nut_string_locking");
+
+                    b.Property<decimal?>("NutWidthMm")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("nut_width_mm");
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
@@ -491,6 +522,14 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("string_set_id");
 
+                    b.Property<bool?>("SupportsCoilSplitting")
+                        .HasColumnType("boolean")
+                        .HasColumnName("supports_coil_splitting");
+
+                    b.Property<bool?>("SupportsCoilTapping")
+                        .HasColumnType("boolean")
+                        .HasColumnName("supports_coil_tapping");
+
                     b.Property<int?>("TopMaterialConstructionGradeId")
                         .HasColumnType("integer")
                         .HasColumnName("top_material_construction_grade_id");
@@ -498,6 +537,11 @@ namespace Backend.Migrations
                     b.Property<int?>("TopMaterialId")
                         .HasColumnType("integer")
                         .HasColumnName("top_material_id");
+
+                    b.Property<decimal?>("TunerGearRatio")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("tuner_gear_ratio");
 
                     b.Property<int?>("WeightGrams")
                         .HasColumnType("integer")
@@ -514,6 +558,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("BindingMaterialId")
                         .HasDatabaseName("ix_guitars_binding_material_id");
+
+                    b.HasIndex("BodyMaterialId")
+                        .HasDatabaseName("ix_guitars_body_material_id");
 
                     b.HasIndex("BrandId")
                         .HasDatabaseName("ix_guitars_brand_id");
@@ -541,9 +588,6 @@ namespace Backend.Migrations
 
                     b.HasIndex("GuitarBracingTypeId")
                         .HasDatabaseName("ix_guitars_guitar_bracing_type_id");
-
-                    b.HasIndex("GuitarTypeId")
-                        .HasDatabaseName("ix_guitars_guitar_type_id");
 
                     b.HasIndex("LuthierId")
                         .HasDatabaseName("ix_guitars_luthier_id");
@@ -589,11 +633,29 @@ namespace Backend.Migrations
 
                     b.ToTable("guitars", null, t =>
                         {
+                            t.HasCheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
+
                             t.HasCheckConstraint("ck_back_material", "back_material_id IS NOT NULL OR back_material_construction_grade_id IS NULL");
+
+                            t.HasCheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
 
                             t.HasCheckConstraint("ck_bridge_material", "bridge_material_id IS NOT NULL OR bridge_material_construction_grade_id IS NULL");
 
+                            t.HasCheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+
+                            t.HasCheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
+
                             t.HasCheckConstraint("ck_fingerboard_material", "fingerboard_material_id IS NOT NULL OR fingerboard_material_construction_grade_id IS NULL");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+
+                            t.HasCheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
 
                             t.HasCheckConstraint("ck_neck_material", "neck_material_id IS NOT NULL OR neck_material_construction_grade_id IS NULL");
 
@@ -601,11 +663,21 @@ namespace Backend.Migrations
 
                             t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
 
+                            t.HasCheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+
+                            t.HasCheckConstraint("ck_required_hollow_construction", "guitar_type <> 4 OR body_construction IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
+
                             t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
 
                             t.HasCheckConstraint("ck_sides_material", "sides_material_id IS NOT NULL OR sides_material_construction_grade_id IS NULL");
 
+                            t.HasCheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
+
                             t.HasCheckConstraint("ck_top_material", "top_material_id IS NOT NULL OR top_material_construction_grade_id IS NULL");
+
+                            t.HasCheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
 
                             t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                         });
@@ -1065,10 +1137,9 @@ namespace Backend.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_locked");
 
-                    b.Property<string>("LegacyMaker")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("legacy_maker");
+                    b.Property<int?>("MagneticCoilConstruction")
+                        .HasColumnType("integer")
+                        .HasColumnName("magnetic_coil_construction");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1082,15 +1153,19 @@ namespace Backend.Migrations
                         .HasColumnName("normalized_name")
                         .HasComputedColumnSql("lower(name)", true);
 
+                    b.Property<int?>("PowerRequirement")
+                        .HasColumnType("integer")
+                        .HasColumnName("power_requirement");
+
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
-                    b.Property<int?>("Type")
-                        .HasColumnType("integer")
-                        .HasColumnName("type");
+                    b.PrimitiveCollection<int[]>("SensingTechnologies")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("sensing_technologies");
 
                     b.HasKey("Id")
                         .HasName("pk_pickups");
@@ -1204,14 +1279,6 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
-                    b.Property<int?>("BackMaterialConstructionGradeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("back_material_construction_grade_id");
-
-                    b.Property<int?>("BackMaterialId")
-                        .HasColumnType("integer")
-                        .HasColumnName("back_material_id");
-
                     b.Property<int?>("BindingMaterialId")
                         .HasColumnType("integer")
                         .HasColumnName("binding_material_id");
@@ -1228,10 +1295,6 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("bridge_material_id");
 
-                    b.Property<int?>("BridgePinMaterialId")
-                        .HasColumnType("integer")
-                        .HasColumnName("bridge_pin_material_id");
-
                     b.Property<string>("CountryId")
                         .HasColumnType("text")
                         .HasColumnName("country_id");
@@ -1241,6 +1304,11 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<decimal?>("FingerboardEndRadiusMm")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("fingerboard_end_radius_mm");
+
                     b.Property<int?>("FingerboardMaterialConstructionGradeId")
                         .HasColumnType("integer")
                         .HasColumnName("fingerboard_material_construction_grade_id");
@@ -1249,25 +1317,38 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("fingerboard_material_id");
 
+                    b.Property<decimal?>("FingerboardRadiusMm")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("fingerboard_radius_mm");
+
+                    b.Property<int?>("FingerboardRadiusType")
+                        .HasColumnType("integer")
+                        .HasColumnName("fingerboard_radius_type");
+
                     b.Property<int?>("GuitarBodyShapeId")
                         .HasColumnType("integer")
                         .HasColumnName("guitar_body_shape_id");
-
-                    b.Property<int?>("GuitarBracingTypeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("guitar_bracing_type_id");
 
                     b.Property<int?>("GuitarId")
                         .HasColumnType("integer")
                         .HasColumnName("guitar_id");
 
-                    b.Property<int?>("GuitarTypeId")
+                    b.Property<int>("GuitarType")
                         .HasColumnType("integer")
-                        .HasColumnName("guitar_type_id");
+                        .HasColumnName("guitar_type");
+
+                    b.Property<bool?>("HasOnboardPreamp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_onboard_preamp");
 
                     b.Property<bool?>("IsLeftHanded")
                         .HasColumnType("boolean")
                         .HasColumnName("is_left_handed");
+
+                    b.Property<bool?>("LockingTuners")
+                        .HasColumnType("boolean")
+                        .HasColumnName("locking_tuners");
 
                     b.Property<int?>("LuthierId")
                         .HasColumnType("integer")
@@ -1278,6 +1359,10 @@ namespace Backend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
+
+                    b.Property<int?>("NeckJoint")
+                        .HasColumnType("integer")
+                        .HasColumnName("neck_joint");
 
                     b.Property<int?>("NeckMaterialConstructionGradeId")
                         .HasColumnType("integer")
@@ -1299,6 +1384,11 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("nut_material_id");
 
+                    b.Property<decimal?>("NutWidthMm")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("nut_width_mm");
+
                     b.Property<int?>("SaddleMaterialId")
                         .HasColumnType("integer")
                         .HasColumnName("saddle_material_id");
@@ -1308,25 +1398,22 @@ namespace Backend.Migrations
                         .HasColumnType("numeric(7,3)")
                         .HasColumnName("scale_length");
 
-                    b.Property<int?>("SidesMaterialConstructionGradeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("sides_material_construction_grade_id");
-
-                    b.Property<int?>("SidesMaterialId")
-                        .HasColumnType("integer")
-                        .HasColumnName("sides_material_id");
-
                     b.Property<int?>("StringSetId")
                         .HasColumnType("integer")
                         .HasColumnName("string_set_id");
 
-                    b.Property<int?>("TopMaterialConstructionGradeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("top_material_construction_grade_id");
+                    b.Property<bool?>("SupportsCoilSplitting")
+                        .HasColumnType("boolean")
+                        .HasColumnName("supports_coil_splitting");
 
-                    b.Property<int?>("TopMaterialId")
-                        .HasColumnType("integer")
-                        .HasColumnName("top_material_id");
+                    b.Property<bool?>("SupportsCoilTapping")
+                        .HasColumnType("boolean")
+                        .HasColumnName("supports_coil_tapping");
+
+                    b.Property<decimal?>("TunerGearRatio")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("tuner_gear_ratio");
 
                     b.Property<int?>("WeightGrams")
                         .HasColumnType("integer")
@@ -1334,12 +1421,6 @@ namespace Backend.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_guitar_revisions");
-
-                    b.HasIndex("BackMaterialConstructionGradeId")
-                        .HasDatabaseName("ix_guitar_revisions_back_material_construction_grade_id");
-
-                    b.HasIndex("BackMaterialId")
-                        .HasDatabaseName("ix_guitar_revisions_back_material_id");
 
                     b.HasIndex("BindingMaterialId")
                         .HasDatabaseName("ix_guitar_revisions_binding_material_id");
@@ -1353,9 +1434,6 @@ namespace Backend.Migrations
                     b.HasIndex("BridgeMaterialId")
                         .HasDatabaseName("ix_guitar_revisions_bridge_material_id");
 
-                    b.HasIndex("BridgePinMaterialId")
-                        .HasDatabaseName("ix_guitar_revisions_bridge_pin_material_id");
-
                     b.HasIndex("CountryId")
                         .HasDatabaseName("ix_guitar_revisions_country_id");
 
@@ -1368,14 +1446,8 @@ namespace Backend.Migrations
                     b.HasIndex("GuitarBodyShapeId")
                         .HasDatabaseName("ix_guitar_revisions_guitar_body_shape_id");
 
-                    b.HasIndex("GuitarBracingTypeId")
-                        .HasDatabaseName("ix_guitar_revisions_guitar_bracing_type_id");
-
                     b.HasIndex("GuitarId")
                         .HasDatabaseName("ix_guitar_revisions_guitar_id");
-
-                    b.HasIndex("GuitarTypeId")
-                        .HasDatabaseName("ix_guitar_revisions_guitar_type_id");
 
                     b.HasIndex("LuthierId")
                         .HasDatabaseName("ix_guitar_revisions_luthier_id");
@@ -1392,31 +1464,49 @@ namespace Backend.Migrations
                     b.HasIndex("SaddleMaterialId")
                         .HasDatabaseName("ix_guitar_revisions_saddle_material_id");
 
-                    b.HasIndex("SidesMaterialConstructionGradeId")
-                        .HasDatabaseName("ix_guitar_revisions_sides_material_construction_grade_id");
-
-                    b.HasIndex("SidesMaterialId")
-                        .HasDatabaseName("ix_guitar_revisions_sides_material_id");
-
                     b.HasIndex("StringSetId")
                         .HasDatabaseName("ix_guitar_revisions_string_set_id");
 
-                    b.HasIndex("TopMaterialConstructionGradeId")
-                        .HasDatabaseName("ix_guitar_revisions_top_material_construction_grade_id");
-
-                    b.HasIndex("TopMaterialId")
-                        .HasDatabaseName("ix_guitar_revisions_top_material_id");
-
                     b.ToTable("guitar_revisions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+
+                            t.HasCheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+
+                            t.HasCheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
+
                             t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
 
                             t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
 
+                            t.HasCheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+
+                            t.HasCheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
+
                             t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
 
                             t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                         });
+
+                    b.HasDiscriminator<int>("GuitarType");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.GuitaristRevision", b =>
@@ -1571,10 +1661,9 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
-                    b.Property<string>("LegacyMaker")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("legacy_maker");
+                    b.Property<int?>("MagneticCoilConstruction")
+                        .HasColumnType("integer")
+                        .HasColumnName("magnetic_coil_construction");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1586,9 +1675,13 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("pickup_id");
 
-                    b.Property<int?>("Type")
+                    b.Property<int?>("PowerRequirement")
                         .HasColumnType("integer")
-                        .HasColumnName("type");
+                        .HasColumnName("power_requirement");
+
+                    b.PrimitiveCollection<int[]>("SensingTechnologies")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("sensing_technologies");
 
                     b.HasKey("Id")
                         .HasName("pk_pickup_revisions");
@@ -2505,6 +2598,407 @@ namespace Backend.Migrations
                     b.ToTable("tutorial_tag_links", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.AcousticGuitarRevision", b =>
+                {
+                    b.HasBaseType("Backend.Entities.Revision.GuitarRevision");
+
+                    b.Property<int?>("BackMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("back_material_construction_grade_id");
+
+                    b.Property<int?>("BackMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("back_material_id");
+
+                    b.Property<int?>("BridgePinMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("bridge_pin_material_id");
+
+                    b.Property<int?>("GuitarBracingTypeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_bracing_type_id");
+
+                    b.Property<int?>("SidesMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("sides_material_construction_grade_id");
+
+                    b.Property<int?>("SidesMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("sides_material_id");
+
+                    b.Property<int?>("TopMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("top_material_construction_grade_id");
+
+                    b.Property<int?>("TopMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("top_material_id");
+
+                    b.HasIndex("BackMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_back_material_construction_grade_id");
+
+                    b.HasIndex("BackMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_back_material_id");
+
+                    b.HasIndex("BridgePinMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_bridge_pin_material_id");
+
+                    b.HasIndex("GuitarBracingTypeId")
+                        .HasDatabaseName("ix_guitar_revisions_guitar_bracing_type_id");
+
+                    b.HasIndex("SidesMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_sides_material_construction_grade_id");
+
+                    b.HasIndex("SidesMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_sides_material_id");
+
+                    b.HasIndex("TopMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_top_material_construction_grade_id");
+
+                    b.HasIndex("TopMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_top_material_id");
+
+                    b.ToTable("guitar_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+
+                            t.HasCheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+
+                            t.HasCheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+
+                            t.HasCheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
+
+                    b.HasDiscriminator().HasValue(1);
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.ClassicalGuitarRevision", b =>
+                {
+                    b.HasBaseType("Backend.Entities.Revision.GuitarRevision");
+
+                    b.Property<int?>("BackMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("back_material_construction_grade_id");
+
+                    b.Property<int?>("BackMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("back_material_id");
+
+                    b.Property<int?>("BridgePinMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("bridge_pin_material_id");
+
+                    b.Property<int?>("GuitarBracingTypeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_bracing_type_id");
+
+                    b.Property<int?>("SidesMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("sides_material_construction_grade_id");
+
+                    b.Property<int?>("SidesMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("sides_material_id");
+
+                    b.Property<int?>("TopMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("top_material_construction_grade_id");
+
+                    b.Property<int?>("TopMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("top_material_id");
+
+                    b.HasIndex("BackMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_back_material_construction_grade_id");
+
+                    b.HasIndex("BackMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_back_material_id");
+
+                    b.HasIndex("BridgePinMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_bridge_pin_material_id");
+
+                    b.HasIndex("GuitarBracingTypeId")
+                        .HasDatabaseName("ix_guitar_revisions_guitar_bracing_type_id");
+
+                    b.HasIndex("SidesMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_sides_material_construction_grade_id");
+
+                    b.HasIndex("SidesMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_sides_material_id");
+
+                    b.HasIndex("TopMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_top_material_construction_grade_id");
+
+                    b.HasIndex("TopMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_top_material_id");
+
+                    b.ToTable("guitar_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+
+                            t.HasCheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+
+                            t.HasCheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+
+                            t.HasCheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
+
+                    b.HasDiscriminator().HasValue(2);
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.HollowOrSemiHollowElectricGuitarRevision", b =>
+                {
+                    b.HasBaseType("Backend.Entities.Revision.GuitarRevision");
+
+                    b.Property<int?>("BackMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("back_material_construction_grade_id");
+
+                    b.Property<int?>("BackMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("back_material_id");
+
+                    b.Property<int?>("BodyConstruction")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_construction");
+
+                    b.Property<bool?>("BridgeStringLocking")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("boolean")
+                        .HasColumnName("bridge_string_locking");
+
+                    b.Property<int?>("GuitarBracingTypeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_bracing_type_id");
+
+                    b.Property<bool?>("HasVibrato")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_vibrato");
+
+                    b.Property<bool?>("NutStringLocking")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("boolean")
+                        .HasColumnName("nut_string_locking");
+
+                    b.Property<int?>("SidesMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("sides_material_construction_grade_id");
+
+                    b.Property<int?>("SidesMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("sides_material_id");
+
+                    b.Property<int?>("TopMaterialConstructionGradeId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("top_material_construction_grade_id");
+
+                    b.Property<int?>("TopMaterialId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("top_material_id");
+
+                    b.HasIndex("BackMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_back_material_construction_grade_id");
+
+                    b.HasIndex("BackMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_back_material_id");
+
+                    b.HasIndex("GuitarBracingTypeId")
+                        .HasDatabaseName("ix_guitar_revisions_guitar_bracing_type_id");
+
+                    b.HasIndex("SidesMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_sides_material_construction_grade_id");
+
+                    b.HasIndex("SidesMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_sides_material_id");
+
+                    b.HasIndex("TopMaterialConstructionGradeId")
+                        .HasDatabaseName("ix_guitar_revisions_top_material_construction_grade_id");
+
+                    b.HasIndex("TopMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_top_material_id");
+
+                    b.ToTable("guitar_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+
+                            t.HasCheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+
+                            t.HasCheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+
+                            t.HasCheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
+
+                    b.HasDiscriminator().HasValue(4);
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.SolidBodyElectricGuitarRevision", b =>
+                {
+                    b.HasBaseType("Backend.Entities.Revision.GuitarRevision");
+
+                    b.Property<int?>("BodyMaterialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_material_id");
+
+                    b.Property<bool?>("BridgeStringLocking")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("boolean")
+                        .HasColumnName("bridge_string_locking");
+
+                    b.Property<bool?>("HasVibrato")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_vibrato");
+
+                    b.Property<bool?>("NutStringLocking")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("boolean")
+                        .HasColumnName("nut_string_locking");
+
+                    b.HasIndex("BodyMaterialId")
+                        .HasDatabaseName("ix_guitar_revisions_body_material_id");
+
+                    b.ToTable("guitar_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+
+                            t.HasCheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+
+                            t.HasCheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+
+                            t.HasCheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
+
+                            t.HasCheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+
+                            t.HasCheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+
+                            t.HasCheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+
+                            t.HasCheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
+
+                            t.HasCheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
+
+                            t.HasCheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
+                        });
+
+                    b.HasDiscriminator().HasValue(3);
+                });
+
             modelBuilder.Entity("Backend.Entities.Brand", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
@@ -2606,6 +3100,11 @@ namespace Backend.Migrations
                         .HasForeignKey("BindingMaterialId")
                         .HasConstraintName("fk_guitars_materials_binding_material_id");
 
+                    b.HasOne("Backend.Entities.Material", "BodyMaterial")
+                        .WithMany()
+                        .HasForeignKey("BodyMaterialId")
+                        .HasConstraintName("fk_guitars_materials_body_material_id");
+
                     b.HasOne("Backend.Entities.Brand", "Brand")
                         .WithMany("Guitars")
                         .HasForeignKey("BrandId")
@@ -2650,11 +3149,6 @@ namespace Backend.Migrations
                         .WithMany("Guitars")
                         .HasForeignKey("GuitarBracingTypeId")
                         .HasConstraintName("fk_guitars_guitar_bracing_types_guitar_bracing_type_id");
-
-                    b.HasOne("Backend.Entities.Catalog.GuitarType", "GuitarType")
-                        .WithMany("Guitars")
-                        .HasForeignKey("GuitarTypeId")
-                        .HasConstraintName("fk_guitars_guitar_types_guitar_type_id");
 
                     b.HasOne("Backend.Entities.Luthier", "Luthier")
                         .WithMany("Guitars")
@@ -2713,16 +3207,36 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("guitar_id");
 
-                            b1.Property<int>("PickupId")
+                            b1.Property<int>("Ordinal")
+                                .HasColumnType("integer")
+                                .HasColumnName("ordinal");
+
+                            b1.Property<int?>("PickupId")
                                 .HasColumnType("integer")
                                 .HasColumnName("pickup_id");
 
-                            b1.HasKey("GuitarId", "PickupId");
+                            b1.Property<string>("PickupText")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("pickup_text");
+
+                            b1.Property<int?>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.HasKey("GuitarId", "Ordinal");
 
                             b1.HasIndex("PickupId")
                                 .HasDatabaseName("ix_guitars_pickups_pickup_id");
 
-                            b1.ToTable("guitars_pickups", (string)null);
+                            b1.ToTable("guitars_pickups", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_pickup_identity", "(pickup_id IS NOT NULL AND pickup_text IS NULL) OR (pickup_id IS NULL AND pickup_text IS NOT NULL AND length(btrim(pickup_text)) > 0)");
+
+                                    t.HasCheckConstraint("ck_pickup_ordinal", "ordinal >= 0");
+
+                                    t.HasCheckConstraint("ck_pickup_position", "position IS NULL OR position BETWEEN 1 AND 8");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("GuitarId")
@@ -2732,7 +3246,6 @@ namespace Backend.Migrations
                                 .WithMany()
                                 .HasForeignKey("PickupId")
                                 .OnDelete(DeleteBehavior.Restrict)
-                                .IsRequired()
                                 .HasConstraintName("fk_guitars_pickups_pickups_pickup_id");
 
                             b1.Navigation("Pickup");
@@ -2743,6 +3256,8 @@ namespace Backend.Migrations
                     b.Navigation("BackMaterialConstructionGrade");
 
                     b.Navigation("BindingMaterial");
+
+                    b.Navigation("BodyMaterial");
 
                     b.Navigation("Brand");
 
@@ -2761,8 +3276,6 @@ namespace Backend.Migrations
                     b.Navigation("GuitarBodyShape");
 
                     b.Navigation("GuitarBracingType");
-
-                    b.Navigation("GuitarType");
 
                     b.Navigation("Luthier");
 
@@ -3169,16 +3682,6 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Backend.Entities.Revision.GuitarRevision", b =>
                 {
-                    b.HasOne("Backend.Entities.MaterialConstructionGrade", "BackMaterialConstructionGrade")
-                        .WithMany()
-                        .HasForeignKey("BackMaterialConstructionGradeId")
-                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_back_material");
-
-                    b.HasOne("Backend.Entities.Material", "BackMaterial")
-                        .WithMany()
-                        .HasForeignKey("BackMaterialId")
-                        .HasConstraintName("fk_guitar_revisions_materials_back_material_id");
-
                     b.HasOne("Backend.Entities.Material", "BindingMaterial")
                         .WithMany()
                         .HasForeignKey("BindingMaterialId")
@@ -3198,11 +3701,6 @@ namespace Backend.Migrations
                         .WithMany()
                         .HasForeignKey("BridgeMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_bridge_material_id");
-
-                    b.HasOne("Backend.Entities.Material", "BridgePinMaterial")
-                        .WithMany()
-                        .HasForeignKey("BridgePinMaterialId")
-                        .HasConstraintName("fk_guitar_revisions_materials_bridge_pin_material_id");
 
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
                         .WithMany()
@@ -3224,21 +3722,11 @@ namespace Backend.Migrations
                         .HasForeignKey("GuitarBodyShapeId")
                         .HasConstraintName("fk_guitar_revisions_guitar_body_shapes_guitar_body_shape_id");
 
-                    b.HasOne("Backend.Entities.Catalog.GuitarBracingType", "GuitarBracingType")
-                        .WithMany()
-                        .HasForeignKey("GuitarBracingTypeId")
-                        .HasConstraintName("fk_guitar_revisions_guitar_bracing_types_guitar_bracing_type_id");
-
                     b.HasOne("Backend.Entities.Guitar", "Guitar")
                         .WithMany("Revisions")
                         .HasForeignKey("GuitarId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_guitar_revisions_guitars_guitar_id");
-
-                    b.HasOne("Backend.Entities.Catalog.GuitarType", "GuitarType")
-                        .WithMany()
-                        .HasForeignKey("GuitarTypeId")
-                        .HasConstraintName("fk_guitar_revisions_guitar_types_guitar_type_id");
 
                     b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
                         .WithOne("GuitarRevision")
@@ -3272,30 +3760,10 @@ namespace Backend.Migrations
                         .HasForeignKey("SaddleMaterialId")
                         .HasConstraintName("fk_guitar_revisions_materials_saddle_material_id");
 
-                    b.HasOne("Backend.Entities.MaterialConstructionGrade", "SidesMaterialConstructionGrade")
-                        .WithMany()
-                        .HasForeignKey("SidesMaterialConstructionGradeId")
-                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_sides_materia");
-
-                    b.HasOne("Backend.Entities.Material", "SidesMaterial")
-                        .WithMany()
-                        .HasForeignKey("SidesMaterialId")
-                        .HasConstraintName("fk_guitar_revisions_materials_sides_material_id");
-
                     b.HasOne("Backend.Entities.StringSet", "StringSet")
                         .WithMany()
                         .HasForeignKey("StringSetId")
                         .HasConstraintName("fk_guitar_revisions_string_sets_string_set_id");
-
-                    b.HasOne("Backend.Entities.MaterialConstructionGrade", "TopMaterialConstructionGrade")
-                        .WithMany()
-                        .HasForeignKey("TopMaterialConstructionGradeId")
-                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_top_material_");
-
-                    b.HasOne("Backend.Entities.Material", "TopMaterial")
-                        .WithMany()
-                        .HasForeignKey("TopMaterialId")
-                        .HasConstraintName("fk_guitar_revisions_materials_top_material_id");
 
                     b.OwnsMany("Backend.Entities.GuitarPickup", "Pickups", b1 =>
                         {
@@ -3303,17 +3771,37 @@ namespace Backend.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("guitar_revision_id");
 
-                            b1.Property<int>("PickupId")
+                            b1.Property<int>("Ordinal")
+                                .HasColumnType("integer")
+                                .HasColumnName("ordinal");
+
+                            b1.Property<int?>("PickupId")
                                 .HasColumnType("integer")
                                 .HasColumnName("pickup_id");
 
-                            b1.HasKey("GuitarRevisionId", "PickupId")
+                            b1.Property<string>("PickupText")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("pickup_text");
+
+                            b1.Property<int?>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.HasKey("GuitarRevisionId", "Ordinal")
                                 .HasName("pk_guitar_revisions_pickups");
 
                             b1.HasIndex("PickupId")
                                 .HasDatabaseName("ix_guitar_revisions_pickups_pickup_id");
 
-                            b1.ToTable("guitar_revisions_pickups", (string)null);
+                            b1.ToTable("guitar_revisions_pickups", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_pickup_identity", "(pickup_id IS NOT NULL AND pickup_text IS NULL) OR (pickup_id IS NULL AND pickup_text IS NOT NULL AND length(btrim(pickup_text)) > 0)");
+
+                                    t.HasCheckConstraint("ck_pickup_ordinal", "ordinal >= 0");
+
+                                    t.HasCheckConstraint("ck_pickup_position", "position IS NULL OR position BETWEEN 1 AND 8");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("GuitarRevisionId")
@@ -3323,15 +3811,10 @@ namespace Backend.Migrations
                                 .WithMany()
                                 .HasForeignKey("PickupId")
                                 .OnDelete(DeleteBehavior.Restrict)
-                                .IsRequired()
                                 .HasConstraintName("fk_guitar_revisions_pickups_pickups_pickup_id");
 
                             b1.Navigation("Pickup");
                         });
-
-                    b.Navigation("BackMaterial");
-
-                    b.Navigation("BackMaterialConstructionGrade");
 
                     b.Navigation("BindingMaterial");
 
@@ -3340,8 +3823,6 @@ namespace Backend.Migrations
                     b.Navigation("BridgeMaterial");
 
                     b.Navigation("BridgeMaterialConstructionGrade");
-
-                    b.Navigation("BridgePinMaterial");
 
                     b.Navigation("Country");
 
@@ -3352,10 +3833,6 @@ namespace Backend.Migrations
                     b.Navigation("Guitar");
 
                     b.Navigation("GuitarBodyShape");
-
-                    b.Navigation("GuitarBracingType");
-
-                    b.Navigation("GuitarType");
 
                     b.Navigation("Luthier");
 
@@ -3371,15 +3848,7 @@ namespace Backend.Migrations
 
                     b.Navigation("SaddleMaterial");
 
-                    b.Navigation("SidesMaterial");
-
-                    b.Navigation("SidesMaterialConstructionGrade");
-
                     b.Navigation("StringSet");
-
-                    b.Navigation("TopMaterial");
-
-                    b.Navigation("TopMaterialConstructionGrade");
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.GuitaristRevision", b =>
@@ -4059,6 +4528,138 @@ namespace Backend.Migrations
                         .HasConstraintName("fk_tutorial_tag_links_tutorials_tutorial_id");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.AcousticGuitarRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("BackMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_back_material");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("BackMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_back_material_id");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("BridgePinMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_bridge_pin_material_id");
+
+                    b.HasOne("Backend.Entities.Catalog.GuitarBracingType", null)
+                        .WithMany()
+                        .HasForeignKey("GuitarBracingTypeId")
+                        .HasConstraintName("fk_guitar_revisions_guitar_bracing_types_guitar_bracing_type_id");
+
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("SidesMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_sides_materia");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("SidesMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_sides_material_id");
+
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("TopMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_top_material_");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("TopMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_top_material_id");
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.ClassicalGuitarRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("BackMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_back_material");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("BackMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_back_material_id");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("BridgePinMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_bridge_pin_material_id");
+
+                    b.HasOne("Backend.Entities.Catalog.GuitarBracingType", null)
+                        .WithMany()
+                        .HasForeignKey("GuitarBracingTypeId")
+                        .HasConstraintName("fk_guitar_revisions_guitar_bracing_types_guitar_bracing_type_id");
+
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("SidesMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_sides_materia");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("SidesMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_sides_material_id");
+
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("TopMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_top_material_");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("TopMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_top_material_id");
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.HollowOrSemiHollowElectricGuitarRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("BackMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_back_material");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("BackMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_back_material_id");
+
+                    b.HasOne("Backend.Entities.Catalog.GuitarBracingType", null)
+                        .WithMany()
+                        .HasForeignKey("GuitarBracingTypeId")
+                        .HasConstraintName("fk_guitar_revisions_guitar_bracing_types_guitar_bracing_type_id");
+
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("SidesMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_sides_materia");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("SidesMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_sides_material_id");
+
+                    b.HasOne("Backend.Entities.MaterialConstructionGrade", null)
+                        .WithMany()
+                        .HasForeignKey("TopMaterialConstructionGradeId")
+                        .HasConstraintName("fk_guitar_revisions_material_construction_grades_top_material_");
+
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("TopMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_top_material_id");
+                });
+
+            modelBuilder.Entity("Backend.Entities.Revision.SolidBodyElectricGuitarRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.Material", null)
+                        .WithMany()
+                        .HasForeignKey("BodyMaterialId")
+                        .HasConstraintName("fk_guitar_revisions_materials_body_material_id");
+                });
+
             modelBuilder.Entity("Backend.Entities.Brand", b =>
                 {
                     b.Navigation("Guitars");
@@ -4085,11 +4686,6 @@ namespace Backend.Migrations
                 });
 
             modelBuilder.Entity("Backend.Entities.Catalog.GuitarBracingType", b =>
-                {
-                    b.Navigation("Guitars");
-                });
-
-            modelBuilder.Entity("Backend.Entities.Catalog.GuitarType", b =>
                 {
                     b.Navigation("Guitars");
                 });

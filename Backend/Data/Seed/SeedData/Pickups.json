@@ -1,0 +1,18 @@
+[
+  {
+    "Name": "Expression System 2",
+    "BrandName": "Taylor Guitars",
+    "SensingTechnologies": [2],
+    "MagneticCoilConstruction": null,
+    "PowerRequirement": 2,
+    "Comment": "Source: https://www.taylorguitars.com/guitars/acoustic/features/electronics/expression-system%C2%AE-2"
+  },
+  {
+    "Name": "Burstbucker Type 1",
+    "BrandName": "Gibson",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": 1,
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-burstbucker-type-1-double-black-nickel-cover-2-con"
+  }
+]

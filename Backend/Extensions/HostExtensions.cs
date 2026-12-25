@@ -49,7 +49,6 @@ public static class HostExtensions
         ?? throw new InvalidOperationException("Set DevelopmentSeedPassword privately before seeding development users.");
       var admin = await Seed.SeedAdminAsync(services.GetRequiredService<UserManager<User>>(), password);
       await Seed.SeedTable<Country>(context, "Countries.json");
-      await Seed.SeedTable<GuitarType>(context, "GuitarTypes.json");
       await Seed.SeedTable<GuitarBodyShape>(context, "GuitarBodyShapes.json");
       await Seed.SeedTable<GuitarBracingType>(context, "GuitarBracingTypes.json");
       await Seed.SeedMaterialsAsync(context);

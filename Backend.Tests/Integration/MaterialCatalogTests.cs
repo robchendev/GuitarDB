@@ -6,6 +6,7 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Entities.Abstract;
 using Backend.Entities.Revision;
+using Backend.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,9 +56,9 @@ public sealed class MaterialCatalogTests : ApiTest
           var metadata = new RevisionMetadata { Comment = "Initial proposal" };
           db.RevisionMetadatas.Add(metadata);
           await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-          entity = new GuitarRevision(metadata.Id) { Name = property };
+          entity = new AcousticGuitarRevision(metadata.Id) { Name = property };
         }
-        else entity = new Guitar { Name = property };
+        else entity = new Guitar { GuitarType = GuitarType.Acoustic, Name = property };
         db.Add(entity);
         db.Entry(entity).Property(property).CurrentValue = materialId;
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -69,7 +70,7 @@ public sealed class MaterialCatalogTests : ApiTest
       {
         Assert.True(await db.Materials.AnyAsync(m => m.Id == materialId, TestContext.Current.CancellationToken));
         var query = revision
-          ? db.GuitarRevisions.Where(g => g.Name == property).Select(g => EF.Property<int?>(g, property))
+          ? db.GuitarRevisions.OfType<AcousticGuitarRevision>().Where(g => g.Name == property).Select(g => EF.Property<int?>(g, property))
           : db.Guitars.Where(g => g.Name == property).Select(g => EF.Property<int?>(g, property));
         Assert.Equal(materialId, await query.SingleAsync(TestContext.Current.CancellationToken));
       });
@@ -144,7 +145,7 @@ public sealed class MaterialCatalogTests : ApiTest
     using var author = await Member();
     using var admin = await Member("Administrator", "Admin");
     var materialId = await CreateMaterial(admin, "Original material");
-    var snapshot = await Submit(author, "guitars", new { name = "Material guitar", comment = "Initial proposal", topMaterialId = materialId });
+    var snapshot = await Submit(author, "guitars", new { guitarType = GuitarType.Acoustic, name = "Material guitar", comment = "Initial proposal", topMaterialId = materialId });
     var guitarId = (await ReadEntity(admin, "guitars", snapshot)).GetProperty("id").GetInt32();
     await Submit(admin, "materials", new { name = "Correct material", comment = "Correct the name" }, materialId);
     var current = await Read<System.Text.Json.JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", TestContext.Current.CancellationToken));
@@ -158,7 +159,7 @@ public sealed class MaterialCatalogTests : ApiTest
     await InDatabase(async db =>
     {
       Assert.Equal(materialId, (await db.Guitars.SingleAsync(TestContext.Current.CancellationToken)).TopMaterialId);
-      Assert.Equal(materialId, (await db.GuitarRevisions.SingleAsync(TestContext.Current.CancellationToken)).TopMaterialId);
+      Assert.Equal(materialId, (await db.GuitarRevisions.OfType<AcousticGuitarRevision>().SingleAsync(TestContext.Current.CancellationToken)).TopMaterialId);
       Assert.Equal(2, await db.MaterialRevisions.CountAsync(TestContext.Current.CancellationToken));
     });
   }

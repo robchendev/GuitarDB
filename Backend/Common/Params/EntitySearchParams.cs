@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Backend.Entities;
+using Backend.Enums;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Common.Params;
@@ -58,6 +60,9 @@ public class GuitarSearchParams : DirectorySearchParams<Guitar>
       ["brandId"] = FilterTreeQuery.ById("brand_id"),
       ["luthierId"] = FilterTreeQuery.ById("luthier_id"),
       ["countryId"] = FilterTreeQuery.ByCountry(),
+      ["guitarType"] = new FilterRule("entry.guitar_type = {value}", value =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var type) && Enum.IsDefined((GuitarType)type)
+          ? type : null, "guitar_type"),
       ["guitarBodyShapeId"] = FilterTreeQuery.ById("guitar_body_shape_id"),
       ["guitarBracingTypeId"] = FilterTreeQuery.ById("guitar_bracing_type_id"),
       ["topMaterialId"] = FilterTreeQuery.ById("top_material_id"),

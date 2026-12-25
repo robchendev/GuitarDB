@@ -13,4 +13,4 @@ public class SoundProfileVoteDto : SoundProfileInput
 }
 
 public sealed record SoundProfileTraitDto(int Count, double? Average, double? Median);
-public sealed record MySoundProfileDto(SoundProfileVoteDto? Profile);
+public sealed record MySoundProfileDto(SoundProfileVoteDto? Profile, bool HasStoredVote);

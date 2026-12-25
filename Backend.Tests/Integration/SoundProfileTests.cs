@@ -6,6 +6,7 @@ using Backend.Data;
 using Backend.Controllers;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Enums;
 using Backend.RateLimiting;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
@@ -25,6 +26,128 @@ public sealed class SoundProfileTests : ApiTest
 
   private static readonly string[] traits =
     ["tone", "sustain", "attack", "noteSeparation", "overtones", "fullness", "dynamicRange", "acousticVolume"];
+  private static readonly TimeSpan ConcurrentWriteTimeout = TimeSpan.FromSeconds(20);
+
+  [Theory]
+  [InlineData(GuitarType.Acoustic, HttpStatusCode.OK)]
+  [InlineData(GuitarType.Classical, HttpStatusCode.OK)]
+  [InlineData(GuitarType.SolidBodyElectric, HttpStatusCode.BadRequest)]
+  [InlineData(GuitarType.HollowOrSemiHollowElectric, HttpStatusCode.BadRequest)]
+  public async Task Voting_uses_the_persisted_guitar_family(GuitarType type, HttpStatusCode expected)
+  {
+    using var author = await Member();
+    var input = new Dictionary<string, object>
+    {
+      ["guitarType"] = (int)type,
+      ["name"] = "Eligibility model",
+      ["comment"] = "Create guitar for voting"
+    };
+    if (type == GuitarType.HollowOrSemiHollowElectric)
+      input["bodyConstruction"] = (int)GuitarBodyConstruction.Hollow;
+    var snapshot = await Submit(author, "guitars", input);
+    var guitarId = snapshot.GetProperty("guitarId").GetInt32();
+    await Status(await author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+      new { tone = 7, guitarType = (int)GuitarType.Acoustic }, TestContext.Current.CancellationToken), expected);
+    await InDatabase(async db => Assert.Equal(expected == HttpStatusCode.OK ? 1 : 0,
+      await db.SoundProfileVotes.CountAsync(vote => vote.GuitarId == guitarId, TestContext.Current.CancellationToken)));
+  }
+
+  [Fact]
+  public async Task Electric_publication_hides_stored_ratings_and_allows_reversion_and_removal()
+  {
+    const short originalTone = 7;
+    using var author = await Member();
+    var acoustic = await Submit(author, "guitars", new
+    {
+      guitarType = (int)GuitarType.Acoustic,
+      name = "Type-changing model",
+      comment = "Create acoustic"
+    });
+    var guitarId = acoustic.GetProperty("guitarId").GetInt32();
+    await Save(author, guitarId, new { tone = originalTone });
+    await SaveReview(author, guitarId, "A useful instrument.");
+    var electric = await Submit(author, "guitars", new
+    {
+      guitarType = (int)GuitarType.SolidBodyElectric,
+      name = "Type-changing model",
+      baseRevisionId = acoustic.GetProperty("id").GetInt32(),
+      comment = "Correct guitar type"
+    }, guitarId);
+    await Status(await author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+      new { tone = 9 }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await Anonymous.GetAsync($"{Url(guitarId)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await Anonymous.GetAsync(Url(guitarId), TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    var mine = await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitarId)}/mine", TestContext.Current.CancellationToken));
+    Assert.Null(mine.Profile);
+    Assert.True(mine.HasStoredVote);
+    var review = Assert.Single(await Read<GuitarReviewExcerptDto[]>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitarId}/reviews", TestContext.Current.CancellationToken)));
+    var detail = await Read<GuitarReviewDto>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitarId}/reviews/{review.UserId}", TestContext.Current.CancellationToken));
+    Assert.Equal("A useful instrument.", detail.Review);
+    Assert.Null(detail.SoundProfile);
+    await InDatabase(async db => Assert.Equal(originalTone,
+      (await db.SoundProfileVotes.SingleAsync(TestContext.Current.CancellationToken)).Tone));
+
+    await Submit(author, "guitars", new
+    {
+      guitarType = (int)GuitarType.Acoustic,
+      name = "Type-changing model",
+      baseRevisionId = electric.GetProperty("id").GetInt32(),
+      comment = "Restore acoustic type"
+    }, guitarId);
+    Assert.Equal(new(1, originalTone, originalTone), (await Summary(guitarId))["tone"]);
+    await Submit(author, "guitars", new
+    {
+      guitarType = (int)GuitarType.SolidBodyElectric,
+      name = "Type-changing model",
+      comment = "Change to electric again"
+    }, guitarId);
+    await Status(await author.DeleteAsync($"{Url(guitarId)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
+    Assert.False((await Read<MySoundProfileDto>(await author.GetAsync(
+      $"{Url(guitarId)}/mine", TestContext.Current.CancellationToken))).HasStoredVote);
+    Assert.Single(await Read<GuitarReviewExcerptDto[]>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitarId}/reviews", TestContext.Current.CancellationToken)));
+  }
+
+  [Fact]
+  public async Task Vote_racing_with_type_publication_cannot_expose_an_electric_sound_profile()
+  {
+    using var author = await Member();
+    var acoustic = await Submit(author, "guitars", new
+    {
+      guitarType = (int)GuitarType.Acoustic,
+      name = "Concurrent type model",
+      comment = "Create acoustic"
+    });
+    var guitarId = acoustic.GetProperty("guitarId").GetInt32();
+    reads.PauseVoteInsert();
+    var vote = author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+      new { tone = 7 }, TestContext.Current.CancellationToken);
+    await reads.VoteInsertReached.Task.WaitAsync(ConcurrentWriteTimeout, TestContext.Current.CancellationToken);
+    try
+    {
+      await Submit(author, "guitars", new
+      {
+        guitarType = (int)GuitarType.SolidBodyElectric,
+        name = "Concurrent type model",
+        baseRevisionId = acoustic.GetProperty("id").GetInt32(),
+        comment = "Publish electric"
+      }, guitarId);
+    }
+    finally
+    {
+      reads.ReleaseVoteInsert();
+    }
+    using var response = await vote.WaitAsync(ConcurrentWriteTimeout, TestContext.Current.CancellationToken);
+    Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.BadRequest });
+    await Status(await author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+      new { tone = 9 }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    Assert.Null((await Read<MySoundProfileDto>(await author.GetAsync(
+      $"{Url(guitarId)}/mine", TestContext.Current.CancellationToken))).Profile);
+    await Status(await Anonymous.GetAsync($"{Url(guitarId)}/summary",
+      TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+  }
 
   [Fact]
   public async Task Summary_uses_global_request_limit_without_consuming_guitar_detail_reads()
@@ -716,17 +839,29 @@ public sealed class SoundProfileTests : ApiTest
   private sealed class ReviewReadCapture : DbCommandInterceptor
   {
     public List<string> Commands { get; } = [];
-    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+    public TaskCompletionSource VoteInsertReached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource releaseVoteInsert = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile bool pauseVoteInsert;
+    public void PauseVoteInsert() => pauseVoteInsert = true;
+    public void ReleaseVoteInsert() => releaseVoteInsert.TrySetResult();
+
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
       DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
       lock (Commands) Commands.Add(command.CommandText);
-      return ValueTask.FromResult(result);
+      if (pauseVoteInsert && command.CommandText.Contains("INSERT INTO sound_profile_votes", StringComparison.Ordinal))
+      {
+        pauseVoteInsert = false;
+        VoteInsertReached.TrySetResult();
+        await releaseVoteInsert.Task.WaitAsync(ConcurrentWriteTimeout, cancellationToken);
+      }
+      return result;
     }
   }
 
   private async Task<int> Guitar(string name = "Sound profile model")
   {
-    var guitar = new Guitar { Name = name };
+    var guitar = new Guitar { Name = name, GuitarType = GuitarType.Acoustic };
     await InDatabase(async db =>
     {
       db.Guitars.Add(guitar);

@@ -35,7 +35,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
     // The fixed 0..10 domain needs 88 counts, independent of the number of votes.
-    var frequencies = await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && vote.User.CountVotes)
+    var frequencies = await context.SoundProfileVotes.EligibleForSoundProfiles().Where(vote => vote.GuitarId == guitarId && vote.User.CountVotes)
       .GroupBy(vote => 1).Select(frequencyProjection).SingleOrDefaultAsync(cancellationToken) ?? new int[88];
     return traits.Select((trait, index) =>
     {
@@ -84,7 +84,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   public Task<GuitarReviewDto?> GetReviewAsync(int guitarId, int userId, bool includeHidden, CancellationToken cancellationToken)
     => (from review in context.GuitarReviews
         where review.GuitarId == guitarId && review.UserId == userId && (includeHidden || !review.IsHidden)
-        join vote in context.SoundProfileVotes on new { review.GuitarId, review.UserId } equals new { vote.GuitarId, vote.UserId } into ratings
+        join vote in context.SoundProfileVotes.EligibleForSoundProfiles() on new { review.GuitarId, review.UserId } equals new { vote.GuitarId, vote.UserId } into ratings
         from vote in ratings.DefaultIfEmpty()
         select new GuitarReviewDto
         {
@@ -118,8 +118,9 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 
   private IQueryable<SoundProfileVoteDto> Project(int guitarId, bool includeHidden)
   {
-    var votes = context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId);
-    var reviews = context.GuitarReviews.VisibleReviews(includeHidden).Where(review => review.GuitarId == guitarId);
+    var votes = context.SoundProfileVotes.EligibleForSoundProfiles().Where(vote => vote.GuitarId == guitarId);
+    var reviews = context.GuitarReviews.VisibleReviews(includeHidden).Where(review => review.GuitarId == guitarId
+      && context.Guitars.EligibleForSoundProfiles().Any(guitar => guitar.Id == guitarId));
     var contributors = votes.Select(vote => vote.UserId).Union(reviews.Select(review => review.UserId));
     return from userId in contributors
            join user in context.Users on userId equals user.Id

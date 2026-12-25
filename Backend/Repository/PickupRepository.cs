@@ -16,7 +16,9 @@ public class PickupRepository(DataContext context) : IPickupRepository
       Id = p.Id,
       Name = p.Name,
       Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
-      Type = p.Type.HasValue ? p.Type.Value.ToString() : null,
+      SensingTechnologies = p.SensingTechnologies,
+      MagneticCoilConstruction = p.MagneticCoilConstruction,
+      PowerRequirement = p.PowerRequirement,
       Description = p.Description,
       BaseRevisionId = p.Revisions.Where(r => r.RevisionMetadata.Status == RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault()
@@ -36,7 +38,9 @@ public class PickupRepository(DataContext context) : IPickupRepository
         Id = p.Id,
         Name = p.Name,
         Brand = p.Brand == null ? null : new BrandExcerptDto { Id = p.Brand.Id, Name = p.Brand.Name },
-        Type = p.Type.HasValue ? p.Type.Value.ToString() : null,
+        SensingTechnologies = p.SensingTechnologies,
+        MagneticCoilConstruction = p.MagneticCoilConstruction,
+        PowerRequirement = p.PowerRequirement,
         Description = p.Description
       }), parameters.Page, parameters.PageSize);
   }
@@ -67,8 +71,10 @@ public class PickupRepository(DataContext context) : IPickupRepository
         Id = r.Id,
         Name = r.Name,
         PickupId = r.PickupId,
-        Brand = r.Brand == null ? null : new BrandExcerptDto { Id = r.Brand.Id, Name = r.LegacyMaker ?? r.Brand.Name },
-        Type = r.Type.HasValue ? r.Type.Value.ToString() : null,
+        Brand = r.Brand == null ? null : new BrandExcerptDto { Id = r.Brand.Id, Name = r.Brand.Name },
+        SensingTechnologies = r.SensingTechnologies,
+        MagneticCoilConstruction = r.MagneticCoilConstruction,
+        PowerRequirement = r.PowerRequirement,
         Description = r.Description,
         Comment = r.RevisionMetadata.Comment,
         Status = r.RevisionMetadata.Status.ToString(),

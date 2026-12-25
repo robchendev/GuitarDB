@@ -1,5 +1,6 @@
 [
   {
+    "GuitarType": 1,
     "Name": "114ce",
     "Description": "Taylor's 114ce is a six-string Grand Auditorium acoustic-electric built in Tecate, Mexico. It pairs a solid torrefied spruce top with layered sapele back and sides, C-Class bracing and a Venetian cutaway. The model has Expression System 2 electronics, a matte finish, an ebony bridge and plastic bridge pins. The nut measures 1 11/16 inches. Taylor lists mahogany or maple for the neck and ebony or eucalyptus for the fingerboard, depending on material availability.",
     "BrandName": "Taylor Guitars",
@@ -19,9 +20,11 @@
     "NutMaterial": "NuBone",
     "SaddleMaterial": "Micarta",
     "BridgePinMaterial": "Plastic",
+    "Pickups": [{ "PickupName": "Expression System 2", "Position": null }],
     "Comment": "Source: https://www.taylorguitars.com/guitars/acoustic/114ce"
   },
   {
+    "GuitarType": 1,
     "Name": "GS Mini Mahogany",
     "Description": "The GS Mini Mahogany is Taylor's compact, short-scale acoustic with a solid mahogany top and layered sapele back and sides. It has a mahogany neck, ebony fingerboard and bridge, NuBone nut, Micarta saddle, matte finish and chrome die-cast tuners. The nut is 1 11/16 inches wide. This version has no cutaway or electronics. Overall length is 35 5/8 inches; the body is 17 5/8 inches long, 14 3/8 inches wide and 4 7/16 inches deep.",
     "BrandName": "Taylor Guitars",
@@ -41,6 +44,7 @@
     "Comment": "Source: https://www.taylorguitars.com/guitars/acoustic/gs-mini-mahogany"
   },
   {
+    "GuitarType": 1,
     "Name": "D-28",
     "Description": "The 2025 Martin Standard Series D-28 is a 14-fret dreadnought with a solid spruce top and solid East Indian rosewood back and sides. Its forward-shifted, GE-scalloped X bracing is paired with a dovetail neck joint, GE Modified Low Oval neck profile and High Performance Taper. It has an ebony fingerboard and bridge, bone nut, compensated bone saddle and bone bridge pins. The nut is 1.75 inches wide, fingerboard radius is 16 inches and bridge string spacing is 2 5/32 inches. Nickel open-gear tuners, a gloss body, satin neck and molded case complete the specification; electronics are not included. Martin specifies select hardwood for the neck without naming a species.",
     "BrandName": "Martin Guitars",
@@ -63,6 +67,7 @@
     "Comment": "Source: https://www.martinguitar.com/10Y25D28.html"
   },
   {
+    "GuitarType": 1,
     "Name": "D-18",
     "Description": "The 2025 Martin Standard Series D-18 is a 14-fret dreadnought with a solid spruce top and solid mahogany back and sides. It uses forward-shifted, GE-scalloped X bracing, a dovetail neck joint and a GE Modified Low Oval neck profile with High Performance Taper. The fingerboard, bridge and bridge pins are ebony; the nut and compensated saddle are bone. The nut is 1.75 inches wide, fingerboard radius is 16 inches and bridge string spacing is 2 5/32 inches. It is supplied with a hardshell case and no electronics. Martin describes the neck as select hardwood without specifying a species.",
     "BrandName": "Martin Guitars",
@@ -85,6 +90,7 @@
     "Comment": "Source: https://www.martinguitar.com/10Y25D18.html"
   },
   {
+    "GuitarType": 1,
     "Name": "FG800",
     "Description": "The Yamaha FG800 is a Traditional Western dreadnought with a solid spruce top and scalloped bracing. Yamaha specifies nato or okoume for the back and sides, a nato neck, walnut fingerboard and bridge, and urea nut and saddle. It has a gloss body, matte neck, chrome TM29T die-cast tuners and black ABS bridge pins with white dots. The nut is 43 mm wide and the fingerboard radius is 400 mm. Body length is 505 mm, width is 412 mm and depth ranges from 100 to 118 mm; overall length is 1038 mm. Electronics are not included.",
     "BrandName": "Yamaha",
@@ -102,6 +108,7 @@
     "Comment": "Sources: https://shop.usa.yamaha.com/en/p/instruments/guitars-basses-amps/guitar-type/beginner-guitars/fg800-acoustic-guitar ; https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/acoustic-guitars/fg-series/fg-800/lineup.html"
   },
   {
+    "GuitarType": 1,
     "Name": "FS800",
     "Description": "The Yamaha FS800 uses the smaller Concert body, with a solid spruce top and scalloped bracing. The back and sides are nato or okoume, with a nato neck, walnut fingerboard and bridge, urea nut and saddle, and black ABS bridge pins with white dots. It has a gloss body, matte neck, chrome TM29T die-cast tuners, a 43 mm nut and 400 mm fingerboard radius. Body length is 497 mm, width is 380 mm and depth ranges from 90 to 110 mm; overall length is 1021 mm. This model has no electronics.",
     "BrandName": "Yamaha",
@@ -119,6 +126,7 @@
     "Comment": "Sources: https://shop.usa.yamaha.com/en/p/instruments/guitars-basses-amps/guitar-type/beginner-guitars/fs800-acoustic-guitar ; https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/acoustic-guitars/fg-series/fg-800/lineup.html"
   },
   {
+    "GuitarType": 1,
     "Name": "J-45 Standard",
     "Description": "The Gibson J-45 Standard with HiFi DNA is a round-shoulder dreadnought with a solid Sitka spruce top, solid mahogany back and sides and traditional hand-scalloped X bracing. Its mahogany SlimTaper neck carries a rosewood fingerboard with 20 standard frets, mother-of-pearl dot inlays and a 304.8 mm radius. The nut is 43.82 mm wide. It has a rosewood belly-up bridge, TUSQ saddle and bridge pins, Grover Rotomatic tuners, a gloss nitrocellulose finish and L.R. Baggs HiFi DNA electronics. A hardshell case is included.",
     "BrandName": "Gibson",
@@ -141,6 +149,7 @@
     "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-j-45-standard-vintage-sunburst"
   },
   {
+    "GuitarType": 1,
     "Name": "Hummingbird Standard",
     "Description": "The Gibson Hummingbird Standard is a square-shoulder dreadnought made in Bozeman, Montana. This Southwestern Turquoise version has a solid Sitka spruce top, solid mahogany back and sides and scalloped X bracing. Its rounded mahogany neck is joined with a compound dovetail and hot hide glue. The Indian rosewood fingerboard has 20 standard frets and mother-of-pearl parallelogram inlays. A rosewood belly-up bridge, 43.82 mm TUSQ nut, TUSQ saddle and bridge pins, multi-ply body binding and gold Grover Rotomatic tuners complete the specification. Electronics are the L.R. Baggs VTC undersaddle piezo and active preamp.",
     "BrandName": "Gibson",
@@ -165,6 +174,7 @@
     "Comment": "Source: https://www.gibson.com/products/gibson-hummingbird-standard-southwestern-turquoise-mcsshbswt"
   },
   {
+    "GuitarType": 1,
     "Name": "CD-60S",
     "Description": "The Fender CD-60S is a six-string dreadnought with a solid spruce top, scalloped X bracing and mahogany back and sides. Its mahogany neck has a gloss finish and rolled fingerboard edges. A walnut fingerboard and bridge, 20 vintage-style frets, 12-inch fingerboard radius and chrome die-cast tuners are paired with a cream plastic nut measuring 43 mm. This acoustic model does not include electronics.",
     "BrandName": "Fender",
@@ -184,6 +194,7 @@
     "Comment": "Source: https://www.fender.com/products/cd-60s-dreadnought"
   },
   {
+    "GuitarType": 1,
     "Name": "Songmaker DR-100",
     "Description": "The Epiphone Songmaker DR-100 is a square-shoulder dreadnought with a select laminated spruce top and mahogany body and neck. It has a glued-in dovetail neck joint, SlimTaper C neck profile, 20 medium-jumbo frets and a 43 mm nut. The body has a gloss finish, with a single-ply black PVC pickguard and premium tuners. These specifications describe the right-handed Vintage Sunburst model.",
     "BrandName": "Epiphone",
@@ -200,6 +211,7 @@
     "Comment": "Sources: https://www.gibson.com/en-gb/products/epiphone-songmaker-dr-100-square-shoulder-vintage-sunburst ; https://www.gibson.com/it-eu/products/epiphone-songmaker-dr-100-square-shoulder-vintage-sunburst"
   },
   {
+    "GuitarType": 1,
     "Name": "G1",
     "Description": "Michael Greenfield's G1 is a custom-built Grand Concert steel-string acoustic with lattice bracing. Its body is 19.5 inches long, with an 11.5-inch upper bout, 15.375-inch lower bout and 4.375-inch depth; overall length is 40 inches. Tonewoods and other appointments are selected for each commission rather than fixed to a single standard specification. The G1-Tradi and G1-TF are separate variants with different construction or neck-joint choices.",
     "LuthierName": "Michael Greenfield",
@@ -211,6 +223,7 @@
     "Comment": "Source: https://www.greenfieldguitars.com/guitars/steel-strings/"
   },
   {
+    "GuitarType": 1,
     "Name": "G2",
     "Description": "Michael Greenfield's G2 is a custom-built Grand Auditorium steel-string acoustic. Its longer 655 mm scale is intended to support alternate tunings. The body is 20 inches long, with a 12.125-inch upper bout, 16.125-inch lower bout and 4.625-inch depth; overall length is 40.875 inches. Wood species and appointments are chosen for each commission, so an individual photographed instrument does not define the materials of every G2.",
     "LuthierName": "Michael Greenfield",
@@ -221,6 +234,7 @@
     "Comment": "Source: https://www.greenfieldguitars.com/guitars/steel-strings/"
   },
   {
+    "GuitarType": 1,
     "Name": "CWG23s+ IndianRose M Mike Dawes",
     "Description": "Mike Dawes's IndianRose signature model is based on Andreas Cuntz's CWG23s+ IndianRose Custom. It combines an aged Sitka spruce top with East Indian rosewood back and sides and modified scalloped X bracing. The one-piece mahogany neck has a matte finish, an ebony fingerboard and Dunlop 6230 frets. Flamed koa binding, a rosewood bridge, ebony bridge pins with mother-of-pearl dots and a bone nut and saddle complete the woodwork. The nut is 46 mm wide and the fingerboard measures 56 mm at the 14th fret. The top is reinforced for percussive playing and the soundhole is adapted for a magnetic pickup. Cuntz offers the model with or without a custom pickup system. This is the rosewood model Dawes played live from 2015, not the later 2020 koa signature.",
     "LuthierName": "Andreas Cuntz",
@@ -243,6 +257,7 @@
     "Comment": "Sources: https://www.cuntz-guitars.de/instrumente/signature/cuntz-cwg-23-mike-dawes/ ; https://www.cuntz-guitars.de/content/uploads/2021/11/pl_de_2021.pdf"
   },
   {
+    "GuitarType": 1,
     "Name": "CWP 00 Marie",
     "Description": "The Cuntz CWP 00 Marie is a short-scale parlour acoustic with a 12-fret neck joint and modified scalloped X bracing. It has a one-piece mahogany neck, ebony fingerboard, slotted headstock and a 46 mm bone nut with a bone saddle. The model uses selected, aged solid tonewoods, with top, back and side species depending on the ordered version. A gloss finish, Gotoh SEP700 tuners and Hiscox Pro II case are specified; pickups are optional.",
     "LuthierName": "Andreas Cuntz",
@@ -257,5 +272,59 @@
     "NutMaterial": "Bone",
     "SaddleMaterial": "Bone",
     "Comment": "Source: https://www.cuntz-guitars.de/instrumente/stahlsaitengitarren/parlour/cuntz-cwp-00-marie/"
+  },
+  {
+    "GuitarType": 2,
+    "Name": "C40II",
+    "Description": "Yamaha's C40II is a nylon-string classical guitar with a spruce top, rosewood fingerboard and flat fingerboard radius. Its neck, back and sides use locally sourced tonewoods whose species depend on availability.",
+    "BrandName": "Yamaha",
+    "NumberOfStrings": 6,
+    "ScaleLength": 650,
+    "NutWidthMm": 52,
+    "FingerboardRadiusType": 1,
+    "TopMaterial": "Spruce",
+    "FingerboardMaterial": "Rosewood",
+    "NutMaterial": "Urea",
+    "SaddleMaterial": "Urea",
+    "HasOnboardPreamp": false,
+    "Comment": "Source: https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/classical-nylon-guitars/c-cx/specs.html"
+  },
+  {
+    "GuitarType": 3,
+    "Name": "Player II Modified Stratocaster",
+    "Description": "This alder-body, maple-fingerboard Player II Modified Stratocaster has 22 frets, locking tuners and a two-point vibrato bridge. Its Player II Noiseless Strat pickups are controlled by a selector and a push/pull switch that adds the neck pickup in the bridge and bridge-plus-middle positions.",
+    "BrandName": "Fender",
+    "BodyShape": "Stratocaster",
+    "NumberOfStrings": 6,
+    "NumberOfFrets": 22,
+    "ScaleLength": 648,
+    "NutWidthMm": 42,
+    "FingerboardRadiusType": 2,
+    "FingerboardRadiusMm": 241,
+    "BodyMaterial": "Alder",
+    "NeckMaterial": "Maple",
+    "FingerboardMaterial": "Maple",
+    "NutMaterial": "TUSQ",
+    "LockingTuners": true,
+    "HasVibrato": true,
+    "Comment": "Source: https://be.fender.com/en/products/player-ii-modified-stratocaster"
+  },
+  {
+    "GuitarType": 4,
+    "Name": "ES-335",
+    "Description": "Gibson's ES-335 has a semi-hollow body with a maple center block and three-ply maple/poplar/maple top and back. Its mahogany neck carries a rosewood fingerboard with 22 frets, and its electronics use Calibrated T-Type humbuckers.",
+    "BrandName": "Gibson",
+    "BodyConstruction": 2,
+    "NumberOfStrings": 6,
+    "NumberOfFrets": 22,
+    "ScaleLength": 628.65,
+    "NutWidthMm": 43.05,
+    "NeckMaterial": "Mahogany",
+    "FingerboardMaterial": "Rosewood",
+    "TopMaterial": "Maple",
+    "TopMaterialConstructionGrade": "Layered",
+    "BackMaterial": "Maple",
+    "BackMaterialConstructionGrade": "Layered",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-es-335-vintage-ebony"
   }
 ]

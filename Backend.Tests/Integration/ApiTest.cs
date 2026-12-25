@@ -6,6 +6,7 @@ using System.Text.Json;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Enums;
 using Backend.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -166,7 +167,7 @@ public abstract class ApiTest : IAsyncLifetime
 
   protected static object Content(string name = "Test model", string? description = "Original description",
     string? countryId = null, int? luthierId = null, uint? rowVersion = null, string comment = "Explain this change", int? brandId = null)
-    => new { name, description, countryId, brandId, luthierId, rowVersion, comment };
+    => new { guitarType = GuitarType.Acoustic, name, description, countryId, brandId, luthierId, rowVersion, comment };
 
   protected static async Task<JsonElement> Submit(HttpClient author, string type, object? content = null, int? entityId = null)
     => await Read<JsonElement>(await author.PostAsJsonAsync(
