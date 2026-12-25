@@ -241,6 +241,7 @@ export function TutorialForm({
     <EntityForm<TutorialInput>
       label="Tutorial"
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       id={id}
       revertVersion={revertVersion}
       schema={tutorialInputSchema}

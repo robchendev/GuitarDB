@@ -63,6 +63,7 @@ function MaterialForm({
     <EntityForm<RevisionContentValues>
       label={materialDefinitions[resource].label}
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       revertVersion={revertVersion}
       id={id}
       schema={schema}

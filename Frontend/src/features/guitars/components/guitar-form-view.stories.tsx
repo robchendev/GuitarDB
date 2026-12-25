@@ -184,6 +184,7 @@ export function GuitarFormPreview(props: PreviewProps) {
       <EntityForm
         label="Guitar"
         mode={mode}
+        revisionVersion={null}
         id={mode === 'revision' ? 11 : 24}
         schema={formSchema}
         defaultValues={

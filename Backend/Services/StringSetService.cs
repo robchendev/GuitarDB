@@ -33,11 +33,11 @@ public class StringSetService(
 
   public async Task<ServiceResult<StringSetRevisionSnapshotDto>> CreateRevisionAsync(int? id, StringSetCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, id, input, actor))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<StringSetRevisionSnapshotDto>> UpdateRevisionAsync(int revisionId, StringSetCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.EditAsync(content, revisionId, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int entityId)
   {
@@ -50,7 +50,7 @@ public class StringSetService(
 
   public async Task<ServiceResult<StringSetRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
   {
-    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId);
+    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor);
     return snapshot == null
       ? ServiceResult<StringSetRevisionSnapshotDto>.Failure(404, $"Revision ID '{revisionId}' not found or user has no access")
       : ServiceResult<StringSetRevisionSnapshotDto>.Success(200, snapshot);
@@ -59,7 +59,7 @@ public class StringSetService(
   public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int revisionId1, int revisionId2, int entityId, RevisionActor actor)
     => RevisionDiffReader.ReadAsync(
       revisionId1, revisionId2, entityId, content.EntityType,
-      id => repository.GetRevisionSnapshotAsync(id, actor.UserId), snapshot => snapshot.StringSetId, CalculateDiff);
+      id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor), snapshot => snapshot.StringSetId, CalculateDiff);
 
   private static RevisionDiffDto CalculateDiff(int entityId, StringSetRevisionSnapshotDto oldRevision, StringSetRevisionSnapshotDto newRevision)
   {

@@ -44,6 +44,7 @@ export function GuitarForm({
     <EntityForm<Values>
       label="Guitar"
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       id={id}
       schema={formSchema}
       defaultValues={{

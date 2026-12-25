@@ -5,7 +5,7 @@ import type { EntityFormProps } from '@/types/entities';
 import { pickupExcerptSchema, pickupTypeSchema } from '@/types/pickup';
 import {
   createRevisionContentSchema,
-  revisionMetadataSchema,
+  revisionSnapshotMetadataSchema,
 } from '@/types/revisions';
 
 export const pickupFieldLabels = {
@@ -23,10 +23,11 @@ export const pickupSchema = pickupExcerptSchema.extend({
 export type Pickup = z.infer<typeof pickupSchema>;
 
 export const pickupRevisionSchema = pickupSchema.extend({
-  ...revisionMetadataSchema.shape,
+  ...revisionSnapshotMetadataSchema.shape,
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   pickupId: z.number().int().positive().nullable(),
   createdById: z.number().int().nullable(),
+  updatedById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
 });
 export type PickupRevision = z.infer<typeof pickupRevisionSchema>;

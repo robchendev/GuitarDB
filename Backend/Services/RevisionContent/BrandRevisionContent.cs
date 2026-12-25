@@ -29,7 +29,10 @@ public class BrandRevisionContent(
   public int? GetEntityId(BrandRevision revision) => revision.BrandId;
 
   public Task<string?> ValidateAsync(BrandCreateRevisionDto input, Brand? entity)
-    => ValidateContentAsync(input.Name, input.CountryId, entity?.Id);
+    => ValidateAsync(input, entity, false);
+
+  public Task<string?> ValidateAsync(BrandCreateRevisionDto input, Brand? entity, bool isHistoricalRevision)
+    => ValidateContentAsync(input.Name, input.CountryId, entity?.Id, isHistoricalRevision: isHistoricalRevision);
 
   public Task<string?> ValidateDraftAsync(BrandCreateRevisionDto input, Brand? entity)
     => ValidateContentAsync(input.Name, input.CountryId, entity?.Id, true);
@@ -37,13 +40,15 @@ public class BrandRevisionContent(
   public Task<string?> ValidateCommitAsync(BrandRevision revision)
     => ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId);
 
-  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? entityId, bool draft = false)
+  private async Task<string?> ValidateContentAsync(
+    string name, string? countryId, int? entityId, bool draft = false, bool isHistoricalRevision = false)
   {
     if (!draft && string.IsNullOrWhiteSpace(name))
       return "Name must be provided";
     if (countryId != null && await countries.GetByIdAsync(countryId) == null)
       return $"Country ID {countryId} does not exist.";
-    if (!draft && await brands.ExistsAsync(new BrandExistsParams { Name = name, CountryId = countryId, ExcludeId = entityId }))
+    if (!draft && !isHistoricalRevision
+      && await brands.ExistsAsync(new BrandExistsParams { Name = name, CountryId = countryId, ExcludeId = entityId }))
       return $"Brand '{name}' already exists.";
     return null;
   }
