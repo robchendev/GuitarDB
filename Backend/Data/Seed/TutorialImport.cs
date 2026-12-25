@@ -26,7 +26,6 @@ public static class TutorialImport
     ("Generic", "Style"),
     ("Electric", "Style"),
     ("Acoustic", "Style"),
-    ("Audio Production", null),
     ("Basics", "Technique"),
     ("Percussion", "Technique"),
     ("Harmonics", "Technique"),
