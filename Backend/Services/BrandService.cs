@@ -36,15 +36,15 @@ public class BrandService(
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> CreateInitialRevisionAsync(BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, null, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> CreateRevisionAsync(int id, BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, id, input, actor))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> UpdateRevisionAsync(int revisionId, BrandCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.EditAsync(content, revisionId, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int entityId)
   {
@@ -57,7 +57,7 @@ public class BrandService(
 
   public async Task<ServiceResult<BrandRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
   {
-    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId);
+    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor);
     return snapshot == null
       ? ServiceResult<BrandRevisionSnapshotDto>.Failure(404, $"Revision ID '{revisionId}' not found or user has no access")
       : ServiceResult<BrandRevisionSnapshotDto>.Success(200, snapshot);
@@ -66,7 +66,7 @@ public class BrandService(
   public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int revisionId1, int revisionId2, int entityId, RevisionActor actor)
     => RevisionDiffReader.ReadAsync(
       revisionId1, revisionId2, entityId, content.EntityType,
-      id => repository.GetRevisionSnapshotAsync(id, actor.UserId),
+      id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor),
       snapshot => snapshot.BrandId,
       CalculateDiff);
 

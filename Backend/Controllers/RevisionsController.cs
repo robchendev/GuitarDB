@@ -13,7 +13,7 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [HttpGet("recent")]
   [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
   public async Task<IActionResult> Recent([FromQuery] RevisionParams parameters)
-    => (await revisions.GetRecentChangesAsync(parameters)).ToPagedActionResult(Response);
+    => (await revisions.GetRecentChangesAsync(parameters, Actor)).ToPagedActionResult(Response);
 
   [Authorize]
   [HttpGet("drafts")]
@@ -36,5 +36,5 @@ public class RevisionsController(IRevisionService revisions) : BaseApiController
   [AllowAnonymous]
   [HttpGet("committed/{userId:int}")]
   public async Task<IActionResult> Contributions(int userId, [FromQuery] RevisionParams parameters)
-    => (await revisions.GetCommittedRevisionMetadatasAsync(parameters, userId)).ToPagedActionResult(Response);
+    => (await revisions.GetCommittedRevisionMetadatasAsync(parameters, userId, Actor)).ToPagedActionResult(Response);
 }

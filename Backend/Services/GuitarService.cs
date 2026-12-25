@@ -39,15 +39,15 @@ public class GuitarService(
 
   public async Task<ServiceResult<GuitarRevisionSnapshotDto>> CreateInitialRevisionAsync(GuitarCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, null, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<GuitarRevisionSnapshotDto>> CreateRevisionAsync(int id, GuitarCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, id, input, actor))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<GuitarRevisionSnapshotDto>> UpdateRevisionAsync(int revisionId, GuitarCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.EditAsync(content, revisionId, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int entityId)
   {
@@ -60,7 +60,7 @@ public class GuitarService(
 
   public async Task<ServiceResult<GuitarRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
   {
-    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId);
+    var snapshot = await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor);
     return snapshot == null
       ? ServiceResult<GuitarRevisionSnapshotDto>.Failure(404, $"Revision ID '{revisionId}' not found or user has no access")
       : ServiceResult<GuitarRevisionSnapshotDto>.Success(200, snapshot);
@@ -69,7 +69,7 @@ public class GuitarService(
   public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int revisionId1, int revisionId2, int entityId, RevisionActor actor)
     => RevisionDiffReader.ReadAsync(
       revisionId1, revisionId2, entityId, content.EntityType,
-      id => repository.GetRevisionSnapshotAsync(id, actor.UserId),
+      id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor),
       snapshot => snapshot.GuitarId,
       CalculateDiff);
 

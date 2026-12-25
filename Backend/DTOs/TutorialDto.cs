@@ -65,4 +65,5 @@ public class TutorialRevisionSnapshotDto : IRevisionSnapshotDto
   public int? CreatedById { get; set; }
   public string? UpdatedBy { get; set; }
   public int? UpdatedById { get; set; }
+  public bool IsModerated { get; set; }
 }

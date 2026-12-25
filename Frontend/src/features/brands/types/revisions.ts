@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-import { revisionMetadataSchema } from '@/types/revisions';
+import { revisionSnapshotMetadataSchema } from '@/types/revisions';
 
 import { brandSchema } from './brand';
 
 export const brandRevisionSchema = brandSchema.extend({
-  ...revisionMetadataSchema.shape,
+  ...revisionSnapshotMetadataSchema.shape,
   brandId: z.number().int().positive().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),

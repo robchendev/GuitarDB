@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { tutorialGlossary } from '@/components/markdown/glossary-markdown';
 
 import type { EntityFormProps } from '@/types/entities';
-import { revisionMetadataSchema } from '@/types/revisions';
+import { revisionSnapshotMetadataSchema } from '@/types/revisions';
 import {
   maxTutorialBodyLength,
   tutorialNotation,
@@ -63,7 +63,7 @@ export const tutorialSchema = contentSchema.extend({
 export type Tutorial = z.infer<typeof tutorialSchema>;
 
 export const tutorialRevisionSchema = contentSchema.extend({
-  ...revisionMetadataSchema.shape,
+  ...revisionSnapshotMetadataSchema.shape,
   tutorialId: z.number().int().positive().nullable(),
   rowVersion: z.number().int().nonnegative(),
   createdById: z.number().int().nullable(),

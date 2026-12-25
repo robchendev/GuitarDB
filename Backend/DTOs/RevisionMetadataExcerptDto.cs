@@ -10,4 +10,5 @@ public class RevisionMetadataExcerptDto
   public DateTime? UpdatedAt { get; set; }
   public int? Version { get; set; }
   public int? ParentRevisionId { get; set; }
+  public bool IsModerated { get; set; }
 }

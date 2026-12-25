@@ -42,6 +42,10 @@ export const revisionMetadataSchema = z.object({
 
 export type RevisionMetadata = z.infer<typeof revisionMetadataSchema>;
 
+export const revisionSnapshotMetadataSchema = revisionMetadataSchema.extend({
+  isModerated: z.boolean(),
+});
+
 export const revisionMetadataWithEntityIdentifierSchema =
   revisionMetadataSchema.extend({
     rowVersion: z.number().int().nonnegative(),
