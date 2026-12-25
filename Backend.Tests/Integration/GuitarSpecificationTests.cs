@@ -10,6 +10,32 @@ namespace Backend.Tests.Integration;
 
 public sealed class GuitarSpecificationTests : ApiTest
 {
+  [Theory]
+  [InlineData(FingerboardRadiusType.Constant, false)]
+  [InlineData(FingerboardRadiusType.Compound, false)]
+  [InlineData(FingerboardRadiusType.Compound, true)]
+  public async Task Known_radius_classifications_publish_with_unknown_measurements(
+    FingerboardRadiusType radiusType, bool hasStartingRadius)
+  {
+    const decimal knownStartingRadius = 254.125m;
+    decimal? startingRadius = hasStartingRadius ? knownStartingRadius : null;
+    using var author = await Member();
+    var snapshot = await Submit(author, "guitars", new
+    {
+      guitarType = GuitarType.SolidBodyElectric,
+      name = "Partially documented fingerboard",
+      comment = "Document known geometry",
+      fingerboardRadiusType = radiusType,
+      fingerboardRadiusMm = startingRadius
+    });
+    Assert.Equal((int)radiusType, snapshot.GetProperty("fingerboardRadiusType").GetInt32());
+    var guitarId = snapshot.GetProperty("guitarId").GetInt32();
+    var published = await Read<GuitarDto>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", Ct));
+    Assert.Equal(radiusType, published.FingerboardRadiusType);
+    Assert.Equal(startingRadius, published.FingerboardRadiusMm);
+    Assert.Null(published.FingerboardEndRadiusMm);
+  }
+
   [Fact]
   public async Task Canonical_guitar_type_filters_work_for_newest_and_popularity_browsing()
   {

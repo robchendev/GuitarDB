@@ -942,53 +942,53 @@ describe('guitar submission', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('validates both compound radii and submits their measured values', async () => {
-    const user = userEvent.setup();
-    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
-    renderRoute(
-      <GuitarForm
-        mode="edit"
-        id={7}
-        initial={guitar}
-        reload={vi.fn()}
-        reloading={false}
-      />,
-    );
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Fingerboard radius type' }),
-      String(FingerboardRadiusType.Compound),
-    );
-    await user.type(
-      screen.getByRole('textbox', { name: 'Edit summary' }),
-      'Document the compound fingerboard',
-    );
-    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
-    const start = screen.getByRole('spinbutton', {
-      name: 'Fingerboard radius (mm)',
-    });
-    const end = screen.getByRole('spinbutton', {
-      name: 'Fingerboard end radius (mm)',
-    });
-    expect(
-      await screen.findByText('Please enter a fingerboard radius'),
-    ).toBeVisible();
-    expect(end).toHaveAccessibleDescription(
-      'Please enter a fingerboard end radius',
-    );
-    expect(start).toHaveAccessibleDescription(
-      'Please enter a fingerboard radius',
-    );
-    expect(fetch).not.toHaveBeenCalled();
-    await user.type(start, '254.123');
-    await user.type(end, '406.4');
-    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
-    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
-      fingerboardRadiusType: FingerboardRadiusType.Compound,
-      fingerboardRadiusMm: 254.123,
-      fingerboardEndRadiusMm: 406.4,
-    });
-  });
+  it.each([
+    { radiusType: FingerboardRadiusType.Constant, startingRadius: null },
+    { radiusType: FingerboardRadiusType.Compound, startingRadius: null },
+    { radiusType: FingerboardRadiusType.Compound, startingRadius: 254.125 },
+  ])(
+    'submits known radius classifications with optional measurements ($radiusType, $startingRadius)',
+    async ({ radiusType, startingRadius }) => {
+      const user = userEvent.setup();
+      const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(
+        json({
+          ...revision,
+          fingerboardRadiusType: radiusType,
+          fingerboardRadiusMm: startingRadius,
+          fingerboardEndRadiusMm: null,
+        }),
+      );
+      renderRoute(
+        <GuitarForm
+          mode="edit"
+          id={7}
+          initial={guitar}
+          reload={vi.fn()}
+          reloading={false}
+        />,
+      );
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Fingerboard radius type' }),
+        String(radiusType),
+      );
+      await user.type(
+        screen.getByRole('textbox', { name: 'Edit summary' }),
+        'Document known fingerboard geometry',
+      );
+      if (startingRadius !== null)
+        await user.type(
+          screen.getByRole('spinbutton', { name: 'Fingerboard radius (mm)' }),
+          String(startingRadius),
+        );
+      await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+      await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+      expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+        fingerboardRadiusType: radiusType,
+        fingerboardRadiusMm: startingRadius,
+        fingerboardEndRadiusMm: null,
+      });
+    },
+  );
 
   it('edits acoustic magnetic coil controls independently of pickup power and the onboard preamp', async () => {
     const user = userEvent.setup();

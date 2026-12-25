@@ -12,7 +12,6 @@ import type { Guitar } from './guitar';
 import type { GuitarRevision } from './revisions';
 import {
   bodyConstructionSchema,
-  FingerboardRadiusType,
   fingerboardRadiusTypeSchema,
   GuitarType,
   neckJointSchema,
@@ -198,25 +197,6 @@ export const formSchema = z
         code: 'custom',
         path: ['bodyConstruction'],
         message: 'Please select a body construction',
-      });
-    if (
-      (values.fingerboardRadiusType === FingerboardRadiusType.Constant ||
-        values.fingerboardRadiusType === FingerboardRadiusType.Compound) &&
-      values.fingerboardRadiusMm === null
-    )
-      context.addIssue({
-        code: 'custom',
-        path: ['fingerboardRadiusMm'],
-        message: 'Please enter a fingerboard radius',
-      });
-    if (
-      values.fingerboardRadiusType === FingerboardRadiusType.Compound &&
-      values.fingerboardEndRadiusMm === null
-    )
-      context.addIssue({
-        code: 'custom',
-        path: ['fingerboardEndRadiusMm'],
-        message: 'Please enter a fingerboard end radius',
       });
   });
 

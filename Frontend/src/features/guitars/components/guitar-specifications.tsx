@@ -108,9 +108,6 @@ export function GuitarSpecifications({
         min={ratio ? MINIMUM_TUNER_GEAR_RATIO : MINIMUM_DIMENSION_MM}
         max={ratio ? MAXIMUM_TUNER_GEAR_RATIO : MAXIMUM_DIMENSION_MM}
         step={ratio ? MINIMUM_TUNER_GEAR_RATIO : MINIMUM_DIMENSION_MM}
-        required={
-          name === 'fingerboardRadiusMm' || name === 'fingerboardEndRadiusMm'
-        }
         {...register(name, {
           setValueAs: (value: string | null | undefined) =>
             value == null || value === '' ? null : Number(value),

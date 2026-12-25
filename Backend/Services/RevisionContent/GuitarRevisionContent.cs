@@ -150,11 +150,6 @@ public class GuitarRevisionContent(
       return "Fingerboard radii require a constant or compound radius type.";
     if (content.FingerboardRadiusType == FingerboardRadiusType.Constant && content.FingerboardEndRadiusMm != null)
       return "A constant fingerboard radius has no ending radius.";
-    if (!draft && content.FingerboardRadiusType is FingerboardRadiusType.Constant or FingerboardRadiusType.Compound
-      && content.FingerboardRadiusMm == null)
-      return "A starting fingerboard radius is required.";
-    if (!draft && content.FingerboardRadiusType == FingerboardRadiusType.Compound && content.FingerboardEndRadiusMm == null)
-      return "An ending fingerboard radius is required for a compound fingerboard.";
     if (content is IHollowGuitarSpecifications hollow)
     {
       if (hollow.BodyConstruction is { } construction && !Enum.IsDefined(construction))
