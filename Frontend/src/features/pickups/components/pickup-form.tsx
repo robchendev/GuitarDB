@@ -86,6 +86,7 @@ export function PickupForm({
     <EntityForm<PickupValues>
       label="Pickup"
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       id={id}
       schema={pickupFormSchema}
       defaultValues={{
