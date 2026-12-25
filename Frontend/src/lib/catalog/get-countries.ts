@@ -10,6 +10,18 @@ const countrySchema = z.object({
 
 export type Country = z.infer<typeof countrySchema>;
 
+export function getCountryLookupQueryOptions(search: string) {
+  const query = new URLSearchParams(
+    search.startsWith('#') ? { id: search.slice(1) } : { name: search },
+  );
+  return queryOptions({
+    queryKey: ['countries', 'lookup', search] as const,
+    queryFn: async ({ signal }) =>
+      (await request(`countries?${query}`, countrySchema.array(), { signal }))
+        .data,
+  });
+}
+
 export function getCountriesQueryOptions() {
   return queryOptions({
     queryKey: ['countries', 'lookup'] as const,

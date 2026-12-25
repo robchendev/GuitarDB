@@ -9,6 +9,7 @@ import {
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
 import { TextInput } from '@/components/ui/form/text-input';
+import actions from '@/components/ui/actions.module.css';
 import fieldStyles from '@/components/ui/form/field.module.css';
 import { getPickupLookupQueryOptions } from '@/lib/entities/get-pickups';
 import { pickupLabel } from '@/types/pickup';
@@ -72,12 +73,12 @@ function PickupInstallationField({
           <input
             type="radio"
             name={`${id}-mode`}
-            aria-label={`Pickup product ${index + 1}`}
+            aria-label={`Pickup relation ${index + 1}`}
             checked={mode === 'product'}
             disabled={disabled}
             onChange={() => changeMode('product')}
           />
-          Pickup product
+          Pickup relation
         </label>
         <label>
           <input
@@ -93,7 +94,7 @@ function PickupInstallationField({
       </div>
       {mode === 'product' ? (
         <EntityLookup
-          label={`Pickup product ${index + 1}`}
+          label={`Pickup relation ${index + 1}`}
           plural="pickups"
           disabled={disabled}
           selected={
@@ -203,6 +204,7 @@ export function GuitarPickupsField({ disabled }: { disabled: boolean }) {
             <PickupInstallationField index={index} disabled={disabled} />
             <button
               type="button"
+              className={actions.secondary}
               aria-label={`Move pickup ${index + 1} up`}
               disabled={index === 0}
               onClick={() => move(index, index - 1)}
@@ -211,6 +213,7 @@ export function GuitarPickupsField({ disabled }: { disabled: boolean }) {
             </button>{' '}
             <button
               type="button"
+              className={actions.secondary}
               aria-label={`Move pickup ${index + 1} down`}
               disabled={index === fields.length - 1}
               onClick={() => move(index, index + 1)}
@@ -219,6 +222,7 @@ export function GuitarPickupsField({ disabled }: { disabled: boolean }) {
             </button>{' '}
             <button
               type="button"
+              className={actions.secondary}
               aria-label={`Remove pickup ${index + 1}`}
               onClick={() => remove(index)}
             >
@@ -229,6 +233,7 @@ export function GuitarPickupsField({ disabled }: { disabled: boolean }) {
       </ol>
       <button
         type="button"
+        className={actions.secondary}
         onClick={() =>
           append({
             pickupId: null,

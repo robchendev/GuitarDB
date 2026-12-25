@@ -440,7 +440,19 @@ describe('guitar submission', () => {
   );
 
   it('detects country-only edits and clearing while retaining the existing luthier', async () => {
-    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((input, options) =>
+        Promise.resolve(
+          options?.method === 'POST'
+            ? json(revision)
+            : json(
+                new URL(requestUrl(input)).searchParams.get('name') === 'China'
+                  ? [{ id: 'CN', name: 'China' }]
+                  : [{ id: 'US', name: 'United States' }],
+              ),
+        ),
+      );
     const user = userEvent.setup();
     renderRoute(
       <GuitarForm
@@ -481,8 +493,14 @@ describe('guitar submission', () => {
       'Clear the unverified manufacturing country',
     );
     await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
-    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-    const [url, options] = fetch.mock.calls[0]!;
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.filter(([, options]) => options?.method === 'POST'),
+      ).toHaveLength(1),
+    );
+    const [url, options] = fetch.mock.calls.find(
+      ([, options]) => options?.method === 'POST',
+    )!;
     expect(new URL(requestUrl(url)).pathname).toBe('/api/guitars/7/revisions');
     expect(options?.method).toBe('POST');
     expect(requestBody(options)).toEqual({
@@ -803,7 +821,7 @@ describe('guitar submission', () => {
       screen.getByRole('textbox', { name: 'Pickup text 1' }),
     ).toBeDisabled();
     expect(
-      screen.getByRole('radio', { name: 'Pickup product 1' }),
+      screen.getByRole('radio', { name: 'Pickup relation 1' }),
     ).toBeDisabled();
     expect(screen.getByRole('radio', { name: 'Pickup text 1' })).toBeDisabled();
     await user.type(
@@ -866,7 +884,7 @@ describe('guitar submission', () => {
       await user.click(screen.getByRole('button', { name: 'Add pickup' }));
       const row = position === PickupPosition.Neck ? 1 : 2;
       const product = screen.getByRole('combobox', {
-        name: `Pickup product ${row}`,
+        name: `Pickup relation ${row}`,
       });
       await user.type(product, 'Classic');
       await user.keyboard('{Enter}');
@@ -963,7 +981,7 @@ describe('guitar submission', () => {
       />,
     );
     expect(
-      screen.getByRole('radio', { name: 'Pickup product 1' }),
+      screen.getByRole('radio', { name: 'Pickup relation 1' }),
     ).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Pickup text 2' })).toBeChecked();
     expect(screen.getByRole('textbox', { name: 'Pickup text 2' })).toHaveValue(
@@ -973,16 +991,16 @@ describe('guitar submission', () => {
       screen.queryByRole('textbox', { name: 'Pickup text 1' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('combobox', { name: 'Pickup product 2' }),
+      screen.queryByRole('combobox', { name: 'Pickup relation 2' }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Pickup text 1' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Pickup text 1' }),
       'Custom neck sensor',
     );
-    await user.click(screen.getByRole('radio', { name: 'Pickup product 2' }));
+    await user.click(screen.getByRole('radio', { name: 'Pickup relation 2' }));
     await user.type(
-      screen.getByRole('combobox', { name: 'Pickup product 2' }),
+      screen.getByRole('combobox', { name: 'Pickup relation 2' }),
       'Classic',
     );
     await user.keyboard('{Enter}');
@@ -1110,7 +1128,7 @@ describe('guitar submission', () => {
       await screen.findByText('Please select a pickup or enter pickup text'),
     ).toBeVisible();
     expect(
-      screen.getByRole('combobox', { name: 'Pickup product 1' }),
+      screen.getByRole('combobox', { name: 'Pickup relation 1' }),
     ).toHaveAccessibleDescription(
       /Please select a pickup or enter pickup text$/,
     );
@@ -1121,7 +1139,7 @@ describe('guitar submission', () => {
     ).toHaveAccessibleDescription(
       'Please select a pickup or enter pickup text',
     );
-    await user.click(screen.getByRole('radio', { name: 'Pickup product 1' }));
+    await user.click(screen.getByRole('radio', { name: 'Pickup relation 1' }));
     vi.mocked(globalThis.fetch).mockResolvedValue(
       page([
         {
@@ -1135,7 +1153,7 @@ describe('guitar submission', () => {
       ]),
     );
     await user.type(
-      screen.getByRole('combobox', { name: 'Pickup product 1' }),
+      screen.getByRole('combobox', { name: 'Pickup relation 1' }),
       'Classic',
     );
     await user.keyboard('{Enter}');
@@ -1147,7 +1165,7 @@ describe('guitar submission', () => {
     expect(screen.getByText('Classic pickup (Magnetic) (#8)')).toBeVisible();
     await waitFor(() =>
       expect(
-        screen.getByRole('combobox', { name: 'Pickup product 1' }),
+        screen.getByRole('combobox', { name: 'Pickup relation 1' }),
       ).toHaveAccessibleDescription(''),
     );
   });

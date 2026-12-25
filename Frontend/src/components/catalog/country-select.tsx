@@ -2,12 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
-import { QueryFeedback } from '@/components/entities/query-feedback';
 import {
-  getCountriesQueryOptions,
+  getCountryLookupQueryOptions,
   type Country,
 } from '@/lib/catalog/get-countries';
-import { matchesLookup } from '@/utils/lookup';
 
 export function CountrySelect({
   label,
@@ -24,29 +22,36 @@ export function CountrySelect({
   onChange: (id: string | null) => void;
   disabled?: boolean;
 }) {
-  const [query, setQuery] = useState('');
-  const result = useQuery(getCountriesQueryOptions());
-  const countries =
-    selectedCountry &&
-    !result.data?.some((country) => country.id === selectedCountry.id)
-      ? [selectedCountry, ...(result.data ?? [])]
-      : (result.data ?? []);
+  const [query, setQuery] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Country | null>(
+    selectedCountry ?? null,
+  );
+  const result = useQuery({
+    ...getCountryLookupQueryOptions(query ?? ''),
+    enabled: query !== null,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
   return (
-    <div>
-      <EntityLookup
-        label={label}
-        hint={hint}
-        plural="countries"
-        selected={countries.find((country) => country.id === value) ?? null}
-        onSelect={(country) => onChange(country?.id ?? null)}
-        query={query}
-        onSearch={setQuery}
-        results={countries.filter((country) => matchesLookup(country, query))}
-        pending={result.isFetching}
-        error={null}
-        disabled={disabled || !result.data}
-      />
-      <QueryFeedback query={result} loading="Loading countries..." />
-    </div>
+    <EntityLookup
+      label={label}
+      hint={hint}
+      plural="countries"
+      selected={selection?.id === value ? selection : null}
+      onSelect={(country) => {
+        setSelection(country);
+        onChange(country?.id ?? null);
+        setQuery(null);
+      }}
+      query={query}
+      onSearch={(search) => {
+        if (search === query) void result.refetch();
+        else setQuery(search);
+      }}
+      results={result.data}
+      pending={result.isFetching}
+      error={result.error}
+      disabled={disabled}
+    />
   );
 }
