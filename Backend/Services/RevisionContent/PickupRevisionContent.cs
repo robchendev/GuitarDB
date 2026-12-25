@@ -26,7 +26,10 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
   public int? GetEntityId(PickupRevision revision) => revision.PickupId;
 
   public Task<string?> ValidateAsync(PickupCreateRevisionDto input, Pickup? entity)
-    => ValidateContentAsync(input.Name, input.BrandId, input.Type, entity?.Id);
+    => ValidateAsync(input, entity, false);
+
+  public Task<string?> ValidateAsync(PickupCreateRevisionDto input, Pickup? entity, bool isHistoricalRevision)
+    => ValidateContentAsync(input.Name, input.BrandId, input.Type, entity?.Id, isHistoricalRevision);
 
   public async Task<string?> ValidateDraftAsync(PickupCreateRevisionDto input, Pickup? entity)
     => input.Type is { } type && !Enum.IsDefined(type) ? "Invalid pickup type." : await ValidateBrandAsync(input.BrandId);
@@ -34,12 +37,14 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
   public Task<string?> ValidateCommitAsync(PickupRevision revision)
     => ValidateContentAsync(revision.Name, revision.BrandId, revision.Type, revision.PickupId);
 
-  private async Task<string?> ValidateContentAsync(string name, int? brandId, PickupType? type, int? entityId)
+  private async Task<string?> ValidateContentAsync(
+    string name, int? brandId, PickupType? type, int? entityId, bool isHistoricalRevision = false)
   {
     if (string.IsNullOrWhiteSpace(name)) return "Pickup model is required.";
     if (type is { } value && !Enum.IsDefined(value)) return "Invalid pickup type.";
     return await ValidateBrandAsync(brandId)
-      ?? (await pickups.ExistsAsync(name.Trim(), brandId, entityId) ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
+      ?? (!isHistoricalRevision && await pickups.ExistsAsync(name.Trim(), brandId, entityId)
+        ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
   }
 
   private async Task<string?> ValidateBrandAsync(int? brandId)

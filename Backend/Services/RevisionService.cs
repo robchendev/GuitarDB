@@ -101,8 +101,11 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
         return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
       var entity = entityId == null ? null : await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
       if (entityId != null && entity == null) return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
+      var isCurrentRevision = committed && entity != null && (await LatestAsync(content, entity.Id))?.Id == revisionId;
+      var isHistoricalRevision = committed && !isCurrentRevision;
       var error = ValidateInput(input, !committed && !input.SubmitDraft)
-        ?? (committed || input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity));
+        ?? (committed ? await content.ValidateAsync(input, entity, isHistoricalRevision)
+          : input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity));
       RevisionMetadata? parent = null;
       if (input.SubmitDraft)
       {
@@ -127,7 +130,7 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       context.Entry(metadata).Property(r => r.UpdatedAt).IsModified = true;
       if (committed)
       {
-        if (entity != null && (await LatestAsync(content, entity.Id))?.Id == revisionId)
+        if (isCurrentRevision && entity != null)
           content.Apply(revision, entity);
         ModerationService.Record(context, userId, "Revision edit", "Revision", revisionId, before,
           new { metadata.Comment, metadata.UpdatedAt, metadata.UpdatedById });
