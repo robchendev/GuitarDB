@@ -77,21 +77,35 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
     => ExecuteAsync(actor, async userId =>
     {
       var revision = await context.Set<TRevision>().AsSplitQuery().Include(r => r.RevisionMetadata)
-        .SingleOrDefaultAsync(r => r.Id == revisionId && r.RevisionMetadata.CreatedById == userId
-          && r.RevisionMetadata.Status == RevisionStatus.Draft);
+        .SingleOrDefaultAsync(r => r.Id == revisionId && (r.RevisionMetadata.Status == RevisionStatus.Committed
+          || (r.RevisionMetadata.CreatedById == userId && r.RevisionMetadata.Status == RevisionStatus.Draft)));
       if (revision == null) return ServiceResult<int>.Failure(404, "Private draft not found.");
       var metadata = revision.RevisionMetadata;
+      var committed = metadata.Status == RevisionStatus.Committed;
+      if (committed)
+      {
+        if (!await context.UserRoles.AnyAsync(r => r.UserId == userId
+          && (r.Role.Name == ApplicationRoles.Admin || r.Role.Name == ApplicationRoles.Moderator)))
+          return ServiceResult<int>.Failure(404, "Private draft not found.");
+        if (input.SubmitDraft)
+          return ServiceResult<int>.Failure(400, "A committed revision cannot be submitted again.");
+        if (!await context.Users.AnyAsync(u => u.Id == userId && u.CanEdit))
+          return ServiceResult<int>.Failure(403, "Editing is not permitted.");
+      }
       if (input.RowVersion == null)
-        return ServiceResult<int>.Failure(400, "RowVersion is required to edit a draft.");
+        return ServiceResult<int>.Failure(400, "RowVersion is required to edit a revision.");
       if (input.RowVersion != metadata.RowVersion)
-        return ServiceResult<int>.Failure(409, "The draft changed. Reload before editing.");
+        return ServiceResult<int>.Failure(409, "The revision changed. Reload before editing.");
       var entityId = content.GetEntityId(revision);
       if (input.SubmitDraft && entityId == null && metadata.ParentRevisionId != null)
         return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
       var entity = entityId == null ? null : await context.Set<TEntity>().AsSplitQuery().SingleOrDefaultAsync(e => e.Id == entityId);
       if (entityId != null && entity == null) return ServiceResult<int>.Failure(409, "The original public entry was deleted.");
-      var error = ValidateInput(input, !input.SubmitDraft)
-        ?? (input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity));
+      var isCurrentRevision = committed && entity != null && (await LatestAsync(content, entity.Id))?.Id == revisionId;
+      var isHistoricalRevision = committed && !isCurrentRevision;
+      var error = ValidateInput(input, !committed && !input.SubmitDraft)
+        ?? (committed ? await content.ValidateAsync(input, entity, isHistoricalRevision)
+          : input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity));
       RevisionMetadata? parent = null;
       if (input.SubmitDraft)
       {
@@ -109,10 +123,18 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
         }
       }
       if (error != null) return ServiceResult<int>.Failure(400, error);
+      var before = new { metadata.RowVersion, metadata.UpdatedAt, metadata.UpdatedById };
       content.UpdateSnapshot(revision, input);
       metadata.Comment = input.Comment;
       StampUpdate(metadata, userId);
       context.Entry(metadata).Property(r => r.UpdatedAt).IsModified = true;
+      if (committed)
+      {
+        if (isCurrentRevision && entity != null)
+          content.Apply(revision, entity);
+        ModerationService.Record(context, userId, "Revision edit", "Revision", revisionId, before,
+          new { metadata.Comment, metadata.UpdatedAt, metadata.UpdatedById });
+      }
       return input.SubmitDraft
         ? await CommitAsync(content, entity, parent, revision, userId)
         : ServiceResult<int>.Success(200, revisionId);
@@ -187,6 +209,7 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
         Status = r.Status.ToString(),
         Version = r.Version,
         ParentRevisionId = r.ParentRevisionId,
+        IsModerated = r.UpdatedById.HasValue && r.UpdatedById != r.CreatedById,
         CreatedAt = r.CreatedAt,
         UpdatedAt = r.UpdatedAt,
         CreatedBy = r.CreatedBy == null ? null : r.CreatedBy.UserName
@@ -206,15 +229,16 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       statuses.Add(status);
     }
     return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200,
-      await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses, actor.UserId == userId));
+      await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses, actor, actor.UserId == userId));
   }
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
-    => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId);
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(
+    RevisionParams parameters, int userId, RevisionActor actor)
+    => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId, actor);
 
   public async Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetDraftsAsync(RevisionParams parameters, RevisionActor actor)
     => actor.UserId is int id
-      ? ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, await metadataRepository.GetDraftsAsync(parameters, id))
+      ? ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, await metadataRepository.GetDraftsAsync(parameters, id, actor))
       : ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Sign in to continue.");
 
   public Task<ServiceResult<int>> DiscardDraftAsync(int id, uint rowVersion, RevisionActor actor)
@@ -227,8 +251,8 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       return ServiceResult<int>.Success(200, id);
     });
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters)
-    => metadataRepository.GetRecentChangesAsync(parameters);
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters, RevisionActor actor)
+    => metadataRepository.GetRecentChangesAsync(parameters, actor);
 
   private Task<RevisionMetadata?> LatestAsync(IRevisionIdentitySource source, int entityId)
     => EntityRevisions(source, entityId).Where(r => r.Status == RevisionStatus.Committed)

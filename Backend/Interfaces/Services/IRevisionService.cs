@@ -27,6 +27,7 @@ public interface IRevisionService
   Task<ServiceResult<int>> DiscardDraftAsync(int id, uint rowVersion, RevisionActor actor);
   Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetUserRevisionMetadatasAsync(
     int userId, UserRevisionParams parameters, RevisionActor actor);
-  Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId);
-  Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters);
+  Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(
+    RevisionParams parameters, int userId, RevisionActor actor);
+  Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters, RevisionActor actor);
 }

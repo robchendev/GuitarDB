@@ -4,7 +4,7 @@ import { relationshipOptionSchema } from '@/lib/entities/get-lookup-options';
 import type { EntityFormProps } from '@/types/entities';
 import {
   createRevisionContentSchema,
-  revisionMetadataSchema,
+  revisionSnapshotMetadataSchema,
 } from '@/types/revisions';
 import { stringSetExcerptSchema } from '@/types/string-set';
 
@@ -24,10 +24,11 @@ export const stringSetSchema = stringSetExcerptSchema.extend({
 export type StringSet = z.infer<typeof stringSetSchema>;
 
 export const stringSetRevisionSchema = stringSetSchema.extend({
-  ...revisionMetadataSchema.shape,
+  ...revisionSnapshotMetadataSchema.shape,
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   stringSetId: z.number().int().positive().nullable(),
   createdById: z.number().int().nullable(),
+  updatedById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
 });
 export type StringSetRevision = z.infer<typeof stringSetRevisionSchema>;

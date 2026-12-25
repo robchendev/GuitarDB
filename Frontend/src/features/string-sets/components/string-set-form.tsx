@@ -71,6 +71,7 @@ export function StringSetForm({
     <EntityForm<StringSetValues>
       label="String set"
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       id={id}
       schema={stringSetFormSchema}
       defaultValues={{

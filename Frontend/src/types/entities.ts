@@ -24,6 +24,8 @@ export type EntityRevision = RevisionMetadata & {
   description: string | null;
   rowVersion: number;
   createdById: number | null;
+  isModerated: boolean;
+  updatedById?: number | null;
   updatedBy?: string | null;
 };
 export type EntityDiff = {

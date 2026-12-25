@@ -41,33 +41,37 @@ public class RevisionMetadataRepository(DataContext context, IEnumerable<IRevisi
              CreatedAt = revision.CreatedAt,
              UpdatedAt = revision.UpdatedAt,
              CreatedBy = revision.CreatedBy == null ? null : revision.CreatedBy.UserName,
+             CreatedById = revision.CreatedById,
+             UpdatedById = revision.UpdatedById,
              UpdatedBy = revision.UpdatedBy == null ? null : revision.UpdatedBy.UserName
            };
   }
 
-  private Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> PageAsync(IQueryable<RevisionMetadata> query, PaginationParams parameters)
+  private Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> PageAsync(
+    IQueryable<RevisionMetadata> query, PaginationParams parameters, RevisionActor actor)
     => PagedList<RevisionMetadataWithEntityIdentifierDto>.CreateAsync(
       Project(query).OrderByDescending(r => r.Id),
-      parameters.Page, parameters.PageSize);
+      parameters.Page, parameters.PageSize).ForViewerAsync(actor);
 
   public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetUserRevisionMetadatasAsync(
-    UserRevisionParams parameters, int userId, List<RevisionStatus> statuses, bool includeDrafts = true)
+    UserRevisionParams parameters, int userId, List<RevisionStatus> statuses, RevisionActor actor, bool includeDrafts = true)
   {
     var query = context.RevisionMetadatas.Where(r => r.CreatedById == userId);
     if (!includeDrafts) query = query.Where(r => r.Status == RevisionStatus.Committed);
     if (statuses.Count > 0) query = query.Where(r => statuses.Contains(r.Status));
-    return PageAsync(query, parameters);
+    return PageAsync(query, parameters, actor);
   }
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
-    => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed), parameters);
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(
+    RevisionParams parameters, int userId, RevisionActor actor)
+    => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Committed), parameters, actor);
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetDraftsAsync(RevisionParams parameters, int userId)
-    => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Draft), parameters);
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetDraftsAsync(RevisionParams parameters, int userId, RevisionActor actor)
+    => PageAsync(context.RevisionMetadatas.Where(r => r.CreatedById == userId && r.Status == RevisionStatus.Draft), parameters, actor);
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters)
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters, RevisionActor actor)
     => PagedList<RevisionMetadataWithEntityIdentifierDto>.CreateAsync(
       Project(context.RevisionMetadatas.Where(r => r.Status == RevisionStatus.Committed))
       .OrderByDescending(r => r.UpdatedAt ?? r.CreatedAt).ThenByDescending(r => r.Id),
-      parameters.Page, parameters.PageSize);
+      parameters.Page, parameters.PageSize).ForViewerAsync(actor);
 }

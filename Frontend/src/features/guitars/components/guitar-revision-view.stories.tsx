@@ -36,6 +36,7 @@ const initial: GuitarRevision = {
   updatedAt: null,
   updatedBy: null,
   updatedById: null,
+  isModerated: false,
 };
 
 const older: GuitarRevision = {
@@ -55,6 +56,7 @@ const older: GuitarRevision = {
   comment: 'Original guitar description',
   updatedBy: 'revision-reviewer',
   updatedById: 2,
+  isModerated: true,
   updatedAt: '2026-11-01T12:30:00Z',
 };
 const newer: GuitarRevision = {

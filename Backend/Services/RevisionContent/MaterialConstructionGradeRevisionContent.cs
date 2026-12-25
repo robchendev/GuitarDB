@@ -23,8 +23,13 @@ public class MaterialConstructionGradeRevisionContent(DataContext context, Mater
 
   public int? GetEntityId(MaterialConstructionGradeRevision revision) => revision.MaterialConstructionGradeId;
 
-  public async Task<string?> ValidateAsync(MaterialConstructionGradeCreateRevisionDto input, MaterialConstructionGrade? entity)
-    => ValidateCharacters(input.Name, input.Description) ?? await ValidatePublishedNameAsync(input.Name, entity?.Id);
+  public Task<string?> ValidateAsync(MaterialConstructionGradeCreateRevisionDto input, MaterialConstructionGrade? entity)
+    => ValidateAsync(input, entity, false);
+
+  public async Task<string?> ValidateAsync(
+    MaterialConstructionGradeCreateRevisionDto input, MaterialConstructionGrade? entity, bool isHistoricalRevision)
+    => ValidateCharacters(input.Name, input.Description)
+      ?? await ValidatePublishedNameAsync(input.Name, entity?.Id, isHistoricalRevision);
 
   public Task<string?> ValidateDraftAsync(MaterialConstructionGradeCreateRevisionDto input, MaterialConstructionGrade? entity)
     => Task.FromResult(ValidateCharacters(input.Name, input.Description));
@@ -32,12 +37,12 @@ public class MaterialConstructionGradeRevisionContent(DataContext context, Mater
   public Task<string?> ValidateCommitAsync(MaterialConstructionGradeRevision revision)
     => ValidatePublishedNameAsync(revision.Name, revision.MaterialConstructionGradeId);
 
-  private async Task<string?> ValidatePublishedNameAsync(string name, int? entityId)
+  private async Task<string?> ValidatePublishedNameAsync(string name, int? entityId, bool isHistoricalRevision = false)
   {
     name = name.Trim();
     if (name.Length == 0 || name.Any(char.IsControl))
       return "Name must contain 1 to 100 characters without control characters.";
-    return await materials.NameExistsAsync(name, entityId) ? $"Construction / Grade '{name}' already exists." : null;
+    return !isHistoricalRevision && await materials.NameExistsAsync(name, entityId) ? $"Construction / Grade '{name}' already exists." : null;
   }
 
   private static string? ValidateCharacters(string name, string? description)

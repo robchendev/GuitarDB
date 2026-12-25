@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { revisionMetadataSchema } from '@/types/revisions';
+import { revisionSnapshotMetadataSchema } from '@/types/revisions';
 
 import { catalogExcerptSchema } from '@/types/catalog';
 import { pickupExcerptSchema } from '@/types/pickup';
@@ -9,7 +9,7 @@ import { stringSetExcerptSchema } from '@/types/string-set';
 import { guitarSchema } from './guitar';
 
 export const guitarRevisionSchema = guitarSchema.extend({
-  ...revisionMetadataSchema.shape,
+  ...revisionSnapshotMetadataSchema.shape,
   guitarId: z.number().int().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),

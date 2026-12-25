@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+using Backend.DTOs.Interfaces;
+
 namespace Backend.DTOs;
 
-public class RevisionMetadataDto
+public class RevisionMetadataDto : IRevisionMetadataDto
 {
   public int Id { get; set; }
   public string Comment { get; set; } = null!;
@@ -16,4 +19,10 @@ public class RevisionMetadataDto
 
   public string? CreatedBy { get; set; }
   public string? UpdatedBy { get; set; }
+  public bool IsModerated { get; set; }
+
+  [JsonIgnore]
+  public int? CreatedById { get; set; }
+  [JsonIgnore]
+  public int? UpdatedById { get; set; }
 }

@@ -10,6 +10,7 @@ import type {
   EntityRevision as Revision,
 } from '@/types/entities';
 import { routeId } from '@/utils/pagination';
+import { canModerate } from '@/utils/roles';
 
 import { EntityRevisionView } from './entity-revision-view';
 import { QueryFeedback } from './query-feedback';
@@ -26,7 +27,7 @@ export function EntityRevision<
   const entityId = routeId(params.id);
   const secondId =
     params.revisionId2 === undefined ? undefined : routeId(params.revisionId2);
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const first = useQuery(entity.revision(firstId));
   const current = useQuery({
     ...entity.get(entityId ?? 0),
@@ -99,7 +100,10 @@ export function EntityRevision<
     compared && diff.data?.changes.id.new === second.data?.id
       ? second.data
       : snapshot;
-  const editable = newer?.createdById === user?.id && newer?.status === 'Draft';
+  const editable =
+    Boolean(user) &&
+    ((newer?.createdById === user?.id && newer?.status === 'Draft') ||
+      (newer?.status === 'Committed' && canModerate(roles)));
   const revertible =
     Boolean(user) &&
     newer?.status === 'Committed' &&

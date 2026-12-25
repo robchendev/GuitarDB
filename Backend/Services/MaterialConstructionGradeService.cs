@@ -23,11 +23,11 @@ public class MaterialConstructionGradeService(
 
   public async Task<ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>> CreateRevisionAsync(int? id, MaterialConstructionGradeCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.SubmitAsync(content, id, input, actor))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>> UpdateRevisionAsync(int revisionId, MaterialConstructionGradeCreateRevisionDto input, RevisionActor actor)
     => await (await revisions.EditAsync(content, revisionId, input, actor))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor));
 
   public async Task<ServiceResult<RevisionHistory>> GetRevisionHistoryAsync(int id, RevisionParams parameters)
   {
@@ -38,13 +38,13 @@ public class MaterialConstructionGradeService(
   }
 
   public async Task<ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
-    => await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId) is { } snapshot
+    => await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor) is { } snapshot
       ? ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>.Success(200, snapshot)
       : ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>.Failure(404, "Revision not found or user has no access.");
 
   public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int id, int revisionId1, int revisionId2, RevisionActor actor)
     => RevisionDiffReader.ReadAsync(revisionId1, revisionId2, id, content.EntityType,
-      revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId),
+      revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor),
       snapshot => snapshot.MaterialConstructionGradeId, CalculateDiff);
 
   private static RevisionDiffDto CalculateDiff(int id, MaterialConstructionGradeRevisionSnapshotDto previous, MaterialConstructionGradeRevisionSnapshotDto next)
