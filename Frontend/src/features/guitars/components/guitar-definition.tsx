@@ -34,6 +34,7 @@ import {
 import type { GuitarDiff, GuitarRevision } from '../types/revisions';
 import {
   bodyConstructionLabels,
+  FingerboardRadiusType,
   fingerboardRadiusTypeLabels,
   GuitarType,
   guitarTypeLabels,
@@ -177,6 +178,16 @@ const specifications: EntityField<Guitar>[] = [
   ).map((key) => ({
     key,
     label: guitarFieldLabels[key],
+    visible: ({ fingerboardRadiusType }: Guitar) => {
+      if (key === 'fingerboardRadiusMm')
+        return (
+          fingerboardRadiusType === FingerboardRadiusType.Constant ||
+          fingerboardRadiusType === FingerboardRadiusType.Compound
+        );
+      if (key === 'fingerboardEndRadiusMm')
+        return fingerboardRadiusType === FingerboardRadiusType.Compound;
+      return true;
+    },
     value: (record: Guitar) => record[key],
   })),
   {
