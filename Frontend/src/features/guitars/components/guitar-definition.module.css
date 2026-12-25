@@ -1,8 +1,5 @@
 .pickups {
   margin: 0;
   padding: 0;
-
-  > li::marker {
-    content: "";
-  }
+  list-style: none;
 }

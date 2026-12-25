@@ -305,6 +305,12 @@ const materialCategories: FilterCategory[] = [
   ),
 }));
 
+function specificationFields(...keys: (keyof Guitar)[]) {
+  return keys.flatMap((key) =>
+    specifications.filter((field) => field.key === key),
+  );
+}
+
 export const guitarDefinition: EntityDefinition<
   Guitar,
   GuitarRevision,
@@ -354,16 +360,61 @@ export const guitarDefinition: EntityDefinition<
   detailFields: [brand, luthier, country],
   detailSections: [
     {
-      title: 'Specifications',
+      title: 'Body',
+      fields: specificationFields(
+        'guitarType',
+        'guitarBodyShape',
+        'bodyConstruction',
+        'guitarBracingType',
+        'isLeftHanded',
+      ),
+    },
+    {
+      title: 'Dimensions',
+      fields: specificationFields(
+        'numberOfStrings',
+        'numberOfFrets',
+        'weightGrams',
+        'scaleLength',
+        'nutWidthMm',
+      ),
+    },
+    {
+      title: 'Neck and fingerboard',
+      fields: specificationFields(
+        'neckJoint',
+        'fingerboardRadiusType',
+        'fingerboardRadiusMm',
+        'fingerboardEndRadiusMm',
+      ),
+    },
+    {
+      title: 'Hardware',
       fields: [
-        ...specifications,
+        ...specificationFields(
+          'lockingTuners',
+          'tunerGearRatio',
+          'hasVibrato',
+          'bridgeStringLocking',
+          'nutStringLocking',
+        ),
+        stringSet,
+      ],
+    },
+    {
+      title: 'Electronics',
+      fields: [
+        ...specificationFields(
+          'supportsCoilSplitting',
+          'supportsCoilTapping',
+          'hasOnboardPreamp',
+        ),
         pickups,
         {
           key: 'magneticPickupConfiguration',
           label: 'Magnetic pickup configuration',
           value: ({ pickups }) => magneticPickupConfiguration(pickups),
         },
-        stringSet,
       ],
     },
     { title: 'Materials', fields: materialDetails },

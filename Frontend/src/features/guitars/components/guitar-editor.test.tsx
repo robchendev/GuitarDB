@@ -18,6 +18,7 @@ import {
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 import { EntityEditor } from '@/components/entities/entity-editor';
+import type { PickupExcerpt } from '@/types/pickup';
 
 import {
   BodyConstruction,
@@ -801,6 +802,10 @@ describe('guitar submission', () => {
     expect(
       screen.getByRole('textbox', { name: 'Pickup text 1' }),
     ).toBeDisabled();
+    expect(
+      screen.getByRole('radio', { name: 'Pickup product 1' }),
+    ).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Pickup text 1' })).toBeDisabled();
     await user.type(
       screen.getByRole('textbox', { name: 'Description' }),
       ' corrected',
@@ -879,6 +884,7 @@ describe('guitar submission', () => {
       );
     }
     await user.click(screen.getByRole('button', { name: 'Add pickup' }));
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 3' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Pickup text 3' }),
       '  Custom contact pickup  ',
@@ -914,7 +920,176 @@ describe('guitar submission', () => {
     });
   });
 
-  it('requires pickup text or a linked product for each installation', async () => {
+  it('switches loaded pickup modes, clears the alternative and preserves positions on submission', async () => {
+    const pickup: PickupExcerpt = {
+      id: 8,
+      name: 'Classic pickup',
+      brand: null,
+      sensingTechnologies: [1],
+      magneticCoilConstruction: 1,
+      powerRequirement: 1,
+    };
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((_input, options) =>
+        Promise.resolve(
+          options?.method === 'POST' ? json(revision) : page([pickup]),
+        ),
+      );
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          pickups: [
+            {
+              ordinal: 0,
+              pickup,
+              pickupText: null,
+              position: PickupPosition.Neck,
+            },
+            {
+              ordinal: 1,
+              pickup: null,
+              pickupText: 'Factory bridge pickup',
+              position: PickupPosition.Bridge,
+            },
+          ],
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    expect(
+      screen.getByRole('radio', { name: 'Pickup product 1' }),
+    ).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Pickup text 2' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Pickup text 2' })).toHaveValue(
+      'Factory bridge pickup',
+    );
+    expect(
+      screen.queryByRole('textbox', { name: 'Pickup text 1' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Pickup product 2' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 1' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Pickup text 1' }),
+      'Custom neck sensor',
+    );
+    await user.click(screen.getByRole('radio', { name: 'Pickup product 2' }));
+    await user.type(
+      screen.getByRole('combobox', { name: 'Pickup product 2' }),
+      'Classic',
+    );
+    await user.keyboard('{Enter}');
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'Classic pickup (Magnetic) (#8)',
+      }),
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Describe the two installations',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(([, options]) => options?.method === 'POST'),
+      ).toBe(true),
+    );
+    const write = fetch.mock.calls.find(
+      ([, options]) => options?.method === 'POST',
+    );
+    expect(requestBody(write?.[1])).toMatchObject({
+      pickups: [
+        {
+          pickupId: null,
+          pickupText: 'Custom neck sensor',
+          position: PickupPosition.Neck,
+        },
+        { pickupId: 8, pickupText: null, position: PickupPosition.Bridge },
+      ],
+    });
+  });
+
+  it('keeps an empty text-mode installation with its position when reordering and removing other rows', async () => {
+    const user = userEvent.setup();
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          pickups: [
+            {
+              ordinal: 0,
+              pickup: null,
+              pickupText: 'Neck sensor',
+              position: PickupPosition.Neck,
+            },
+            {
+              ordinal: 1,
+              pickup: null,
+              pickupText: 'Bridge sensor',
+              position: PickupPosition.Bridge,
+            },
+          ],
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add pickup' }));
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 3' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Pickup position 3' }),
+      String(PickupPosition.Contact),
+    );
+    await user.click(screen.getByRole('button', { name: 'Move pickup 3 up' }));
+    expect(screen.getByRole('radio', { name: 'Pickup text 2' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Pickup text 2' })).toHaveValue(
+      '',
+    );
+    expect(screen.getByRole('textbox', { name: 'Pickup text 3' })).toHaveValue(
+      'Bridge sensor',
+    );
+    await user.click(screen.getByRole('button', { name: 'Remove pickup 1' }));
+    expect(screen.getByRole('radio', { name: 'Pickup text 1' })).toBeChecked();
+    expect(
+      screen.getByRole('combobox', { name: 'Pickup position 1' }),
+    ).toHaveValue(String(PickupPosition.Contact));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Pickup text 1' }),
+      'Contact sensor',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Reorder and remove installations',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      pickups: [
+        {
+          pickupId: null,
+          pickupText: 'Contact sensor',
+          position: PickupPosition.Contact,
+        },
+        {
+          pickupId: null,
+          pickupText: 'Bridge sensor',
+          position: PickupPosition.Bridge,
+        },
+      ],
+    });
+  });
+
+  it('validates the active pickup mode and clears its error when a product is selected', async () => {
     const user = userEvent.setup();
     renderRoute(
       <GuitarForm
@@ -935,11 +1110,46 @@ describe('guitar submission', () => {
       await screen.findByText('Please select a pickup or enter pickup text'),
     ).toBeVisible();
     expect(
+      screen.getByRole('combobox', { name: 'Pickup product 1' }),
+    ).toHaveAccessibleDescription(
+      /Please select a pickup or enter pickup text$/,
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 1' }));
+    expect(
       screen.getByRole('textbox', { name: 'Pickup text 1' }),
     ).toHaveAccessibleDescription(
       'Please select a pickup or enter pickup text',
     );
-    expect(fetch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('radio', { name: 'Pickup product 1' }));
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      page([
+        {
+          id: 8,
+          name: 'Classic pickup',
+          brand: null,
+          sensingTechnologies: [1],
+          magneticCoilConstruction: 1,
+          powerRequirement: 1,
+        },
+      ]),
+    );
+    await user.type(
+      screen.getByRole('combobox', { name: 'Pickup product 1' }),
+      'Classic',
+    );
+    await user.keyboard('{Enter}');
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'Classic pickup (Magnetic) (#8)',
+      }),
+    );
+    expect(screen.getByText('Classic pickup (Magnetic) (#8)')).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Pickup product 1' }),
+      ).toHaveAccessibleDescription(''),
+    );
   });
 
   it.each([

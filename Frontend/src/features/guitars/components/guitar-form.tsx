@@ -6,12 +6,10 @@ import { useNavigate } from 'react-router';
 import { revisionPath } from '@/config/paths';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
-import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { entityFieldHints } from '@/constants/entity-field-hints';
 import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
 import { getLuthiersQueryOptions } from '@/lib/entities/get-luthiers';
-import { getStringSetLookupQueryOptions } from '@/lib/entities/get-string-sets';
 import { draftOptions } from '@/lib/drafts';
 
 import { useSaveGuitar } from '../api/save-guitar';
@@ -23,7 +21,6 @@ import { guitarDefaultValues } from '../types/form-values';
 import { GuitarRelationshipField } from './guitar-relationship-field';
 import { GuitarSpecifications } from './guitar-specifications';
 import { GuitarMaterials } from './guitar-materials';
-import { GuitarPickupsField } from './guitar-pickups-field';
 
 export function GuitarForm({
   mode,
@@ -134,24 +131,6 @@ export function GuitarForm({
           initial={loaded}
           onTypeSelected={setHasType}
           committedCorrection={committedCorrection}
-        />
-        <GuitarPickupsField disabled={committedCorrection} />
-        <Controller<Values, 'stringSet'>
-          name="stringSet"
-          render={({ field, fieldState }) => (
-            <RelationshipPicker
-              label="Installed string set"
-              plural="string sets"
-              name={field.name}
-              onBlur={field.onBlur}
-              selectRef={field.ref}
-              onChange={field.onChange}
-              queryOptions={getStringSetLookupQueryOptions}
-              value={field.value}
-              fieldError={fieldState.error?.message}
-              disabled={committedCorrection}
-            />
-          )}
         />
         <GuitarMaterials
           initial={loaded}
