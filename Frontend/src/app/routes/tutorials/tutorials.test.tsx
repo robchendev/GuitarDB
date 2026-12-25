@@ -116,6 +116,7 @@ it('previews Markdown and publishes direct numeric tag IDs through the shared ed
           parentRevisionId: null,
           updatedAt: null,
           updatedBy: null,
+          updatedById: null,
           comment: 'Initial revision',
         }),
       );
@@ -187,6 +188,7 @@ it('saves and submits changed tutorial drafts with plaintext input', async () =>
           parentRevisionId: 11,
           updatedAt: null,
           updatedBy: null,
+          updatedById: null,
           comment: 'Remove tag',
         }),
       );
@@ -291,6 +293,7 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
     parentRevisionId: 11,
     updatedAt: null,
     updatedBy: null,
+    updatedById: null,
   };
   const older = {
     ...newer,
