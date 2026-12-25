@@ -30,6 +30,7 @@ export function EntityForm<
 >({
   label,
   mode,
+  revisionVersion,
   id,
   schema,
   defaultValues,
@@ -47,6 +48,7 @@ export function EntityForm<
 }: {
   label: string;
   mode: EditorMode;
+  revisionVersion: number | null;
   id: number | null;
   schema: z.ZodType<Output, Input>;
   defaultValues: DefaultValues<Input> & { name: string };
@@ -111,7 +113,9 @@ export function EntityForm<
     mode === 'create'
       ? `${action} ${subject}`
       : mode === 'revision'
-        ? `Edit revision: ${defaultValues.name}`
+        ? revisionVersion === null
+          ? `Edit draft revision of ${defaultValues.name}`
+          : `Edit revision v${revisionVersion} of ${defaultValues.name}`
         : `Edit ${defaultValues.name}`;
   return (
     <FormProvider {...form}>

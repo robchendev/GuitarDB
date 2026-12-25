@@ -51,6 +51,7 @@ export function GuitaristForm({
     <EntityForm<Values>
       label="Guitarist"
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       revertVersion={revertVersion}
       id={id}
       schema={formSchema}

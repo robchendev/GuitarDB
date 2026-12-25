@@ -32,6 +32,7 @@ export function LuthierForm({
     <EntityForm<Values>
       label="Luthier"
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       revertVersion={revertVersion}
       id={id}
       schema={formSchema}

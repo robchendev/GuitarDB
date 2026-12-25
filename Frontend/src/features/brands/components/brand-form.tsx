@@ -32,6 +32,7 @@ export function BrandForm({
     <EntityForm<Values>
       label="Brand"
       mode={mode}
+      revisionVersion={loaded && 'version' in loaded ? loaded.version : null}
       revertVersion={revertVersion}
       id={id}
       schema={formSchema}
