@@ -161,4 +161,5 @@ export const revision = {
   updatedAt: null,
   updatedBy: null,
   updatedById: null,
+  isModerated: false,
 };

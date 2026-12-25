@@ -214,10 +214,7 @@ export function EntityRevisionView<R extends EntityRevision>({
             )}
             {' · '}
             {newer.status}
-            {newer.status === 'Committed' &&
-              newer.updatedById != null &&
-              newer.updatedById !== newer.createdById &&
-              ' · Moderated'}
+            {newer.isModerated && ' · Edited by moderators'}
             {ready && revertible && (
               <>
                 {' · '}

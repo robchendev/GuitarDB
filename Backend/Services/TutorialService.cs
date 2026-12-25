@@ -38,25 +38,25 @@ public class TutorialService(
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateInitialRevisionAsync(TutorialCreateRevisionDto input, RevisionActor actor,
     CancellationToken ct = default)
     => await (await revisions.SubmitAsync(content, null, input, actor, ct))
-      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId));
+      .LoadAsync(id => repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor));
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> CreateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor,
     CancellationToken ct = default)
   {
     if (await repository.GetByIdAsync(id, actor.UserId) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Tutorial not found.");
     return await (await revisions.SubmitAsync(content, id, input, actor, ct))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor));
   }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> UpdateRevisionAsync(int id, TutorialCreateRevisionDto input, RevisionActor actor,
     CancellationToken ct = default)
   {
-    if (await repository.GetRevisionSnapshotAsync(id, actor.UserId) == null)
+    if (await repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor) == null)
       return ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Private draft not found.");
     return await (await revisions.EditAsync(content, id, input, actor, ct))
-      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId));
+      .LoadAsync(revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor));
   }
   public async Task<ServiceResult<TutorialRevisionSnapshotDto>> GetRevisionSnapshotAsync(int id, RevisionActor actor)
-    => await repository.GetRevisionSnapshotAsync(id, actor.UserId) is { } snapshot
+    => await repository.GetRevisionSnapshotAsync(id, actor.UserId).ForViewerAsync(actor) is { } snapshot
       ? ServiceResult<TutorialRevisionSnapshotDto>.Success(200, snapshot)
       : ServiceResult<TutorialRevisionSnapshotDto>.Failure(404, "Revision not found.");
   public async Task<ServiceResult<RevisionHistory>> GetRevisionExcerptsAsync(RevisionParams parameters, int id, RevisionActor actor)
@@ -68,7 +68,7 @@ public class TutorialService(
   }
   public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int left, int right, int id, RevisionActor actor)
     => RevisionDiffReader.ReadAsync(left, right, id, content.EntityType,
-      revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId),
+      revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor),
       snapshot => snapshot.TutorialId, CalculateDiff);
   private static RevisionDiffDto CalculateDiff(int id, TutorialRevisionSnapshotDto old, TutorialRevisionSnapshotDto next)
   {

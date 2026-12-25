@@ -206,6 +206,7 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
         Status = r.Status.ToString(),
         Version = r.Version,
         ParentRevisionId = r.ParentRevisionId,
+        IsModerated = r.UpdatedById.HasValue && r.UpdatedById != r.CreatedById,
         CreatedAt = r.CreatedAt,
         UpdatedAt = r.UpdatedAt,
         CreatedBy = r.CreatedBy == null ? null : r.CreatedBy.UserName
@@ -225,15 +226,16 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       statuses.Add(status);
     }
     return ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200,
-      await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses, actor.UserId == userId));
+      await metadataRepository.GetUserRevisionMetadatasAsync(parameters, userId, statuses, actor, actor.UserId == userId));
   }
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(RevisionParams parameters, int userId)
-    => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId);
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetCommittedRevisionMetadatasAsync(
+    RevisionParams parameters, int userId, RevisionActor actor)
+    => metadataRepository.GetCommittedRevisionMetadatasAsync(parameters, userId, actor);
 
   public async Task<ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>> GetDraftsAsync(RevisionParams parameters, RevisionActor actor)
     => actor.UserId is int id
-      ? ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, await metadataRepository.GetDraftsAsync(parameters, id))
+      ? ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Success(200, await metadataRepository.GetDraftsAsync(parameters, id, actor))
       : ServiceResult<PagedList<RevisionMetadataWithEntityIdentifierDto>>.Failure(401, "Sign in to continue.");
 
   public Task<ServiceResult<int>> DiscardDraftAsync(int id, uint rowVersion, RevisionActor actor)
@@ -246,8 +248,8 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       return ServiceResult<int>.Success(200, id);
     });
 
-  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters)
-    => metadataRepository.GetRecentChangesAsync(parameters);
+  public Task<PagedList<RevisionMetadataWithEntityIdentifierDto>> GetRecentChangesAsync(RevisionParams parameters, RevisionActor actor)
+    => metadataRepository.GetRecentChangesAsync(parameters, actor);
 
   private Task<RevisionMetadata?> LatestAsync(IRevisionIdentitySource source, int entityId)
     => EntityRevisions(source, entityId).Where(r => r.Status == RevisionStatus.Committed)

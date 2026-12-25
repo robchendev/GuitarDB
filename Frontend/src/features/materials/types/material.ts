@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { revisionMetadataSchema } from '@/types/revisions';
+import { revisionSnapshotMetadataSchema } from '@/types/revisions';
 
 export const materialSchema = z.object({
   id: z.number().int().positive(),
@@ -12,7 +12,7 @@ export const materialSchema = z.object({
 export type MaterialResource = 'materials' | 'material-construction-grades';
 
 const revisionContent = materialSchema.extend({
-  ...revisionMetadataSchema.shape,
+  ...revisionSnapshotMetadataSchema.shape,
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),

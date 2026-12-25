@@ -33,6 +33,7 @@ const snapshot: EntityRevision = {
   parentRevisionId: null,
   createdBy: 'Author',
   createdById: 1,
+  isModerated: false,
   createdAt: '2026-11-20T09:00:00Z',
   updatedAt: null,
   rowVersion: 1,
