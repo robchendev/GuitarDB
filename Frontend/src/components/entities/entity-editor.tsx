@@ -14,6 +14,7 @@ import type {
   EntityRevision,
 } from '@/types/entities';
 import { routeId } from '@/utils/pagination';
+import { canModerate } from '@/utils/roles';
 
 import { QueryFeedback } from './query-feedback';
 
@@ -38,7 +39,7 @@ export function EntityEditor<
     : null;
   const id = routeId(mode === 'revision' ? params.revisionId : params.id);
   const entityId = routeId(params.id);
-  const { user, signInAgainFor } = useAuth();
+  const { user, roles, signInAgainFor } = useAuth();
   const ownerId = user?.id ?? signInAgainFor;
   const [generation, setGeneration] = useState(0);
   const editorKey = `${mode}-${id}-${sourceId}-${ownerId}-${generation}`;
@@ -71,6 +72,7 @@ export function EntityEditor<
     editorKey,
     record: recordData,
     revision: revisionData,
+    moderator: canModerate(roles),
   });
   const loadedRecord =
     (loaded.editorKey === editorKey ? loaded.record : undefined) ?? recordData;
@@ -82,7 +84,12 @@ export function EntityEditor<
     loadedRecord !== loaded.record ||
     loadedRevision !== loaded.revision
   )
-    setLoaded({ editorKey, record: loadedRecord, revision: loadedRevision });
+    setLoaded({
+      editorKey,
+      record: loadedRecord,
+      revision: loadedRevision,
+      moderator: canModerate(roles),
+    });
   let initial =
     mode === 'revision'
       ? loadedRevision
@@ -150,10 +157,22 @@ export function EntityEditor<
         />
       );
     }
-    if (snapshot.createdById !== ownerId || snapshot.status !== 'Draft') {
+    if (
+      !(
+        (snapshot.createdById === ownerId && snapshot.status === 'Draft') ||
+        (snapshot.status === 'Committed' &&
+          (user
+            ? canModerate(roles)
+            : signInAgainFor !== null && loaded.moderator))
+      )
+    ) {
       return (
         <ErrorPanel
-          error={new Error('Only the author can edit a private draft.')}
+          error={
+            new Error(
+              'Only the author can edit a private draft. Only moderators can edit a committed revision.',
+            )
+          }
         />
       );
     }

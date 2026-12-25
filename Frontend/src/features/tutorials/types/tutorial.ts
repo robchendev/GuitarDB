@@ -67,6 +67,7 @@ export const tutorialRevisionSchema = contentSchema.extend({
   tutorialId: z.number().int().positive().nullable(),
   rowVersion: z.number().int().nonnegative(),
   createdById: z.number().int().nullable(),
+  updatedById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
 });
 export type TutorialRevision = z.infer<typeof tutorialRevisionSchema>;
