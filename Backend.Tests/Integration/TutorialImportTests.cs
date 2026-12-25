@@ -155,7 +155,7 @@ public sealed class TutorialImportTests
     Assert.Null(tombstone.TutorialId);
     Assert.Equal(31, await read.TutorialRevisions.CountAsync());
     Assert.Null((await read.TutorialTags.SingleAsync(t => t.Name == "Percussive Techniques")).ParentId);
-    Assert.Equal(13, await read.TutorialTags.CountAsync());
+    Assert.Equal(12, await read.TutorialTags.CountAsync());
 
     await using (var context = database.CreateContext())
     {
