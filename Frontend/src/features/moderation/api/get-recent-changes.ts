@@ -5,7 +5,7 @@ import { revisionMetadataWithEntityIdentifierSchema } from '@/types/revisions';
 
 export function getRecentChangesQueryOptions(page: number) {
   return queryOptions({
-    queryKey: ['recent-changes', page],
+    queryKey: ['revisions', 'recent', page],
     queryFn: ({ signal }) =>
       requestPage(
         `revisions/recent?page=${page}&pageSize=20`,

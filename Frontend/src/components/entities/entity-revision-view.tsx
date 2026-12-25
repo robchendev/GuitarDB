@@ -158,6 +158,15 @@ export function EntityRevisionView<R extends EntityRevision>({
       label: entity.fieldLabels.comment,
       value: (revision) => <Paragraphs value={revision.comment} />,
     },
+    ...(older?.isModerated || newer.isModerated
+      ? [
+          {
+            label: 'Notes',
+            value: (revision: EntityRevision) =>
+              revision.isModerated ? 'This revision was moderated' : null,
+          },
+        ]
+      : []),
   ];
   const fields: EntityField<R>[] = [
     {
@@ -214,7 +223,6 @@ export function EntityRevisionView<R extends EntityRevision>({
             )}
             {' · '}
             {newer.status}
-            {newer.isModerated && ' · This revision was moderated'}
             {ready && revertible && (
               <>
                 {' · '}
