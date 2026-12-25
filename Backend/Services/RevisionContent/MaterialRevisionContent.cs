@@ -23,8 +23,12 @@ public class MaterialRevisionContent(DataContext context, MaterialRepository mat
 
   public int? GetEntityId(MaterialRevision revision) => revision.MaterialId;
 
-  public async Task<string?> ValidateAsync(MaterialCreateRevisionDto input, Material? entity)
-    => ValidateCharacters(input.Name, input.Description) ?? await ValidatePublishedNameAsync(input.Name, entity?.Id);
+  public Task<string?> ValidateAsync(MaterialCreateRevisionDto input, Material? entity)
+    => ValidateAsync(input, entity, false);
+
+  public async Task<string?> ValidateAsync(MaterialCreateRevisionDto input, Material? entity, bool isHistoricalRevision)
+    => ValidateCharacters(input.Name, input.Description)
+      ?? await ValidatePublishedNameAsync(input.Name, entity?.Id, isHistoricalRevision);
 
   public Task<string?> ValidateDraftAsync(MaterialCreateRevisionDto input, Material? entity)
     => Task.FromResult(ValidateCharacters(input.Name, input.Description));
@@ -32,12 +36,12 @@ public class MaterialRevisionContent(DataContext context, MaterialRepository mat
   public Task<string?> ValidateCommitAsync(MaterialRevision revision)
     => ValidatePublishedNameAsync(revision.Name, revision.MaterialId);
 
-  private async Task<string?> ValidatePublishedNameAsync(string name, int? entityId)
+  private async Task<string?> ValidatePublishedNameAsync(string name, int? entityId, bool isHistoricalRevision = false)
   {
     name = name.Trim();
     if (name.Length == 0 || name.Any(char.IsControl))
       return "Name must contain 1 to 100 characters without control characters.";
-    return await materials.NameExistsAsync(name, entityId) ? $"Material '{name}' already exists." : null;
+    return !isHistoricalRevision && await materials.NameExistsAsync(name, entityId) ? $"Material '{name}' already exists." : null;
   }
 
   private static string? ValidateCharacters(string name, string? description)

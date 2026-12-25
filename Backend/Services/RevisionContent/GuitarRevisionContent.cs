@@ -32,8 +32,12 @@ public class GuitarRevisionContent(
 
   public int? GetEntityId(GuitarRevision revision) => revision.GuitarId;
 
-  public async Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
-    => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id)
+  public Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity)
+    => ValidateAsync(input, entity, false);
+
+  public async Task<string?> ValidateAsync(GuitarCreateRevisionDto input, Guitar? entity, bool isHistoricalRevision)
+    => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id,
+        isHistoricalRevision: isHistoricalRevision)
       ?? await ValidateSpecificationsAsync(input.GuitarTypeId, input.GuitarBodyShapeId, input.GuitarBracingTypeId,
         input.NumberOfStrings, input.NumberOfFrets, input.ScaleLength, input.WeightGrams)
       ?? await ValidateMaterialsAsync(input)
@@ -106,7 +110,8 @@ public class GuitarRevisionContent(
     return null;
   }
 
-  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId, int? entityId, bool draft = false)
+  private async Task<string?> ValidateContentAsync(string name, string? countryId, int? brandId, int? luthierId,
+    int? entityId, bool draft = false, bool isHistoricalRevision = false)
   {
     if (!draft && string.IsNullOrWhiteSpace(name))
       return "Name must be provided";
@@ -114,7 +119,7 @@ public class GuitarRevisionContent(
       return $"Country ID {countryId} does not exist.";
     if (brandId != null && !await brands.ExistsByIdAsync(brandId.Value))
       return $"Brand ID {brandId} does not exist.";
-    if (!draft && await guitars.ExistsAsync(new GuitarExistsParams
+    if (!draft && !isHistoricalRevision && await guitars.ExistsAsync(new GuitarExistsParams
     {
       Name = name,
       BrandId = brandId,
