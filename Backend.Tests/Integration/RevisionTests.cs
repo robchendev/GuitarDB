@@ -151,5 +151,72 @@ public sealed class RevisionTests : ApiTest
       new { name = "", comment = "Invalid" }, Ct), HttpStatusCode.BadRequest);
   }
 
+  [Theory]
+  [InlineData("brands", "brandId")]
+  [InlineData("luthiers", "luthierId")]
+  public async Task Maker_websites_persist_in_order_across_revisions_and_reject_invalid_urls(string type, string key)
+  {
+    using var author = await Member();
+    var initialUrls = new[] { "https://primary.example.test", "https://secondary.example.test" };
+    var first = await Submit(author, type, new
+    {
+      name = "Maker with websites",
+      comment = "Initial websites",
+      websites = initialUrls
+    });
+    var id = first.GetProperty(key).GetInt32();
+    var firstRevId = first.GetProperty("id").GetInt32();
+    var live = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/{id}", Ct));
+    Assert.Equal(initialUrls, live.GetProperty("websites").EnumerateArray().Select(u => u.GetString()));
+
+    var reorderedUrls = new[] { "https://secondary.example.test", "https://primary.example.test", "https://twitch.tv/maker" };
+    var second = await Submit(author, type, new
+    {
+      name = "Maker with websites",
+      comment = "Reorder and add website",
+      websites = reorderedUrls,
+      baseRevisionId = firstRevId
+    }, id);
+    var secondRevId = second.GetProperty("id").GetInt32();
+    live = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/{id}", Ct));
+    Assert.Equal(reorderedUrls, live.GetProperty("websites").EnumerateArray().Select(u => u.GetString()));
+
+    var historical = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/revisions/{firstRevId}", Ct));
+    Assert.Equal(initialUrls, historical.GetProperty("websites").EnumerateArray().Select(u => u.GetString()));
+
+    var diff = await Read<JsonElement>(await Anonymous.GetAsync(
+      $"/api/{type}/{id}/revisions/diff?revisionId1={firstRevId}&revisionId2={secondRevId}", Ct));
+    var websiteDiff = diff.GetProperty("changes").GetProperty("websites");
+    Assert.Equal(initialUrls, websiteDiff.GetProperty("old").EnumerateArray().Select(u => u.GetString()));
+    Assert.Equal(reorderedUrls, websiteDiff.GetProperty("new").EnumerateArray().Select(u => u.GetString()));
+
+    await Status(await author.PostAsJsonAsync($"/api/{type}/{id}/revisions", new
+    {
+      name = "Maker with websites",
+      comment = "Invalid url",
+      websites = new[] { "ftp://invalid.example.test" },
+      baseRevisionId = secondRevId
+    }, Ct), HttpStatusCode.BadRequest);
+    await Status(await author.PostAsJsonAsync($"/api/{type}/{id}/revisions", new
+    {
+      name = "Maker with websites",
+      comment = "Too many urls",
+      websites = Enumerable.Range(0, 11).Select(i => $"https://site{i}.example.test").ToArray(),
+      baseRevisionId = secondRevId
+    }, Ct), HttpStatusCode.BadRequest);
+
+    var cleared = await Submit(author, type, new
+    {
+      name = "Maker with websites",
+      comment = "Clear websites",
+      websites = Array.Empty<string>(),
+      baseRevisionId = secondRevId
+    }, id);
+    live = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/{id}", Ct));
+    Assert.Empty(live.GetProperty("websites").EnumerateArray());
+    var clearedSnapshot = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{type}/revisions/{cleared.GetProperty("id")}", Ct));
+    Assert.Empty(clearedSnapshot.GetProperty("websites").EnumerateArray());
+  }
+
   private static CancellationToken Ct => TestContext.Current.CancellationToken;
 }

@@ -215,4 +215,62 @@ public sealed class RevisionDiffTests : IDisposable
     Assert.Null(result.Data);
     Assert.Contains("cannot be compared with itself", result.Message);
   }
+
+  [Fact]
+  public async Task Website_changes_and_reordering_are_reported_in_brand_and_luthier_diffs()
+  {
+    var olderBrand = Snapshot(10);
+    var newerBrand = Snapshot(20);
+    newerBrand.ParentRevisionId = olderBrand.Id;
+    olderBrand.Websites = ["https://one.example.test", "https://two.example.test"];
+    newerBrand.Websites = ["https://two.example.test", "https://one.example.test"];
+
+    var brandResult = await Service(olderBrand, newerBrand).GetRevisionDiffAsync(10, 20, 7, Actor);
+    Assert.True(brandResult.IsSuccess, brandResult.Message);
+    var brandChange = Assert.IsType<RevisionDiffDto>(brandResult.Data).Changes["websites"];
+    Assert.Equal(olderBrand.Websites, brandChange.Old);
+    Assert.Equal(newerBrand.Websites, brandChange.New);
+
+    newerBrand.Websites = [.. olderBrand.Websites];
+    var unchangedBrand = await Service(olderBrand, newerBrand).GetRevisionDiffAsync(10, 20, 7, Actor);
+    Assert.True(unchangedBrand.IsSuccess, unchangedBrand.Message);
+    Assert.DoesNotContain("websites", Assert.IsType<RevisionDiffDto>(unchangedBrand.Data).Changes.Keys);
+
+    var luthierRepo = new Mock<ILuthierRepository>(MockBehavior.Strict);
+    var olderLuthier = new LuthierRevisionSnapshotDto
+    {
+      Id = 10,
+      LuthierId = 7,
+      Name = "Maker",
+      Status = nameof(RevisionStatus.Draft),
+      CreatedAt = Epoch,
+      CreatedBy = "Author",
+      Comment = "Initial",
+      Websites = ["https://maker.example.test"]
+    };
+    var newerLuthier = new LuthierRevisionSnapshotDto
+    {
+      Id = 20,
+      LuthierId = 7,
+      ParentRevisionId = 10,
+      Name = "Maker",
+      Status = nameof(RevisionStatus.Draft),
+      CreatedAt = Epoch,
+      CreatedBy = "Author",
+      Comment = "Add website",
+      Websites = ["https://maker.example.test", "https://shop.example.test"]
+    };
+    luthierRepo.Setup(r => r.GetRevisionSnapshotAsync(It.IsAny<int>(), 42))
+      .ReturnsAsync((int id, int? _) => new[] { olderLuthier, newerLuthier }.SingleOrDefault(s => s.Id == id));
+    var luthierService = new LuthierService(luthierRepo.Object, context,
+      new Mock<IRevisionService>(MockBehavior.Strict).Object,
+      new LuthierRevisionContent(context, luthierRepo.Object, new Mock<ICountryRepository>(MockBehavior.Strict).Object),
+      NullLogger<LuthierService>.Instance);
+
+    var luthierResult = await luthierService.GetRevisionDiffAsync(10, 20, 7, Actor);
+    Assert.True(luthierResult.IsSuccess, luthierResult.Message);
+    var luthierChange = Assert.IsType<RevisionDiffDto>(luthierResult.Data).Changes["websites"];
+    Assert.Equal(olderLuthier.Websites, luthierChange.Old);
+    Assert.Equal(newerLuthier.Websites, luthierChange.New);
+  }
 }
