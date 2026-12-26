@@ -31,14 +31,23 @@ Read `scripts/agent-tools.sources.json` for pins and licenses; reload client dis
 
 ## Conventions
 
-Implement the requested behavior directly. Do not add speculative conditionals, feature flags, optional parameters, guards, fallbacks, or compatibility paths for hypothetical future needs. Every additional path creates behavior that contributors must understand, test, debug, and preserve. An unused option can also mislead a later agent into treating an unrequested behavior as intentional product design.
+Apply YAGNI: build only what current requirements and existing callers need. Do not add abstractions, options, or dependencies for hypothetical future uses.
+
+Do not add speculative conditionals, feature flags, optional parameters, guards, fallbacks, or compatibility paths for hypothetical future needs. Every additional path creates behavior that contributors must understand, test, debug, and preserve. An unused option can also mislead a later agent into treating an unrequested behavior as intentional product design.
 
 Before adding a branch, identify the current requirement or demonstrated failure in a supported workflow that requires it. Before making behavior configurable, identify the existing use cases that require different behavior. If all callers need the same behavior, implement that behavior unconditionally.
 
+- Fix the underlying problem instead of adding workarounds that create more maintenance.
+- Use the simplest solution that meets the current requirements.
+- Give meaningful limits and repeated domain values named constants. Keep ordinary numeric literals when their meaning is clear.
+- Choose names that explain their purpose; do not shorten them at the expense of clarity.
+- Prefer clear code and names. Comment only where the reason would otherwise be difficult to understand.
+- Investigate findings before fixing them. Limit changes to the requested work and problems it introduces; record unrelated findings in an untracked local `preexisting-problems-<suffix>.md` file.
+- Match validation to the change. Use functional tests and local API or headless UI checks for affected behavior; documentation-only edits need documentation checks.
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
 - You are NOT allowed to make up terms for things that already exist!
 - Use "Catalog" as an entity label only for non-revisable entities. Refer to Guitar, Guitarist, Brand, Luthier, and their revisions by entity name or as "revisable entities".
-- Document current behavior and requirements directly; keep removed-feature explanations in commit and PR history.
+- Document current behavior and requirements directly. Omit compatibility warnings, limitation commentary, and explanations of removed or unimplemented behavior.
 - Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
 - Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
 - Before adding user-facing instructional copy, including form hints, helper text, and instructional tooltips, show the exact wording to the repository owner and wait for explicit approval.
