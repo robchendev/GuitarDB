@@ -16,23 +16,23 @@ internal static class SeedData
 {
   public static async Task InitializeAsync(DataContext context, IServiceProvider services, User admin)
   {
-    var brands = new Dictionary<string, Brand>(StringComparer.Ordinal);
+    var brandIds = new Dictionary<string, int>(StringComparer.Ordinal);
     foreach (var input in await Seed.LoadSeedDataAsync<BrandCreateRevisionDto>("Brands.json"))
-      brands.Add(input.Name, await AddBaselineAsync<Brand, BrandRevision, BrandCreateRevisionDto>(context, services, input));
+      brandIds.Add(input.Name, (await AddBaselineAsync<Brand, BrandRevision, BrandCreateRevisionDto>(context, services, input)).Id);
 
-    var luthiers = new Dictionary<string, Luthier>(StringComparer.Ordinal);
+    var luthierIds = new Dictionary<string, int>(StringComparer.Ordinal);
     foreach (var input in await Seed.LoadSeedDataAsync<LuthierCreateRevisionDto>("Luthiers.json"))
-      luthiers.Add(input.Name, await AddBaselineAsync<Luthier, LuthierRevision, LuthierCreateRevisionDto>(context, services, input));
+      luthierIds.Add(input.Name, (await AddBaselineAsync<Luthier, LuthierRevision, LuthierCreateRevisionDto>(context, services, input)).Id);
 
     foreach (var input in await Seed.LoadSeedDataAsync<StringSetSeed>("StringSets.json"))
     {
-      input.BrandId = brands[input.BrandName].Id;
+      input.BrandId = brandIds[input.BrandName];
       await AddBaselineAsync<StringSet, StringSetRevision, StringSetCreateRevisionDto>(context, services, input);
     }
 
     foreach (var input in await Seed.LoadSeedDataAsync<PickupSeed>("Pickups.json"))
     {
-      input.BrandId = brands[input.BrandName].Id;
+      input.BrandId = brandIds[input.BrandName];
       await AddBaselineAsync<Pickup, PickupRevision, PickupCreateRevisionDto>(context, services, input);
     }
 
@@ -44,14 +44,14 @@ internal static class SeedData
     var pickupIds = await context.Pickups.ToDictionaryAsync(pickup => pickup.Name, pickup => pickup.Id);
     var stringSetIds = await context.StringSets.ToDictionaryAsync(strings => strings.Name, strings => strings.Id);
     var tunerIds = await context.TunerMachineHeads.ToDictionaryAsync(tuner => tuner.Name, tuner => tuner.Id);
-    var guitars = new Dictionary<string, Guitar>(StringComparer.Ordinal);
+    var guitarIds = new Dictionary<string, int>(StringComparer.Ordinal);
     foreach (var seed in await Seed.LoadSeedDataAsync<JsonObject>("Guitars.json"))
     {
       if (!seed.Remove("GuitarType", out var guitarType))
         throw new InvalidOperationException("Every guitar seed requires a guitar type.");
       seed["guitarType"] = guitarType;
-      Resolve(seed, "BrandName", "BrandId", brands.ToDictionary(pair => pair.Key, pair => pair.Value.Id));
-      Resolve(seed, "LuthierName", "LuthierId", luthiers.ToDictionary(pair => pair.Key, pair => pair.Value.Id));
+      Resolve(seed, "BrandName", "BrandId", brandIds);
+      Resolve(seed, "LuthierName", "LuthierId", luthierIds);
       Resolve(seed, "BodyShape", "GuitarBodyShapeId", bodyShapes);
       Resolve(seed, "BracingType", "GuitarBracingTypeId", bracingTypes);
       Resolve(seed, "StringSetName", "StringSetId", stringSetIds);
@@ -68,13 +68,13 @@ internal static class SeedData
       {
         PropertyNameCaseInsensitive = true
       }) ?? throw new InvalidOperationException("Invalid guitar seed.");
-      guitars.Add(input.Name, await AddBaselineAsync<Guitar, GuitarRevision, GuitarCreateRevisionDto>(context, services, input));
+      guitarIds.Add(input.Name, (await AddBaselineAsync<Guitar, GuitarRevision, GuitarCreateRevisionDto>(context, services, input)).Id);
     }
 
     foreach (var input in await Seed.LoadSeedDataAsync<GuitaristSeed>("Guitarists.json"))
     {
-      input.Guitars = input.GuitarNames.Select(name => new GuitaristGuitarInput { GuitarId = guitars[name].Id }).ToList();
-      input.Luthiers = input.LuthierNames.Select(name => new GuitaristLuthierInput { LuthierId = luthiers[name].Id }).ToList();
+      input.Guitars = input.GuitarNames.Select(name => new GuitaristGuitarInput { GuitarId = guitarIds[name] }).ToList();
+      input.Luthiers = input.LuthierNames.Select(name => new GuitaristLuthierInput { LuthierId = luthierIds[name] }).ToList();
       await AddBaselineAsync<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto>(context, services, input);
     }
 
