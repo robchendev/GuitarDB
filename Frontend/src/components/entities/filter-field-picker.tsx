@@ -17,6 +17,7 @@ import type {
   FilterCondition,
   FilterField,
   FilterOption,
+  FilterValue,
 } from '@/types/entity-filters';
 
 import styles from './filter-tree-search.module.css';
@@ -24,13 +25,54 @@ import styles from './filter-tree-search.module.css';
 type Entry = FilterCategory | FilterField;
 
 function FieldValues({
-  field: { label, Options, valueType, showIds = true },
+  field: { label, Options, valueType, values, showIds = true },
   onSelect,
 }: {
   field: FilterField;
-  onSelect: (value: FilterOption['id']) => void;
+  onSelect: (value: FilterValue) => void;
 }) {
   const [query, setQuery] = useState<string | null>(null);
+  const [number, setNumber] = useState('');
+  const numericInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    numericInput.current?.focus();
+  }, []);
+  if (valueType === 'boolean')
+    return (
+      <div>
+        {values?.map(({ id, name }) => (
+          <button key={String(id)} type="button" onClick={() => onSelect(id)}>
+            {name}
+          </button>
+        ))}
+      </div>
+    );
+  if (valueType === 'number' || valueType === 'integer')
+    return (
+      <label>
+        {label}
+        <input
+          type="number"
+          min="0"
+          step={valueType === 'integer' ? '1' : 'any'}
+          value={number}
+          ref={numericInput}
+          onChange={(event) => setNumber(event.currentTarget.value)}
+        />
+        <button
+          type="button"
+          disabled={
+            !number ||
+            !Number.isFinite(Number(number)) ||
+            Number(number) < 0 ||
+            (valueType === 'integer' && !Number.isInteger(Number(number)))
+          }
+          onClick={() => onSelect(Number(number))}
+        >
+          Add
+        </button>
+      </label>
+    );
   if (valueType === 'date')
     return (
       <label>
@@ -241,11 +283,41 @@ export function FilterFieldPicker({
         </nav>
       )}
       {field ? (
-        <FieldValues
-          key={field.key}
-          field={field}
-          onSelect={(value) => onSelect({ field: field.key, value })}
-        />
+        <div>
+          <FieldValues
+            key={field.key}
+            field={field}
+            onSelect={(value) => onSelect({ field: field.key, value })}
+          />
+          {field.valueType !== 'date' && !field.equalityOnly && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  onSelect({
+                    field: field.key,
+                    value: null,
+                    comparison: 'isNull',
+                  })
+                }
+              >
+                Unknown
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onSelect({
+                    field: field.key,
+                    value: null,
+                    comparison: 'isNotNull',
+                  })
+                }
+              >
+                Known
+              </button>
+            </>
+          )}
+        </div>
       ) : (
         <div ref={choices} className={styles.pickerChoices}>
           {path.length === 0 && allowGroup && (

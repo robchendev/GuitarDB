@@ -6,6 +6,7 @@ import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { TextInput } from '@/components/ui/form/text-input';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 import { getStringSetLookupQueryOptions } from '@/lib/entities/get-string-sets';
+import { getTunerMachineHeadLookupQueryOptions } from '@/lib/entities/get-tuner-machine-heads';
 
 import {
   guitarFieldLabels,
@@ -287,6 +288,23 @@ export function GuitarSpecifications({
                 selectRef={field.ref}
                 onChange={field.onChange}
                 queryOptions={getStringSetLookupQueryOptions}
+                value={field.value}
+                fieldError={fieldState.error?.message}
+                disabled={committedCorrection}
+              />
+            )}
+          />
+          <Controller<Values, 'tunerMachineHead'>
+            name="tunerMachineHead"
+            render={({ field, fieldState }) => (
+              <RelationshipPicker
+                label="Installed tuner machine head"
+                plural="tuner machine heads"
+                name={field.name}
+                onBlur={field.onBlur}
+                selectRef={field.ref}
+                onChange={field.onChange}
+                queryOptions={getTunerMachineHeadLookupQueryOptions}
                 value={field.value}
                 fieldError={fieldState.error?.message}
                 disabled={committedCorrection}

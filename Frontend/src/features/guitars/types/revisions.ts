@@ -4,6 +4,7 @@ import { revisionSnapshotMetadataSchema } from '@/types/revisions';
 
 import { catalogExcerptSchema } from '@/types/catalog';
 import { stringSetExcerptSchema } from '@/types/string-set';
+import { tunerMachineHeadExcerptSchema } from '@/types/tuner-machine-head';
 
 import {
   acousticGuitarSchema,
@@ -67,6 +68,7 @@ export const guitarDiffSchema = z.object({
     weightGrams: change(z.number().int()).optional(),
     pickups: change(z.array(pickupInstallationSchema)).optional(),
     stringSet: change(stringSetExcerptSchema).optional(),
+    tunerMachineHead: change(tunerMachineHeadExcerptSchema).optional(),
     fingerboardMaterial: change(catalogExcerptSchema).optional(),
     fingerboardMaterialConstructionGrade:
       change(catalogExcerptSchema).optional(),

@@ -2,15 +2,28 @@ import type { ComponentType, ReactNode } from 'react';
 
 import type { PageParams } from './pagination';
 
-export type FilterValue = number | string;
-export type FilterCondition = { field: string; value: FilterValue };
+export type FilterValue = number | string | boolean | null;
+export type FilterComparison =
+  | 'eq'
+  | 'ne'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'isNull'
+  | 'isNotNull';
+export type FilterCondition = {
+  field: string;
+  value: FilterValue;
+  comparison?: FilterComparison;
+};
 export type FilterGroup = {
   operator: 'and' | 'or';
   items: (FilterCondition | FilterGroup)[];
 };
 
 export type FilterOption = {
-  id: FilterValue;
+  id: number | string;
   name: string;
   brand?: string | null | undefined;
   group?: string;
@@ -35,7 +48,16 @@ export type FilterOptionsProps = {
 export type FilterField = {
   key: string;
   label: string;
-  valueType: 'id' | 'country' | 'date';
+  valueType:
+    | 'id'
+    | 'country'
+    | 'date'
+    | 'number'
+    | 'integer'
+    | 'enum'
+    | 'boolean';
+  values?: readonly { id: FilterValue; name: string }[];
+  equalityOnly?: boolean;
   pickerLabel?: string;
   showIds?: boolean;
   quick?: boolean;

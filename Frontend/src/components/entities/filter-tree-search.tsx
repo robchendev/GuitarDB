@@ -4,6 +4,7 @@ import { MdClose, MdExpandMore } from 'react-icons/md';
 import actions from '@/components/ui/actions.module.css';
 import {
   countFilterItems,
+  filterComparisons,
   maxFilterDepth,
   maxFilterItems,
   type FilterTreeState,
@@ -95,17 +96,78 @@ function FilterGroup({
     const item = group.items[index];
     return (
       <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
-        <FilterLookup
-          definition={definition}
-          value={item && 'field' in item ? item.value : null}
-          onChange={(value) => {
-            if (value === null && typeof key === 'number') focusGroupControl();
-            changeItem(
-              index,
-              value === null ? null : { field: definition.key, value },
-            );
-          }}
-        />
+        {item && 'field' in item && definition.valueType !== 'date' && (
+          <FilterSelect
+            aria-label={`${definition.label} comparison`}
+            value={item.comparison ?? 'eq'}
+            onChange={(event) => {
+              const comparison = filterComparisons(definition).find(
+                ([key]) => key === event.currentTarget.value,
+              )?.[0];
+              if (!comparison) return;
+              changeItem(index, {
+                ...item,
+                comparison,
+                value:
+                  comparison === 'isNull' || comparison === 'isNotNull'
+                    ? null
+                    : item.value,
+              });
+            }}
+          >
+            {filterComparisons(definition)
+              .filter(
+                ([key]) =>
+                  item.value !== null ||
+                  key === 'isNull' ||
+                  key === 'isNotNull',
+              )
+              .map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+          </FilterSelect>
+        )}
+        {item &&
+        'field' in item &&
+        (item.comparison === 'isNull' || item.comparison === 'isNotNull') ? (
+          <>
+            <span>{definition.label}</span>
+            <button
+              type="button"
+              className={actions.secondary}
+              aria-label={`Remove ${definition.label} filter`}
+              onClick={() => {
+                focusGroupControl();
+                changeItem(index, null);
+              }}
+            >
+              <MdClose aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <FilterLookup
+            definition={definition}
+            value={item && 'field' in item ? item.value : null}
+            onChange={(value) => {
+              if (value === null && typeof key === 'number')
+                focusGroupControl();
+              changeItem(
+                index,
+                value === null
+                  ? null
+                  : {
+                      field: definition.key,
+                      value,
+                      ...(item && 'field' in item && item.comparison
+                        ? { comparison: item.comparison }
+                        : {}),
+                    },
+              );
+            }}
+          />
+        )}
         {typeof key === 'number' && item && 'field' in item && (
           <button
             type="button"

@@ -10,6 +10,7 @@ import type {
   FilterField,
   FilterOption,
   FilterOptionsProps,
+  FilterValue,
 } from '@/types/entity-filters';
 import { matchesLookup } from '@/utils/lookup';
 
@@ -94,3 +95,90 @@ export const countryFilter = cachedFilter(
   (countries) => countries,
   true,
 );
+
+export function choiceFilter(
+  key: string,
+  label: string,
+  labels: Readonly<Record<number, string>>,
+): FilterField {
+  return staticFilter(
+    key,
+    label,
+    'enum',
+    Object.entries(labels).map(([id, name]) => ({ id: Number(id), name })),
+  );
+}
+
+export function booleanFilter(key: string, label: string): FilterField {
+  return staticFilter(key, label, 'boolean', [
+    { id: true, name: 'Yes' },
+    { id: false, name: 'No' },
+  ]);
+}
+
+export function numberFilter(
+  key: string,
+  label: string,
+  integer = false,
+): FilterField {
+  return staticFilter(key, label, integer ? 'integer' : 'number', []);
+}
+
+function staticFilter(
+  key: string,
+  label: string,
+  valueType: FilterField['valueType'],
+  values: { id: FilterValue; name: string }[],
+): FilterField {
+  function Options({ query, value, children }: FilterOptionsProps) {
+    const options: FilterOption[] = values.flatMap(({ id, name }) =>
+      typeof id === 'number' || typeof id === 'string' ? [{ id, name }] : [],
+    );
+    return children({
+      results:
+        query === null
+          ? undefined
+          : options.filter((option) => matchesLookup(option, query)),
+      name: values.find((option) => option.id === value)?.name,
+      pending: false,
+      error: null,
+      selectedError: null,
+      selectedResolved: true,
+    });
+  }
+  return { key, label, valueType, values, showIds: false, Options };
+}
+
+export function productFilter<TData, TKey extends QueryKey>(
+  key: string,
+  label: string,
+  queryOptions: (name: string) => UseQueryOptions<TData, Error, TData, TKey>,
+  read: (data: TData) => readonly FilterOption[],
+): FilterField {
+  function Options({ open, query, value, children }: FilterOptionsProps) {
+    const results = useQuery({
+      ...queryOptions(query ?? ''),
+      enabled: open && query !== null,
+    });
+    const selected = useQuery({
+      ...queryOptions(`#${value}`),
+      enabled: value !== null,
+    });
+    return children({
+      results: results.data === undefined ? undefined : [...read(results.data)],
+      name:
+        selected.data === undefined
+          ? undefined
+          : read(selected.data).find((option) => option.id === value)?.name,
+      pending: results.isFetching,
+      error: results.error,
+      selectedError: selected.error,
+      selectedResolved: selected.isSuccess,
+      retry: () => {
+        if (results.isError) void results.refetch();
+        if (selected.isError) void selected.refetch();
+      },
+    });
+  }
+  return { key, label, valueType: 'id', Options };
+}

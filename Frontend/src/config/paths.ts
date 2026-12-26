@@ -57,6 +57,13 @@ export function stringSetRevisionPath(snapshot: StringSetRevisionReference) {
   return `/string-sets/${snapshot.stringSetId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
+export function tunerMachineHeadRevisionPath(snapshot: {
+  tunerMachineHeadId: number | null;
+  id: number;
+}) {
+  return `/tuner-machine-heads/${snapshot.tunerMachineHeadId ?? 'new'}/revisions/${snapshot.id}`;
+}
+
 export function guitaristRevisionPath(snapshot: GuitaristRevisionReference) {
   return `/guitarists/${snapshot.guitaristId ?? 'new'}/revisions/${snapshot.id}`;
 }
@@ -73,9 +80,10 @@ export function safeRedirect(value: string | null) {
     /^\/guitars\/[1-9]\d*\/reviews\/[1-9]\d*\/?$/,
     /^\/brands(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
-    /^\/(?:materials|material-construction-grades)(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/(?:materials|material-construction-grades)(?:\/(?:[1-9]\d*|new)(?:\/revisions(?:\/[1-9]\d*(?:\/[1-9]\d*)?)?)?)?\/?$/,
     /^\/pickups(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/string-sets(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
+    /^\/tuner-machine-heads(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitarists(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/users(?:\/[a-zA-Z0-9-]{1,20}(?:\/(?:contributions|revisions|sound-profile-votes|forum-posts|reviews))?)?\/?$/,
     /^\/drafts\/?$/,
@@ -84,7 +92,7 @@ export function safeRedirect(value: string | null) {
     /^\/notifications\/?$/,
     /^\/moderation\/?$/,
     /^\/settings(?:\/guitarist-link)?\/?$/,
-    /^\/admin(?:\/(?:users|guitars|server-error))?\/?$/,
+    /^\/admin(?:\/(?:users|guitars|server-error|materials|material-construction-grades|guitar-body-shapes|guitar-bracing-types))?\/?$/,
     /^\/admin\/verifications\/?$/,
   ];
   if (

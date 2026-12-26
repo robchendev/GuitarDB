@@ -43,6 +43,48 @@ describe('guitar submission', () => {
     );
   });
 
+  it('clears the installed tuner without changing the guitar locking or ratio fields', async () => {
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          baseRevisionId: 10,
+          tunerMachineHead: {
+            id: 8,
+            name: '510',
+            brand: { id: 3, name: 'Gotoh' },
+          },
+          lockingTuners: true,
+          tunerGearRatio: 18.5,
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+      '/guitars/7/edit',
+    );
+    expect(screen.getByText(/Gotoh 510/)).toBeVisible();
+    await user.click(
+      screen.getByRole('combobox', { name: 'Installed tuner machine head' }),
+    );
+    await user.keyboard('{Backspace}{Escape}');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Remove tuner relation',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      tunerMachineHeadId: null,
+      lockingTuners: true,
+      tunerGearRatio: 18.5,
+      baseRevisionId: 10,
+    });
+  });
+
   it.each(['revoked', 'paused', 'locked'] as const)(
     'saves a private draft while %s publication is blocked',
     async (restriction) => {

@@ -21,6 +21,7 @@ function definition(
     label: resource === 'materials' ? 'Material' : 'Construction / Grade',
     plural: resource === 'materials' ? 'Materials' : 'Construction / Grade',
     path: `/${resource}`,
+    readOnly: true,
     fieldLabels: revisionFieldLabels,
     get: (id) => getMaterialQueryOptions(resource, id),
     revision: (id) => getMaterialRevisionQueryOptions(resource, id),

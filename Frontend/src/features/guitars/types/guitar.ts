@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { catalogExcerptSchema } from '@/types/catalog';
 import { pickupExcerptSchema } from '@/types/pickup';
 import { stringSetExcerptSchema } from '@/types/string-set';
+import { tunerMachineHeadExcerptSchema } from '@/types/tuner-machine-head';
 
 import {
   bodyConstructionSchema,
@@ -46,6 +47,7 @@ const common = z.object({
   weightGrams: z.number().int().positive().nullable(),
   pickups: z.array(pickupInstallationSchema),
   stringSet: stringSetExcerptSchema.nullable(),
+  tunerMachineHead: tunerMachineHeadExcerptSchema.nullable(),
   fingerboardMaterial: material,
   fingerboardMaterialConstructionGrade: material,
   neckMaterial: material,

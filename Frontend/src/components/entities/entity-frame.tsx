@@ -20,7 +20,9 @@ export function EntityFrame({
           <NavLink to={`${entity.path}/${id}`} end>
             Details
           </NavLink>
-          <NavLink to={`${entity.path}/${id}/edit`}>Edit</NavLink>
+          {!entity.readOnly && (
+            <NavLink to={`${entity.path}/${id}/edit`}>Edit</NavLink>
+          )}
           <NavLink to={`${entity.path}/${id}/revisions`} end>
             History
           </NavLink>

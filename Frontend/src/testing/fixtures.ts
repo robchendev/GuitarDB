@@ -94,6 +94,7 @@ export const guitarMaterials = {
 export const guitarSpecificationInput = {
   pickups: [],
   stringSetId: null,
+  tunerMachineHeadId: null,
   guitarType: 1 as const,
   guitarBodyShapeId: null,
   guitarBracingTypeId: null,
@@ -156,6 +157,7 @@ export const guitar = {
   weightGrams: null,
   pickups: [],
   stringSet: null,
+  tunerMachineHead: null,
   bodyConstruction: null,
   nutWidthMm: null,
   neckJoint: null,

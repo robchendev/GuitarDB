@@ -14,6 +14,10 @@ import {
 import { renderRoute } from '@/testing/render';
 
 import { MaterialDetails } from './material-details';
+import { EntityRevision } from '@/components/entities/entity-revision';
+import { revision } from '@/testing/fixtures';
+import { revisionSchemaFor } from '../types/material';
+import { materialDefinitions } from './material-definition';
 
 it('requires a named confirmation modal and refreshes options after deletion', async () => {
   setCurrentUser(sessionUser(['Admin']));
@@ -116,3 +120,47 @@ it('keeps referenced-material failures in the modal without losing the lookup', 
   ).toBeVisible();
   expect(dialog.getByRole('button', { name: 'Delete material' })).toBeEnabled();
 });
+
+it.each(['materials', 'material-construction-grades'] as const)(
+  'reads historical %s content without revision editing or reversion actions',
+  async (resource) => {
+    setCurrentUser(sessionUser(['Admin']));
+    const key =
+      resource === 'materials' ? 'materialId' : 'materialConstructionGradeId';
+    const snapshot = revisionSchemaFor(resource).parse({
+      ...revision,
+      [key]: 42,
+      name: 'Historical definition',
+      description: 'Historical content',
+      status: 'Committed',
+      version: 1,
+      parentRevisionId: null,
+    });
+    queryClient.setQueryData([resource, 'revision', snapshot.id], snapshot);
+    queryClient.setQueryData([resource, 'detail', 42], {
+      id: 42,
+      name: 'Current definition',
+      description: 'Current content',
+      baseRevisionId: snapshot.id,
+    });
+    renderRoute(
+      <EntityRevision entity={materialDefinitions[resource]} />,
+      `/${resource}/42/revisions/${snapshot.id}`,
+      `/${resource}/:id/revisions/:revisionId1`,
+    );
+    expect(await screen.findByText('Historical content')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute(
+      'href',
+      `/${resource}/42/revisions`,
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Edit' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Edit This Revision' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Revert' }),
+    ).not.toBeInTheDocument();
+  },
+);

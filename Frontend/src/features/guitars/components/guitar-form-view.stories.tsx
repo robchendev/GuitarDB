@@ -170,6 +170,7 @@ export function GuitarFormPreview(props: PreviewProps) {
     luthierSearch: maker?.name ?? '',
     pickups: [],
     stringSet: null,
+    tunerMachineHead: null,
     countryId: mode === 'create' ? null : 'US',
     guitarType: GuitarType.Acoustic,
     guitarBodyShapeId: null,

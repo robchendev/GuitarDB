@@ -11,10 +11,7 @@ import {
   subscribeServerDiagnostics,
 } from '@/stores/server-diagnostics';
 
-import {
-  materialEditorRoutes,
-  materialReadRoutes,
-} from './routes/materials/material-routes';
+import { materialReadRoutes } from './routes/materials/material-routes';
 import RouteError from './routes/error';
 import NotFound from './routes/not-found';
 import Shell from './routes/root';
@@ -176,6 +173,36 @@ const routes = [
           },
           ...materialReadRoutes,
           {
+            path: 'tuner-machine-heads',
+            lazy: async () => ({
+              Component: (
+                await import('./routes/tuner-machine-heads/tuner-machine-heads')
+              ).default,
+            }),
+          },
+          {
+            path: 'tuner-machine-heads/:id',
+            lazy: async () => ({
+              Component: (
+                await import('./routes/tuner-machine-heads/tuner-machine-head')
+              ).default,
+            }),
+          },
+          {
+            path: 'tuner-machine-heads/:id/revisions',
+            lazy: async () => ({
+              Component: (await import('./routes/tuner-machine-heads/history'))
+                .default,
+            }),
+          },
+          {
+            path: 'tuner-machine-heads/:id/revisions/:revisionId1/:revisionId2?',
+            lazy: async () => ({
+              Component: (await import('./routes/tuner-machine-heads/revision'))
+                .default,
+            }),
+          },
+          {
             path: 'pickups',
             lazy: async () => ({
               Component: (await import('./routes/pickups/pickups')).default,
@@ -260,7 +287,6 @@ const routes = [
             id: editorAuthRouteId,
             element: <RequireAuth keepEditorOpen />,
             children: [
-              ...materialEditorRoutes,
               {
                 path: 'tutorials/create',
                 lazy: async () => ({
@@ -305,6 +331,29 @@ const routes = [
                 lazy: async () => ({
                   Component: (await import('./routes/string-sets/create'))
                     .default,
+                }),
+              },
+              {
+                path: 'tuner-machine-heads/create',
+                lazy: async () => ({
+                  Component: (
+                    await import('./routes/tuner-machine-heads/create')
+                  ).default,
+                }),
+              },
+              {
+                path: 'tuner-machine-heads/:id/edit',
+                lazy: async () => ({
+                  Component: (await import('./routes/tuner-machine-heads/edit'))
+                    .default,
+                }),
+              },
+              {
+                path: 'tuner-machine-heads/:id/revisions/:revisionId/edit',
+                lazy: async () => ({
+                  Component: (
+                    await import('./routes/tuner-machine-heads/edit-revision')
+                  ).default,
                 }),
               },
               {
@@ -556,6 +605,35 @@ const routes = [
             element: <RequireAdmin />,
             children: [
               { index: true, element: null },
+              {
+                path: 'guitar-body-shapes',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/guitar-body-shapes'))
+                    .default,
+                }),
+              },
+              {
+                path: 'guitar-bracing-types',
+                lazy: async () => ({
+                  Component: (
+                    await import('./routes/admin/guitar-bracing-types')
+                  ).default,
+                }),
+              },
+              {
+                path: 'materials',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/materials')).default,
+                }),
+              },
+              {
+                path: 'material-construction-grades',
+                lazy: async () => ({
+                  Component: (
+                    await import('./routes/admin/material-construction-grades')
+                  ).default,
+                }),
+              },
               {
                 path: 'verifications',
                 lazy: async () => ({

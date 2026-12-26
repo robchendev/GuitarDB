@@ -332,6 +332,11 @@ export function AppNavigation({
               </NavLink>
             </li>
             <li>
+              <NavLink to="/tuner-machine-heads" end>
+                Tuner machine heads
+              </NavLink>
+            </li>
+            <li>
               <NavLink to="/guitarists" end>
                 Guitarists
               </NavLink>
@@ -361,6 +366,22 @@ export function AppNavigation({
             <div className={styles.adminSection}>
               <h3>Admin</h3>
               <ul>
+                <li>
+                  <NavLink to="/admin/guitar-body-shapes">Body shapes</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/guitar-bracing-types">
+                    Bracing types
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/materials">Materials</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/material-construction-grades">
+                    Construction / Grade
+                  </NavLink>
+                </li>
                 <li>
                   <NavLink to="/admin/users" end>
                     User Manager

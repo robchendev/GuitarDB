@@ -54,6 +54,7 @@ export type EntityField<T> = {
   compare?: (before: T, after: T) => { before: ReactNode; after: ReactNode };
 };
 export type EntityFrame = {
+  readOnly?: boolean;
   label: string;
   plural: string;
   path: string;

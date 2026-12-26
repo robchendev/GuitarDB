@@ -83,6 +83,7 @@ const common = createRevisionContentSchema(guitarFieldLabels).extend({
   luthierSearch: relationshipSearch(guitarFieldLabels.luthier),
   pickups: z.array(installationSchema),
   stringSet: relationshipOptionSchema.nullable(),
+  tunerMachineHead: relationshipOptionSchema.nullable(),
   countryId: z.string().nullable(),
   guitarBodyShapeId: materialId,
   numberOfStrings: specificationCount(guitarFieldLabels.numberOfStrings, 1),
@@ -255,6 +256,7 @@ export function guitarInput(values: Values) {
     supportsCoilSplitting: values.supportsCoilSplitting,
     supportsCoilTapping: values.supportsCoilTapping,
     stringSetId: values.stringSet?.id ?? null,
+    tunerMachineHeadId: values.tunerMachineHead?.id ?? null,
     pickups: values.pickups.map(({ pickupId, pickupText, position }) => ({
       pickupId,
       pickupText: pickupText?.trim() || null,

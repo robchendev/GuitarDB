@@ -1,4 +1,5 @@
 import { stringSetLabel } from '@/types/string-set';
+import { tunerMachineHeadLabel } from '@/types/tuner-machine-head';
 import type { EditorMode } from '@/types/entities';
 import type { DefaultValues } from 'react-hook-form';
 
@@ -46,6 +47,12 @@ export function guitarDefaultValues(
       })) ?? [],
     stringSet: loaded?.stringSet
       ? { id: loaded.stringSet.id, name: stringSetLabel(loaded.stringSet) }
+      : null,
+    tunerMachineHead: loaded?.tunerMachineHead
+      ? {
+          id: loaded.tunerMachineHead.id,
+          name: tunerMachineHeadLabel(loaded.tunerMachineHead),
+        }
       : null,
     countryId: loaded?.country?.id ?? null,
     guitarBodyShapeId: loaded?.guitarBodyShape?.id ?? null,

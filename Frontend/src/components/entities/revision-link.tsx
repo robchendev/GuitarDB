@@ -8,6 +8,7 @@ import {
   pickupRevisionPath,
   revisionPath,
   stringSetRevisionPath,
+  tunerMachineHeadRevisionPath,
 } from '@/config/paths';
 import type { RevisionMetadataWithEntityIdentifier } from '@/types/revisions';
 
@@ -28,6 +29,7 @@ export function RevisionLink({
     revision.entityType !== 'Construction / Grade' &&
     revision.entityType !== 'Pickup' &&
     revision.entityType !== 'String set' &&
+    revision.entityType !== 'Tuner machine head' &&
     revision.entityType !== 'Tutorial' &&
     revision.entityType !== 'Guitarist'
   )
@@ -70,25 +72,30 @@ export function RevisionLink({
                     stringSetId: revision.entityId,
                     id: revision.id,
                   })
-                : revision.entityType === 'Material'
-                  ? materialRevisionPath(
-                      'materials',
-                      revision.entityId,
-                      revision.id,
-                    )
-                  : revision.entityType === 'Construction / Grade'
+                : revision.entityType === 'Tuner machine head'
+                  ? tunerMachineHeadRevisionPath({
+                      tunerMachineHeadId: revision.entityId,
+                      id: revision.id,
+                    })
+                  : revision.entityType === 'Material'
                     ? materialRevisionPath(
-                        'material-construction-grades',
+                        'materials',
                         revision.entityId,
                         revision.id,
                       )
-                    : revisionPath({
-                        guitarId: revision.entityId,
-                        id: revision.id,
-                      });
+                    : revision.entityType === 'Construction / Grade'
+                      ? materialRevisionPath(
+                          'material-construction-grades',
+                          revision.entityId,
+                          revision.id,
+                        )
+                      : revisionPath({
+                          guitarId: revision.entityId,
+                          id: revision.id,
+                        });
   return (
     <Link
-      to={`${path}${edit ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
+      to={`${path}${edit && revision.entityType !== 'Material' && revision.entityType !== 'Construction / Grade' ? '/edit' : compare && revision.parentRevisionId ? `/${revision.parentRevisionId}` : ''}`}
     >
       r{revision.id}
     </Link>
