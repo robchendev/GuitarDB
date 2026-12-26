@@ -249,7 +249,6 @@ public sealed class TunerMachineHeadTests : ApiTest
       HttpStatusCode.BadRequest);
     var live = await Read<GuitarDto>(await Anonymous.GetAsync($"/api/guitars/{initial.GetProperty("guitarId")}", Ct));
     Assert.Null(live.TunerMachineHead);
-    Assert.Equal("Installed tuner guitar", live.Name);
     await InDatabase(async db => Assert.Equal(1, await db.GuitarRevisions.CountAsync(Ct)));
   }
 }

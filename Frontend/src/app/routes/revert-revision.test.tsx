@@ -185,7 +185,6 @@ describe('reverting historical revisions', () => {
   beforeEach(() => {
     setCurrentUser(sessionUser());
     queryClient.setQueryData(['guitar-specifications'], specificationOptions);
-    queryClient.setQueryData(['countries', 'lookup'], [historical.country]);
   });
 
   it.each(editors)(

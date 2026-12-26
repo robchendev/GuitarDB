@@ -34,13 +34,6 @@ describe('guitar submission', () => {
   beforeEach(() => {
     setCurrentUser(sessionUser());
     queryClient.setQueryData(['guitar-specifications'], specificationOptions);
-    queryClient.setQueryData(
-      ['countries', 'lookup'],
-      [
-        { id: 'CN', name: 'China' },
-        { id: 'US', name: 'United States' },
-      ],
-    );
   });
 
   it('clears the installed tuner without changing the guitar locking or ratio fields', async () => {
@@ -802,10 +795,6 @@ describe('guitar submission', () => {
   it('keeps committed specifications and installations fixed while correcting text', async () => {
     setCurrentUser(sessionUser(['Moderator']));
     queryClient.setQueryData(['guitar-specifications'], specificationOptions);
-    queryClient.setQueryData(
-      ['countries', 'lookup'],
-      [{ id: 'US', name: 'United States' }],
-    );
     const user = userEvent.setup();
     const snapshot: GuitarRevision = {
       ...revision,

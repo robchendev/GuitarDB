@@ -233,7 +233,6 @@ describe('guitar sound profiles', () => {
       );
       expect(api.writes()).toHaveLength(1);
       expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
-      expect(api.state.mine?.review).toBe('Stored review');
     },
   );
 

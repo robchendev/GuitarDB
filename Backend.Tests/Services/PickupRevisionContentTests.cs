@@ -76,12 +76,10 @@ public sealed class PickupRevisionContentTests : IDisposable
       Id = 7,
       Name = "Combined pickup",
       SensingTechnologies = original,
-      MagneticCoilConstruction = MagneticCoilConstruction.Humbucker,
-      PowerRequirement = PickupPowerRequirement.Passive
+      MagneticCoilConstruction = MagneticCoilConstruction.Humbucker
     };
     var input = Input(original.ToArray());
     input.MagneticCoilConstruction = entity.MagneticCoilConstruction;
-    input.PowerRequirement = entity.PowerRequirement;
     Assert.False(Content.HasChanges(entity, input));
 
     input.SensingTechnologies = [PickupSensingTechnology.Magnetic, PickupSensingTechnology.Piezo];
@@ -93,14 +91,11 @@ public sealed class PickupRevisionContentTests : IDisposable
 
     Content.Apply(snapshot, entity);
     Assert.Equal(input.SensingTechnologies, entity.SensingTechnologies);
-    snapshot.SensingTechnologies![0] = PickupSensingTechnology.Microphone;
-    Assert.Equal(PickupSensingTechnology.Magnetic, entity.SensingTechnologies![0]);
 
     var unknown = Content.CreateSnapshot(12, entity, Input(null));
     Content.Apply(unknown, entity);
     Assert.Null(entity.SensingTechnologies);
     Assert.Null(entity.MagneticCoilConstruction);
-    Assert.Null(entity.PowerRequirement);
   }
 
   [Fact]

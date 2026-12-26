@@ -287,12 +287,16 @@ describe('revision comparison views', () => {
     expect(
       within(table).getByRole('row', { name: /^Guitar type / }),
     ).toHaveTextContent('AcousticSolid-body electric');
-    expect(
+    const [previousTopMaterial, newTopMaterial] = within(
       within(table).getByRole('row', { name: /^Top material / }),
-    ).toHaveTextContent('Spruce');
-    expect(
+    ).getAllByRole('cell');
+    expect(previousTopMaterial).toHaveTextContent('Spruce');
+    expect(newTopMaterial).toHaveTextContent(/^$/);
+    const [previousBodyMaterial, newBodyMaterial] = within(
       within(table).getByRole('row', { name: /^Body material / }),
-    ).toHaveTextContent('Mahogany');
+    ).getAllByRole('cell');
+    expect(previousBodyMaterial).toHaveTextContent(/^$/);
+    expect(newBodyMaterial).toHaveTextContent('Mahogany');
     const cells = within(
       within(table).getByRole('row', { name: /^Factory pickups / }),
     ).getAllByRole('cell');

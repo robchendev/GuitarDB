@@ -38,8 +38,7 @@ public sealed class PickupRevisionDiffTests : IDisposable
       Status = nameof(RevisionStatus.Committed),
       Version = 2,
       ParentRevisionId = older.Id,
-      SensingTechnologies = [PickupSensingTechnology.Microphone, PickupSensingTechnology.Piezo],
-      PowerRequirement = PickupPowerRequirement.Active
+      SensingTechnologies = [PickupSensingTechnology.Microphone, PickupSensingTechnology.Piezo]
     };
     var repository = new Mock<IPickupRepository>(MockBehavior.Strict);
     repository.Setup(r => r.GetRevisionSnapshotAsync(11, 42)).ReturnsAsync(older);
@@ -56,7 +55,5 @@ public sealed class PickupRevisionDiffTests : IDisposable
       Assert.IsType<PickupSensingTechnology[]>(changes["sensingTechnologies"].Old));
     Assert.Equal(newer.SensingTechnologies,
       Assert.IsType<PickupSensingTechnology[]>(changes["sensingTechnologies"].New));
-    Assert.Null(changes["powerRequirement"].Old);
-    Assert.Equal(PickupPowerRequirement.Active, changes["powerRequirement"].New);
   }
 }
