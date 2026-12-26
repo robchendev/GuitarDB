@@ -96,15 +96,15 @@ it('adds, compares and clears a decimal filter through the field picker', async 
   render(<Harness initial={{ operator: 'and', items: [] }} />);
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Scale length (mm)' }));
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Scale length (mm) comparison' }),
+    'gte',
+  );
   await user.type(
     screen.getByRole('spinbutton', { name: /Scale length \(mm\)/ }),
     '648.125',
   );
   await user.click(screen.getByRole('button', { name: 'Add' }));
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Scale length (mm) comparison' }),
-    'gte',
-  );
   expect(
     readFilterTree(
       new URLSearchParams({
@@ -123,6 +123,75 @@ it('adds, compares and clears a decimal filter through the field picker', async 
     screen.getByRole('button', { name: 'Clear scale length (mm) filter' }),
   );
   expect(screen.getByLabelText('Filter URL')).toHaveTextContent('');
+});
+
+it.each([
+  { field: 'Locking tuners', key: 'lockingTuners', choice: 'Yes', value: true },
+  { field: 'Guitar type', key: 'guitarType', choice: 'Acoustic', value: 1 },
+])(
+  'applies Is not selected before the $field value',
+  async ({ field, key, choice, value }) => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ operator: 'and', items: [] }} />);
+    await user.click(screen.getByRole('button', { name: 'Add field' }));
+    await user.click(screen.getByRole('button', { name: field }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: `${field} comparison` }),
+      'ne',
+    );
+    if (typeof value === 'boolean') {
+      await user.click(screen.getByRole('button', { name: choice }));
+    } else {
+      await user.click(screen.getByRole('combobox', { name: field }));
+      await user.type(screen.getByRole('combobox', { name: field }), choice);
+      await user.keyboard('{Enter}');
+      await user.click(await screen.findByRole('option', { name: choice }));
+    }
+    expect(
+      readFilterTree(
+        new URLSearchParams({
+          filters: screen.getByLabelText('Filter URL').textContent ?? '',
+        }),
+        fields,
+        'guitars',
+      ),
+    ).toEqual({
+      group: {
+        operator: 'and',
+        items: [{ field: key, value, comparison: 'ne' }],
+      },
+    });
+  },
+);
+
+it('resets a numeric comparison when switching to a boolean field before adding it', async () => {
+  const user = userEvent.setup();
+  render(<Harness initial={{ operator: 'and', items: [] }} />);
+  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  await user.click(screen.getByRole('button', { name: 'Scale length (mm)' }));
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Scale length (mm) comparison' }),
+    'gte',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Back to previous field level' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
+  await user.click(screen.getByRole('button', { name: 'No' }));
+  expect(
+    readFilterTree(
+      new URLSearchParams({
+        filters: screen.getByLabelText('Filter URL').textContent ?? '',
+      }),
+      fields,
+      'guitars',
+    ),
+  ).toEqual({
+    group: {
+      operator: 'and',
+      items: [{ field: 'lockingTuners', value: false }],
+    },
+  });
 });
 
 it.each(['isNull', 'isNotNull'])(
