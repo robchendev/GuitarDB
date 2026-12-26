@@ -3,19 +3,37 @@ import { z } from 'zod';
 import { revisionSnapshotMetadataSchema } from '@/types/revisions';
 
 import { catalogExcerptSchema } from '@/types/catalog';
-import { pickupExcerptSchema } from '@/types/pickup';
 import { stringSetExcerptSchema } from '@/types/string-set';
+import { tunerMachineHeadExcerptSchema } from '@/types/tuner-machine-head';
 
-import { guitarSchema } from './guitar';
+import {
+  acousticGuitarSchema,
+  classicalGuitarSchema,
+  solidBodyGuitarSchema,
+  hollowBodyGuitarSchema,
+  pickupInstallationSchema,
+} from './guitar';
+import {
+  bodyConstructionSchema,
+  fingerboardRadiusTypeSchema,
+  guitarTypeSchema,
+  neckJointSchema,
+} from './specifications';
 
-export const guitarRevisionSchema = guitarSchema.extend({
+const revisionMetadata = {
   ...revisionSnapshotMetadataSchema.shape,
   guitarId: z.number().int().nullable(),
   rowVersion: z.number().int().min(0).max(4_294_967_295),
   createdById: z.number().int().nullable(),
   updatedBy: z.string().nullable(),
   updatedById: z.number().int().nullable(),
-});
+};
+export const guitarRevisionSchema = z.discriminatedUnion('guitarType', [
+  acousticGuitarSchema.extend(revisionMetadata),
+  classicalGuitarSchema.extend(revisionMetadata),
+  solidBodyGuitarSchema.extend(revisionMetadata),
+  hollowBodyGuitarSchema.extend(revisionMetadata),
+]);
 
 export type GuitarRevision = z.infer<typeof guitarRevisionSchema>;
 
@@ -40,7 +58,7 @@ export const guitarDiffSchema = z.object({
       z.object({ id: z.number().int(), name: z.string() }),
     ).optional(),
     country: change(z.object({ id: z.string(), name: z.string() })).optional(),
-    guitarType: change(catalogExcerptSchema).optional(),
+    guitarType: change(guitarTypeSchema).optional(),
     guitarBodyShape: change(catalogExcerptSchema).optional(),
     guitarBracingType: change(catalogExcerptSchema).optional(),
     numberOfStrings: change(z.number().int()).optional(),
@@ -48,8 +66,9 @@ export const guitarDiffSchema = z.object({
     scaleLength: change(z.number()).optional(),
     isLeftHanded: change(z.boolean()).optional(),
     weightGrams: change(z.number().int()).optional(),
-    pickups: change(z.array(pickupExcerptSchema)).optional(),
+    pickups: change(z.array(pickupInstallationSchema)).optional(),
     stringSet: change(stringSetExcerptSchema).optional(),
+    tunerMachineHead: change(tunerMachineHeadExcerptSchema).optional(),
     fingerboardMaterial: change(catalogExcerptSchema).optional(),
     fingerboardMaterialConstructionGrade:
       change(catalogExcerptSchema).optional(),
@@ -67,6 +86,21 @@ export const guitarDiffSchema = z.object({
     saddleMaterial: change(catalogExcerptSchema).optional(),
     nutMaterial: change(catalogExcerptSchema).optional(),
     bridgePinMaterial: change(catalogExcerptSchema).optional(),
+    bodyMaterial: change(catalogExcerptSchema).optional(),
+    bodyConstruction: change(bodyConstructionSchema).optional(),
+    nutWidthMm: change(z.number()).optional(),
+    neckJoint: change(neckJointSchema).optional(),
+    fingerboardRadiusType: change(fingerboardRadiusTypeSchema).optional(),
+    fingerboardRadiusMm: change(z.number()).optional(),
+    fingerboardEndRadiusMm: change(z.number()).optional(),
+    lockingTuners: change(z.boolean()).optional(),
+    tunerGearRatio: change(z.number()).optional(),
+    hasVibrato: change(z.boolean()).optional(),
+    bridgeStringLocking: change(z.boolean()).optional(),
+    nutStringLocking: change(z.boolean()).optional(),
+    supportsCoilSplitting: change(z.boolean()).optional(),
+    supportsCoilTapping: change(z.boolean()).optional(),
+    hasOnboardPreamp: change(z.boolean()).optional(),
   }),
 });
 

@@ -1,6 +1,15 @@
 import { Link } from 'react-router';
 
+import {
+  choiceFilter,
+  relationshipFilter,
+} from '@/components/entities/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
+import {
+  MAGNETIC_COIL_CONSTRUCTION_LABELS,
+  PICKUP_POWER_REQUIREMENT_LABELS,
+  PICKUP_SENSING_TECHNOLOGY_LABELS,
+} from '@/types/pickup';
 
 import { getPickupQueryOptions } from '../api/get-pickup';
 import { usePickups } from '../api/get-pickups';
@@ -23,9 +32,28 @@ const fields: EntityField<Pickup | PickupRevision>[] = [
       brand ? <Link to={`/brands/${brand.id}`}>{brand.name}</Link> : null,
   },
   {
-    key: 'type',
-    label: pickupFieldLabels.type,
-    value: (pickup) => pickup.type,
+    key: 'sensingTechnologies',
+    label: pickupFieldLabels.sensingTechnologies,
+    value: ({ sensingTechnologies }) =>
+      sensingTechnologies
+        ?.map((technology) => PICKUP_SENSING_TECHNOLOGY_LABELS[technology])
+        .join(' + '),
+  },
+  {
+    key: 'magneticCoilConstruction',
+    label: pickupFieldLabels.magneticCoilConstruction,
+    value: ({ magneticCoilConstruction }) =>
+      magneticCoilConstruction === null
+        ? null
+        : MAGNETIC_COIL_CONSTRUCTION_LABELS[magneticCoilConstruction],
+  },
+  {
+    key: 'powerRequirement',
+    label: pickupFieldLabels.powerRequirement,
+    value: ({ powerRequirement }) =>
+      powerRequirement === null
+        ? null
+        : PICKUP_POWER_REQUIREMENT_LABELS[powerRequirement],
   },
 ];
 
@@ -43,6 +71,24 @@ export const pickupDefinition: EntityDefinition<
   diff: getPickupDiffQueryOptions,
   history: getPickupHistoryQueryOptions,
   useDirectory: usePickups,
+  filterFields: [
+    relationshipFilter('brandId', pickupFieldLabels.brand, 'brands', true),
+    choiceFilter(
+      'sensingTechnology',
+      pickupFieldLabels.sensingTechnologies,
+      PICKUP_SENSING_TECHNOLOGY_LABELS,
+    ),
+    choiceFilter(
+      'magneticCoilConstruction',
+      pickupFieldLabels.magneticCoilConstruction,
+      MAGNETIC_COIL_CONSTRUCTION_LABELS,
+    ),
+    choiceFilter(
+      'powerRequirement',
+      pickupFieldLabels.powerRequirement,
+      PICKUP_POWER_REQUIREMENT_LABELS,
+    ),
+  ],
   entityId: (revision) => revision.pickupId,
   revisionContent: (revision) => pickupSchema.parse(revision),
   directoryFields: fields,

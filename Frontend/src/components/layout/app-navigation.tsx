@@ -312,16 +312,6 @@ export function AppNavigation({
               </NavLink>
             </li>
             <li>
-              <NavLink to="/materials" end>
-                Materials
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/material-construction-grades" end>
-                Construction / Grade
-              </NavLink>
-            </li>
-            <li>
               <NavLink to="/pickups" end>
                 Pickups
               </NavLink>
@@ -329,6 +319,11 @@ export function AppNavigation({
             <li>
               <NavLink to="/string-sets" end>
                 String sets
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/tuner-machine-heads" end>
+                Tuner machine heads
               </NavLink>
             </li>
             <li>
@@ -345,11 +340,6 @@ export function AppNavigation({
               <h3>Moderation</h3>
               <ul>
                 <li>
-                  <NavLink to="/moderation/tutorial-tags">
-                    Tutorial tags
-                  </NavLink>
-                </li>
-                <li>
                   <NavLink to="/moderation" end>
                     Moderation controls
                   </NavLink>
@@ -361,6 +351,25 @@ export function AppNavigation({
             <div className={styles.adminSection}>
               <h3>Admin</h3>
               <ul>
+                <li>
+                  <NavLink to="/admin/tutorial-tags">Tutorial tags</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/guitar-body-shapes">Body shapes</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/guitar-bracing-types">
+                    Bracing types
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/materials">Materials</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/material-construction-grades">
+                    Construction / Grade
+                  </NavLink>
+                </li>
                 <li>
                   <NavLink to="/admin/users" end>
                     User Manager

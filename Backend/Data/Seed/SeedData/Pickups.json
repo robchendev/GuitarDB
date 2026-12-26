@@ -1,0 +1,218 @@
+[
+  {
+    "Name": "Expression System 2",
+    "BrandName": "Taylor Guitars",
+    "SensingTechnologies": [2],
+    "MagneticCoilConstruction": null,
+    "PowerRequirement": 2,
+    "Comment": "Source: https://www.taylorguitars.com/guitars/acoustic/features/electronics/expression-system%C2%AE-2",
+    "Description": "Three piezo sensors behind the saddle feed an onboard preamplifier powered by a 9V battery."
+  },
+  {
+    "Name": "Burstbucker Type 1",
+    "BrandName": "Gibson",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-burstbucker-type-1-double-black-nickel-cover-2-con",
+    "Description": "An Alnico 2 magnetic humbucker with unbalanced coils and two-conductor wiring."
+  },
+  {
+    "Name": "HiFi DNA",
+    "BrandName": "L.R. Baggs",
+    "SensingTechnologies": [2],
+    "MagneticCoilConstruction": null,
+    "PowerRequirement": 2,
+    "Description": "Dual bridge-plate sensors with separate Class A preamps and 9V battery power.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/baggs-hifi-dna-advanced-bridge-plate-pickup"
+  },
+  {
+    "Name": "VTC",
+    "BrandName": "L.R. Baggs",
+    "SensingTechnologies": [2],
+    "MagneticCoilConstruction": null,
+    "PowerRequirement": 2,
+    "Description": "Undersaddle piezo pickup and active preamplifier fitted to the Hummingbird Standard.",
+    "Comment": "Source: https://www.gibson.com/products/gibson-hummingbird-standard-southwestern-turquoise-mcsshbswt"
+  },
+  {
+    "Name": "Player II Noiseless Strat",
+    "BrandName": "Fender",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": null,
+    "PowerRequirement": null,
+    "Description": "Hum-cancelling magnetic pickups fitted to the Player II Modified Stratocaster.",
+    "Comment": "Source: https://www.fender.com/products/player-ii-modified-stratocaster"
+  },
+  {
+    "Name": "Calibrated T-Type Rhythm",
+    "BrandName": "Gibson",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Neck humbucker fitted to the Vintage Ebony ES-335.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-es-335-vintage-ebony"
+  },
+  {
+    "Name": "Calibrated T-Type Lead",
+    "BrandName": "Gibson",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Bridge humbucker fitted to the Vintage Ebony ES-335.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-es-335-vintage-ebony"
+  },
+  {
+    "Name": "Player Series Alnico V Tele neck",
+    "BrandName": "Fender",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 1,
+    "PowerRequirement": null,
+    "Description": "Alnico V single-coil neck pickup fitted to the Player II Telecaster.",
+    "Comment": "Source: https://www.fender.com/products/player-ii-telecaster"
+  },
+  {
+    "Name": "Player Series Alnico V Tele bridge",
+    "BrandName": "Fender",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 1,
+    "PowerRequirement": null,
+    "Description": "Alnico V single-coil bridge pickup fitted to the Player II Telecaster.",
+    "Comment": "Source: https://www.fender.com/products/player-ii-telecaster"
+  },
+  {
+    "Name": "Burstbucker Type 2",
+    "BrandName": "Gibson",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Alnico 2 humbucker with unbalanced coils and medium output.",
+    "Comment": "Source: https://www.gibson.com/products/gibson-burstbucker-type-2-double-black-nickel-cover-2-con"
+  },
+  {
+    "Name": "490R",
+    "BrandName": "Gibson",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Alnico 2 neck humbucker fitted to the SG Standard.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-sg-standard-heritage-cherry"
+  },
+  {
+    "Name": "490T",
+    "BrandName": "Gibson",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Alnico 2 bridge humbucker fitted to the SG Standard.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/gibson-sg-standard-heritage-cherry"
+  },
+  {
+    "Name": "85/15 S neck",
+    "BrandName": "PRS",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Bass-position humbucker fitted to the SE Custom 24.",
+    "Comment": "Source: https://prsguitars.com/electrics/model/se_custom_24"
+  },
+  {
+    "Name": "85/15 S bridge",
+    "BrandName": "PRS",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Treble-position humbucker fitted to the SE Custom 24.",
+    "Comment": "Source: https://prsguitars.com/electrics/model/se_custom_24"
+  },
+  {
+    "Name": "V7",
+    "BrandName": "Ibanez",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": 1,
+    "Description": "Passive ceramic neck humbucker fitted to the RG550.",
+    "Comment": "Source: https://www.ibanez.com/usa/products/detail/rg550_00_04.html"
+  },
+  {
+    "Name": "S1",
+    "BrandName": "Ibanez",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 1,
+    "PowerRequirement": 1,
+    "Description": "Passive alnico middle single-coil pickup fitted to the RG550.",
+    "Comment": "Source: https://www.ibanez.com/usa/products/detail/rg550_00_04.html"
+  },
+  {
+    "Name": "V8",
+    "BrandName": "Ibanez",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": 1,
+    "Description": "Passive alnico bridge humbucker fitted to the RG550.",
+    "Comment": "Source: https://www.ibanez.com/usa/products/detail/rg550_00_04.html"
+  },
+  {
+    "Name": "FT-5E Filter'Tron neck",
+    "BrandName": "Gretsch",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Filter'Tron neck pickup fitted to the G5420T Electromatic Classic.",
+    "Comment": "Source: https://www.gretschguitars.com/gear/collection/electromatic/g5420t-electromatic-classic-hollow-body-single-cut-with-bigsby/2506115512"
+  },
+  {
+    "Name": "FT-5E Filter'Tron bridge",
+    "BrandName": "Gretsch",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Filter'Tron bridge pickup fitted to the G5420T Electromatic Classic.",
+    "Comment": "Source: https://www.gretschguitars.com/gear/collection/electromatic/g5420t-electromatic-classic-hollow-body-single-cut-with-bigsby/2506115512"
+  },
+  {
+    "Name": "Casino Dogear P-90 Classic",
+    "BrandName": "Epiphone",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 1,
+    "PowerRequirement": null,
+    "Description": "Dogear P-90 pickup fitted in both positions of the Natural Casino.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/epiphone-casino-natural-1"
+  },
+  {
+    "Name": "Alnico Classic PRO neck",
+    "BrandName": "Epiphone",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Neck humbucker fitted to the rosewood-fingerboard ES-335.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/epiphone-es-335-with-rosewood-fretboard-cherry"
+  },
+  {
+    "Name": "Alnico Classic PRO bridge",
+    "BrandName": "Epiphone",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": null,
+    "Description": "Bridge humbucker fitted to the rosewood-fingerboard ES-335.",
+    "Comment": "Source: https://www.gibson.com/en-eu/products/epiphone-es-335-with-rosewood-fretboard-cherry"
+  },
+  {
+    "Name": "Classic Elite neck",
+    "BrandName": "Ibanez",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": 1,
+    "Description": "Passive ceramic neck humbucker fitted to the AS73.",
+    "Comment": "Source: https://www.ibanez.com/usa/products/detail/as73_5b_06.html"
+  },
+  {
+    "Name": "Classic Elite bridge",
+    "BrandName": "Ibanez",
+    "SensingTechnologies": [1],
+    "MagneticCoilConstruction": 2,
+    "PowerRequirement": 1,
+    "Description": "Passive ceramic bridge humbucker fitted to the AS73.",
+    "Comment": "Source: https://www.ibanez.com/usa/products/detail/as73_5b_06.html"
+  }
+]

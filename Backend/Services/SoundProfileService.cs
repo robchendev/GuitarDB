@@ -13,21 +13,32 @@ namespace Backend.Services;
 public class SoundProfileService(ISoundProfileRepository profiles, DataContext context, ILogger<SoundProfileService> logger) : ISoundProfileService
 {
   public async Task<ServiceResult<Dictionary<string, SoundProfileTraitDto>>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
-    => await profiles.GuitarExistsAsync(guitarId, cancellationToken)
-      ? ServiceResult<Dictionary<string, SoundProfileTraitDto>>.Success(200, await profiles.GetSummaryAsync(guitarId, cancellationToken))
-      : ServiceResult<Dictionary<string, SoundProfileTraitDto>>.Failure(404, "Guitar not found.");
+  {
+    if (!await profiles.GuitarExistsAsync(guitarId, cancellationToken))
+      return ServiceResult<Dictionary<string, SoundProfileTraitDto>>.Failure(StatusCodes.Status404NotFound, "Guitar not found.");
+    if (!await IsEligibleAsync(guitarId, cancellationToken))
+      return ServiceResult<Dictionary<string, SoundProfileTraitDto>>.Failure(StatusCodes.Status400BadRequest, SoundProfileEligibility.IneligibleMessage);
+    return ServiceResult<Dictionary<string, SoundProfileTraitDto>>.Success(StatusCodes.Status200OK, await profiles.GetSummaryAsync(guitarId, cancellationToken));
+  }
 
   public async Task<ServiceResult<PagedList<SoundProfileVoteDto>>> GetAllAsync(int guitarId, SoundProfileParams parameters, CancellationToken cancellationToken, bool moderator = false)
-    => await profiles.GuitarExistsAsync(guitarId, cancellationToken)
-      ? ServiceResult<PagedList<SoundProfileVoteDto>>.Success(200, await profiles.GetAllAsync(guitarId, parameters, moderator))
-      : ServiceResult<PagedList<SoundProfileVoteDto>>.Failure(404, "Guitar not found.");
+  {
+    if (!await profiles.GuitarExistsAsync(guitarId, cancellationToken))
+      return ServiceResult<PagedList<SoundProfileVoteDto>>.Failure(StatusCodes.Status404NotFound, "Guitar not found.");
+    if (!await IsEligibleAsync(guitarId, cancellationToken))
+      return ServiceResult<PagedList<SoundProfileVoteDto>>.Failure(StatusCodes.Status400BadRequest, SoundProfileEligibility.IneligibleMessage);
+    return ServiceResult<PagedList<SoundProfileVoteDto>>.Success(StatusCodes.Status200OK, await profiles.GetAllAsync(guitarId, parameters, moderator));
+  }
 
   public async Task<ServiceResult<MySoundProfileDto>> GetMineAsync(int guitarId, int? userId, CancellationToken cancellationToken)
   {
     if (userId == null) return ServiceResult<MySoundProfileDto>.Failure(401, "Sign in to continue.");
     if (!await profiles.GuitarExistsAsync(guitarId, cancellationToken))
       return ServiceResult<MySoundProfileDto>.Failure(404, "Guitar not found.");
-    return ServiceResult<MySoundProfileDto>.Success(200, new(await profiles.GetMineAsync(guitarId, userId.Value, cancellationToken)));
+    var profile = await profiles.GetMineAsync(guitarId, userId.Value, cancellationToken);
+    var hasStoredVote = await context.SoundProfileVotes.AnyAsync(vote => vote.GuitarId == guitarId && vote.UserId == userId.Value,
+      cancellationToken);
+    return ServiceResult<MySoundProfileDto>.Success(StatusCodes.Status200OK, new(profile, hasStoredVote));
   }
 
   public async Task<ServiceResult<PagedList<GuitarReviewExcerptDto>>> GetReviewExcerptsAsync(
@@ -57,6 +68,8 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
   public Task<ServiceResult<bool>> SaveVoteAsync(int guitarId, int? userId, SoundProfileInput input, CancellationToken cancellationToken)
     => WriteAsync(guitarId, userId, async actorId =>
     {
+      if (!await IsEligibleAsync(guitarId, cancellationToken))
+        return ServiceResult<bool>.Failure(StatusCodes.Status400BadRequest, SoundProfileEligibility.IneligibleMessage);
       var errors = input.Validate(new ValidationContext(input)).ToArray();
       if (errors.Length != 0) return ServiceResult<bool>.Failure(400, errors[0].ErrorMessage!);
       if (!await context.Users.AnyAsync(u => u.Id == actorId && u.CanVote, cancellationToken))
@@ -64,6 +77,9 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
       await profiles.SaveVoteAsync(guitarId, actorId, input, cancellationToken);
       return ServiceResult<bool>.Success(200, true);
     }, cancellationToken, serializationRetries: 2);
+
+  private Task<bool> IsEligibleAsync(int guitarId, CancellationToken cancellationToken)
+    => context.Guitars.EligibleForSoundProfiles().AnyAsync(guitar => guitar.Id == guitarId, cancellationToken);
 
   public Task<ServiceResult<bool>> SaveReviewAsync(int guitarId, int? userId, GuitarReviewInput input, CancellationToken cancellationToken)
     => WriteAsync(guitarId, userId, async actorId =>

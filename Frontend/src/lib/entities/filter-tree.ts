@@ -4,11 +4,13 @@ import type {
   DirectorySearchParams,
   FilterField,
   FilterGroup,
+  FilterComparison,
 } from '@/types/entity-filters';
 
 const conditionSchema = z.strictObject({
   field: z.string().min(1),
-  value: z.union([z.number(), z.string()]),
+  value: z.union([z.number(), z.string(), z.boolean()]),
+  comparison: z.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte']).optional(),
 });
 const groupSchema = z.strictObject({
   operator: z.enum(['and', 'or']),
@@ -46,11 +48,38 @@ function readGroup(
       continue;
     }
 
-    const { field, value } = condition.data;
+    const { field, value, comparison } = condition.data;
     const definition = fields.get(field);
     if (!definition)
       return { error: `'${field}' is not a filter for ${directory}.` };
-    if (definition.valueType === 'id') {
+    const operation = comparison ?? 'eq';
+    const invalid = {
+      error: `Invalid value for the ${definition.label} filter.`,
+    };
+    if (!filterComparisons(definition).some(([key]) => key === operation))
+      return invalid;
+    const item = { field, value, ...(comparison ? { comparison } : {}) };
+    if (
+      definition.valueType === 'number' ||
+      definition.valueType === 'integer'
+    ) {
+      if (
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        value < 0 ||
+        (definition.valueType === 'integer' &&
+          (!Number.isInteger(value) || value > 2_147_483_647))
+      )
+        return invalid;
+      items.push(item);
+    } else if (
+      definition.valueType === 'enum' ||
+      definition.valueType === 'boolean'
+    ) {
+      if (!definition.values?.some((option) => option.id === value))
+        return invalid;
+      items.push(item);
+    } else if (definition.valueType === 'id') {
       if (
         typeof value !== 'number' ||
         !Number.isInteger(value) ||
@@ -58,7 +87,7 @@ function readGroup(
         value > 2_147_483_647
       )
         return { error: `Invalid value for the ${definition.label} filter.` };
-      items.push({ field, value });
+      items.push(item);
     } else if (definition.valueType === 'date') {
       if (
         typeof value !== 'string' ||
@@ -67,16 +96,39 @@ function readGroup(
         new Date(value).toISOString().slice(0, 10) !== value.slice(0, 10)
       )
         return { error: `Invalid value for the ${definition.label} filter.` };
-      items.push({ field, value });
+      items.push(item);
     } else {
       if (typeof value !== 'string' || !/^[a-z]{2}$/i.test(value))
         return { error: `Invalid value for the ${definition.label} filter.` };
-      items.push({ field, value });
+      items.push(item);
     }
   }
   return { group: { operator: parsed.data.operator, items } };
 }
 
+export function filterComparisons(
+  field: FilterField,
+): readonly (readonly [FilterComparison, string])[] {
+  if (
+    field.valueType === 'date' ||
+    field.valueType === 'boolean' ||
+    (field.valueType === 'enum' && field.values?.length === 2) ||
+    field.equalityOnly
+  )
+    return [['eq', 'Is']];
+  return [
+    ['eq', 'Is'],
+    ['ne', 'Is not'],
+    ...(field.valueType === 'number' || field.valueType === 'integer'
+      ? ([
+          ['gt', '>'],
+          ['gte', '≥'],
+          ['lt', '<'],
+          ['lte', '≤'],
+        ] as const)
+      : []),
+  ];
+}
 export function readFilterTree(
   search: URLSearchParams,
   fields: readonly FilterField[],

@@ -20,7 +20,7 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
     RevisionId = r.Id,
     EntityId = r.PickupId,
     EntityType = "Pickup",
-    EntityName = ((r.LegacyMaker ?? (r.Brand == null ? "" : r.Brand.Name)) + " " + r.Name).Trim()
+    EntityName = ((r.Brand == null ? "" : r.Brand.Name) + " " + r.Name).Trim()
   });
 
   public int? GetEntityId(PickupRevision revision) => revision.PickupId;
@@ -29,22 +29,45 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
     => ValidateAsync(input, entity, false);
 
   public Task<string?> ValidateAsync(PickupCreateRevisionDto input, Pickup? entity, bool isHistoricalRevision)
-    => ValidateContentAsync(input.Name, input.BrandId, input.Type, entity?.Id, isHistoricalRevision);
+    => ValidateContentAsync(input.Name, input.BrandId, input.SensingTechnologies,
+      input.MagneticCoilConstruction, input.PowerRequirement, entity?.Id, isHistoricalRevision);
 
   public async Task<string?> ValidateDraftAsync(PickupCreateRevisionDto input, Pickup? entity)
-    => input.Type is { } type && !Enum.IsDefined(type) ? "Invalid pickup type." : await ValidateBrandAsync(input.BrandId);
+    => ValidateClassifications(input.SensingTechnologies, input.MagneticCoilConstruction, input.PowerRequirement)
+      ?? await ValidateBrandAsync(input.BrandId);
 
   public Task<string?> ValidateCommitAsync(PickupRevision revision)
-    => ValidateContentAsync(revision.Name, revision.BrandId, revision.Type, revision.PickupId);
+    => ValidateContentAsync(revision.Name, revision.BrandId, revision.SensingTechnologies,
+      revision.MagneticCoilConstruction, revision.PowerRequirement, revision.PickupId);
 
   private async Task<string?> ValidateContentAsync(
-    string name, int? brandId, PickupType? type, int? entityId, bool isHistoricalRevision = false)
+    string name, int? brandId, PickupSensingTechnology[]? sensingTechnologies,
+    MagneticCoilConstruction? magneticCoilConstruction, PickupPowerRequirement? powerRequirement,
+    int? entityId, bool isHistoricalRevision = false)
   {
     if (string.IsNullOrWhiteSpace(name)) return "Pickup model is required.";
-    if (type is { } value && !Enum.IsDefined(value)) return "Invalid pickup type.";
-    return await ValidateBrandAsync(brandId)
+    return ValidateClassifications(sensingTechnologies, magneticCoilConstruction, powerRequirement)
+      ?? await ValidateBrandAsync(brandId)
       ?? (!isHistoricalRevision && await pickups.ExistsAsync(name.Trim(), brandId, entityId)
         ? $"Pickup '{name.Trim()}' already exists for this brand." : null);
+  }
+
+  private static string? ValidateClassifications(PickupSensingTechnology[]? sensingTechnologies,
+    MagneticCoilConstruction? magneticCoilConstruction, PickupPowerRequirement? powerRequirement)
+  {
+    if (sensingTechnologies is { } technologies &&
+      (technologies.Length == 0 || technologies.Any(value => !Enum.IsDefined(value))
+        || technologies.Distinct().Count() != technologies.Length))
+      return "Sensing technologies must contain unique, valid selections.";
+    if (magneticCoilConstruction is { } construction)
+    {
+      if (!Enum.IsDefined(construction)) return "Invalid magnetic coil construction.";
+      if (sensingTechnologies?.Contains(PickupSensingTechnology.Magnetic) != true)
+        return "Magnetic coil construction requires magnetic sensing.";
+    }
+    if (powerRequirement is { } power && !Enum.IsDefined(power))
+      return "Invalid pickup power requirement.";
+    return null;
   }
 
   private async Task<string?> ValidateBrandAsync(int? brandId)
@@ -54,8 +77,17 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
   public bool HasChanges(PickupRevision revision, PickupCreateRevisionDto input) => HasContentChanges(revision, input);
 
   private static bool HasContentChanges(BasePickupEntity content, PickupCreateRevisionDto input)
-    => content.BrandId != input.BrandId || content.Name != input.Name.Trim() || content.Type != input.Type
-      || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description);
+    => content.BrandId != input.BrandId || content.Name != input.Name.Trim()
+      || !SameTechnologies(content.SensingTechnologies, input.SensingTechnologies)
+      || content.MagneticCoilConstruction != input.MagneticCoilConstruction
+      || content.PowerRequirement != input.PowerRequirement
+      || NormalizeDescription(content.Description) != NormalizeDescription(input.Description);
+
+  private static bool SameTechnologies(PickupSensingTechnology[]? first, PickupSensingTechnology[]? second)
+    => first is null ? second is null : second is not null && first.SequenceEqual(second);
+
+  private static string? NormalizeDescription(string? value)
+    => string.IsNullOrWhiteSpace(value) ? null : MultilineText.Normalize(value);
 
   public PickupRevision CreateSnapshot(int metadataId, Pickup? entity, PickupCreateRevisionDto input)
   {
@@ -66,11 +98,12 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
 
   public void UpdateSnapshot(PickupRevision revision, PickupCreateRevisionDto input)
   {
-    if (revision.BrandId != input.BrandId) revision.LegacyMaker = null;
     revision.BrandId = input.BrandId;
     revision.Name = input.Name.Trim();
-    revision.Type = input.Type;
-    revision.Description = RevisionText.NormalizeDescription(input.Description);
+    revision.SensingTechnologies = input.SensingTechnologies?.ToArray();
+    revision.MagneticCoilConstruction = input.MagneticCoilConstruction;
+    revision.PowerRequirement = input.PowerRequirement;
+    revision.Description = NormalizeDescription(input.Description);
   }
 
   public Pickup CreateEntity(PickupRevision revision)
@@ -82,10 +115,11 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
 
   public void Apply(PickupRevision revision, Pickup entity)
   {
-    if (entity.BrandId != revision.BrandId) entity.LegacyMaker = null;
     entity.BrandId = revision.BrandId;
     entity.Name = revision.Name;
-    entity.Type = revision.Type;
+    entity.SensingTechnologies = revision.SensingTechnologies?.ToArray();
+    entity.MagneticCoilConstruction = revision.MagneticCoilConstruction;
+    entity.PowerRequirement = revision.PowerRequirement;
     entity.Description = revision.Description;
   }
 

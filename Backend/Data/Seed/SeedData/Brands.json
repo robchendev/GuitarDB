@@ -30,5 +30,45 @@
   {
     "Name": "Elixir",
     "Comment": "Source: https://global.elixirstrings.com/guitar-strings/acoustic-phosphor-bronze-nanoweb-coating"
+  },
+  {
+    "Name": "Gotoh",
+    "Comment": "Source: https://g-gotoh.com/?lang=en",
+    "Description": "Manufacturer of guitar machine heads and instrument hardware."
+  },
+  {
+    "Name": "PRS",
+    "Description": "Manufacturer of electric and acoustic guitars, pickups and strings.",
+    "Comment": "Source: https://prsguitars.com/electrics/model/se_custom_24"
+  },
+  {
+    "Name": "Ibanez",
+    "Description": "Guitar brand offering RG electric guitars and Artcore hollow-body instruments.",
+    "Comment": "Source: https://www.ibanez.com/usa/products/"
+  },
+  {
+    "Name": "Gretsch",
+    "Description": "Guitar brand offering Electromatic hollow-body electric instruments.",
+    "Comment": "Source: https://www.gretschguitars.com/gear/collection/electromatic"
+  },
+  {
+    "Name": "Cordoba",
+    "Description": "Manufacturer of nylon-string classical guitars.",
+    "Comment": "Source: https://cordobaguitars.com/iberia/c5/"
+  },
+  {
+    "Name": "Alhambra",
+    "Description": "Manufacturer of classical guitars handcrafted in Muro de Alcoy, Spain.",
+    "Comment": "Source: https://alhambraguitarras.com/en-bx/products/4p"
+  },
+  {
+    "Name": "Savarez",
+    "Description": "Manufacturer of classical guitar strings, including Cristal and Corum sets.",
+    "Comment": "Source: https://www.savarez.com/new-cristal-corum-high-tension-500cj"
+  },
+  {
+    "Name": "L.R. Baggs",
+    "Description": "Manufacturer of acoustic instrument pickups and preamplifiers.",
+    "Comment": "Source: https://baggs.co/products/hifi-dna"
   }
 ]

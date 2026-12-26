@@ -58,6 +58,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IPickupRepository, PickupRepository>();
     services.AddScoped<IStringSetRepository, StringSetRepository>();
+    services.AddScoped<ITunerMachineHeadRepository, TunerMachineHeadRepository>();
     services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
     services.AddScoped<ICountryRepository, CountryRepository>();
@@ -75,11 +76,14 @@ public static class ApplicationServiceExtensions
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IPickupService, PickupService>();
     services.AddScoped<IStringSetService, StringSetService>();
+    services.AddScoped<ITunerMachineHeadService, TunerMachineHeadService>();
     services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();
     services.AddScoped<ICountryService, CountryService>();
     services.AddScoped<MaterialService>();
     services.AddScoped<MaterialConstructionGradeService>();
+    services.AddScoped<GuitarBodyShapeService>();
+    services.AddScoped<GuitarBracingTypeService>();
     services.AddScoped<IRevisionService, RevisionService>();
     services.AddScoped<ModerationService>();
     services.AddScoped<DiscussionService>();
@@ -91,9 +95,8 @@ public static class ApplicationServiceExtensions
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
     services.AddRevisionContent<Pickup, PickupRevision, PickupCreateRevisionDto, PickupRevisionContent>();
     services.AddRevisionContent<StringSet, StringSetRevision, StringSetCreateRevisionDto, StringSetRevisionContent>();
+    services.AddRevisionContent<TunerMachineHead, TunerMachineHeadRevision, TunerMachineHeadCreateRevisionDto, TunerMachineHeadRevisionContent>();
     services.AddRevisionContent<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto, GuitaristRevisionContent>();
-    services.AddRevisionContent<Material, MaterialRevision, MaterialCreateRevisionDto, MaterialRevisionContent>();
-    services.AddRevisionContent<MaterialConstructionGrade, MaterialConstructionGradeRevision, MaterialConstructionGradeCreateRevisionDto, MaterialConstructionGradeRevisionContent>();
 
     // API Documentation
     services.AddSwaggerGen(c =>

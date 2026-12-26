@@ -30,7 +30,8 @@ describe('post-authentication destinations', () => {
     '/users/Author/revisions?status=Pending#history',
     '/settings',
     '/moderation',
-    '/material-construction-grades/1/edit',
+    '/admin/material-construction-grades',
+    '/tuner-machine-heads/1/edit',
     '/admin/users',
   ])('retains the supported application destination %s', (path) => {
     expect(safeRedirect(path)).toBe(path);
@@ -50,6 +51,7 @@ describe('post-authentication destinations', () => {
     '/restricted',
     '/signin',
     '/not-a-route',
+    '/material-construction-grades/1/edit',
     '/guitars\r\n',
   ])('rejects unsafe or nonexistent destination %s', (path) => {
     expect(safeRedirect(path)).toBe('/');

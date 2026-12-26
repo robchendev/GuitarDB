@@ -84,11 +84,13 @@ public class GuitarService(
       diff.Changes["brand"] = new Change { Old = oldRevision.Brand, New = newRevision.Brand };
     if (oldRevision.StringSet?.Id != newRevision.StringSet?.Id)
       diff.Changes["stringSet"] = new Change { Old = oldRevision.StringSet, New = newRevision.StringSet };
+    if (oldRevision.TunerMachineHead?.Id != newRevision.TunerMachineHead?.Id)
+      diff.Changes["tunerMachineHead"] = new Change { Old = oldRevision.TunerMachineHead, New = newRevision.TunerMachineHead };
     if (oldRevision.Country?.Id != newRevision.Country?.Id)
       diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
     if (oldRevision.Luthier?.Id != newRevision.Luthier?.Id)
       diff.Changes["luthier"] = new Change { Old = oldRevision.Luthier, New = newRevision.Luthier };
-    if (oldRevision.GuitarType?.Id != newRevision.GuitarType?.Id)
+    if (oldRevision.GuitarType != newRevision.GuitarType)
       diff.Changes["guitarType"] = new Change { Old = oldRevision.GuitarType, New = newRevision.GuitarType };
     if (oldRevision.GuitarBodyShape?.Id != newRevision.GuitarBodyShape?.Id)
       diff.Changes["guitarBodyShape"] = new Change { Old = oldRevision.GuitarBodyShape, New = newRevision.GuitarBodyShape };
@@ -104,10 +106,24 @@ public class GuitarService(
       diff.Changes["isLeftHanded"] = new Change { Old = oldRevision.IsLeftHanded, New = newRevision.IsLeftHanded };
     if (oldRevision.WeightGrams != newRevision.WeightGrams)
       diff.Changes["weightGrams"] = new Change { Old = oldRevision.WeightGrams, New = newRevision.WeightGrams };
-    var removedPickups = oldRevision.Pickups.ExceptBy(newRevision.Pickups.Select(p => p.Id), p => p.Id).ToArray();
-    var addedPickups = newRevision.Pickups.ExceptBy(oldRevision.Pickups.Select(p => p.Id), p => p.Id).ToArray();
-    if (removedPickups.Length != 0 || addedPickups.Length != 0)
-      diff.Changes["pickups"] = new Change { Old = removedPickups, New = addedPickups };
+    if (!oldRevision.Pickups.Select(p => (p.Ordinal, p.Pickup?.Id, p.PickupText, p.Position))
+      .SequenceEqual(newRevision.Pickups.Select(p => (p.Ordinal, p.Pickup?.Id, p.PickupText, p.Position))))
+      diff.Changes["pickups"] = new Change { Old = oldRevision.Pickups, New = newRevision.Pickups };
+    ScalarChange("nutWidthMm", oldRevision.NutWidthMm, newRevision.NutWidthMm);
+    ScalarChange("neckJoint", oldRevision.NeckJoint, newRevision.NeckJoint);
+    ScalarChange("fingerboardRadiusType", oldRevision.FingerboardRadiusType, newRevision.FingerboardRadiusType);
+    ScalarChange("fingerboardRadiusMm", oldRevision.FingerboardRadiusMm, newRevision.FingerboardRadiusMm);
+    ScalarChange("fingerboardEndRadiusMm", oldRevision.FingerboardEndRadiusMm, newRevision.FingerboardEndRadiusMm);
+    ScalarChange("lockingTuners", oldRevision.LockingTuners, newRevision.LockingTuners);
+    ScalarChange("tunerGearRatio", oldRevision.TunerGearRatio, newRevision.TunerGearRatio);
+    ScalarChange("hasOnboardPreamp", oldRevision.HasOnboardPreamp, newRevision.HasOnboardPreamp);
+    ScalarChange("bodyConstruction", oldRevision.BodyConstruction, newRevision.BodyConstruction);
+    ScalarChange("hasVibrato", oldRevision.HasVibrato, newRevision.HasVibrato);
+    ScalarChange("bridgeStringLocking", oldRevision.BridgeStringLocking, newRevision.BridgeStringLocking);
+    ScalarChange("nutStringLocking", oldRevision.NutStringLocking, newRevision.NutStringLocking);
+    ScalarChange("supportsCoilSplitting", oldRevision.SupportsCoilSplitting, newRevision.SupportsCoilSplitting);
+    ScalarChange("supportsCoilTapping", oldRevision.SupportsCoilTapping, newRevision.SupportsCoilTapping);
+    MaterialChange("bodyMaterial", oldRevision.BodyMaterial, newRevision.BodyMaterial);
 
     MaterialChange("fingerboardMaterial", oldRevision.FingerboardMaterial, newRevision.FingerboardMaterial);
     MaterialChange("fingerboardMaterialConstructionGrade", oldRevision.FingerboardMaterialConstructionGrade, newRevision.FingerboardMaterialConstructionGrade);
@@ -126,6 +142,12 @@ public class GuitarService(
     MaterialChange("nutMaterial", oldRevision.NutMaterial, newRevision.NutMaterial);
     MaterialChange("bridgePinMaterial", oldRevision.BridgePinMaterial, newRevision.BridgePinMaterial);
     return diff;
+
+    void ScalarChange<T>(string field, T oldValue, T newValue)
+    {
+      if (!EqualityComparer<T>.Default.Equals(oldValue, newValue))
+        diff.Changes[field] = new Change { Old = oldValue, New = newValue };
+    }
 
     void MaterialChange(string field, CatalogExcerptDto? oldValue, CatalogExcerptDto? newValue)
     {

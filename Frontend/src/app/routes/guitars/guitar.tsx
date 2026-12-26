@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import { EntityDetails } from '@/components/entities/entity-details';
 import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
 import { SoundProfiles } from '@/features/guitars/components/sound-profiles';
+import { StoredSoundProfileVote } from '@/features/guitars/components/stored-sound-profile-vote';
+import { isAcousticGuitar } from '@/features/guitars/types/specifications';
 import type { SoundProfileDrafts } from '@/features/guitars/types/sound-profile';
 
 export default function GuitarDetailsRoute() {
@@ -16,9 +18,13 @@ export default function GuitarDetailsRoute() {
         <Link to={`/guitars/${guitar.id}/reviews?write=1`}>Write a review</Link>
       )}
     >
-      {(guitar) => (
-        <SoundProfiles key={guitar.id} guitarId={guitar.id} drafts={drafts} />
-      )}
+      {(guitar) =>
+        isAcousticGuitar(guitar.guitarType) ? (
+          <SoundProfiles key={guitar.id} guitarId={guitar.id} drafts={drafts} />
+        ) : (
+          <StoredSoundProfileVote key={guitar.id} guitarId={guitar.id} />
+        )
+      }
     </EntityDetails>
   );
 }

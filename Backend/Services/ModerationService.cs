@@ -87,10 +87,9 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
       "Tutorial" => ReadLockAsync<Tutorial>(id),
       "Brand" => ReadLockAsync<Brand>(id),
       "Luthier" => ReadLockAsync<Luthier>(id),
-      "Material" => ReadLockAsync<Material>(id),
-      "MaterialConstructionGrade" => ReadLockAsync<MaterialConstructionGrade>(id),
       "Pickup" => ReadLockAsync<Pickup>(id),
       "String set" => ReadLockAsync<StringSet>(id),
+      "Tuner machine head" => ReadLockAsync<TunerMachineHead>(id),
       "Guitarist" => ReadLockAsync<Guitarist>(id),
       _ => Task.FromResult<EntityLockDto?>(null)
     };
@@ -152,10 +151,9 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
       "Tutorial" => await context.Tutorials.SingleOrDefaultAsync(e => e.Id == id),
       "Brand" => await context.Brands.SingleOrDefaultAsync(e => e.Id == id),
       "Luthier" => await context.Luthiers.SingleOrDefaultAsync(e => e.Id == id),
-      "Material" => await context.Materials.SingleOrDefaultAsync(e => e.Id == id),
-      "MaterialConstructionGrade" => await context.MaterialConstructionGrades.SingleOrDefaultAsync(e => e.Id == id),
       "Pickup" => await context.Pickups.SingleOrDefaultAsync(e => e.Id == id),
       "String set" => await context.StringSets.SingleOrDefaultAsync(e => e.Id == id),
+      "Tuner machine head" => await context.TunerMachineHeads.SingleOrDefaultAsync(e => e.Id == id),
       "Guitarist" => await context.Guitarists.SingleOrDefaultAsync(e => e.Id == id),
       _ => null
     };

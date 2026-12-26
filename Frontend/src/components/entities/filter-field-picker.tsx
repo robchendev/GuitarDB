@@ -11,12 +11,16 @@ import { MdChevronRight, MdClose } from 'react-icons/md';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
 import actions from '@/components/ui/actions.module.css';
+import fieldStyles from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
+import { filterComparisons } from '@/lib/entities/filter-tree';
 import type {
   FilterCategory,
   FilterCondition,
+  FilterComparison,
   FilterField,
   FilterOption,
+  FilterValue,
 } from '@/types/entity-filters';
 
 import styles from './filter-tree-search.module.css';
@@ -24,13 +28,60 @@ import styles from './filter-tree-search.module.css';
 type Entry = FilterCategory | FilterField;
 
 function FieldValues({
-  field: { label, Options, valueType, showIds = true },
+  field: { label, Options, valueType, values, showIds = true },
   onSelect,
 }: {
   field: FilterField;
-  onSelect: (value: FilterOption['id']) => void;
+  onSelect: (value: FilterValue) => void;
 }) {
   const [query, setQuery] = useState<string | null>(null);
+  const [number, setNumber] = useState('');
+  const numericInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    numericInput.current?.focus();
+  }, []);
+  if (valueType === 'boolean')
+    return (
+      <div>
+        {values?.map(({ id, name }) => (
+          <button
+            key={String(id)}
+            type="button"
+            className={actions.secondary}
+            onClick={() => onSelect(id)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    );
+  if (valueType === 'number' || valueType === 'integer')
+    return (
+      <label>
+        {label}
+        <input
+          type="number"
+          min="0"
+          step={valueType === 'integer' ? '1' : 'any'}
+          value={number}
+          ref={numericInput}
+          onChange={(event) => setNumber(event.currentTarget.value)}
+        />
+        <button
+          type="button"
+          className={actions.secondary}
+          disabled={
+            !number ||
+            !Number.isFinite(Number(number)) ||
+            Number(number) < 0 ||
+            (valueType === 'integer' && !Number.isInteger(Number(number)))
+          }
+          onClick={() => onSelect(Number(number))}
+        >
+          Add
+        </button>
+      </label>
+    );
   if (valueType === 'date')
     return (
       <label>
@@ -66,6 +117,53 @@ function FieldValues({
         />
       )}
     </Options>
+  );
+}
+
+function FieldConditionPicker({
+  field,
+  onSelect,
+}: {
+  field: FilterField;
+  onSelect: (condition: FilterCondition) => void;
+}) {
+  const [comparison, setComparison] = useState<FilterComparison>('eq');
+  const comparisons = filterComparisons(field);
+  return (
+    <div>
+      {comparisons.length > 1 && (
+        <label>
+          Comparison
+          <select
+            aria-label={`${field.label} comparison`}
+            className={fieldStyles.input}
+            value={comparison}
+            onChange={(event) => {
+              const selected = comparisons.find(
+                ([key]) => key === event.currentTarget.value,
+              )?.[0];
+              if (selected) setComparison(selected);
+            }}
+          >
+            {comparisons.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <FieldValues
+        field={field}
+        onSelect={(value) =>
+          onSelect({
+            field: field.key,
+            value,
+            ...(comparison === 'eq' ? {} : { comparison }),
+          })
+        }
+      />
+    </div>
   );
 }
 
@@ -241,10 +339,10 @@ export function FilterFieldPicker({
         </nav>
       )}
       {field ? (
-        <FieldValues
+        <FieldConditionPicker
           key={field.key}
           field={field}
-          onSelect={(value) => onSelect({ field: field.key, value })}
+          onSelect={onSelect}
         />
       ) : (
         <div ref={choices} className={styles.pickerChoices}>

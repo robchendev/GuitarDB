@@ -1,19 +1,19 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using Backend.Entities.Abstract;
+using Backend.Enums;
 
 namespace Backend.Entities.Revision;
 
-public class GuitarRevision : BaseGuitarEntity, IRevisionEntity
+public abstract class GuitarRevision : BaseGuitarEntity, IRevisionEntity
 {
   [DatabaseGenerated(DatabaseGeneratedOption.None)]
-  public int Id { get; private set; } // Created to be the same as RevisionMetadata Id, so this cannot be autoincremented
-  public RevisionMetadata RevisionMetadata { get; set; } = null!; // uses Id as FK
+  public int Id { get; private set; }
+  public RevisionMetadata RevisionMetadata { get; set; } = null!;
+  public int? GuitarId { get; set; }
+  public Guitar? Guitar { get; set; }
+  public override GuitarType GuitarType { get; set; }
 
-  public int? GuitarId { get; set; } // nullable because if initial revision, guitarId doesnt exist yet
-  public Guitar? Guitar { get; set; } = null!;
-
-
-  public GuitarRevision(int id)
+  protected GuitarRevision(int id)
   {
     if (id <= 0) throw new ArgumentException("Id must be a positive integer.", nameof(id));
     Id = id;

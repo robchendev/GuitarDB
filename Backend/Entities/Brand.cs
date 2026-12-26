@@ -13,5 +13,6 @@ public class Brand : BaseBrandEntity, IRevisableEntity
   public ICollection<BrandRevision> Revisions { get; set; } = [];
   public ICollection<Guitar> Guitars { get; set; } = [];
   public ICollection<StringSet> StringSets { get; set; } = [];
+  public ICollection<TunerMachineHead> TunerMachineHeads { get; set; } = [];
   public ICollection<Pickup> Pickups { get; set; } = [];
 }

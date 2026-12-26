@@ -16,6 +16,11 @@ export const soundProfileSchema = soundProfileValuesSchema.extend({
 
 export type SoundProfileVote = z.infer<typeof soundProfileSchema>;
 
+export const mySoundProfileSchema = z.object({
+  profile: soundProfileSchema.nullable(),
+  hasStoredVote: z.boolean(),
+});
+
 const aggregateSchema = z.object({
   count: z.number().int().nonnegative(),
   average: z.number().min(0).max(10).nullable(),

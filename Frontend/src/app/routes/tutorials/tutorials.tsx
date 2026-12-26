@@ -4,7 +4,6 @@ import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 import { useTutorials } from '@/features/tutorials/api/get-tutorials';
 import { tutorialDefinition } from '@/features/tutorials/components/tutorial-definition';
 import { useAuth } from '@/lib/auth';
-import { canModerate } from '@/utils/roles';
 import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import styles from './tutorials.module.css';
@@ -33,8 +32,8 @@ export default function TutorialsRoute() {
         entity={directoryDefinition}
         toolbar={
           <div className={styles.toolbar}>
-            {canModerate(roles) && (
-              <Link to="/moderation/tutorial-tags">Manage tutorial tags</Link>
+            {roles.includes('Admin') && (
+              <Link to="/admin/tutorial-tags">Manage tutorial tags</Link>
             )}
             <label>
               Sort

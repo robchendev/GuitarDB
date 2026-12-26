@@ -4,6 +4,8 @@ using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Entities.Revision;
+using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
@@ -15,8 +17,6 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
   public async Task<GuitarSpecificationOptionsDto> GetSpecificationOptionsAsync()
     => new()
     {
-      GuitarTypes = await context.GuitarTypes.OrderBy(t => t.Name).ThenBy(t => t.Id)
-        .Select(t => new CatalogExcerptDto { Id = t.Id, Name = t.Name }).ToListAsync(),
       BodyShapes = await context.GuitarBodyShapes.OrderBy(s => s.Name).ThenBy(s => s.Id)
         .Select(s => new CatalogExcerptDto { Id = s.Id, Name = s.Name }).ToListAsync(),
       BracingTypes = await context.GuitarBracingTypes.OrderBy(t => t.Name).ThenBy(t => t.Id)
@@ -27,7 +27,6 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         .Select(m => new CatalogExcerptDto { Id = m.Id, Name = m.Name }).ToListAsync()
     };
 
-  public Task<bool> GuitarTypeExistsAsync(int id) => context.GuitarTypes.AnyAsync(t => t.Id == id);
   public Task<bool> GuitarBodyShapeExistsAsync(int id) => context.GuitarBodyShapes.AnyAsync(s => s.Id == id);
   public Task<bool> GuitarBracingTypeExistsAsync(int id) => context.GuitarBracingTypes.AnyAsync(t => t.Id == id);
   public async Task<bool> MaterialsExistAsync(int[] ids)
@@ -59,6 +58,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     var total = await candidates.CountAsync();
     var offset = ((long)parameters.Page - 1) * parameters.PageSize;
     var publicVotes = context.SoundProfileVotes.Where(vote =>
+      (vote.Guitar.GuitarType == GuitarType.Acoustic || vote.Guitar.GuitarType == GuitarType.Classical) &&
       !context.Users.Any(voter => !voter.CountVotes && voter.Id == vote.UserId));
     if (parameters.Id.HasValue || name is not null || parameters.Filters?.Conditions().Any() == true)
       publicVotes = publicVotes.Where(vote => candidates.Select(guitar => guitar.Id).Contains(vote.GuitarId));
@@ -99,7 +99,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => query.Select(g => new GuitarDto
     {
       Id = g.Id,
-      Votes = countVotes ? g.SoundProfileVotes.Count(vote =>
+      Votes = countVotes && (g.GuitarType == GuitarType.Acoustic || g.GuitarType == GuitarType.Classical) ? g.SoundProfileVotes.Count(vote =>
         !context.Users.Where(voter => !voter.CountVotes).Select(voter => voter.Id).Contains(vote.UserId)) : 0,
       BaseRevisionId = includeBase ? g.Revisions.Where(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault() : null,
@@ -120,7 +120,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         Id = g.Country.Id,
         Name = g.Country.Name
       },
-      GuitarType = g.GuitarType == null ? null : new CatalogExcerptDto { Id = g.GuitarType.Id, Name = g.GuitarType.Name },
+      GuitarType = g.GuitarType,
       GuitarBodyShape = g.GuitarBodyShape == null ? null : new CatalogExcerptDto { Id = g.GuitarBodyShape.Id, Name = g.GuitarBodyShape.Name },
       GuitarBracingType = g.GuitarBracingType == null ? null : new CatalogExcerptDto { Id = g.GuitarBracingType.Id, Name = g.GuitarBracingType.Name },
       NumberOfStrings = g.NumberOfStrings,
@@ -128,14 +128,43 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       ScaleLength = g.ScaleLength,
       IsLeftHanded = g.IsLeftHanded,
       WeightGrams = g.WeightGrams,
-      Pickups = includeBase ? g.Pickups.OrderBy(p => p.PickupId)
-        .Select(p => new PickupExcerptDto
+      NutWidthMm = g.NutWidthMm,
+      NeckJoint = g.NeckJoint,
+      FingerboardRadiusType = g.FingerboardRadiusType,
+      FingerboardRadiusMm = g.FingerboardRadiusMm,
+      FingerboardEndRadiusMm = g.FingerboardEndRadiusMm,
+      LockingTuners = g.LockingTuners,
+      TunerGearRatio = g.TunerGearRatio,
+      TunerMachineHead = g.TunerMachineHead == null ? null : new TunerMachineHeadExcerptDto
+      {
+        Id = g.TunerMachineHead.Id,
+        Name = g.TunerMachineHead.Name,
+        Brand = g.TunerMachineHead.Brand == null ? null : new BrandExcerptDto { Id = g.TunerMachineHead.Brand.Id, Name = g.TunerMachineHead.Brand.Name }
+      },
+      HasOnboardPreamp = g.HasOnboardPreamp,
+      BodyConstruction = g.BodyConstruction,
+      HasVibrato = g.HasVibrato,
+      BridgeStringLocking = g.BridgeStringLocking,
+      NutStringLocking = g.NutStringLocking,
+      SupportsCoilSplitting = g.SupportsCoilSplitting,
+      SupportsCoilTapping = g.SupportsCoilTapping,
+      BodyMaterial = g.BodyMaterialId == null ? null : new CatalogExcerptDto { Id = g.BodyMaterialId.Value, Name = context.Materials.Where(m => m.Id == g.BodyMaterialId).Select(m => m.Name).First() },
+      Pickups = includeBase ? g.Pickups.OrderBy(p => p.Ordinal)
+        .Select(p => new GuitarPickupDto
         {
-          Id = p.PickupId,
-          Name = p.Pickup.Name,
-          Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
-          Type = p.Pickup.Type.HasValue ? p.Pickup.Type.Value.ToString() : null
-        }).ToList() : new List<PickupExcerptDto>(),
+          Ordinal = p.Ordinal,
+          PickupText = p.PickupText,
+          Position = p.Position,
+          Pickup = p.Pickup == null ? null : new PickupExcerptDto
+          {
+            Id = p.Pickup.Id,
+            Name = p.Pickup.Name,
+            Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
+            SensingTechnologies = p.Pickup.SensingTechnologies,
+            MagneticCoilConstruction = p.Pickup.MagneticCoilConstruction,
+            PowerRequirement = p.Pickup.PowerRequirement
+          }
+        }).ToList() : new List<GuitarPickupDto>(),
       StringSet = includeBase && g.StringSet != null ? new StringSetExcerptDto
       {
         Id = g.StringSet.Id,
@@ -187,6 +216,77 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => context.GuitarRevisions
       .Where(r => r.Id == revisionId)
       .VisibleTo(userId)
+      .Select(r => new
+      {
+        r.Id,
+        r.GuitarId,
+        r.RevisionMetadata,
+        r.Name,
+        r.Description,
+        r.Brand,
+        r.Country,
+        r.Luthier,
+        r.GuitarType,
+        r.GuitarBodyShape,
+        r.NumberOfStrings,
+        r.NumberOfFrets,
+        r.ScaleLength,
+        r.IsLeftHanded,
+        r.WeightGrams,
+        r.NutWidthMm,
+        r.NeckJoint,
+        r.FingerboardRadiusType,
+        r.FingerboardRadiusMm,
+        r.FingerboardEndRadiusMm,
+        r.LockingTuners,
+        r.TunerGearRatio,
+        r.TunerMachineHead,
+        r.HasOnboardPreamp,
+        r.SupportsCoilSplitting,
+        r.SupportsCoilTapping,
+        r.Pickups,
+        r.StringSet,
+        r.FingerboardMaterialId,
+        r.FingerboardMaterialConstructionGradeId,
+        r.NeckMaterialId,
+        r.NeckMaterialConstructionGradeId,
+        r.BindingMaterialId,
+        r.NutMaterialId,
+        r.BridgeMaterialId,
+        r.BridgeMaterialConstructionGradeId,
+        r.SaddleMaterialId,
+        GuitarBracingTypeId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).GuitarBracingTypeId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).GuitarBracingTypeId
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).GuitarBracingTypeId : null,
+        TopMaterialId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).TopMaterialId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).TopMaterialId
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).TopMaterialId : null,
+        TopMaterialConstructionGradeId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).TopMaterialConstructionGradeId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).TopMaterialConstructionGradeId
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).TopMaterialConstructionGradeId : null,
+        BackMaterialId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).BackMaterialId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).BackMaterialId
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).BackMaterialId : null,
+        BackMaterialConstructionGradeId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).BackMaterialConstructionGradeId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).BackMaterialConstructionGradeId
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).BackMaterialConstructionGradeId : null,
+        SidesMaterialId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).SidesMaterialId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).SidesMaterialId
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).SidesMaterialId : null,
+        SidesMaterialConstructionGradeId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).SidesMaterialConstructionGradeId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).SidesMaterialConstructionGradeId
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).SidesMaterialConstructionGradeId : null,
+        BridgePinMaterialId = r is AcousticGuitarRevision ? ((AcousticGuitarRevision)r).BridgePinMaterialId
+          : r is ClassicalGuitarRevision ? ((ClassicalGuitarRevision)r).BridgePinMaterialId : null,
+        BodyMaterialId = r is SolidBodyElectricGuitarRevision ? ((SolidBodyElectricGuitarRevision)r).BodyMaterialId : null,
+        BodyConstruction = r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).BodyConstruction : null,
+        HasVibrato = r is SolidBodyElectricGuitarRevision ? ((SolidBodyElectricGuitarRevision)r).HasVibrato
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).HasVibrato : null,
+        BridgeStringLocking = r is SolidBodyElectricGuitarRevision ? ((SolidBodyElectricGuitarRevision)r).BridgeStringLocking
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).BridgeStringLocking : null,
+        NutStringLocking = r is SolidBodyElectricGuitarRevision ? ((SolidBodyElectricGuitarRevision)r).NutStringLocking
+          : r is HollowOrSemiHollowElectricGuitarRevision ? ((HollowOrSemiHollowElectricGuitarRevision)r).NutStringLocking : null
+      })
       .Select(r => new GuitarRevisionSnapshotDto
       {
         Id = r.Id,
@@ -212,21 +312,50 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
           Id = r.Luthier.Id,
           Name = r.Luthier.Name
         },
-        GuitarType = r.GuitarType == null ? null : new CatalogExcerptDto { Id = r.GuitarType.Id, Name = r.GuitarType.Name },
+        GuitarType = r.GuitarType,
         GuitarBodyShape = r.GuitarBodyShape == null ? null : new CatalogExcerptDto { Id = r.GuitarBodyShape.Id, Name = r.GuitarBodyShape.Name },
-        GuitarBracingType = r.GuitarBracingType == null ? null : new CatalogExcerptDto { Id = r.GuitarBracingType.Id, Name = r.GuitarBracingType.Name },
+        GuitarBracingType = r.GuitarBracingTypeId == null ? null : new CatalogExcerptDto { Id = r.GuitarBracingTypeId.Value, Name = context.GuitarBracingTypes.Where(t => t.Id == r.GuitarBracingTypeId).Select(t => t.Name).First() },
         NumberOfStrings = r.NumberOfStrings,
         NumberOfFrets = r.NumberOfFrets,
         ScaleLength = r.ScaleLength,
         IsLeftHanded = r.IsLeftHanded,
         WeightGrams = r.WeightGrams,
-        Pickups = r.Pickups.OrderBy(p => p.PickupId)
-          .Select(p => new PickupExcerptDto
+        NutWidthMm = r.NutWidthMm,
+        NeckJoint = r.NeckJoint,
+        FingerboardRadiusType = r.FingerboardRadiusType,
+        FingerboardRadiusMm = r.FingerboardRadiusMm,
+        FingerboardEndRadiusMm = r.FingerboardEndRadiusMm,
+        LockingTuners = r.LockingTuners,
+        TunerGearRatio = r.TunerGearRatio,
+        TunerMachineHead = r.TunerMachineHead == null ? null : new TunerMachineHeadExcerptDto
+        {
+          Id = r.TunerMachineHead.Id,
+          Name = r.TunerMachineHead.Name,
+          Brand = r.TunerMachineHead.Brand == null ? null : new BrandExcerptDto { Id = r.TunerMachineHead.Brand.Id, Name = r.TunerMachineHead.Brand.Name }
+        },
+        HasOnboardPreamp = r.HasOnboardPreamp,
+        BodyConstruction = r.BodyConstruction,
+        HasVibrato = r.HasVibrato,
+        BridgeStringLocking = r.BridgeStringLocking,
+        NutStringLocking = r.NutStringLocking,
+        SupportsCoilSplitting = r.SupportsCoilSplitting,
+        SupportsCoilTapping = r.SupportsCoilTapping,
+        BodyMaterial = r.BodyMaterialId == null ? null : new CatalogExcerptDto { Id = r.BodyMaterialId.Value, Name = context.Materials.Where(m => m.Id == r.BodyMaterialId).Select(m => m.Name).First() },
+        Pickups = r.Pickups.OrderBy(p => p.Ordinal)
+          .Select(p => new GuitarPickupDto
           {
-            Id = p.PickupId,
-            Name = p.Pickup.Name,
-            Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
-            Type = p.Pickup.Type.HasValue ? p.Pickup.Type.Value.ToString() : null
+            Ordinal = p.Ordinal,
+            PickupText = p.PickupText,
+            Position = p.Position,
+            Pickup = p.Pickup == null ? null : new PickupExcerptDto
+            {
+              Id = p.Pickup.Id,
+              Name = p.Pickup.Name,
+              Brand = p.Pickup.Brand == null ? null : new BrandExcerptDto { Id = p.Pickup.Brand.Id, Name = p.Pickup.Brand.Name },
+              SensingTechnologies = p.Pickup.SensingTechnologies,
+              MagneticCoilConstruction = p.Pickup.MagneticCoilConstruction,
+              PowerRequirement = p.Pickup.PowerRequirement
+            }
           }).ToList(),
         StringSet = r.StringSet == null ? null : new StringSetExcerptDto
         {

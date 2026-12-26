@@ -21,14 +21,14 @@ public class UserProfileRepository(DataContext context)
     return context.Users.Where(user => user.NormalizedUserName == username.ToUpperInvariant())
       .Select(user => new UserProfileDto(user.Id, user.CreatedAt,
         context.RevisionMetadatas.Count(revision => revision.CreatedById == user.Id && revision.Status == RevisionStatus.Committed),
-        context.SoundProfileVotes.Count(vote => vote.UserId == user.Id),
+        context.SoundProfileVotes.EligibleForSoundProfiles().Count(vote => vote.UserId == user.Id),
         posts.Count(post => post.AuthorId == user.Id),
         reviews.Count(review => review.UserId == user.Id)))
       .SingleOrDefaultAsync(ct);
   }
 
   public Task<PagedList<UserVoteActivityDto>> GetVotesAsync(int userId, PaginationParams page, CancellationToken ct)
-    => PagedList<UserVoteActivityDto>.CreateAsync(context.SoundProfileVotes.Where(vote => vote.UserId == userId)
+    => PagedList<UserVoteActivityDto>.CreateAsync(context.SoundProfileVotes.EligibleForSoundProfiles().Where(vote => vote.UserId == userId)
       .OrderByDescending(vote => vote.UpdatedAt).ThenByDescending(vote => vote.Id)
       .Select(vote => new UserVoteActivityDto(vote.GuitarId, vote.Guitar.Name, vote.UpdatedAt, new SoundProfileInput
       {

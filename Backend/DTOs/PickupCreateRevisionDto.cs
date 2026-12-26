@@ -12,8 +12,13 @@ public class PickupCreateRevisionDto : BaseRevisionDto
   [Range(1, int.MaxValue)]
   public int? BrandId { get; set; }
 
-  [EnumDataType(typeof(PickupType))]
-  public PickupType? Type { get; set; }
+  public PickupSensingTechnology[]? SensingTechnologies { get; set; }
+
+  [EnumDataType(typeof(MagneticCoilConstruction))]
+  public MagneticCoilConstruction? MagneticCoilConstruction { get; set; }
+
+  [EnumDataType(typeof(PickupPowerRequirement))]
+  public PickupPowerRequirement? PowerRequirement { get; set; }
 
   [MaxLength(2000)]
   public string? Description { get; set; }

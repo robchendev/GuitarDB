@@ -1,13 +1,10 @@
 using Backend.Common.Interfaces;
-using Backend.Entities.Abstract;
-using Backend.Entities.Revision;
 
 namespace Backend.Entities;
 
-public class Material : BaseMaterialEntity, IRevisableEntity
+public class Material : IHasId
 {
   public int Id { get; set; }
-  public bool IsLocked { get; set; }
-  public uint RowVersion { get; set; }
-  public ICollection<MaterialRevision> Revisions { get; set; } = [];
+  public string Name { get; set; } = string.Empty;
+  public string? Description { get; set; }
 }

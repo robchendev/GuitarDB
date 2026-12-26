@@ -186,22 +186,31 @@ export function EntityRevisionView<R extends EntityRevision>({
       : []),
     ...entity.revisionFields,
   ];
-  const textRows = fields.map((field) => {
-    const changed = changes !== undefined && Object.hasOwn(changes, field.key);
-    const comparison =
-      compared && changed && older ? field.compare?.(older, newer) : undefined;
-    return {
-      ...field,
-      before: comparison
-        ? comparison.before
-        : older
-          ? field.value(older)
-          : null,
-      after: comparison ? comparison.after : field.value(newer),
-      customComparison: comparison !== undefined,
-      changed,
-    };
-  });
+  const textRows = fields
+    .filter(
+      (field) =>
+        field.visible?.(newer) !== false ||
+        (older !== undefined && field.visible?.(older) !== false),
+    )
+    .map((field) => {
+      const changed =
+        changes !== undefined && Object.hasOwn(changes, field.key);
+      const comparison =
+        compared && changed && older
+          ? field.compare?.(older, newer)
+          : undefined;
+      return {
+        ...field,
+        before: comparison
+          ? comparison.before
+          : older
+            ? field.value(older)
+            : null,
+        after: comparison ? comparison.after : field.value(newer),
+        customComparison: comparison !== undefined,
+        changed,
+      };
+    });
   return (
     <div className={styles.page}>
       <EntityFrame entity={entity} id={entityId} />

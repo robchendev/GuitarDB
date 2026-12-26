@@ -6,7 +6,7 @@ namespace Backend.Interfaces.Services;
 
 public interface IStringSetService
 {
-  Task<PagedList<StringSetDto>> GetAllAsync(EntityDirectoryParams parameters);
+  Task<PagedList<StringSetDto>> GetAllAsync(StringSetSearchParams parameters);
   Task<ServiceResult<StringSetDto>> GetByIdAsync(int id);
   Task<ServiceResult<object>> DeleteAsync(int id);
   Task<ServiceResult<StringSetRevisionSnapshotDto>> CreateRevisionAsync(int? id, StringSetCreateRevisionDto input, RevisionActor actor);

@@ -126,7 +126,7 @@ public sealed class TransactionTests : ApiTest
     barrier.Enable();
     Task<HttpResponseMessage> Send(string description) => author.PostAsJsonAsync(
       $"/api/guitars/{id}/revisions",
-      new { name = "Test model", description, comment = "Concurrent update", baseRevisionId = initial.GetProperty("id").GetInt32() },
+      new { guitarType = GuitarType.Acoustic, name = "Test model", description, comment = "Concurrent update", baseRevisionId = initial.GetProperty("id").GetInt32() },
       cancellationToken: TestContext.Current.CancellationToken);
     var responses = await Task.WhenAll(Send("First concurrent update"), Send(sameRevision ? "First concurrent update" : "Second concurrent update"))
       .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);

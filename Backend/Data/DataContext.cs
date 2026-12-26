@@ -32,6 +32,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<TutorialImportRecord> TutorialImportRecords { get; set; }
   public DbSet<Pickup> Pickups { get; set; }
   public DbSet<StringSet> StringSets { get; set; }
+  public DbSet<TunerMachineHead> TunerMachineHeads { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
   public DbSet<Guitarist> Guitarists { get; set; }
   public DbSet<Material> Materials { get; set; }
@@ -40,7 +41,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   // catalog entities (do not have navigation nor revision)
   public DbSet<GuitarBodyShape> GuitarBodyShapes { get; set; }
   public DbSet<GuitarBracingType> GuitarBracingTypes { get; set; }
-  public DbSet<GuitarType> GuitarTypes { get; set; }
   public DbSet<Country> Countries { get; set; }
 
   public DbSet<ModerationSettings> ModerationSettings { get; set; }
@@ -65,10 +65,9 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<TutorialRevision> TutorialRevisions { get; set; }
   public DbSet<PickupRevision> PickupRevisions { get; set; }
   public DbSet<StringSetRevision> StringSetRevisions { get; set; }
+  public DbSet<TunerMachineHeadRevision> TunerMachineHeadRevisions { get; set; }
   public DbSet<BrandRevision> BrandRevisions { get; set; }
   public DbSet<GuitaristRevision> GuitaristRevisions { get; set; }
-  public DbSet<MaterialRevision> MaterialRevisions { get; set; }
-  public DbSet<MaterialConstructionGradeRevision> MaterialConstructionGradeRevisions { get; set; }
 
   protected override void OnModelCreating(ModelBuilder builder)
   {

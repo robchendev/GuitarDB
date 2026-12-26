@@ -4,6 +4,7 @@ using System.Text.Json;
 using Backend.Common.Params;
 using Backend.Entities;
 using Backend.Entities.Catalog;
+using Backend.Enums;
 using Backend.Repository;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -26,7 +27,7 @@ public sealed class EntityIdentityTests : ApiTest
     {
       switch (type)
       {
-        case "guitars": db.Guitars.Add(new Guitar { Name = "identity" }); break;
+        case "guitars": db.Guitars.Add(new Guitar { GuitarType = GuitarType.Acoustic, Name = "identity" }); break;
         case "brands": db.Brands.Add(new Brand { Name = "identity" }); break;
         default: db.Luthiers.Add(new Luthier { Name = "identity" }); break;
       }
@@ -70,15 +71,15 @@ public sealed class EntityIdentityTests : ApiTest
     {
       var brand = new Brand { Name = "Brand" };
       var luthier = new Luthier { Name = "Maker" };
-      var guitar = new Guitar { Name = "Shared model", Brand = brand };
+      var guitar = new Guitar { GuitarType = GuitarType.Acoustic, Name = "Shared model", Brand = brand };
       db.Guitars.Add(guitar);
       db.Luthiers.Add(luthier);
       await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
       brandId = brand.Id; luthierId = luthier.Id; guitarId = guitar.Id;
       Assert.True(await new GuitarRepository(db).ExistsAsync(new GuitarExistsParams { Name = "SHARED MODEL", BrandId = brandId, LuthierId = luthierId }));
       Assert.False(await new GuitarRepository(db).ExistsAsync(new GuitarExistsParams { Name = "SHARED MODEL", LuthierId = luthierId }));
-      db.Guitars.Add(new Guitar { Name = "Shared model", LuthierId = luthierId });
-      db.Guitars.Add(new Guitar { Name = "Shared model" });
+      db.Guitars.Add(new Guitar { GuitarType = GuitarType.Acoustic, Name = "Shared model", LuthierId = luthierId });
+      db.Guitars.Add(new Guitar { GuitarType = GuitarType.Acoustic, Name = "Shared model" });
       await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
     });
     await Submit(author, "guitars", Content("Pending branded"));
@@ -100,7 +101,7 @@ public sealed class EntityIdentityTests : ApiTest
       Assert.Equal(brandId, guitar.BrandId);
       Assert.Equal(luthierId, guitar.LuthierId);
       Assert.Equal(brandId, (await db.GuitarRevisions.SingleAsync(r => r.Id == update.GetProperty("id").GetInt32(), cancellationToken: TestContext.Current.CancellationToken)).BrandId);
-      db.Guitars.Add(new Guitar { Name = "RENAMED MODEL", BrandId = brandId });
+      db.Guitars.Add(new Guitar { GuitarType = GuitarType.Acoustic, Name = "RENAMED MODEL", BrandId = brandId });
       var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);
     });
@@ -162,11 +163,11 @@ public sealed class EntityIdentityTests : ApiTest
       db.AddRange(firstBrand, secondBrand, firstMaker, secondMaker);
       await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
       db.Guitars.AddRange(
-        new Guitar { Name = "Same model", Brand = firstBrand, Luthier = firstMaker },
-        new Guitar { Name = "Same model", Brand = secondBrand },
-        new Guitar { Name = "Same model", Luthier = firstMaker },
-        new Guitar { Name = "Same model", Luthier = secondMaker },
-        new Guitar { Name = "Same model" });
+        new Guitar { GuitarType = GuitarType.Acoustic, Name = "Same model", Brand = firstBrand, Luthier = firstMaker },
+        new Guitar { GuitarType = GuitarType.Acoustic, Name = "Same model", Brand = secondBrand },
+        new Guitar { GuitarType = GuitarType.Acoustic, Name = "Same model", Luthier = firstMaker },
+        new Guitar { GuitarType = GuitarType.Acoustic, Name = "Same model", Luthier = secondMaker },
+        new Guitar { GuitarType = GuitarType.Acoustic, Name = "Same model" });
       await db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
       var repository = new GuitarRepository(db);
       foreach (var identity in new[]
@@ -177,7 +178,7 @@ public sealed class EntityIdentityTests : ApiTest
         new GuitarExistsParams { Name = "SAME MODEL", LuthierId = secondMaker.Id },
         new GuitarExistsParams { Name = "SAME MODEL" }
       }) Assert.True(await repository.ExistsAsync(identity));
-      db.Guitars.Add(new Guitar { Name = "SAME MODEL", Luthier = firstMaker });
+      db.Guitars.Add(new Guitar { GuitarType = GuitarType.Acoustic, Name = "SAME MODEL", Luthier = firstMaker });
       var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken));
       Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);
     });

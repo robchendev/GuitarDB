@@ -81,6 +81,7 @@ export const tutorialDefinition: EntityDefinition<
         true,
       ),
       showIds: false,
+      equalityOnly: true,
     },
     ...dateFields,
   ],

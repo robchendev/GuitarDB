@@ -20,5 +20,16 @@
   { "Name": "Micarta" },
   { "Name": "Nato" },
   { "Name": "Urea" },
-  { "Name": "TUSQ" }
+  { "Name": "TUSQ" },
+  { "Name": "Basswood" },
+  { "Name": "Maple/Walnut" },
+  { "Name": "Laurel" },
+  { "Name": "Pau Ferro" },
+  { "Name": "Linden" },
+  { "Name": "Nyatoh" },
+  { "Name": "Cedar" },
+  { "Name": "Samanguila" },
+  { "Name": "Maple/Poplar/Maple" },
+  { "Name": "Maple/Poplar" },
+  { "Name": "Synthetic Bone" }
 ]

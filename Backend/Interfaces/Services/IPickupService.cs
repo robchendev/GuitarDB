@@ -6,7 +6,7 @@ namespace Backend.Interfaces.Services;
 
 public interface IPickupService
 {
-  Task<PagedList<PickupDto>> GetAllAsync(EntityDirectoryParams parameters);
+  Task<PagedList<PickupDto>> GetAllAsync(PickupSearchParams parameters);
   Task<ServiceResult<PickupDto>> GetByIdAsync(int id);
   Task<ServiceResult<object>> DeleteAsync(int id);
   Task<ServiceResult<PickupRevisionSnapshotDto>> CreateRevisionAsync(int? id, PickupCreateRevisionDto input, RevisionActor actor);

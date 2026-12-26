@@ -9,7 +9,5 @@ public class MaterialConstructionGradeConfiguration : IEntityTypeConfiguration<M
   public void Configure(EntityTypeBuilder<MaterialConstructionGrade> builder)
   {
     builder.Property(m => m.Description).HasMaxLength(2000);
-    builder.Property(m => m.IsLocked).HasDefaultValue(false);
-    builder.Property(m => m.RowVersion).IsRowVersion();
   }
 }

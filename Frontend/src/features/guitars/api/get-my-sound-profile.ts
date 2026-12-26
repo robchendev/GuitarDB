@@ -1,10 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
-import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
 
-import { soundProfileSchema } from '../types/sound-profile';
+import { mySoundProfileSchema } from '../types/sound-profile';
 
 import { soundProfileKeys } from './sound-profile-query-keys';
 
@@ -21,7 +20,7 @@ export function getMySoundProfileQueryOptions(
         throw new Error('Sign in with the account you were using to edit.');
       const result = await request(
         `guitars/${guitarId}/sound-profiles/mine`,
-        z.object({ profile: soundProfileSchema.nullable() }),
+        mySoundProfileSchema,
         { signal },
       );
       assertCurrentSession(session.user.token);

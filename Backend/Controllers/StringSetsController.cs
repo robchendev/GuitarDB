@@ -12,7 +12,7 @@ public class StringSetsController(IStringSetService stringSets) : BaseApiControl
 {
   [AllowAnonymous]
   [HttpGet]
-  public async Task<IActionResult> GetAll([FromQuery] EntityDirectoryParams parameters)
+  public async Task<IActionResult> GetAll([FromQuery] StringSetSearchParams parameters)
     => (await stringSets.GetAllAsync(parameters)).ToPagedActionResult(Response);
 
   [AllowAnonymous]
