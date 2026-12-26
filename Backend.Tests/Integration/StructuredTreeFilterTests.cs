@@ -194,6 +194,32 @@ public sealed class StructuredTreeFilterTests : ApiTest
     Assert.Equal(pickups[0].Id, Assert.Single(second).GetProperty("id").GetInt32());
   }
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task Scalar_negation_preserves_pickup_correlation_inside_nested_groups(bool unknownNeck)
+  {
+    var selected = new Pickup { Name = "Selected pickup" };
+    var other = new Pickup { Name = "Other pickup" };
+    Guitar[] guitars =
+    [
+      new() { Name = "Split positions", GuitarType = GuitarType.SolidBodyElectric, NeckJoint = GuitarNeckJoint.BoltOn,
+        Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Neck }, new() { Ordinal = 1, Pickup = other, Position = PickupPosition.Bridge }] },
+      new() { Name = "Matching position", GuitarType = GuitarType.SolidBodyElectric, NeckJoint = GuitarNeckJoint.BoltOn,
+        Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Bridge }] },
+      new() { Name = "Matching scalar", GuitarType = GuitarType.Acoustic,
+        Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Neck }] },
+    ];
+    await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
+    var scalar = unknownNeck
+      ? Condition("neckJoint", null, "isNull")
+      : Condition("guitarType", (int)GuitarType.SolidBodyElectric, "ne");
+    var group = Group("and", Condition("pickupId", selected.Id),
+      Group("or", scalar, Condition("pickupPosition", (int)PickupPosition.Bridge)));
+    foreach (var sort in new[] { "newest", "popularity" })
+      Assert.Equal(new[] { guitars[1].Id, guitars[2].Id }.Order(), await Matches(group, sort: sort));
+  }
+
   [Fact]
   public async Task Existing_guitarist_relationship_filters_match_independent_links_and_preserve_nested_logic()
   {

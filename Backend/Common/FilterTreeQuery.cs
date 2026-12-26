@@ -93,17 +93,21 @@ internal static class FilterTreeQuery
       query = query.Where(entry => EF.Property<string>(entry, "NormalizedName").Contains(normalizedName));
     return query;
 
+    bool HasNegativeCollectionCondition(FilterNode node)
+      => Conditions(node).Any(condition => parameters.FilterFields[condition.Field].Collection is not null
+        && condition.Comparison is "ne" or "isNull");
+
     Expression? Build(FilterGroup filters, ParameterExpression target)
     {
       var parts = new List<Expression>();
       var relationships = new Dictionary<string, List<FilterNode>>();
-      var anchors = filters.Items.Where(item => !Negative(item)).Select(Relationship).OfType<string>().ToHashSet();
+      var anchors = filters.Items.Where(item => !HasNegativeCollectionCondition(item)).Select(Relationship).OfType<string>().ToHashSet();
       foreach (var item in filters.Items)
       {
         var relationship = Relationship(item);
         if (relationship is null && NestedRelationship(item) is { } nested && anchors.Contains(nested))
           relationship = nested;
-        if (filters.Operator == FilterOperator.And && relationship is not null && target == entity && !Negative(item))
+        if (filters.Operator == FilterOperator.And && relationship is not null && target == entity && !HasNegativeCollectionCondition(item))
         {
           if (!relationships.TryGetValue(relationship, out var nodes))
             relationships[relationship] = nodes = [];
@@ -211,8 +215,6 @@ internal static class FilterTreeQuery
 
   private static IEnumerable<FilterCondition> Conditions(FilterNode node)
     => node is FilterCondition condition ? [condition] : ((FilterGroup)node).Conditions();
-  private static bool Negative(FilterNode node)
-    => Conditions(node).Any(c => c.Comparison is "ne" or "isNull");
   private static Expression? Combine(IEnumerable<Expression> parts, FilterOperator operation)
     => parts.Aggregate<Expression, Expression?>(null, (result, part) => result is null ? part
       : operation == FilterOperator.Or ? Expression.OrElse(result, part) : Expression.AndAlso(result, part));
