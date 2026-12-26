@@ -114,32 +114,6 @@ public sealed class PickupRevisionContentTests : IDisposable
       await Content.ValidateCommittedEditAsync(snapshot, input));
   }
 
-  [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public async Task Committed_corrections_reject_scalar_classification_changes(bool changeConstruction)
-  {
-    var snapshot = new PickupRevision(11)
-    {
-      Name = "Magnetic pickup",
-      SensingTechnologies = [PickupSensingTechnology.Magnetic],
-      MagneticCoilConstruction = MagneticCoilConstruction.Humbucker,
-      PowerRequirement = PickupPowerRequirement.Active
-    };
-    var input = Input(snapshot.SensingTechnologies.ToArray());
-    input.Name = "Corrected product name";
-    input.Description = "Corrected description";
-    input.MagneticCoilConstruction = snapshot.MagneticCoilConstruction;
-    input.PowerRequirement = snapshot.PowerRequirement;
-    Assert.Null(await Content.ValidateCommittedEditAsync(snapshot, input));
-
-    if (changeConstruction) input.MagneticCoilConstruction = MagneticCoilConstruction.SingleCoil;
-    else input.PowerRequirement = PickupPowerRequirement.Passive;
-
-    Assert.Equal("Changes to pickup classifications require a new revision.",
-      await Content.ValidateCommittedEditAsync(snapshot, input));
-  }
-
   [Fact]
   public void Equivalent_multiline_descriptions_are_not_content_changes()
   {

@@ -198,7 +198,7 @@ describe('pickup product editing', () => {
     });
   });
 
-  it('disables committed correction classifications and submits their loaded values with a description correction', async () => {
+  it('submits committed description corrections with the loaded technology order', async () => {
     setCurrentUser(sessionUser(['Moderator']));
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(snapshot));
     const user = userEvent.setup();
@@ -215,12 +215,6 @@ describe('pickup product editing', () => {
     );
     for (const checkbox of screen.getAllByRole('checkbox'))
       expect(checkbox).toBeDisabled();
-    expect(
-      screen.getByRole('combobox', { name: 'Magnetic coil construction' }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('combobox', { name: 'Power requirement' }),
-    ).toBeDisabled();
 
     await user.type(
       screen.getByRole('textbox', { name: 'Description' }),
@@ -237,8 +231,6 @@ describe('pickup product editing', () => {
     expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
       description: 'Original description corrected',
       sensingTechnologies: snapshot.sensingTechnologies,
-      magneticCoilConstruction: snapshot.magneticCoilConstruction,
-      powerRequirement: snapshot.powerRequirement,
       rowVersion: snapshot.rowVersion,
     });
   });

@@ -126,33 +126,6 @@ public sealed class PickupProductTests : ApiTest
     Assert.Equal(new[] { 3, 2 }, Technologies(live));
   }
 
-  [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public async Task Moderator_corrections_cannot_change_scalar_product_classifications(bool changeConstruction)
-  {
-    using var author = await Member();
-    using var moderator = await Member("Reviewer", "Moderator");
-    var input = Input(PickupSensingTechnology.Magnetic);
-    input.MagneticCoilConstruction = MagneticCoilConstruction.Humbucker;
-    var initial = await Submit(author, "pickups", input);
-    var pickupId = initial.GetProperty("pickupId").GetInt32();
-    var revisionId = initial.GetProperty("id").GetInt32();
-    input.RowVersion = initial.GetProperty("rowVersion").GetUInt32();
-    if (changeConstruction) input.MagneticCoilConstruction = MagneticCoilConstruction.SingleCoil;
-    else input.PowerRequirement = PickupPowerRequirement.Passive;
-
-    await Status(await moderator.PatchAsJsonAsync($"/api/pickups/revisions/{revisionId}", input, Ct),
-      HttpStatusCode.BadRequest);
-
-    var snapshot = await Read<JsonElement>(await Anonymous.GetAsync($"/api/pickups/revisions/{revisionId}", Ct));
-    var live = await Read<JsonElement>(await Anonymous.GetAsync($"/api/pickups/{pickupId}", Ct));
-    Assert.Equal(initial.GetProperty("rowVersion").GetUInt32(), snapshot.GetProperty("rowVersion").GetUInt32());
-    var field = changeConstruction ? "magneticCoilConstruction" : "powerRequirement";
-    foreach (var product in new[] { snapshot, live })
-      Assert.Equal(initial.GetProperty(field).GetInt32(), product.GetProperty(field).GetInt32());
-  }
-
   private static int[] Technologies(JsonElement pickup)
     => pickup.GetProperty("sensingTechnologies").EnumerateArray().Select(value => value.GetInt32()).ToArray();
 }

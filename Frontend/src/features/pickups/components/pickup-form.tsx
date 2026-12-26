@@ -34,9 +34,9 @@ function optionalClassification(value: unknown) {
 }
 
 function PickupFields({
-  classificationsDisabled,
+  technologiesDisabled,
 }: {
-  classificationsDisabled: boolean;
+  technologiesDisabled: boolean;
 }) {
   const { field } = useController<PickupValues, 'brand'>({ name: 'brand' });
   const { field: technologiesField } = useController<
@@ -91,7 +91,7 @@ function PickupFields({
               ref={index === 0 ? technologiesField.ref : undefined}
               onBlur={technologiesField.onBlur}
               checked={technologies.includes(technology)}
-              disabled={classificationsDisabled}
+              disabled={technologiesDisabled}
               aria-invalid={Boolean(errors.sensingTechnologies)}
               aria-describedby={
                 errors.sensingTechnologies
@@ -143,7 +143,6 @@ function PickupFields({
                 optionalClassification(event.target.value),
               )
             }
-            disabled={classificationsDisabled}
             aria-invalid={Boolean(errors.magneticCoilConstruction)}
             aria-describedby={
               errors.magneticCoilConstruction
@@ -183,7 +182,6 @@ function PickupFields({
           onChange={(event) =>
             powerField.onChange(optionalClassification(event.target.value))
           }
-          disabled={classificationsDisabled}
           aria-invalid={Boolean(errors.powerRequirement)}
           aria-describedby={
             errors.powerRequirement
@@ -306,7 +304,7 @@ export function PickupForm({
           description: 'Describe the pickup.',
         }}
       >
-        <PickupFields classificationsDisabled={correctingCommittedRevision} />
+        <PickupFields technologiesDisabled={correctingCommittedRevision} />
       </RevisionFields>
     </EntityForm>
   );

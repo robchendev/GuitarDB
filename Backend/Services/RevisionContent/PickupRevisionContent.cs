@@ -38,8 +38,6 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
 
   public Task<string?> ValidateCommittedEditAsync(PickupRevision revision, PickupCreateRevisionDto input)
     => Task.FromResult<string?>(SameTechnologies(revision.SensingTechnologies, input.SensingTechnologies)
-      && revision.MagneticCoilConstruction == input.MagneticCoilConstruction
-      && revision.PowerRequirement == input.PowerRequirement
       ? null : "Changes to pickup classifications require a new revision.");
 
   public Task<string?> ValidateCommitAsync(PickupRevision revision)
