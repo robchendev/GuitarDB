@@ -269,22 +269,6 @@ export function GuitarSpecifications({
               ))}
             </div>
           )}
-          <Controller<Values, 'stringSet'>
-            name="stringSet"
-            render={({ field, fieldState }) => (
-              <RelationshipPicker
-                label="Installed string set"
-                plural="string sets"
-                name={field.name}
-                onBlur={field.onBlur}
-                selectRef={field.ref}
-                onChange={field.onChange}
-                queryOptions={getStringSetLookupQueryOptions}
-                value={field.value}
-                fieldError={fieldState.error?.message}
-              />
-            )}
-          />
           <Controller<Values, 'tunerMachineHead'>
             name="tunerMachineHead"
             render={({ field, fieldState }) => (
@@ -296,6 +280,22 @@ export function GuitarSpecifications({
                 selectRef={field.ref}
                 onChange={field.onChange}
                 queryOptions={getTunerMachineHeadLookupQueryOptions}
+                value={field.value}
+                fieldError={fieldState.error?.message}
+              />
+            )}
+          />
+          <Controller<Values, 'stringSet'>
+            name="stringSet"
+            render={({ field, fieldState }) => (
+              <RelationshipPicker
+                label="Installed string set"
+                plural="string sets"
+                name={field.name}
+                onBlur={field.onBlur}
+                selectRef={field.ref}
+                onChange={field.onChange}
+                queryOptions={getStringSetLookupQueryOptions}
                 value={field.value}
                 fieldError={fieldState.error?.message}
               />

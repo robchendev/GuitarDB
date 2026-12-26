@@ -510,8 +510,8 @@ export const guitarDefinition: EntityDefinition<
           'bridgeStringLocking',
           'nutStringLocking',
         ),
-        stringSet,
         tunerMachineHead,
+        stringSet,
       ],
     },
     {
