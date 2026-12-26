@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { gzipSync, strToU8 } from 'fflate';
+import { Outlet } from 'react-router';
 import { expect, it, vi } from 'vitest';
 
+import { RequireAdmin } from '@/components/auth/require-admin';
 import { queryClient } from '@/lib/react-query';
 import { setCurrentUser } from '@/stores/session';
 import {
@@ -19,7 +21,7 @@ import EditTutorialRoute from './edit';
 import TutorialRoute from './tutorial';
 import TutorialsRoute from './tutorials';
 import TutorialRevisionRoute from './revision';
-import TutorialTagsRoute from '../moderation/tutorial-tags';
+import TutorialTagsRoute from '../admin/tutorial-tags';
 
 const tags = [
   { id: 2, name: 'Technique', parentId: null, isGroupOnly: true },
@@ -383,7 +385,7 @@ it('reports invalid gzip reads and renders stored Markdown source after retrying
 });
 
 it('renames and moves a tag while excluding its descendants as parents', async () => {
-  setCurrentUser(sessionUser(['Moderator']));
+  setCurrentUser(sessionUser(['Admin']));
   let updated: unknown;
   vi.mocked(fetch).mockImplementation((input, options) => {
     const url = new URL(requestUrl(input));
@@ -402,8 +404,16 @@ it('renames and moves a tag while excluding its descendants as parents', async (
       return Promise.resolve(json(tags));
     throw new Error(`Unexpected request: ${url.pathname}`);
   });
+
   const user = userEvent.setup();
-  renderRoute(<TutorialTagsRoute />, '/moderation/tutorial-tags');
+  renderRoute(<Outlet />, '/admin/tutorial-tags', '/', [
+    {
+      element: <RequireAdmin />,
+      children: [
+        { path: '/admin/tutorial-tags', element: <TutorialTagsRoute /> },
+      ],
+    },
+  ]);
   await user.click(
     (await screen.findAllByRole('button', { name: 'Edit' }))[0]!,
   );
@@ -430,3 +440,41 @@ it('renames and moves a tag while excluding its descendants as parents', async (
     await screen.findByRole('heading', { name: 'Create tag' }),
   ).toBeVisible();
 });
+
+it.each([{ roles: [] }, { roles: ['Moderator'] }])(
+  'denies tutorial tag management to non-admin roles $roles',
+  async ({ roles }) => {
+    setCurrentUser(sessionUser(roles));
+    renderRoute(<Outlet />, '/admin/tutorial-tags', '/', [
+      {
+        element: <RequireAdmin />,
+        children: [
+          { path: '/admin/tutorial-tags', element: <TutorialTagsRoute /> },
+        ],
+      },
+    ]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Access denied');
+    expect(screen.queryByRole('button', { name: 'Create tag' })).toBeNull();
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(0);
+  },
+);
+
+it.each([{ roles: [] }, { roles: ['Moderator'] }, { roles: ['Admin'] }])(
+  'offers the tutorial directory management link to admin roles only ($roles)',
+  async ({ roles }) => {
+    setCurrentUser(sessionUser(roles));
+    vi.mocked(fetch).mockImplementation((input) => {
+      const url = new URL(requestUrl(input));
+      if (url.pathname === '/api/tutorialtags')
+        return Promise.resolve(json(tags));
+      if (url.pathname === '/api/tutorials') return Promise.resolve(page([]));
+      throw new Error(`Unexpected request: ${url.pathname}`);
+    });
+    renderRoute(<TutorialsRoute />, '/tutorials');
+    await screen.findByRole('heading', { name: 'Tutorials' });
+    const link = screen.queryByRole('link', { name: 'Manage tutorial tags' });
+    if (roles.includes('Admin'))
+      expect(link).toHaveAttribute('href', '/admin/tutorial-tags');
+    else expect(link).toBeNull();
+  },
+);

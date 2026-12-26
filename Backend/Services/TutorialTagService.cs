@@ -17,8 +17,8 @@ public class TutorialTagService(DataContext context)
 
   public async Task<ServiceResult<TutorialTagDto>> SaveAsync(int? id, TutorialTagInput input, RevisionActor actor)
   {
-    if (actor.UserId is not int actorId || !actor.IsModerator)
-      return ServiceResult<TutorialTagDto>.Failure(403, "Only moderators can manage tutorial tags.");
+    if (actor.UserId is not int actorId || !await IsAdminAsync(actorId))
+      return ServiceResult<TutorialTagDto>.Failure(StatusCodes.Status403Forbidden, "Only admins can manage tutorial tags.");
     var name = input.Name?.Trim();
     if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
       return ServiceResult<TutorialTagDto>.Failure(400, "Tag names must contain between 1 and 100 characters.");
@@ -63,8 +63,8 @@ public class TutorialTagService(DataContext context)
 
   public async Task<ServiceResult<bool>> DeleteAsync(int id, RevisionActor actor)
   {
-    if (actor.UserId is not int actorId || !actor.IsModerator)
-      return ServiceResult<bool>.Failure(403, "Only moderators can manage tutorial tags.");
+    if (actor.UserId is not int actorId || !await IsAdminAsync(actorId))
+      return ServiceResult<bool>.Failure(StatusCodes.Status403Forbidden, "Only admins can manage tutorial tags.");
     try
     {
       await using var tx = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -86,4 +86,7 @@ public class TutorialTagService(DataContext context)
       return ServiceResult<bool>.Failure(409, "The tag is in use or the tag tree changed. Reload before deleting.");
     }
   }
+
+  private Task<bool> IsAdminAsync(int userId)
+    => context.UserRoles.AnyAsync(role => role.UserId == userId && role.Role.Name == ApplicationRoles.Admin);
 }

@@ -11,7 +11,12 @@ it.each([false, true])(
   async (admin) => {
     const user = userEvent.setup();
     const { router } = renderRoute(
-      <AppNavigation username="Editor" isAdmin={admin} onSignOut={vi.fn()} />,
+      <AppNavigation
+        username="Editor"
+        isAdmin={admin}
+        isModerator
+        onSignOut={vi.fn()}
+      />,
       '/guitars',
       '*',
       [
@@ -29,6 +34,7 @@ it.each([false, true])(
     for (const [name, path] of [
       ['Materials', '/admin/materials'],
       ['Construction / Grade', '/admin/material-construction-grades'],
+      ['Tutorial tags', '/admin/tutorial-tags'],
     ] as const) {
       const links = navigation.queryAllByRole('link', { name });
       expect(links).toHaveLength(admin ? 1 : 0);

@@ -585,13 +585,6 @@ const routes = [
             element: <RequireModerator />,
             children: [
               {
-                path: 'tutorial-tags',
-                lazy: async () => ({
-                  Component: (await import('./routes/moderation/tutorial-tags'))
-                    .default,
-                }),
-              },
-              {
                 index: true,
                 lazy: async () => ({
                   Component: (await import('./routes/moderation/controls'))
@@ -605,6 +598,13 @@ const routes = [
             element: <RequireAdmin />,
             children: [
               { index: true, element: null },
+              {
+                path: 'tutorial-tags',
+                lazy: async () => ({
+                  Component: (await import('./routes/admin/tutorial-tags'))
+                    .default,
+                }),
+              },
               {
                 path: 'guitar-body-shapes',
                 lazy: async () => ({
