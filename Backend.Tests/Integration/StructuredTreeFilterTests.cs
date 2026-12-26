@@ -21,6 +21,54 @@ public sealed class StructuredTreeFilterTests : ApiTest
     return records.Select(record => record.GetProperty("id").GetInt32()).Order().ToArray();
   }
 
+  private async Task<(Pickup First, Pickup Second, Guitar[] Guitars)> PickupGuitars()
+  {
+    var first = new Pickup { Name = "First pickup" };
+    var second = new Pickup { Name = "Second pickup" };
+    Guitar[] guitars =
+    [
+      new() { Name = "Both pickups", GuitarType = GuitarType.SolidBodyElectric, Pickups = [
+        new() { Ordinal = 0, Pickup = first, Position = PickupPosition.Neck },
+        new() { Ordinal = 1, Pickup = second, Position = PickupPosition.Bridge }] },
+      new() { Name = "First only", GuitarType = GuitarType.Acoustic, Pickups = [
+        new() { Ordinal = 0, Pickup = first, Position = PickupPosition.Neck }] },
+      new() { Name = "Second only", GuitarType = GuitarType.SolidBodyElectric, Pickups = [
+        new() { Ordinal = 0, Pickup = second, Position = PickupPosition.Bridge }] },
+      new() { Name = "No pickups", GuitarType = GuitarType.Acoustic }
+    ];
+    await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
+    return (first, second, guitars);
+  }
+
+  [Theory]
+  [InlineData("newest")]
+  [InlineData("popularity")]
+  public async Task Pickup_AND_matches_the_guitar_containing_both_products(string sort)
+  {
+    var (first, second, guitars) = await PickupGuitars();
+    var group = Group("and", Condition("pickupId", first.Id), Condition("pickupId", second.Id));
+    Assert.Equal([guitars[0].Id], await Matches(group, sort: sort));
+  }
+
+  [Fact]
+  public async Task Nested_pickup_AND_OR_groups_match_independent_installations_and_scalar_conditions()
+  {
+    var (first, second, guitars) = await PickupGuitars();
+    var group = Group("and", Condition("pickupId", first.Id),
+      Group("or", Group("and", Condition("pickupId", second.Id), Condition("pickupPosition", (int)PickupPosition.Bridge)),
+        Condition("guitarType", (int)GuitarType.SolidBodyElectric, "ne")));
+    Assert.Equal(new[] { guitars[0].Id, guitars[1].Id }.Order(), await Matches(group));
+  }
+
+  [Fact]
+  public async Task Negative_pickup_conditions_exclude_the_product_from_the_whole_guitar()
+  {
+    var (first, second, guitars) = await PickupGuitars();
+    Assert.Equal([guitars[1].Id], await Matches(Group("and",
+      Condition("pickupId", first.Id), Condition("pickupId", second.Id, "ne"))));
+    Assert.Equal(new[] { guitars[1].Id, guitars[3].Id }.Order(), await Matches(Group("and", Condition("pickupId", second.Id, "ne"))));
+  }
+
   [Fact]
   public async Task Installed_tuner_reference_filters_Gotoh510_and_combines_numeric_nested_groups_in_both_sorts()
   {
@@ -108,60 +156,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
   }
 
   [Fact]
-  public async Task Pickup_product_position_technology_coil_power_and_brand_correlate_on_one_installation_in_nested_groups()
-  {
-    var brand = new Brand { Name = "Pickup brand" };
-    var magnetic = new Pickup
-    {
-      Name = "Magnetic passive",
-      Brand = brand,
-      SensingTechnologies = [PickupSensingTechnology.Magnetic],
-      MagneticCoilConstruction = MagneticCoilConstruction.Humbucker,
-      PowerRequirement = PickupPowerRequirement.Passive
-    };
-    var piezo = new Pickup { Name = "Piezo active", SensingTechnologies = [PickupSensingTechnology.Piezo], PowerRequirement = PickupPowerRequirement.Active };
-    var hybrid = new Pickup
-    {
-      Name = "Hybrid active",
-      Brand = brand,
-      SensingTechnologies = [PickupSensingTechnology.Magnetic, PickupSensingTechnology.Piezo],
-      MagneticCoilConstruction = MagneticCoilConstruction.Humbucker,
-      PowerRequirement = PickupPowerRequirement.Active
-    };
-    Guitar[] guitars =
-    [
-      new() { Name = "Split installations", GuitarType = GuitarType.SolidBodyElectric, Pickups = [
-        new() { Ordinal = 0, Pickup = magnetic, Position = PickupPosition.Neck }, new() { Ordinal = 1, Pickup = piezo, Position = PickupPosition.Bridge }] },
-      new() { Name = "Correlated installation", GuitarType = GuitarType.SolidBodyElectric, Pickups = [
-        new() { Ordinal = 0, Pickup = hybrid, Position = PickupPosition.Bridge }] },
-      new() { Name = "Other position", GuitarType = GuitarType.SolidBodyElectric, Pickups = [
-        new() { Ordinal = 0, Pickup = hybrid, Position = PickupPosition.Neck }, new() { Ordinal = 1, Pickup = piezo, Position = PickupPosition.Bridge }] },
-      new() { Name = "No pickups", GuitarType = GuitarType.Acoustic },
-      new() { Name = "Unknown product", GuitarType = GuitarType.Acoustic, Pickups = [
-        new() { Ordinal = 0, PickupText = "Undocumented pickup", Position = PickupPosition.Bridge }] }
-    ];
-    await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
-    foreach (var sort in new[] { "newest", "popularity" })
-    {
-      Assert.Equal([guitars[1].Id], await Matches(Group("and",
-        Condition("pickupPosition", (int)PickupPosition.Bridge), Condition("pickupBrandId", brand.Id),
-        Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Magnetic),
-        Condition("pickupMagneticCoilConstruction", (int)MagneticCoilConstruction.Humbucker),
-        Condition("pickupPowerRequirement", (int)PickupPowerRequirement.Active)), sort: sort));
-      Assert.Equal([guitars[1].Id], await Matches(Group("and", Condition("pickupId", hybrid.Id),
-        Group("or", Condition("pickupPosition", (int)PickupPosition.Bridge), Condition("pickupPosition", (int)PickupPosition.Soundhole))), sort: sort));
-      Assert.Equal(new[] { guitars[0].Id, guitars[3].Id, guitars[4].Id }.Order(), await Matches(Group("and",
-        Condition("pickupId", hybrid.Id, "ne")), sort: sort));
-    }
-    Assert.Equal([guitars[1].Id], await Matches(Group("and", Condition("pickupId", hybrid.Id),
-      Group("or", Group("and", Condition("pickupPosition", (int)PickupPosition.Bridge),
-        Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Piezo)),
-        Condition("pickupPosition", (int)PickupPosition.Soundhole)))));
-    Assert.Equal([guitars[1].Id], await Matches(Group("and", Condition("pickupId", hybrid.Id),
-      Group("or", Condition("guitarType", (int)GuitarType.Acoustic), Condition("pickupPosition", (int)PickupPosition.Bridge)))));
-  }
-
-  [Fact]
   public async Task Product_directories_filter_structured_fields_and_preserve_combined_name_search_and_order()
   {
     var brand = new Brand { Name = "Factory" };
@@ -186,28 +180,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
     Assert.Equal(pickups[1].Id, Assert.Single(records).GetProperty("id").GetInt32());
     var second = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/pickups?name=Factory&filters={filter}&pageSize=1&page=2", Ct));
     Assert.Equal(pickups[0].Id, Assert.Single(second).GetProperty("id").GetInt32());
-  }
-
-  [Fact]
-  public async Task Scalar_negation_preserves_pickup_correlation_inside_nested_groups()
-  {
-    var selected = new Pickup { Name = "Selected pickup" };
-    var other = new Pickup { Name = "Other pickup" };
-    Guitar[] guitars =
-    [
-      new() { Name = "Split positions", GuitarType = GuitarType.SolidBodyElectric,
-        Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Neck }, new() { Ordinal = 1, Pickup = other, Position = PickupPosition.Bridge }] },
-      new() { Name = "Matching position", GuitarType = GuitarType.SolidBodyElectric,
-        Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Bridge }] },
-      new() { Name = "Matching scalar", GuitarType = GuitarType.Acoustic,
-        Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Neck }] },
-    ];
-    await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
-    var scalar = Condition("guitarType", (int)GuitarType.SolidBodyElectric, "ne");
-    var group = Group("and", Condition("pickupId", selected.Id),
-      Group("or", scalar, Condition("pickupPosition", (int)PickupPosition.Bridge)));
-    foreach (var sort in new[] { "newest", "popularity" })
-      Assert.Equal(new[] { guitars[1].Id, guitars[2].Id }.Order(), await Matches(group, sort: sort));
   }
 
   [Fact]

@@ -15,7 +15,6 @@ internal sealed record FilterRule(Func<JsonElement, object?> ReadValue, string? 
   public LambdaExpression? Collection { get; init; }
   public bool Numeric { get; init; }
   public bool ContainsValue { get; init; }
-  public bool Correlate { get; init; }
   public bool EqualityOnly { get; init; }
 
   public bool IsValid(FilterCondition condition)
@@ -75,7 +74,7 @@ internal static class FilterTreeQuery
 
   private static FilterRule Related<TEntity, TRelated, TValue>(Expression<Func<TEntity, IEnumerable<TRelated>>> collection,
     Expression<Func<TRelated, TValue>> selector, Func<JsonElement, object?> read)
-    => new(read) { Collection = collection, Selector = selector, Correlate = typeof(TRelated) == typeof(GuitarPickup) };
+    => new(read) { Collection = collection, Selector = selector };
 
   public static IQueryable<TEntity> ApplyScalarFilters<TEntity>(DataContext context,
     DirectorySearchParams<TEntity> parameters, string? normalizedName)
@@ -83,7 +82,7 @@ internal static class FilterTreeQuery
   {
     IQueryable<TEntity> query = context.Set<TEntity>();
     var entity = Expression.Parameter(typeof(TEntity), "entity");
-    if (parameters.Filters is { } group && Build(group, entity) is { } predicate)
+    if (parameters.Filters is { } group && Build(group) is { } predicate)
       query = query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
     if (parameters.Id is int id)
       query = query.Where(entry => entry.Id == id);
@@ -91,86 +90,35 @@ internal static class FilterTreeQuery
       query = query.Where(entry => EF.Property<string>(entry, "NormalizedName").Contains(normalizedName));
     return query;
 
-    bool HasNegativeCollectionCondition(FilterNode node)
-      => Conditions(node).Any(condition => parameters.FilterFields[condition.Field].Collection is not null
-        && condition.Comparison == "ne");
+    Expression? Build(FilterGroup filters)
+      => Combine(filters.Items.Select(BindNode).OfType<Expression>(), filters.Operator);
 
-    Expression? Build(FilterGroup filters, ParameterExpression target)
+    Expression? BindNode(FilterNode node) => node switch
     {
-      var parts = new List<Expression>();
-      var relationships = new Dictionary<string, List<FilterNode>>();
-      var anchors = filters.Items.Where(item => !HasNegativeCollectionCondition(item)).Select(Relationship).OfType<string>().ToHashSet();
-      foreach (var item in filters.Items)
-      {
-        var relationship = Relationship(item);
-        if (relationship is null && NestedRelationship(item) is { } nested && anchors.Contains(nested))
-          relationship = nested;
-        if (filters.Operator == FilterOperator.And && relationship is not null && target == entity && !HasNegativeCollectionCondition(item))
-        {
-          if (!relationships.TryGetValue(relationship, out var nodes))
-            relationships[relationship] = nodes = [];
-          nodes.Add(item);
-        }
-        else if (BindNode(item, target) is { } part)
-          parts.Add(part);
-      }
-      foreach (var nodes in relationships.Values)
-      {
-        var condition = Conditions(nodes[0]).First(c => parameters.FilterFields[c.Field].Collection is not null);
-        var rule = parameters.FilterFields[condition.Field];
-        var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");
-        var predicate = Build(new FilterGroup(FilterOperator.And, nodes), related)!;
-        parts.Add(Any(rule, related, predicate));
-      }
-      return Combine(parts, filters.Operator);
-    }
-
-    Expression? BindNode(FilterNode node, ParameterExpression target) => node switch
-    {
-      FilterGroup subgroup => Build(subgroup, target),
-      FilterCondition condition => Bind(condition, target),
+      FilterGroup subgroup => Build(subgroup),
+      FilterCondition condition => Bind(condition),
       _ => throw new InvalidOperationException("Unsupported entity filter node.")
     };
 
-    string? Relationship(FilterNode node)
-    {
-      var rules = Conditions(node).Select(c => parameters.FilterFields[c.Field]).ToArray();
-      if (rules.Length == 0 || rules.Any(r => !r.Correlate))
-        return null;
-      var names = rules.Select(r => r.Collection!.Body.ToString()).Distinct().ToArray();
-      return names.Length == 1 ? names[0] : null;
-    }
-
-    string? NestedRelationship(FilterNode node)
-    {
-      var rules = Conditions(node).Select(c => parameters.FilterFields[c.Field]).Where(r => r.Collection is not null).ToArray();
-      if (rules.Length == 0 || rules.Any(r => !r.Correlate))
-        return null;
-      var names = rules.Select(r => r.Collection!.Body.ToString()).Distinct().ToArray();
-      return names.Length == 1 ? names[0] : null;
-    }
-
-    Expression Bind(FilterCondition condition, ParameterExpression target)
+    Expression Bind(FilterCondition condition)
     {
       if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
         throw new InvalidOperationException("Entity filter must be validated before building its query.");
-      if (rule.Collection is not null && target == entity)
+      if (rule.Collection is not null)
       {
         var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");
-        // Negative collection filters exclude matching installations, including guitars with no installations.
         var positive = condition.Comparison == "ne" ? "eq" : condition.Comparison;
         var match = Any(rule, related, Compare(condition with { Comparison = positive }, rule, related));
         return condition.Comparison == "ne" ? Expression.Not(match) : match;
       }
-      return Compare(condition, rule, target);
+      return Compare(condition, rule, entity);
     }
 
     Expression Compare(FilterCondition condition, FilterRule rule, ParameterExpression target)
     {
-      var source = rule.Collection is null ? entity : target;
       var property = rule.Selector is { } selector
-        ? new ReplaceParameter(selector.Parameters[0], source).Visit(selector.Body)!
-        : Expression.Property(source, context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
+        ? new ReplaceParameter(selector.Parameters[0], target).Visit(selector.Body)!
+        : Expression.Property(target, context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
           .Single(property => property.GetColumnName() == rule.Column).Name);
       var value = rule.ReadValue(condition.Value)!;
       var type = rule.ContainsValue ? property.Type.GetElementType()! : Nullable.GetUnderlyingType(property.Type) ?? property.Type;
@@ -203,8 +151,6 @@ internal static class FilterTreeQuery
         Expression.Lambda(predicate, related));
   }
 
-  private static IEnumerable<FilterCondition> Conditions(FilterNode node)
-    => node is FilterCondition condition ? [condition] : ((FilterGroup)node).Conditions();
   private static Expression? Combine(IEnumerable<Expression> parts, FilterOperator operation)
     => parts.Aggregate<Expression, Expression?>(null, (result, part) => result is null ? part
       : operation == FilterOperator.Or ? Expression.OrElse(result, part) : Expression.AndAlso(result, part));
