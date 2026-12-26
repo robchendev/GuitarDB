@@ -167,9 +167,7 @@ public sealed class InitializationTests
       .Include(row => row.MaterialConstructionGradeRevision)
       .Include(row => row.TutorialRevision)
       .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-    Assert.Equal(await after.Materials.CountAsync(TestContext.Current.CancellationToken) +
-      await after.MaterialConstructionGrades.CountAsync(TestContext.Current.CancellationToken) +
-      await after.Tutorials.CountAsync(TestContext.Current.CancellationToken), metadata.Count);
+    Assert.Equal(await after.Tutorials.CountAsync(TestContext.Current.CancellationToken), metadata.Count);
     Assert.All(metadata, row =>
     {
       Assert.Single(new object?[] { row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision }.OfType<object>());
@@ -324,7 +322,6 @@ public sealed class InitializationTests
         .Include(m => m.TutorialRevision)
         .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
       Assert.Equal(brands.Count + luthiers.Count + guitars.Count + guitarists.Count + strings.Count + pickups.Count
-        + await context.Materials.CountAsync(ct) + await context.MaterialConstructionGrades.CountAsync(ct)
         + await context.Tutorials.CountAsync(ct), metadata.Count);
       Assert.All(metadata, row =>
       {

@@ -45,19 +45,7 @@ public class Seed
     if (await context.MaterialConstructionGrades.AnyAsync() || await context.MaterialConstructionGradeRevisions.AnyAsync())
       return;
 
-    var entries = await LoadSeedDataAsync<MaterialConstructionGrade>("MaterialConstructionGrades.json");
-    var baselines = entries.Select(_ => new RevisionMetadata
-    {
-      Status = RevisionStatus.Committed,
-      Version = 1,
-      Comment = "Initial construction / grade seed"
-    }).ToArray();
-    context.RevisionMetadatas.AddRange(baselines);
-    await context.SaveChangesAsync();
-    foreach (var (entry, metadata) in entries.Zip(baselines))
-      entry.Revisions.Add(new MaterialConstructionGradeRevision(metadata.Id) { Name = entry.Name });
-    context.MaterialConstructionGrades.AddRange(entries);
-    await context.SaveChangesAsync();
+    await SeedTable<MaterialConstructionGrade>(context, "MaterialConstructionGrades.json");
   }
 
   public static async Task SeedMaterialsAsync(DataContext context)
@@ -67,18 +55,6 @@ public class Seed
       return;
 
     await SeedTable<Material>(context, "Materials.json");
-    var materials = await context.Materials.OrderBy(m => m.Id).ToListAsync();
-    var baselines = materials.Select(_ => new RevisionMetadata
-    {
-      Status = RevisionStatus.Committed,
-      Version = 1,
-      Comment = "Initial material seed"
-    }).ToArray();
-    context.RevisionMetadatas.AddRange(baselines);
-    await context.SaveChangesAsync();
-    context.MaterialRevisions.AddRange(materials.Zip(baselines, (material, metadata) =>
-      new MaterialRevision(metadata.Id) { MaterialId = material.Id, Name = material.Name }));
-    await context.SaveChangesAsync();
   }
 
   public static async Task SeedTable<T>(DataContext context, string seedFileName) where T : class

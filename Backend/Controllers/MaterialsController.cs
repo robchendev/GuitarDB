@@ -19,21 +19,15 @@ public class MaterialsController(MaterialService materials) : BaseApiController
   public async Task<IActionResult> GetById(int id)
     => (await materials.GetByIdAsync(id)).ToActionResult();
 
-  [Authorize]
+  [Authorize(Policy = "RequireAdminRole")]
   [HttpPost]
-  public async Task<IActionResult> Create(MaterialCreateRevisionDto input, [FromQuery] bool draft = false)
-  {
-    input.SaveAsDraft = draft;
-    return (await materials.CreateRevisionAsync(null, input, Actor)).ToActionResult();
-  }
+  public async Task<IActionResult> Create(MaterialInput input)
+    => (await materials.SaveAsync(null, input, Actor)).ToActionResult();
 
-  [Authorize]
-  [HttpPost("{id:int}/revisions")]
-  public async Task<IActionResult> CreateRevision(int id, MaterialCreateRevisionDto input, [FromQuery] bool draft = false)
-  {
-    input.SaveAsDraft = draft;
-    return (await materials.CreateRevisionAsync(id, input, Actor)).ToActionResult();
-  }
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpPut("{id:int}")]
+  public async Task<IActionResult> Update(int id, MaterialInput input)
+    => (await materials.SaveAsync(id, input, Actor)).ToActionResult();
 
   [Authorize(Policy = "RequireAdminRole")]
   [HttpDelete("{id:int}")]
@@ -49,14 +43,6 @@ public class MaterialsController(MaterialService materials) : BaseApiController
   [HttpGet("revisions/{revisionId:int}")]
   public async Task<IActionResult> GetRevision(int revisionId)
     => (await materials.GetRevisionSnapshotAsync(revisionId, Actor)).ToActionResult();
-
-  [Authorize]
-  [HttpPatch("revisions/{revisionId:int}")]
-  public async Task<IActionResult> UpdateRevision(int revisionId, MaterialCreateRevisionDto input, [FromQuery] bool submit = false)
-  {
-    input.SubmitDraft = submit;
-    return (await materials.UpdateRevisionAsync(revisionId, input, Actor)).ToActionResult();
-  }
 
   [AllowAnonymous]
   [HttpGet("{id:int}/revisions/diff")]

@@ -65,8 +65,9 @@ public sealed class GuitarSpecificationTests : ApiTest
   public async Task Type_changes_publish_complete_state_preserve_typed_history_and_can_revert()
   {
     using var author = await Member();
-    var material = await Submit(author, "materials", new { name = "Mahogany", comment = "Document material" });
-    var materialId = material.GetProperty("materialId").GetInt32();
+    using var admin = await Member("Administrator", "Admin");
+    var material = await Read<JsonElement>(await admin.PostAsJsonAsync("/api/materials", new { name = "Mahogany" }, Ct), HttpStatusCode.Created);
+    var materialId = material.GetProperty("id").GetInt32();
     var original = await Submit(author, "guitars", new
     {
       guitarType = GuitarType.Acoustic,
