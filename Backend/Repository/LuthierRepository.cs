@@ -1,3 +1,4 @@
+using System.Data;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
@@ -12,7 +13,10 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
 {
   public async Task<LuthierDto?> GetByIdAsync(int id)
   {
-    return await context.Luthiers
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var luthier = await context.Luthiers
+      .AsNoTracking()
+      .AsSplitQuery()
       .Where(l => l.Id == id)
       .Select(l => new LuthierDto
       {
@@ -21,6 +25,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
           .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault(),
         Name = l.Name,
         Description = l.Description,
+        Websites = l.Websites.OrderBy(w => w.Position).Select(w => w.Url).ToList(),
         Country = l.Country == null ? null : new CountryExcerptDto
         {
           Id = l.Country.Id,
@@ -28,6 +33,8 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
         }
       })
       .SingleOrDefaultAsync();
+    await transaction.CommitAsync();
+    return luthier;
   }
 
   public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
@@ -49,7 +56,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
 
   public async Task<bool> DeleteAsync(int id)
   {
-    var luthier = await context.Luthiers.SingleOrDefaultAsync(l => l.Id == id);
+    var luthier = await context.Luthiers.AsSplitQuery().SingleOrDefaultAsync(l => l.Id == id);
     if (luthier == null) return false;
     context.Luthiers.Remove(luthier);
     return true;
@@ -67,8 +74,12 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
 
   public Task<bool> ExistsByIdAsync(int id) => context.Luthiers.AnyAsync(l => l.Id == id);
 
-  public Task<LuthierRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
-    => context.LuthierRevisions
+  public async Task<LuthierRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
+  {
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var snapshot = await context.LuthierRevisions
+      .AsNoTracking()
+      .AsSplitQuery()
       .Where(r => r.Id == revisionId)
       .VisibleTo(userId)
       .Select(r => new LuthierRevisionSnapshotDto
@@ -81,6 +92,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
         Status = r.RevisionMetadata.Status.ToString(),
         Name = r.Name,
         Description = r.Description,
+        Websites = r.Websites.OrderBy(w => w.Position).Select(w => w.Url).ToList(),
         Country = r.Country == null ? null : new CountryExcerptDto
         {
           Id = r.Country.Id,
@@ -94,4 +106,7 @@ public class LuthierRepository(DataContext context) : ILuthierRepository
         UpdatedBy = r.RevisionMetadata.UpdatedBy == null ? null : r.RevisionMetadata.UpdatedBy.UserName,
         UpdatedById = r.RevisionMetadata.UpdatedById
       }).SingleOrDefaultAsync();
+    await transaction.CommitAsync();
+    return snapshot;
+  }
 }

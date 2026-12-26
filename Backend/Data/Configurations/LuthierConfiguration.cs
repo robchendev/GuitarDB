@@ -20,5 +20,15 @@ public class LuthierConfiguration : IEntityTypeConfiguration<Luthier>
       .WithMany(c => c.Luthiers)
       .HasForeignKey(l => l.CountryId)
       .OnDelete(DeleteBehavior.ClientSetNull);
+
+    builder.OwnsMany(l => l.Websites, links =>
+    {
+      links.ToTable("luthiers_websites", t =>
+        t.HasCheckConstraint("ck_luthiers_websites_position", "position >= 0 AND position < 10"));
+      links.WithOwner().HasForeignKey("LuthierId");
+      links.HasKey("LuthierId", nameof(LuthierWebsite.Position));
+      links.Property(w => w.Position).ValueGeneratedNever();
+      links.Property(w => w.Url).HasMaxLength(2048).IsRequired();
+    });
   }
 }

@@ -15,4 +15,7 @@ public class LuthierCreateRevisionDto : BaseRevisionDto
   [MinLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   [MaxLength(2, ErrorMessage = "Country ID must be exactly 2 characters long.")]
   public string? CountryId { get; set; }
+
+  [Required, MaxLength(10)]
+  public List<string> Websites { get; set; } = [];
 }

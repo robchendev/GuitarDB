@@ -32,19 +32,25 @@ public class BrandRevisionContent(
     => ValidateAsync(input, entity, false);
 
   public Task<string?> ValidateAsync(BrandCreateRevisionDto input, Brand? entity, bool isHistoricalRevision)
-    => ValidateContentAsync(input.Name, input.CountryId, entity?.Id, isHistoricalRevision: isHistoricalRevision);
+    => ValidateContentAsync(input.Name, input.CountryId, input.Websites, entity?.Id, isHistoricalRevision: isHistoricalRevision);
 
   public Task<string?> ValidateDraftAsync(BrandCreateRevisionDto input, Brand? entity)
-    => ValidateContentAsync(input.Name, input.CountryId, entity?.Id, true);
+    => ValidateContentAsync(input.Name, input.CountryId, input.Websites, entity?.Id, true);
 
   public Task<string?> ValidateCommitAsync(BrandRevision revision)
-    => ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId);
+    => ValidateContentAsync(
+      revision.Name,
+      revision.CountryId,
+      revision.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
+      revision.BrandId);
 
   private async Task<string?> ValidateContentAsync(
-    string name, string? countryId, int? entityId, bool draft = false, bool isHistoricalRevision = false)
+    string name, string? countryId, List<string> websites, int? entityId, bool draft = false, bool isHistoricalRevision = false)
   {
     if (!draft && string.IsNullOrWhiteSpace(name))
       return "Name must be provided";
+    if (websites == null || websites.Count > 10 || websites.Any(url => !ExternalLink.IsValid(url)))
+      return "Websites must contain at most 10 absolute HTTP or HTTPS URLs, each at most 2048 characters, without credentials, whitespace or backslashes.";
     if (countryId != null && await countries.GetByIdAsync(countryId) == null)
       return $"Country ID {countryId} does not exist.";
     if (!draft && !isHistoricalRevision
@@ -59,22 +65,23 @@ public class BrandRevisionContent(
   private static bool HasContentChanges(BaseBrandEntity content, BrandCreateRevisionDto input)
     => content.Name != input.Name
       || RevisionText.NormalizeDescription(content.Description) != RevisionText.NormalizeDescription(input.Description)
-      || content.CountryId != input.CountryId;
+      || content.CountryId != input.CountryId
+      || !content.Websites.OrderBy(l => l.Position).Select(l => l.Url).SequenceEqual(input.Websites);
 
   public BrandRevision CreateSnapshot(int metadataId, Brand? entity, BrandCreateRevisionDto input)
-    => new(metadataId)
-    {
-      BrandId = entity?.Id,
-      Name = input.Name,
-      Description = RevisionText.NormalizeDescription(input.Description),
-      CountryId = input.CountryId
-    };
+  {
+    var revision = new BrandRevision(metadataId) { BrandId = entity?.Id };
+    UpdateSnapshot(revision, input);
+    return revision;
+  }
 
   public void UpdateSnapshot(BrandRevision revision, BrandCreateRevisionDto input)
   {
     revision.Name = input.Name;
     revision.Description = RevisionText.NormalizeDescription(input.Description);
     revision.CountryId = input.CountryId;
+    Synchronize(revision.Websites, input.Websites.Select((url, position) => new BrandWebsite { Position = position, Url = url }),
+      l => l.Position, (current, value) => current.Url = value.Url);
   }
 
   public Brand CreateEntity(BrandRevision revision)
@@ -89,6 +96,19 @@ public class BrandRevisionContent(
     entity.Name = revision.Name;
     entity.Description = RevisionText.NormalizeDescription(revision.Description);
     entity.CountryId = revision.CountryId;
+    Synchronize(entity.Websites, revision.Websites.Select(l => new BrandWebsite { Position = l.Position, Url = l.Url }),
+      l => l.Position, (current, value) => current.Url = value.Url);
+  }
+
+  private static void Synchronize<T>(ICollection<T> current, IEnumerable<T> values, Func<T, int> key, Action<T, T>? update = null)
+  {
+    var next = values.ToDictionary(key);
+    foreach (var item in current.ToArray())
+    {
+      if (next.Remove(key(item), out var value)) update?.Invoke(item, value);
+      else current.Remove(item);
+    }
+    foreach (var item in next.Values) current.Add(item);
   }
 
   public void Link(BrandRevision revision, Brand entity) => revision.Brand = entity;

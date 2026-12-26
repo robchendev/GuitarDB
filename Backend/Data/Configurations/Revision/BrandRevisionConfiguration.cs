@@ -1,3 +1,4 @@
+using Backend.Entities;
 using Backend.Entities.Revision;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -32,5 +33,15 @@ public class BrandRevisionConfiguration : IEntityTypeConfiguration<BrandRevision
     // So if I want to delete BrandRevision, I should delete the RevisionMetadata instead.
     // Doing so will delete the RevisionMetadata and then it will cascade and delete the BrandRevision as well.
     // Deleting BrandRevision is going to orphan the RevisionMetadata.
+
+    builder.OwnsMany(br => br.Websites, links =>
+    {
+      links.ToTable("brand_revisions_websites", t =>
+        t.HasCheckConstraint("ck_brand_revisions_websites_position", "position >= 0 AND position < 10"));
+      links.WithOwner().HasForeignKey("BrandRevisionId");
+      links.HasKey("BrandRevisionId", nameof(BrandWebsite.Position));
+      links.Property(l => l.Position).ValueGeneratedNever();
+      links.Property(l => l.Url).HasMaxLength(2048).IsRequired();
+    });
   }
 }

@@ -33,5 +33,15 @@ public class LuthierRevisionConfiguration : IEntityTypeConfiguration<LuthierRevi
     // So if I want to delete LuthierRevision, I should delete the RevisionMetadata instead.
     // Doing so will delete the RevisionMetadata and then it will cascade and delete the LuthierRevision as well.
     // Deleting LuthierRevision is going to orphan the RevisionMetadata.
+
+    builder.OwnsMany(lr => lr.Websites, links =>
+    {
+      links.ToTable("luthier_revisions_websites", t =>
+        t.HasCheckConstraint("ck_luthier_revisions_websites_position", "position >= 0 AND position < 10"));
+      links.WithOwner().HasForeignKey("LuthierRevisionId");
+      links.HasKey("LuthierRevisionId", nameof(LuthierWebsite.Position));
+      links.Property(w => w.Position).ValueGeneratedNever();
+      links.Property(w => w.Url).HasMaxLength(2048).IsRequired();
+    });
   }
 }

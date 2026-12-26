@@ -1,3 +1,4 @@
+using System.Data;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
@@ -12,7 +13,10 @@ public class BrandRepository(DataContext context) : IBrandRepository
 {
   public async Task<BrandDto?> GetByIdAsync(int id)
   {
-    return await context.Brands
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var brand = await context.Brands
+      .AsNoTracking()
+      .AsSplitQuery()
       .Where(g => g.Id == id)
       .Select(g => new BrandDto
       {
@@ -22,6 +26,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
         Name = g.Name,
         Description = g.Description,
         HasGuitars = g.Guitars.Any(),
+        Websites = g.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
         Country = g.Country == null ? null : new CountryExcerptDto
         {
           Id = g.Country.Id,
@@ -29,6 +34,8 @@ public class BrandRepository(DataContext context) : IBrandRepository
         },
       })
       .SingleOrDefaultAsync();
+    await transaction.CommitAsync();
+    return brand;
   }
 
   public Task<List<RelationshipOptionDto>> LookupAsync(EntityDirectoryParams parameters)
@@ -51,7 +58,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
   public async Task<bool> DeleteAsync(int id)
   {
-    var brand = await context.Brands.SingleOrDefaultAsync(g => g.Id == id);
+    var brand = await context.Brands.AsSplitQuery().SingleOrDefaultAsync(g => g.Id == id);
     if (brand == null) return false;
     context.Brands.Remove(brand);
     return true;
@@ -69,8 +76,12 @@ public class BrandRepository(DataContext context) : IBrandRepository
 
   public Task<bool> ExistsByIdAsync(int id) => context.Brands.AnyAsync(b => b.Id == id);
 
-  public Task<BrandRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
-    => context.BrandRevisions
+  public async Task<BrandRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
+  {
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var snapshot = await context.BrandRevisions
+      .AsNoTracking()
+      .AsSplitQuery()
       .Where(r => r.Id == revisionId)
       .VisibleTo(userId)
       .Select(r => new BrandRevisionSnapshotDto
@@ -84,6 +95,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
         Name = r.Name,
         Description = r.Description,
         HasGuitars = r.Brand != null && r.Brand.Guitars.Any(),
+        Websites = r.Websites.OrderBy(l => l.Position).Select(l => l.Url).ToList(),
         Country = r.Country == null ? null : new CountryExcerptDto
         {
           Id = r.Country.Id,
@@ -97,4 +109,7 @@ public class BrandRepository(DataContext context) : IBrandRepository
         UpdatedBy = r.RevisionMetadata.UpdatedBy == null ? null : r.RevisionMetadata.UpdatedBy.UserName,
         UpdatedById = r.RevisionMetadata.UpdatedById
       }).SingleOrDefaultAsync();
+    await transaction.CommitAsync();
+    return snapshot;
+  }
 }
