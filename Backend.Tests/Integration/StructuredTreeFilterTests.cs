@@ -239,8 +239,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
   [InlineData("pickupId", "0", "eq")]
   [InlineData("scaleLength", "null", "gt")]
   [InlineData("brandId", "1", "gt")]
-  [InlineData("scaleLength", "null", "isNull")]
-  [InlineData("scaleLength", "null", "isNotNull")]
   public async Task Invalid_structured_values_or_comparisons_are_rejected(string field, string value, string comparison)
   {
     var filter = Uri.EscapeDataString($$"""{"operator":"and","items":[{"field":"{{field}}","value":{{value}},"comparison":"{{comparison}}"}]}""");

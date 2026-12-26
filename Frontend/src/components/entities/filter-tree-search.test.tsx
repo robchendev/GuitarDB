@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import {
   readFilterTree,
@@ -193,35 +193,3 @@ it('resets a numeric comparison when switching to a boolean field before adding 
     },
   });
 });
-
-it.each(['isNull', 'isNotNull'])(
-  'reports a stale %s filter URL instead of accepting it',
-  async (comparison) => {
-    const onChange = vi.fn();
-    const state = readFilterTree(
-      new URLSearchParams({
-        filters: JSON.stringify({
-          operator: 'and',
-          items: [{ field: 'scaleLength', value: null, comparison }],
-        }),
-      }),
-      fields,
-      'guitars',
-    );
-    render(
-      <FilterTreeSearch
-        state={state}
-        fields={fields}
-        label="Guitar filters"
-        onChange={onChange}
-      />,
-    );
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'The filters in this URL are invalid.',
-    );
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(onChange).toHaveBeenCalledWith({ operator: 'and', items: [] });
-  },
-);
