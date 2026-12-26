@@ -13,14 +13,12 @@ export function CountrySelect({
   value,
   selectedCountry,
   onChange,
-  disabled = false,
 }: {
   label: string;
   hint?: string;
   value: string | null;
   selectedCountry?: Country | null;
   onChange: (id: string | null) => void;
-  disabled?: boolean;
 }) {
   const [query, setQuery] = useState<string | null>(null);
   const [selection, setSelection] = useState<Country | null>(
@@ -51,7 +49,6 @@ export function CountrySelect({
       results={result.data}
       pending={result.isFetching}
       error={result.error}
-      disabled={disabled}
     />
   );
 }
