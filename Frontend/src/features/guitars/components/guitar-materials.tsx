@@ -34,43 +34,42 @@ export function GuitarMaterials({
   const { control, setValue } = useFormContext<Values>();
   const values = useWatch({ control });
   const result = useQuery(getSpecificationOptionsQueryOptions());
+  const applicableMaterialRows = materialRows.filter(({ key }) =>
+    isGuitarMaterialApplicable(key, values.guitarType),
+  );
   return (
     <fieldset className={styles.specifications}>
       <legend>Materials</legend>
       <QueryFeedback query={result} loading="Loading material options..." />
       <div className={styles.materials}>
-        {materialRows
-          .filter(({ key }) =>
-            isGuitarMaterialApplicable(key, values.guitarType),
-          )
-          .map(({ key, constructionGrade }) => (
-            <div className={styles.materialRow} key={key}>
+        {applicableMaterialRows.map(({ key, constructionGrade }) => (
+          <div className={styles.materialRow} key={key}>
+            <GuitarCatalogField
+              name={`${key}Id`}
+              label={guitarFieldLabels[key]}
+              options={result.data?.materials ?? []}
+              selected={initial?.[key] ?? null}
+              disabled={!result.data || committedCorrection}
+              onClear={() => {
+                if (constructionGrade)
+                  setValue(`${constructionGrade.key}Id`, null, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+              }}
+            />
+            {constructionGrade && (
               <GuitarCatalogField
-                name={`${key}Id`}
-                label={guitarFieldLabels[key]}
-                options={result.data?.materials ?? []}
-                selected={initial?.[key] ?? null}
+                name={`${constructionGrade.key}Id`}
+                label={guitarFieldLabels[constructionGrade.key]}
+                options={result.data?.[constructionGrade.options] ?? []}
+                selected={initial?.[constructionGrade.key] ?? null}
                 disabled={!result.data || committedCorrection}
-                onClear={() => {
-                  if (constructionGrade)
-                    setValue(`${constructionGrade.key}Id`, null, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                }}
+                requiresMaterial={values[`${key}Id`] == null}
               />
-              {constructionGrade && (
-                <GuitarCatalogField
-                  name={`${constructionGrade.key}Id`}
-                  label={guitarFieldLabels[constructionGrade.key]}
-                  options={result.data?.[constructionGrade.options] ?? []}
-                  selected={initial?.[constructionGrade.key] ?? null}
-                  disabled={!result.data || committedCorrection}
-                  requiresMaterial={values[`${key}Id`] == null}
-                />
-              )}
-            </div>
-          ))}
+            )}
+          </div>
+        ))}
       </div>
     </fieldset>
   );
