@@ -29,16 +29,42 @@ Run `npm run agents:setup`, then `npm run agents:verify` from the root with Node
 
 Read `scripts/agent-tools.sources.json` for pins and licenses; reload client discovery after setup.
 
+## Implementation ground rules
+
+1. Whatever you implement must be fundamentally implemented. That means, if you find a problem, you must fix that problem fundamentally, not create a workaround for it, which would cause maintenance problems down the line.
+
+2. Use the KISS principle. If a problem requires thousands of lines to solve, it is most definitely the wrong solution. Big feature changes are exempt from this KISS rule.
+
+3. No magic numbers. Give meaningful limits and repeated domain values named constants. Keep ordinary numeric literals when their meaning is clear.
+
+4. Variables should not lose verbosity if it means losing meaning. Verbose variables are okay. If shortening a variable's name for the sake of making code concise means that variable now makes less sense and makes the developer have to look around the code to understand what it's supposed to represent, that is a bad variable name and you should rename it something more verbose.
+
+5. Code should be self documenting. This means comments should be unnecessary except in very specific cases where code cannot reliably explain what it is doing through function names and variable names.
+
+6. Apply YAGNI: build only what current requirements and existing callers need. Do not add abstractions, options, or dependencies for hypothetical future uses.
+
+7. You are expected to write tests as long as they are high value. However, AI implementation of tests tend to be asserting the specific change the AI makes instead of asserting a specific behavior of the app. Furthermore, AI implementation tends to staple on new assertions into existing tests that have nothing to do with the assertion itself. Anytime you implement a test, you must ask yourself if you are doing these violations, and remove the test if you are. The tests must also be functional, not assertions against layout, style, or random test cases you create to test out your implementation.
+
+8. You will NOT write "documentation" which usually amounts to a bunch of random markdown file additions without considerations of what the markdown file is for. If you want to write documentation, you must collect all of what you want to add in an untracked, new markdown file called "doc-suggestions-(any suffix).md", including which file you want to add to, including new files. Then at the end of the implementation, open the md file in your copilot browser and tell the user to inspect it and approve/reject/request changes for any of the doc changes you want to make.
+
+9. At the end of your implementation, do a sanity check to ensure everything works as you expected, and everything from before the implementation also works (minus the changes you made that would intentionally change how the software is used). This includes running a local deployment and headlessly checking the UI's appearance, workflow, and assessing user experience. Do code traces to catch bugs early. However, do not implement random gaps found through the sanity check. Actually check if the findings make sense to make changes for, otherwise we end up with a massive maintenance burden with 5 findings becoming 1000 lines of additional code bolted on. If this actually happens, it means something in the architecture of the plan was wrong, and we need to rethink the plan instead of trying to create workarounds. Use adversarial-pr-review's methodology for finding these false positives and purge them from your findings.
+
+10. Completely eliminate AI slop prose such as "X retains Y", "This is X, not Y", "This doesn't do X", "X is unchanged". Wording like this that describes something that was changed, or something wasn't changed, or something you thought about doing but ultimately decided not to... These are completely useless and have no place in the codebase anywhere. Do a scan to ensure any trace of this in your implementation are gone. Better yet, never write this in the first place.
+
+11. Sanity checks should only look for problems in the current implementation, not preexisting problems present before this branch. If such preexisting problems are found, log it in a preexisting-problems-(suffix).md file.
+
+12. Do not add compatibility code without user approval. Before implementation, investigate the whole task and collect all compatibility decisions, including those involving existing database data. Present every decision separately **in one response**, with its consequences and two options: **1.** Implement this change without compatibility code. **2.** Add compatibility code to support existing data or behavior. Let the user answer all decisions in one sitting. Do not spread known decisions across successive turns. Stop implementation until the required answers are received. If the user is unavailable, including in autopilot, stop and wait.
+
 ## Conventions
 
-Implement the requested behavior directly. Do not add speculative conditionals, feature flags, optional parameters, guards, fallbacks, or compatibility paths for hypothetical future needs. Every additional path creates behavior that contributors must understand, test, debug, and preserve. An unused option can also mislead a later agent into treating an unrequested behavior as intentional product design.
+Do not add speculative conditionals, feature flags, optional parameters, guards, fallbacks, or compatibility paths for hypothetical future needs. Every additional path creates behavior that contributors must understand, test, debug, and preserve. An unused option can also mislead a later agent into treating an unrequested behavior as intentional product design.
 
 Before adding a branch, identify the current requirement or demonstrated failure in a supported workflow that requires it. Before making behavior configurable, identify the existing use cases that require different behavior. If all callers need the same behavior, implement that behavior unconditionally.
 
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
 - You are NOT allowed to make up terms for things that already exist!
 - Use "Catalog" as an entity label only for non-revisable entities. Refer to Guitar, Guitarist, Brand, Luthier, and their revisions by entity name or as "revisable entities".
-- Document current behavior and requirements directly; keep removed-feature explanations in commit and PR history.
+- Document current behavior and requirements directly. Omit compatibility warnings, limitation commentary, and explanations of removed or unimplemented behavior.
 - Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
 - Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
 - Before adding user-facing instructional copy, including form hints, helper text, and instructional tooltips, show the exact wording to the repository owner and wait for explicit approval.
