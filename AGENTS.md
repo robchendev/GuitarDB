@@ -35,6 +35,15 @@ Apply YAGNI: build only what current requirements and existing callers need. Do 
 
 Do not add speculative conditionals, feature flags, optional parameters, guards, fallbacks, or compatibility paths for hypothetical future needs. Every additional path creates behavior that contributors must understand, test, debug, and preserve. An unused option can also mislead a later agent into treating an unrequested behavior as intentional product design.
 
+Do not add compatibility code without user approval. Before implementation, investigate the whole task and collect all compatibility decisions, including those involving existing database data.
+
+Present every decision separately **in one response**, with its consequences and two options:
+
+1. Implement this change without compatibility code.
+2. Add compatibility code to support existing data or behavior.
+
+Let the user answer all decisions in one sitting. Do not spread known decisions across successive turns. Stop implementation until the required answers are received. If the user is unavailable, including in autopilot, stop and wait.
+
 Before adding a branch, identify the current requirement or demonstrated failure in a supported workflow that requires it. Before making behavior configurable, identify the existing use cases that require different behavior. If all callers need the same behavior, implement that behavior unconditionally.
 
 - Fix the underlying problem instead of adding workarounds that create more maintenance.
