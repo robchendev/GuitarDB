@@ -195,13 +195,17 @@ public sealed class LuthierRevisionContentTests : IDisposable
   [InlineData("ftp://maker.example.test")]
   [InlineData("https://user:pass@maker.example.test")]
   [InlineData("https://maker.example.test/a b")]
+  [InlineData("too-long")]
   [InlineData("too-many")]
   public async Task Validation_and_approval_reject_invalid_or_excess_websites(string scenario)
   {
     const string expected = "Websites must contain at most 10 absolute HTTP or HTTPS URLs, each at most 2048 characters, without credentials, whitespace or backslashes.";
-    var urls = scenario == "too-many"
-      ? Enumerable.Range(0, 11).Select(i => $"https://site{i}.example.test").ToList()
-      : new List<string> { scenario };
+    var urls = scenario switch
+    {
+      "too-many" => Enumerable.Range(0, 11).Select(i => $"https://site{i}.example.test").ToList(),
+      "too-long" => [$"https://maker.example.test/{new string('a', 2022)}"],
+      _ => [scenario]
+    };
     var input = Input(websites: urls);
     input.CountryId = null;
     var snapshot = new LuthierRevision(11)

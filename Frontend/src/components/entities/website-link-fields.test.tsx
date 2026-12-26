@@ -110,11 +110,13 @@ describe('WebsiteLinkFields', () => {
     'https://user:pass@example.test',
     'https://example.test/a b',
     'https://example.test\\path',
+    `https://example.test/${'a'.repeat(2028)}`,
   ])('rejects invalid URL %s with an accessible field error', async (url) => {
     const user = userEvent.setup();
     render(<Harness initial={[url]} />);
     await user.click(screen.getByRole('button', { name: 'Validate' }));
     const input = screen.getByRole('textbox', { name: 'Website 1 URL' });
+    expect(input).toHaveAttribute('maxlength', '2048');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Use a full HTTP or HTTPS URL (up to 2048 characters) without credentials, whitespace or backslashes.',
@@ -122,5 +124,17 @@ describe('WebsiteLinkFields', () => {
     expect(input).toHaveAccessibleDescription(
       'Use a full HTTP or HTTPS URL (up to 2048 characters) without credentials, whitespace or backslashes.',
     );
+  });
+
+  it('accepts a valid 2048-character URL', async () => {
+    const user = userEvent.setup();
+    const maxLengthUrl = `https://example.test/${'a'.repeat(2027)}`;
+    expect(maxLengthUrl).toHaveLength(2048);
+    render(<Harness initial={[maxLengthUrl]} />);
+    await user.click(screen.getByRole('button', { name: 'Validate' }));
+    expect(
+      screen.getByRole('textbox', { name: 'Website 1 URL' }),
+    ).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
