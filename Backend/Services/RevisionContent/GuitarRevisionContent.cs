@@ -62,10 +62,8 @@ public class GuitarRevisionContent(
       ?? await ValidateTunerMachineHeadAsync(revision.TunerMachineHeadId);
 
   public Task<string?> ValidateCommittedEditAsync(GuitarRevision revision, GuitarCreateRevisionDto input)
-    => Task.FromResult(ValidateInstallationSelections(input.Pickups) ?? (revision.GuitarType != input.GuitarType
-      ? "Changing a committed guitar type requires a new revision."
-      : !InstallationInputs(revision.Pickups).SequenceEqual(NormalizeInstallations(input.Pickups))
-        ? "Pickup installation changes require a new revision." : null));
+    => Task.FromResult<string?>(revision.GuitarType != input.GuitarType
+      ? "Changing a committed guitar type requires a new revision." : null);
 
   private async Task<string?> ValidateStringSetAsync(int? stringSetId)
     => stringSetId is int id && !await context.StringSets.AnyAsync(s => s.Id == id)

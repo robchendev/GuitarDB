@@ -213,9 +213,6 @@ describe('pickup product editing', () => {
       `/pickups/${snapshot.pickupId}/revisions/${snapshot.id}/edit`,
       '*',
     );
-    for (const checkbox of screen.getAllByRole('checkbox'))
-      expect(checkbox).toBeDisabled();
-
     await user.type(
       screen.getByRole('textbox', { name: 'Description' }),
       ' corrected',

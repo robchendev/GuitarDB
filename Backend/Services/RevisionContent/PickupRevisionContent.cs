@@ -36,10 +36,6 @@ public class PickupRevisionContent(DataContext context, IPickupRepository pickup
     => ValidateClassifications(input.SensingTechnologies, input.MagneticCoilConstruction, input.PowerRequirement)
       ?? await ValidateBrandAsync(input.BrandId);
 
-  public Task<string?> ValidateCommittedEditAsync(PickupRevision revision, PickupCreateRevisionDto input)
-    => Task.FromResult<string?>(SameTechnologies(revision.SensingTechnologies, input.SensingTechnologies)
-      ? null : "Changes to pickup classifications require a new revision.");
-
   public Task<string?> ValidateCommitAsync(PickupRevision revision)
     => ValidateContentAsync(revision.Name, revision.BrandId, revision.SensingTechnologies,
       revision.MagneticCoilConstruction, revision.PowerRequirement, revision.PickupId);

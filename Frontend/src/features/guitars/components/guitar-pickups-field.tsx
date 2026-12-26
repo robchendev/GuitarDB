@@ -19,13 +19,7 @@ import { pickupPositionLabels } from '../types/specifications';
 
 import styles from './guitar-specifications.module.css';
 
-function PickupInstallationField({
-  index,
-  disabled,
-}: {
-  index: number;
-  disabled: boolean;
-}) {
+function PickupInstallationField({ index }: { index: number }) {
   const {
     control,
     setValue,
@@ -75,7 +69,6 @@ function PickupInstallationField({
             name={`${id}-mode`}
             aria-label={`Pickup relation ${index + 1}`}
             checked={mode === 'product'}
-            disabled={disabled}
             onChange={() => changeMode('product')}
           />
           Pickup relation
@@ -86,7 +79,6 @@ function PickupInstallationField({
             name={`${id}-mode`}
             aria-label={`Pickup text ${index + 1}`}
             checked={mode === 'text'}
-            disabled={disabled}
             onChange={() => changeMode('text')}
           />
           Pickup text
@@ -96,7 +88,6 @@ function PickupInstallationField({
         <EntityLookup
           label={`Pickup relation ${index + 1}`}
           plural="pickups"
-          disabled={disabled}
           selected={
             installation.pickup
               ? {
@@ -137,7 +128,6 @@ function PickupInstallationField({
           render={({ field, fieldState }) => (
             <TextInput
               label={`Pickup text ${index + 1}`}
-              disabled={disabled}
               name={field.name}
               ref={field.ref}
               onBlur={field.onBlur}
@@ -157,7 +147,6 @@ function PickupInstallationField({
             <select
               id={id}
               className={fieldStyles.input}
-              disabled={disabled}
               name={field.name}
               ref={field.ref}
               onBlur={field.onBlur}
@@ -189,19 +178,19 @@ function PickupInstallationField({
   );
 }
 
-export function GuitarPickupsField({ disabled }: { disabled: boolean }) {
+export function GuitarPickupsField() {
   const { control } = useFormContext<Values>();
   const { fields, append, remove, move } = useFieldArray({
     control,
     name: 'pickups',
   });
   return (
-    <fieldset className={styles.specifications} disabled={disabled}>
+    <fieldset className={styles.specifications}>
       <legend>Factory pickups</legend>
       <ol className={styles.pickupList} aria-label="Selected factory pickups">
         {fields.map((field, index) => (
           <li key={field.id}>
-            <PickupInstallationField index={index} disabled={disabled} />
+            <PickupInstallationField index={index} />
             <button
               type="button"
               className={actions.secondary}

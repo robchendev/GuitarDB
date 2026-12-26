@@ -90,42 +90,6 @@ public sealed class PickupProductTests : ApiTest
     Assert.Equal((int)PickupPowerRequirement.Active, valid.GetProperty("powerRequirement").GetInt32());
   }
 
-  [Fact]
-  public async Task Moderator_corrections_cannot_reorder_current_or_historical_product_technologies()
-  {
-    using var author = await Member();
-    using var moderator = await Member("Reviewer", "Moderator");
-    var input = Input(PickupSensingTechnology.Piezo, PickupSensingTechnology.Microphone);
-    var initial = await Submit(author, "pickups", input);
-    var pickupId = initial.GetProperty("pickupId").GetInt32();
-    input.RowVersion = initial.GetProperty("rowVersion").GetUInt32();
-    input.SensingTechnologies = [PickupSensingTechnology.Microphone, PickupSensingTechnology.Piezo];
-    await Status(await moderator.PatchAsJsonAsync($"/api/pickups/revisions/{initial.GetProperty("id")}", input, Ct),
-      HttpStatusCode.BadRequest);
-    Assert.Equal(new[] { 2, 3 }, Technologies(await Read<JsonElement>(
-      await Anonymous.GetAsync($"/api/pickups/{pickupId}", Ct))));
-
-    input.RowVersion = null;
-    input.BaseRevisionId = initial.GetProperty("id").GetInt32();
-    var published = await Submit(author, "pickups", input, pickupId);
-    var old = await Read<JsonElement>(await moderator.GetAsync($"/api/pickups/revisions/{initial.GetProperty("id")}", Ct));
-    input.RowVersion = old.GetProperty("rowVersion").GetUInt32();
-    await Status(await moderator.PatchAsJsonAsync($"/api/pickups/revisions/{initial.GetProperty("id")}", input, Ct),
-      HttpStatusCode.BadRequest);
-    var retained = await Read<JsonElement>(await Anonymous.GetAsync($"/api/pickups/revisions/{initial.GetProperty("id")}", Ct));
-    Assert.Equal(new[] { 2, 3 }, Technologies(retained));
-
-    input.RowVersion = published.GetProperty("rowVersion").GetUInt32();
-    input.Description = "Corrected product description";
-    var corrected = await Read<JsonElement>(await moderator.PatchAsJsonAsync(
-      $"/api/pickups/revisions/{published.GetProperty("id")}", input, Ct));
-    Assert.Equal("Corrected product description", corrected.GetProperty("description").GetString());
-    Assert.Equal(new[] { 3, 2 }, Technologies(corrected));
-    var live = await Read<JsonElement>(await Anonymous.GetAsync($"/api/pickups/{pickupId}", Ct));
-    Assert.Equal("Corrected product description", live.GetProperty("description").GetString());
-    Assert.Equal(new[] { 3, 2 }, Technologies(live));
-  }
-
   private static int[] Technologies(JsonElement pickup)
     => pickup.GetProperty("sensingTechnologies").EnumerateArray().Select(value => value.GetInt32()).ToArray();
 }

@@ -325,7 +325,7 @@ export function GuitarSpecifications({
               options={booleanOptions}
             />
           </div>
-          <GuitarPickupsField disabled={committedCorrection} />
+          <GuitarPickupsField />
         </div>
       </fieldset>
     </div>

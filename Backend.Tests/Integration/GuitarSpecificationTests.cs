@@ -268,22 +268,16 @@ public sealed class GuitarSpecificationTests : ApiTest
   }
 
   [Fact]
-  public async Task Committed_corrections_keep_type_and_installation_order_and_preserve_historical_live_state()
+  public async Task Committed_corrections_keep_type_and_preserve_historical_live_state()
   {
     using var author = await Member();
     using var reviewer = await Member("Reviewer", "Moderator");
-    GuitarPickupInput[] pickups =
-    [
-      new() { PickupText = "Neck unit", Position = PickupPosition.Neck },
-      new() { PickupText = "Bridge unit", Position = PickupPosition.Bridge }
-    ];
     var original = await Submit(author, "guitars", new
     {
       guitarType = GuitarType.SolidBodyElectric,
       name = "Corrected guitar",
       description = "Original",
-      comment = "Document guitar",
-      pickups
+      comment = "Document guitar"
     });
     var guitarId = original.GetProperty("guitarId").GetInt32();
     var revisionId = original.GetProperty("id").GetInt32();
@@ -299,30 +293,19 @@ public sealed class GuitarSpecificationTests : ApiTest
     {
       guitarType = GuitarType.SolidBodyElectric,
       name = "Corrected guitar",
-      comment = "Reorder installations",
-      rowVersion = token,
-      pickups = pickups.Reverse().ToArray()
-    }, Ct), HttpStatusCode.BadRequest);
-    await Status(await reviewer.PatchAsJsonAsync($"/api/guitars/revisions/{revisionId}", new
-    {
-      guitarType = GuitarType.SolidBodyElectric,
-      name = "Corrected guitar",
       comment = "Invalid installation",
       rowVersion = token,
       pickups = new GuitarPickupInput?[] { null }
     }, Ct), HttpStatusCode.BadRequest);
     var beforeCorrection = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", Ct));
     Assert.Equal((int)GuitarType.SolidBodyElectric, beforeCorrection.GetProperty("guitarType").GetInt32());
-    Assert.Equal(pickups.Select(pickup => pickup.Position),
-      beforeCorrection.GetProperty("pickups").EnumerateArray().Select(pickup => (PickupPosition?)pickup.GetProperty("position").GetInt32()));
     var corrected = await Read<JsonElement>(await reviewer.PatchAsJsonAsync($"/api/guitars/revisions/{revisionId}", new
     {
       guitarType = GuitarType.SolidBodyElectric,
       name = "Corrected guitar",
       description = "Corrected text",
       comment = "Correct wording",
-      rowVersion = token,
-      pickups
+      rowVersion = token
     }, Ct));
     Assert.Equal(revisionId, corrected.GetProperty("id").GetInt32());
     var current = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", Ct));
@@ -333,7 +316,6 @@ public sealed class GuitarSpecificationTests : ApiTest
       name = "Corrected guitar",
       description = "Current text",
       comment = "New description",
-      pickups,
       baseRevisionId = revisionId
     }, guitarId);
     await Read<JsonElement>(await reviewer.PatchAsJsonAsync($"/api/guitars/revisions/{revisionId}", new
@@ -342,8 +324,7 @@ public sealed class GuitarSpecificationTests : ApiTest
       name = "Corrected guitar",
       description = "Historical wording",
       comment = "Correct history",
-      rowVersion = corrected.GetProperty("rowVersion").GetUInt32(),
-      pickups
+      rowVersion = corrected.GetProperty("rowVersion").GetUInt32()
     }, Ct));
     current = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitarId}", Ct));
     Assert.Equal("Current text", current.GetProperty("description").GetString());

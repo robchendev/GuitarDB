@@ -792,7 +792,7 @@ describe('guitar submission', () => {
     },
   );
 
-  it('submits committed text corrections with the snapshot type and installations', async () => {
+  it('submits committed text corrections with the snapshot type', async () => {
     setCurrentUser(sessionUser(['Moderator']));
     queryClient.setQueryData(['guitar-specifications'], specificationOptions);
     const user = userEvent.setup();
@@ -801,14 +801,6 @@ describe('guitar submission', () => {
       status: 'Committed',
       version: 2,
       guitarType: GuitarType.SolidBodyElectric,
-      pickups: [
-        {
-          ordinal: 0,
-          pickup: null,
-          pickupText: 'Custom bridge pickup',
-          position: PickupPosition.Bridge,
-        },
-      ],
     };
     const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(snapshot));
     renderRoute(
@@ -826,14 +818,6 @@ describe('guitar submission', () => {
     expect(screen.getByRole('combobox', { name: 'Guitar type' })).toHaveValue(
       String(GuitarType.SolidBodyElectric),
     );
-    expect(screen.getByRole('button', { name: 'Add pickup' })).toBeDisabled();
-    expect(
-      screen.getByRole('textbox', { name: 'Pickup text 1' }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('radio', { name: 'Pickup relation 1' }),
-    ).toBeDisabled();
-    expect(screen.getByRole('radio', { name: 'Pickup text 1' })).toBeDisabled();
     await user.type(
       screen.getByRole('textbox', { name: 'Description' }),
       ' corrected',
@@ -846,13 +830,6 @@ describe('guitar submission', () => {
       guitarType: GuitarType.SolidBodyElectric,
       rowVersion: 42,
       description: 'Original paragraph corrected',
-      pickups: [
-        {
-          pickupId: null,
-          pickupText: 'Custom bridge pickup',
-          position: PickupPosition.Bridge,
-        },
-      ],
     });
   });
 

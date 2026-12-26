@@ -33,11 +33,7 @@ function optionalClassification(value: unknown) {
   return value === null || value === '' ? null : Number(value);
 }
 
-function PickupFields({
-  technologiesDisabled,
-}: {
-  technologiesDisabled: boolean;
-}) {
+function PickupFields() {
   const { field } = useController<PickupValues, 'brand'>({ name: 'brand' });
   const { field: technologiesField } = useController<
     PickupValues,
@@ -91,7 +87,6 @@ function PickupFields({
               ref={index === 0 ? technologiesField.ref : undefined}
               onBlur={technologiesField.onBlur}
               checked={technologies.includes(technology)}
-              disabled={technologiesDisabled}
               aria-invalid={Boolean(errors.sensingTechnologies)}
               aria-describedby={
                 errors.sensingTechnologies
@@ -219,11 +214,6 @@ export function PickupForm({
   revertVersion,
 }: PickupFormProps) {
   const [loaded] = useState(initial);
-  const correctingCommittedRevision =
-    mode === 'revision' &&
-    loaded !== null &&
-    'status' in loaded &&
-    loaded.status === 'Committed';
   const rowVersion =
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
   const mutation = useSavePickup(mode, id, rowVersion);
@@ -304,7 +294,7 @@ export function PickupForm({
           description: 'Describe the pickup.',
         }}
       >
-        <PickupFields technologiesDisabled={correctingCommittedRevision} />
+        <PickupFields />
       </RevisionFields>
     </EntityForm>
   );

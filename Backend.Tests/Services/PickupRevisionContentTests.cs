@@ -1,7 +1,6 @@
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
-using Backend.Entities.Revision;
 using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Backend.Services.RevisionContent;
@@ -96,22 +95,6 @@ public sealed class PickupRevisionContentTests : IDisposable
     Content.Apply(unknown, entity);
     Assert.Null(entity.SensingTechnologies);
     Assert.Null(entity.MagneticCoilConstruction);
-  }
-
-  [Fact]
-  public async Task Committed_corrections_cannot_reorder_technologies_while_text_corrections_remain_available()
-  {
-    var snapshot = new PickupRevision(11)
-    {
-      Name = "Combined pickup",
-      SensingTechnologies = [PickupSensingTechnology.Piezo, PickupSensingTechnology.Microphone]
-    };
-    var input = Input(snapshot.SensingTechnologies.ToArray());
-    input.Description = "Corrected description";
-    Assert.Null(await Content.ValidateCommittedEditAsync(snapshot, input));
-    input.SensingTechnologies = [PickupSensingTechnology.Microphone, PickupSensingTechnology.Piezo];
-    Assert.Equal("Changes to pickup classifications require a new revision.",
-      await Content.ValidateCommittedEditAsync(snapshot, input));
   }
 
   [Fact]
