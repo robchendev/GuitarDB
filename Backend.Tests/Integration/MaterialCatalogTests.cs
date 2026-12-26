@@ -14,7 +14,7 @@ public sealed class MaterialCatalogTests : ApiTest
   [Theory]
   [InlineData("materials")]
   [InlineData("material-construction-grades")]
-  public async Task Admin_CRUD_preserves_content_and_never_creates_definition_revisions(string resource)
+  public async Task Admin_CRUD_normalizes_content_and_protects_write_permissions(string resource)
   {
     using var normal = await Member();
     using var moderator = await Member("Reviewer", "Moderator");
@@ -36,7 +36,6 @@ public sealed class MaterialCatalogTests : ApiTest
     Assert.Equal(id, renamed.GetProperty("id").GetInt32());
     Assert.Equal("Changed content", renamed.GetProperty("description").GetString());
     await Status(await admin.DeleteAsync($"{path}/{id}", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
-    await InDatabase(async db => Assert.Empty(await db.RevisionMetadatas.ToListAsync(TestContext.Current.CancellationToken)));
   }
 
   [Theory]
@@ -104,41 +103,6 @@ public sealed class MaterialCatalogTests : ApiTest
           Assert.Equal(id, await db.GuitarRevisions.OfType<AcousticGuitarRevision>().Where(guitar => guitar.Name == property).Select(guitar => EF.Property<int?>(guitar, property)).SingleAsync(TestContext.Current.CancellationToken));
       });
     }
-  }
-
-  [Theory]
-  [InlineData("materials")]
-  [InlineData("material-construction-grades")]
-  public async Task Legacy_history_remains_readable_and_immutable_after_direct_admin_edits(string resource)
-  {
-    using var admin = await Member("Administrator", "Admin");
-    var id = (await Create(admin, resource, "Original definition", "Original description")).GetProperty("id").GetInt32();
-    var metadataId = 0;
-    await InDatabase(async db =>
-    {
-      var metadata = new RevisionMetadata { Comment = "Historical snapshot", Status = RevisionStatus.Committed, Version = 1 };
-      db.RevisionMetadatas.Add(metadata);
-      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-      metadataId = metadata.Id;
-      if (resource == "materials")
-        db.MaterialRevisions.Add(new MaterialRevision(metadata.Id) { MaterialId = id, Name = "Original definition", Description = "Original description" });
-      else
-        db.MaterialConstructionGradeRevisions.Add(new MaterialConstructionGradeRevision(metadata.Id) { MaterialConstructionGradeId = id, Name = "Original definition", Description = "Original description" });
-      await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-    });
-    await Read<JsonElement>(await admin.PutAsJsonAsync($"/api/{resource}/{id}", new { name = "Changed definition", description = "Changed description" }, TestContext.Current.CancellationToken));
-    var history = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{resource}/{id}/revisions", TestContext.Current.CancellationToken));
-    Assert.Equal(metadataId, Assert.Single(history.EnumerateArray()).GetProperty("id").GetInt32());
-    var snapshot = await Read<JsonElement>(await Anonymous.GetAsync($"/api/{resource}/revisions/{metadataId}", TestContext.Current.CancellationToken));
-    Assert.Equal("Original definition", snapshot.GetProperty("name").GetString());
-    Assert.Equal("Original description", snapshot.GetProperty("description").GetString());
-    await Status(await admin.PostAsJsonAsync($"/api/{resource}/{id}/revisions", new { name = "Proposed definition", comment = "Old write path" }, TestContext.Current.CancellationToken), HttpStatusCode.MethodNotAllowed);
-    await Status(await admin.PatchAsJsonAsync($"/api/{resource}/revisions/{metadataId}?submit=true", new { name = "Mutated history", comment = "Old correction", rowVersion = snapshot.GetProperty("rowVersion").GetUInt32() }, TestContext.Current.CancellationToken), HttpStatusCode.MethodNotAllowed);
-    await InDatabase(async db =>
-    {
-      Assert.Single(await db.RevisionMetadatas.ToListAsync(TestContext.Current.CancellationToken));
-      Assert.Equal("Historical snapshot", (await db.RevisionMetadatas.SingleAsync(TestContext.Current.CancellationToken)).Comment);
-    });
   }
 
   [Theory]

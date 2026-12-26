@@ -163,9 +163,7 @@ public sealed class InitializationTests
     await using var after = database.CreateContext();
     Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, await after.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
     Assert.Equal("Existing", (await after.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName);
-    var metadata = await after.RevisionMetadatas.Include(row => row.MaterialRevision)
-      .Include(row => row.MaterialConstructionGradeRevision)
-      .Include(row => row.BrandRevision).Include(row => row.TunerMachineHeadRevision)
+    var metadata = await after.RevisionMetadatas.Include(row => row.BrandRevision).Include(row => row.TunerMachineHeadRevision)
       .Include(row => row.TutorialRevision)
       .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
     Assert.Equal(await after.Tutorials.CountAsync(TestContext.Current.CancellationToken)
@@ -173,7 +171,7 @@ public sealed class InitializationTests
       + await after.TunerMachineHeads.CountAsync(TestContext.Current.CancellationToken), metadata.Count);
     Assert.All(metadata, row =>
     {
-      Assert.Single(new object?[] { row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision,
+      Assert.Single(new object?[] { row.TutorialRevision,
         row.BrandRevision, row.TunerMachineHeadRevision }.OfType<object>());
       Assert.Null(row.CreatedById);
       Assert.Equal(RevisionStatus.Committed, row.Status);
@@ -321,8 +319,7 @@ public sealed class InitializationTests
 
       var metadata = await context.RevisionMetadatas.Include(m => m.GuitarRevision).Include(m => m.PickupRevision)
         .Include(m => m.BrandRevision).Include(m => m.LuthierRevision).Include(m => m.GuitaristRevision)
-        .Include(m => m.StringSetRevision).Include(m => m.MaterialRevision)
-        .Include(m => m.MaterialConstructionGradeRevision)
+        .Include(m => m.StringSetRevision)
         .Include(m => m.TunerMachineHeadRevision)
         .Include(m => m.TutorialRevision)
         .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -331,7 +328,7 @@ public sealed class InitializationTests
       Assert.All(metadata, row =>
       {
         Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.GuitaristRevision,
-          row.StringSetRevision, row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision,
+          row.StringSetRevision, row.TutorialRevision,
           row.PickupRevision, row.TunerMachineHeadRevision }.OfType<object>());
         Assert.Equal(RevisionStatus.Committed, row.Status);
         Assert.Equal(1, row.Version);
