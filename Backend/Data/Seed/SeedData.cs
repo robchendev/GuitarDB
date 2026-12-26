@@ -36,11 +36,14 @@ internal static class SeedData
       await AddBaselineAsync<Pickup, PickupRevision, PickupCreateRevisionDto>(context, services, input);
     }
 
+    await TunerMachineHeadSeed.InitializeAsync(context, services);
     var bodyShapes = await context.GuitarBodyShapes.ToDictionaryAsync(shape => shape.Name, shape => shape.Id);
     var bracingTypes = await context.GuitarBracingTypes.ToDictionaryAsync(type => type.Name, type => type.Id);
     var materials = await context.Materials.ToDictionaryAsync(material => material.Name, material => material.Id);
     var grades = await context.MaterialConstructionGrades.ToDictionaryAsync(grade => grade.Name, grade => grade.Id);
     var pickupIds = await context.Pickups.ToDictionaryAsync(pickup => pickup.Name, pickup => pickup.Id);
+    var stringSetIds = await context.StringSets.ToDictionaryAsync(strings => strings.Name, strings => strings.Id);
+    var tunerIds = await context.TunerMachineHeads.ToDictionaryAsync(tuner => tuner.Name, tuner => tuner.Id);
     var guitars = new Dictionary<string, Guitar>(StringComparer.Ordinal);
     foreach (var seed in await Seed.LoadSeedDataAsync<JsonObject>("Guitars.json"))
     {
@@ -51,6 +54,8 @@ internal static class SeedData
       Resolve(seed, "LuthierName", "LuthierId", luthiers.ToDictionary(pair => pair.Key, pair => pair.Value.Id));
       Resolve(seed, "BodyShape", "GuitarBodyShapeId", bodyShapes);
       Resolve(seed, "BracingType", "GuitarBracingTypeId", bracingTypes);
+      Resolve(seed, "StringSetName", "StringSetId", stringSetIds);
+      Resolve(seed, "TunerMachineHeadName", "TunerMachineHeadId", tunerIds);
       foreach (var part in new[] { "Fingerboard", "Neck", "Top", "Back", "Sides", "Bridge", "Binding", "Saddle", "Nut", "BridgePin", "Body" })
       {
         Resolve(seed, $"{part}Material", $"{part}MaterialId", materials);

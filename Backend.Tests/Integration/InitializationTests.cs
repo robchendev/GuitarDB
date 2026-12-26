@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
@@ -208,6 +209,11 @@ public sealed class InitializationTests
       Assert.Equal(new[] { "Admin", "Moderator", "Normal" }, (await users.GetRolesAsync(admin)).Order());
       await using var context = database.CreateContext();
       Assert.Equal(admin.Id, (await context.Users.SingleAsync(ct)).Id);
+      JsonElement[] ReadSeed(string file)
+        => JsonSerializer.Deserialize<JsonElement[]>(File.ReadAllText(Path.Combine(
+          host.Services.GetRequiredService<IHostEnvironment>().ContentRootPath, "Data", "Seed", "SeedData", file)))!;
+      static string? SeedText(JsonElement row, string field)
+        => row.TryGetProperty(field, out var value) && value.ValueKind != JsonValueKind.Null ? value.GetString() : null;
 
       void AssertSnapshot<TEntity, TRevision>(TEntity entity, TRevision snapshot)
         where TEntity : class
@@ -224,33 +230,16 @@ public sealed class InitializationTests
       }
 
       var brands = await context.Brands.Include(brand => brand.Revisions).ToListAsync(ct);
-      Assert.Equal(new[] { "D'Addario", "Elixir", "Epiphone", "Fender", "Gibson", "Gotoh", "Martin Guitars", "Taylor Guitars", "Yamaha" },
+      Assert.Equal(ReadSeed("Brands.json").Select(brand => SeedText(brand, "Name")).Order(StringComparer.Ordinal),
         brands.Select(brand => brand.Name).Order(StringComparer.Ordinal));
       Assert.All(brands, brand => AssertSnapshot(brand, Assert.Single(brand.Revisions)));
       var luthiers = await context.Luthiers.Include(luthier => luthier.Revisions).ToListAsync(ct);
       Assert.Equal(new[] { "Andreas Cuntz", "Michael Greenfield" }, luthiers.Select(luthier => luthier.Name).Order());
       Assert.All(luthiers, luthier => AssertSnapshot(luthier, Assert.Single(luthier.Revisions)));
 
-      var expectedModels = new Dictionary<string, (string? Brand, string? Luthier, GuitarType Type)>
-      {
-        ["114ce"] = ("Taylor Guitars", null, GuitarType.Acoustic),
-        ["GS Mini Mahogany"] = ("Taylor Guitars", null, GuitarType.Acoustic),
-        ["D-28"] = ("Martin Guitars", null, GuitarType.Acoustic),
-        ["D-18"] = ("Martin Guitars", null, GuitarType.Acoustic),
-        ["FG800"] = ("Yamaha", null, GuitarType.Acoustic),
-        ["FS800"] = ("Yamaha", null, GuitarType.Acoustic),
-        ["J-45 Standard"] = ("Gibson", null, GuitarType.Acoustic),
-        ["Hummingbird Standard"] = ("Gibson", null, GuitarType.Acoustic),
-        ["CD-60S"] = ("Fender", null, GuitarType.Acoustic),
-        ["Songmaker DR-100"] = ("Epiphone", null, GuitarType.Acoustic),
-        ["G1"] = (null, "Michael Greenfield", GuitarType.Acoustic),
-        ["G2"] = (null, "Michael Greenfield", GuitarType.Acoustic),
-        ["CWG23s+ IndianRose M Mike Dawes"] = (null, "Andreas Cuntz", GuitarType.Acoustic),
-        ["CWP 00 Marie"] = (null, "Andreas Cuntz", GuitarType.Acoustic),
-        ["C40II"] = ("Yamaha", null, GuitarType.Classical),
-        ["Player II Modified Stratocaster"] = ("Fender", null, GuitarType.SolidBodyElectric),
-        ["ES-335"] = ("Gibson", null, GuitarType.HollowOrSemiHollowElectric)
-      };
+      var expectedModels = ReadSeed("Guitars.json").ToDictionary(guitar => SeedText(guitar, "Name")!,
+        guitar => (Brand: SeedText(guitar, "BrandName"), Luthier: SeedText(guitar, "LuthierName"),
+          Type: (GuitarType)guitar.GetProperty("GuitarType").GetInt32()));
       var guitars = await context.Guitars.Include(guitar => guitar.Brand).Include(guitar => guitar.Luthier)
         .Include(guitar => guitar.Revisions).ToListAsync(ct);
       Assert.Equal(expectedModels.Keys.Order(), guitars.Select(guitar => guitar.Name).Order());
@@ -288,17 +277,13 @@ public sealed class InitializationTests
       Assert.Equal("Sitka Spruce", (await context.Materials.SingleAsync(material => material.Id == signature.TopMaterialId, ct)).Name);
 
       var strings = await context.StringSets.Include(set => set.Brand).Include(set => set.Revisions).ToListAsync(ct);
-      Assert.Equal(new[]
-      {
-        ("11052", "Elixir", "80/20 Bronze", "Light (.012-.053)"),
-        ("16052", "Elixir", "Phosphor Bronze", "Light (.012-.053)"),
-        ("EJ11", "D'Addario", "80/20 Bronze", "Light (.012-.053)"),
-        ("EJ16", "D'Addario", "Phosphor Bronze", "Light (.012-.053)"),
-        ("EJ17", "D'Addario", "Phosphor Bronze", "Medium (.013-.056)")
-      }, strings.OrderBy(set => set.Name).Select(set => (set.Name, set.Brand!.Name, set.WrapMaterial, set.Gauge)));
+      Assert.Equal(ReadSeed("StringSets.json").OrderBy(set => SeedText(set, "Name"))
+        .Select(set => (SeedText(set, "Name"), SeedText(set, "BrandName"), SeedText(set, "WrapMaterial"), SeedText(set, "Gauge"))),
+        strings.OrderBy(set => set.Name).Select(set => (set.Name, set.Brand!.Name, set.WrapMaterial, set.Gauge)));
       Assert.All(strings, set => AssertSnapshot(set, Assert.Single(set.Revisions)));
       var pickups = await context.Pickups.Include(pickup => pickup.Brand).Include(pickup => pickup.Revisions).ToListAsync(ct);
-      Assert.Equal(new[] { ("Burstbucker Type 1", "Gibson"), ("Expression System 2", "Taylor Guitars") },
+      Assert.Equal(ReadSeed("Pickups.json").OrderBy(pickup => SeedText(pickup, "Name"))
+        .Select(pickup => (SeedText(pickup, "Name"), SeedText(pickup, "BrandName"))),
         pickups.OrderBy(pickup => pickup.Name).Select(pickup => (pickup.Name, pickup.Brand!.Name)));
       Assert.All(pickups, pickup => AssertSnapshot(pickup, Assert.Single(pickup.Revisions)));
       var taylor = Assert.Single(guitars, guitar => guitar.Name == "114ce");

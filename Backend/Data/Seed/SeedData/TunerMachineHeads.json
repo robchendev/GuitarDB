@@ -1,8 +1,26 @@
 [
   {
-    "Name": "510",
+    "Name": "SGV510Z",
     "BrandName": "Gotoh",
-    "Description": null,
-    "Comment": "Initial revision"
+    "Description": "Sealed-gear machine heads with a 21:1 ratio. The standard-post model is intended for a three-per-side headstock.",
+    "Comment": "Source: https://g-gotoh.com/product/sgv510z/?lang=en"
+  },
+  {
+    "Name": "SEP700",
+    "BrandName": "Gotoh",
+    "Description": "Open-gear machine heads for a slotted headstock, with a 15:1 gear ratio.",
+    "Comment": "Source: https://g-gotoh.com/product/sep700/?lang=en"
+  },
+  {
+    "Name": "TM29T",
+    "BrandName": "Yamaha",
+    "Description": "Chrome die-cast machine heads fitted to the FG800 and FS800.",
+    "Comment": "Source: https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/acoustic-guitars/fg-series/fg-800/specs.html"
+  },
+  {
+    "Name": "RM-1252X",
+    "BrandName": "Yamaha",
+    "Description": "Chrome machine heads specified for the C40II.",
+    "Comment": "Source: https://usa.yamaha.com/musical-instruments/guitars-basses-amps/products/classical-nylon-guitars/c-cx/specs.html"
   }
 ]
