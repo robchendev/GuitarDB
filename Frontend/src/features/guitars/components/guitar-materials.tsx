@@ -24,13 +24,7 @@ const materialRows = guitarMaterialFields
     ),
   }));
 
-export function GuitarMaterials({
-  initial,
-  committedCorrection,
-}: {
-  initial: Guitar | null;
-  committedCorrection: boolean;
-}) {
+export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
   const { control, setValue } = useFormContext<Values>();
   const values = useWatch({ control });
   const result = useQuery(getSpecificationOptionsQueryOptions());
@@ -49,7 +43,7 @@ export function GuitarMaterials({
               label={guitarFieldLabels[key]}
               options={result.data?.materials ?? []}
               selected={initial?.[key] ?? null}
-              disabled={!result.data || committedCorrection}
+              disabled={!result.data}
               onClear={() => {
                 if (constructionGrade)
                   setValue(`${constructionGrade.key}Id`, null, {
@@ -64,7 +58,7 @@ export function GuitarMaterials({
                 label={guitarFieldLabels[constructionGrade.key]}
                 options={result.data?.[constructionGrade.options] ?? []}
                 selected={initial?.[constructionGrade.key] ?? null}
-                disabled={!result.data || committedCorrection}
+                disabled={!result.data}
                 requiresMaterial={values[`${key}Id`] == null}
               />
             )}

@@ -106,12 +106,10 @@ export function GuitarForm({
       >
         <GuitarRelationshipField
           relationship="brand"
-          disabled={committedCorrection}
           queryOptions={getBrandsQueryOptions}
         />
         <GuitarRelationshipField
           relationship="luthier"
-          disabled={committedCorrection}
           queryOptions={getLuthiersQueryOptions}
         />
         <Controller<Values, 'countryId'>
@@ -123,7 +121,6 @@ export function GuitarForm({
               onChange={field.onChange}
               hint={entityFieldHints.guitar.country}
               selectedCountry={loaded?.country ?? null}
-              disabled={committedCorrection}
             />
           )}
         />
@@ -132,10 +129,7 @@ export function GuitarForm({
           onTypeSelected={setHasType}
           committedCorrection={committedCorrection}
         />
-        <GuitarMaterials
-          initial={loaded}
-          committedCorrection={committedCorrection}
-        />
+        <GuitarMaterials initial={loaded} />
       </RevisionFields>
     </EntityForm>
   );

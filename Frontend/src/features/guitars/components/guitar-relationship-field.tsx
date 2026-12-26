@@ -15,10 +15,8 @@ import type { Values } from '../types/editor';
 export function GuitarRelationshipField<TQueryKey extends QueryKey>({
   relationship,
   queryOptions,
-  disabled,
 }: {
   relationship: 'brand' | 'luthier';
-  disabled: boolean;
   queryOptions: (
     name: string,
   ) => UseQueryOptions<
@@ -46,7 +44,6 @@ export function GuitarRelationshipField<TQueryKey extends QueryKey>({
     <EntityLookup
       label={guitarFieldLabels[relationship]}
       plural={`${relationship}s`}
-      disabled={disabled}
       selected={selected}
       query={lookup}
       pending={result.isFetching}

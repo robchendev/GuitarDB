@@ -103,7 +103,6 @@ export function GuitarSpecifications({
         key={name}
         label={guitarFieldLabels[name]}
         type="number"
-        disabled={committedCorrection}
         min={ratio ? MINIMUM_TUNER_GEAR_RATIO : MINIMUM_DIMENSION_MM}
         max={ratio ? MAXIMUM_TUNER_GEAR_RATIO : MAXIMUM_DIMENSION_MM}
         step={ratio ? MINIMUM_TUNER_GEAR_RATIO : MINIMUM_DIMENSION_MM}
@@ -119,7 +118,6 @@ export function GuitarSpecifications({
     <TextInput
       label={guitarFieldLabels[name]}
       type="number"
-      disabled={committedCorrection}
       min={name === 'numberOfFrets' ? 0 : 1}
       max={MAXIMUM_SPECIFICATION_COUNT}
       step={1}
@@ -157,7 +155,7 @@ export function GuitarSpecifications({
               label={guitarFieldLabels.guitarBodyShape}
               options={result.data?.bodyShapes ?? []}
               selected={initial?.guitarBodyShape ?? null}
-              disabled={!result.data || committedCorrection}
+              disabled={!result.data}
             />
             <GuitarSelectField
               name="isLeftHanded"
@@ -166,7 +164,6 @@ export function GuitarSpecifications({
                 false: guitarHandednessLabels.right,
                 true: guitarHandednessLabels.left,
               }}
-              disabled={committedCorrection}
             />
           </div>
           {hasResonantBody(type) && (
@@ -177,7 +174,6 @@ export function GuitarSpecifications({
                   label={guitarFieldLabels.bodyConstruction}
                   options={bodyConstructionLabels}
                   required
-                  disabled={committedCorrection}
                 />
               )}
               <GuitarCatalogField
@@ -185,7 +181,7 @@ export function GuitarSpecifications({
                 label={guitarFieldLabels.guitarBracingType}
                 options={result.data?.bracingTypes ?? []}
                 selected={initial?.guitarBracingType ?? null}
-                disabled={!result.data || committedCorrection}
+                disabled={!result.data}
               />
             </div>
           )}
@@ -213,7 +209,6 @@ export function GuitarSpecifications({
               name="neckJoint"
               label={guitarFieldLabels.neckJoint}
               options={neckJointLabels}
-              disabled={committedCorrection}
             />
           </div>
           <div
@@ -227,7 +222,6 @@ export function GuitarSpecifications({
               name="fingerboardRadiusType"
               label={guitarFieldLabels.fingerboardRadiusType}
               options={fingerboardRadiusTypeLabels}
-              disabled={committedCorrection}
               onChange={(value) => {
                 if (value !== FingerboardRadiusType.Compound)
                   setValue('fingerboardEndRadiusMm', null, {
@@ -260,7 +254,6 @@ export function GuitarSpecifications({
               name="lockingTuners"
               label={guitarFieldLabels.lockingTuners}
               options={booleanOptions}
-              disabled={committedCorrection}
             />
             {numeric('tunerGearRatio')}
           </div>
@@ -272,7 +265,6 @@ export function GuitarSpecifications({
                   name={field}
                   label={guitarFieldLabels[field]}
                   options={booleanOptions}
-                  disabled={committedCorrection}
                 />
               ))}
             </div>
@@ -290,7 +282,6 @@ export function GuitarSpecifications({
                 queryOptions={getStringSetLookupQueryOptions}
                 value={field.value}
                 fieldError={fieldState.error?.message}
-                disabled={committedCorrection}
               />
             )}
           />
@@ -307,7 +298,6 @@ export function GuitarSpecifications({
                 queryOptions={getTunerMachineHeadLookupQueryOptions}
                 value={field.value}
                 fieldError={fieldState.error?.message}
-                disabled={committedCorrection}
               />
             )}
           />
@@ -321,13 +311,11 @@ export function GuitarSpecifications({
               name="supportsCoilSplitting"
               label={guitarFieldLabels.supportsCoilSplitting}
               options={booleanOptions}
-              disabled={committedCorrection}
             />
             <GuitarSelectField
               name="supportsCoilTapping"
               label={guitarFieldLabels.supportsCoilTapping}
               options={booleanOptions}
-              disabled={committedCorrection}
             />
           </div>
           <div className={styles.pairRow}>
@@ -335,7 +323,6 @@ export function GuitarSpecifications({
               name="hasOnboardPreamp"
               label={guitarFieldLabels.hasOnboardPreamp}
               options={booleanOptions}
-              disabled={committedCorrection}
             />
           </div>
           <GuitarPickupsField disabled={committedCorrection} />

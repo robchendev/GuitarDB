@@ -65,12 +65,7 @@ public class GuitarRevisionContent(
     => Task.FromResult(ValidateInstallationSelections(input.Pickups) ?? (revision.GuitarType != input.GuitarType
       ? "Changing a committed guitar type requires a new revision."
       : !InstallationInputs(revision.Pickups).SequenceEqual(NormalizeInstallations(input.Pickups))
-        ? "Pickup installation changes require a new revision."
-        : revision.BrandId != input.BrandId || revision.LuthierId != input.LuthierId || revision.CountryId != input.CountryId
-          || revision.TunerMachineHeadId != input.TunerMachineHeadId
-          || !GuitarSpecificationContent.Values(revision).SequenceEqual(GuitarSpecificationContent.Values(input))
-          || GuitarMaterialContent.HasChanges(revision, input)
-            ? "Guitar specification and relationship changes require a new revision." : null));
+        ? "Pickup installation changes require a new revision." : null));
 
   private async Task<string?> ValidateStringSetAsync(int? stringSetId)
     => stringSetId is int id && !await context.StringSets.AnyAsync(s => s.Id == id)

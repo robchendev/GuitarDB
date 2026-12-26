@@ -353,42 +353,6 @@ public sealed class GuitarSpecificationTests : ApiTest
   }
 
   [Theory]
-  [InlineData("numberOfStrings", 7)]
-  [InlineData("nutWidthMm", 43)]
-  [InlineData("neckJoint", (int)GuitarNeckJoint.BoltOn)]
-  [InlineData("hasVibrato", true)]
-  public async Task Committed_corrections_cannot_bypass_revisions_for_structured_specifications(string field, object value)
-  {
-    using var author = await Member();
-    using var reviewer = await Member("Reviewer", "Moderator");
-    var original = await Submit(author, "guitars", new
-    {
-      guitarType = GuitarType.SolidBodyElectric,
-      name = "Structured guitar",
-      description = "Original",
-      comment = "Document guitar",
-      numberOfStrings = 6
-    });
-    var revisionId = original.GetProperty("id").GetInt32();
-    var input = new Dictionary<string, object?>
-    {
-      ["guitarType"] = GuitarType.SolidBodyElectric,
-      ["name"] = "Structured guitar",
-      ["description"] = "Original",
-      ["comment"] = "Attempt structured correction",
-      ["rowVersion"] = original.GetProperty("rowVersion").GetUInt32(),
-      ["numberOfStrings"] = 6
-    };
-    input[field] = value;
-    var response = await reviewer.PatchAsJsonAsync($"/api/guitars/revisions/{revisionId}", input, Ct);
-    await Status(response, HttpStatusCode.BadRequest);
-    Assert.Contains("require a new revision", await response.Content.ReadAsStringAsync(Ct));
-    var current = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{original.GetProperty("guitarId")}", Ct));
-    Assert.Equal(original.GetProperty(field).GetRawText(), current.GetProperty(field).GetRawText());
-    await InDatabase(async db => Assert.Single(await db.GuitarRevisions.ToListAsync(Ct)));
-  }
-
-  [Theory]
   [InlineData("""{"name":"No type","comment":"Invalid"}""")]
   [InlineData("""{"guitarType":0,"name":"Unknown","comment":"Invalid"}""")]
   [InlineData("""{"guitarType":1,"guitarType":3,"name":"Duplicate type","comment":"Invalid"}""")]

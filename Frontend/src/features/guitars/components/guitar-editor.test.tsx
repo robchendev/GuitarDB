@@ -792,7 +792,7 @@ describe('guitar submission', () => {
     },
   );
 
-  it('keeps committed specifications and installations fixed while correcting text', async () => {
+  it('submits committed text corrections with the snapshot type and installations', async () => {
     setCurrentUser(sessionUser(['Moderator']));
     queryClient.setQueryData(['guitar-specifications'], specificationOptions);
     const user = userEvent.setup();
@@ -801,14 +801,6 @@ describe('guitar submission', () => {
       status: 'Committed',
       version: 2,
       guitarType: GuitarType.SolidBodyElectric,
-      bodyMaterial: { id: 4, name: 'Mahogany' },
-      country: { id: 'US', name: 'United States' },
-      numberOfStrings: 6,
-      nutWidthMm: 43.5,
-      fingerboardRadiusType: FingerboardRadiusType.Constant,
-      fingerboardRadiusMm: 305,
-      lockingTuners: true,
-      supportsCoilSplitting: true,
       pickups: [
         {
           ordinal: 0,
@@ -834,19 +826,6 @@ describe('guitar submission', () => {
     expect(screen.getByRole('combobox', { name: 'Guitar type' })).toHaveValue(
       String(GuitarType.SolidBodyElectric),
     );
-    for (const label of [
-      'Body material',
-      'Made in',
-      'Fingerboard radius type',
-      'Coil splitting',
-    ])
-      expect(screen.getByLabelText(label)).toBeDisabled();
-    expect(
-      screen.getByRole('spinbutton', { name: 'Nut width (mm)' }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('spinbutton', { name: 'Number of strings' }),
-    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add pickup' })).toBeDisabled();
     expect(
       screen.getByRole('textbox', { name: 'Pickup text 1' }),
@@ -867,14 +846,6 @@ describe('guitar submission', () => {
       guitarType: GuitarType.SolidBodyElectric,
       rowVersion: 42,
       description: 'Original paragraph corrected',
-      bodyMaterialId: 4,
-      countryId: 'US',
-      numberOfStrings: 6,
-      nutWidthMm: 43.5,
-      fingerboardRadiusType: FingerboardRadiusType.Constant,
-      fingerboardRadiusMm: 305,
-      lockingTuners: true,
-      supportsCoilSplitting: true,
       pickups: [
         {
           pickupId: null,
