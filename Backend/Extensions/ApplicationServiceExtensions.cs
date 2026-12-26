@@ -80,6 +80,8 @@ public static class ApplicationServiceExtensions
     services.AddScoped<ICountryService, CountryService>();
     services.AddScoped<MaterialService>();
     services.AddScoped<MaterialConstructionGradeService>();
+    services.AddScoped<GuitarBodyShapeService>();
+    services.AddScoped<GuitarBracingTypeService>();
     services.AddScoped<IRevisionService, RevisionService>();
     services.AddScoped<ModerationService>();
     services.AddScoped<DiscussionService>();

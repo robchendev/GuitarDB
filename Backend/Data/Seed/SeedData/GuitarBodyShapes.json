@@ -6,5 +6,6 @@
   { "Name": "Parlor" },
   { "Name": "Stratocaster" },
   { "Name": "Telecaster" },
-  { "Name": "Concert" }
+  { "Name": "Concert" },
+  { "Name": "Other" }
 ]
