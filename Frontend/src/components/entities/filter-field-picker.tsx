@@ -22,6 +22,7 @@ import type {
   FilterOption,
   FilterValue,
 } from '@/types/entity-filters';
+import { canRefetchAfterRateLimit } from '@/utils/errors';
 
 import styles from './filter-tree-search.module.css';
 
@@ -97,7 +98,7 @@ function FieldValues({
     );
   return (
     <Options open query={query} value={null}>
-      {({ results, pending, error }) => (
+      {({ results, pending, error, retry }) => (
         <EntityLookup<FilterOption>
           label={label}
           plural={`${label.toLowerCase()} options`}
@@ -106,7 +107,10 @@ function FieldValues({
             if (option) onSelect(option.id);
           }}
           query={query}
-          onSearch={setQuery}
+          onSearch={(search) => {
+            if (search !== query) setQuery(search);
+            else if (canRefetchAfterRateLimit(error)) retry?.();
+          }}
           results={results}
           groupBy={(option) => option.group}
           showIds={showIds}
