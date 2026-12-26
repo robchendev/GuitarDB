@@ -47,7 +47,7 @@ public sealed class TunerMachineHeadTests : ApiTest
     Assert.Equal("First paragraph.\n\nSecond paragraph.", old.Description);
 
     var historyResponse = await Anonymous.GetAsync($"/api/{Resource}/{entityId}/revisions", Ct);
-    Assert.Equal("Gotoh 510 model", Assert.Single(historyResponse.Headers.GetValues("Tuner-Machine-Head-Name")));
+    Assert.Equal("Gotoh 510 model", Uri.UnescapeDataString(Assert.Single(historyResponse.Headers.GetValues("Tuner-Machine-Head-Name"))));
     Assert.Equal(2, (await Read<JsonElement[]>(historyResponse)).Length);
     var diff = await Read<JsonElement>(await Anonymous.GetAsync(
       $"/api/{Resource}/{entityId}/revisions/diff?revisionId1={firstId}&revisionId2={second.GetProperty("id")}", Ct));

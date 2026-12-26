@@ -29,7 +29,7 @@ export function getTunerMachineHeadHistoryQueryOptions(
           502,
           'GuitarDB did not return the tuner machine head name.',
         );
-      return { ...result, name };
+      return { ...result, name: decodeURIComponent(name) };
     },
   });
 }

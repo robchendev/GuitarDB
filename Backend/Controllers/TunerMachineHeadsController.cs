@@ -44,7 +44,7 @@ public class TunerMachineHeadsController(ITunerMachineHeadService tuners) : Base
   [AllowAnonymous]
   [HttpGet("{id:int}/revisions")]
   public async Task<IActionResult> GetRevisionHistory(int id, [FromQuery] RevisionParams parameters)
-    => (await tuners.GetRevisionExcerptsAsync(parameters, id)).ToHistoryActionResult(Response, "Tuner-Machine-Head");
+    => (await tuners.GetRevisionExcerptsAsync(parameters, id)).ToHistoryActionResult(Response, "Tuner-Machine-Head", encodeName: true);
 
   [AllowAnonymous]
   [HttpGet("revisions/{revisionId:int}")]
