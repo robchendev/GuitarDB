@@ -26,6 +26,11 @@ function StoredVoteRemoval({
       )}
       {mine.data?.hasStoredVote && (
         <div>
+          <p>
+            This sound profile vote was added when the guitar was eligible for
+            sound profile voting. Now it's not, but you can delete your vote. It
+            will not affect this guitar's statistics.
+          </p>
           {confirming ? (
             <>
               <p>Remove your sound profile vote?</p>
