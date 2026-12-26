@@ -34,7 +34,7 @@ internal static class FilterTreeQuery
     value.ValueKind == JsonValueKind.String && value.GetString() is { Length: 2 } code && code.All(char.IsAsciiLetter)
       ? code : null, "country_id");
 
-  public static FilterRule ByGuitaristLink(string table, string column) => table switch
+  public static FilterRule ByGuitaristLink(string table) => table switch
   {
     "guitarists_guitars" => Related<Guitarist, GuitaristGuitar, int>(g => g.Guitars, g => g.GuitarId, ReadId),
     "guitarists_brands" => Related<Guitarist, GuitaristBrand, int>(g => g.Brands, b => b.BrandId, ReadId),

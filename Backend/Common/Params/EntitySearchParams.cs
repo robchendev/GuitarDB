@@ -166,8 +166,8 @@ public class GuitaristSearchParams : DirectorySearchParams<Guitarist>
     new Dictionary<string, FilterRule>(StringComparer.Ordinal)
     {
       ["countryId"] = FilterTreeQuery.ByCountry(),
-      ["guitarId"] = FilterTreeQuery.ByGuitaristLink("guitarists_guitars", "guitar_id"),
-      ["brandId"] = FilterTreeQuery.ByGuitaristLink("guitarists_brands", "brand_id"),
-      ["luthierId"] = FilterTreeQuery.ByGuitaristLink("guitarists_luthiers", "luthier_id")
+      ["guitarId"] = FilterTreeQuery.ByGuitaristLink("guitarists_guitars"),
+      ["brandId"] = FilterTreeQuery.ByGuitaristLink("guitarists_brands"),
+      ["luthierId"] = FilterTreeQuery.ByGuitaristLink("guitarists_luthiers")
     };
 }
