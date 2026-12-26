@@ -91,6 +91,7 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
       "MaterialConstructionGrade" => ReadLockAsync<MaterialConstructionGrade>(id),
       "Pickup" => ReadLockAsync<Pickup>(id),
       "String set" => ReadLockAsync<StringSet>(id),
+      "Tuner machine head" => ReadLockAsync<TunerMachineHead>(id),
       "Guitarist" => ReadLockAsync<Guitarist>(id),
       _ => Task.FromResult<EntityLockDto?>(null)
     };
@@ -156,6 +157,7 @@ public class ModerationService(DataContext context, ILogger<ModerationService> l
       "MaterialConstructionGrade" => await context.MaterialConstructionGrades.SingleOrDefaultAsync(e => e.Id == id),
       "Pickup" => await context.Pickups.SingleOrDefaultAsync(e => e.Id == id),
       "String set" => await context.StringSets.SingleOrDefaultAsync(e => e.Id == id),
+      "Tuner machine head" => await context.TunerMachineHeads.SingleOrDefaultAsync(e => e.Id == id),
       "Guitarist" => await context.Guitarists.SingleOrDefaultAsync(e => e.Id == id),
       _ => null
     };

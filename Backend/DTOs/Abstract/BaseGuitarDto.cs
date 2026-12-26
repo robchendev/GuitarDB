@@ -17,6 +17,7 @@ public class BaseGuitarDto
   public decimal? ScaleLength { get; set; }
   public List<GuitarPickupDto> Pickups { get; set; } = [];
   public StringSetExcerptDto? StringSet { get; set; }
+  public TunerMachineHeadExcerptDto? TunerMachineHead { get; set; }
   public bool? IsLeftHanded { get; set; }
   public int? WeightGrams { get; set; }
   public decimal? NutWidthMm { get; set; }

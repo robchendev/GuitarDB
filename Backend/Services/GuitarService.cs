@@ -84,6 +84,8 @@ public class GuitarService(
       diff.Changes["brand"] = new Change { Old = oldRevision.Brand, New = newRevision.Brand };
     if (oldRevision.StringSet?.Id != newRevision.StringSet?.Id)
       diff.Changes["stringSet"] = new Change { Old = oldRevision.StringSet, New = newRevision.StringSet };
+    if (oldRevision.TunerMachineHead?.Id != newRevision.TunerMachineHead?.Id)
+      diff.Changes["tunerMachineHead"] = new Change { Old = oldRevision.TunerMachineHead, New = newRevision.TunerMachineHead };
     if (oldRevision.Country?.Id != newRevision.Country?.Id)
       diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
     if (oldRevision.Luthier?.Id != newRevision.Luthier?.Id)

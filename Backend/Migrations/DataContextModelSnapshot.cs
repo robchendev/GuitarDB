@@ -543,6 +543,10 @@ namespace Backend.Migrations
                         .HasColumnType("numeric(5,2)")
                         .HasColumnName("tuner_gear_ratio");
 
+                    b.Property<int?>("TunerMachineHeadId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tuner_machine_head_id");
+
                     b.Property<int?>("WeightGrams")
                         .HasColumnType("integer")
                         .HasColumnName("weight_grams");
@@ -618,6 +622,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("TopMaterialId")
                         .HasDatabaseName("ix_guitars_top_material_id");
+
+                    b.HasIndex("TunerMachineHeadId")
+                        .HasDatabaseName("ix_guitars_tuner_machine_head_id");
 
                     b.HasIndex("NormalizedName", "BrandId")
                         .IsUnique()
@@ -1415,6 +1422,10 @@ namespace Backend.Migrations
                         .HasColumnType("numeric(5,2)")
                         .HasColumnName("tuner_gear_ratio");
 
+                    b.Property<int?>("TunerMachineHeadId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tuner_machine_head_id");
+
                     b.Property<int?>("WeightGrams")
                         .HasColumnType("integer")
                         .HasColumnName("weight_grams");
@@ -1466,6 +1477,9 @@ namespace Backend.Migrations
 
                     b.HasIndex("StringSetId")
                         .HasDatabaseName("ix_guitar_revisions_string_set_id");
+
+                    b.HasIndex("TunerMachineHeadId")
+                        .HasDatabaseName("ix_guitar_revisions_tuner_machine_head_id");
 
                     b.ToTable("guitar_revisions", null, t =>
                         {
@@ -1813,6 +1827,43 @@ namespace Backend.Migrations
                     b.ToTable("string_set_revisions", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.TunerMachineHeadRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int?>("TunerMachineHeadId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tuner_machine_head_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tuner_machine_head_revisions");
+
+                    b.HasIndex("BrandId")
+                        .HasDatabaseName("ix_tuner_machine_head_revisions_brand_id");
+
+                    b.HasIndex("TunerMachineHeadId")
+                        .HasDatabaseName("ix_tuner_machine_head_revisions_tuner_machine_head_id");
+
+                    b.ToTable("tuner_machine_head_revisions", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.Revision.TutorialRevision", b =>
                 {
                     b.Property<int>("Id")
@@ -2024,6 +2075,58 @@ namespace Backend.Migrations
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BrandId", "NormalizedName"), false);
 
                     b.ToTable("string_sets", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Entities.TunerMachineHead", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer")
+                        .HasColumnName("brand_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_locked");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .HasComputedColumnSql("lower(name)", true);
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tuner_machine_heads");
+
+                    b.HasIndex("BrandId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tuner_machine_heads_brand_id_normalized_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BrandId", "NormalizedName"), false);
+
+                    b.ToTable("tuner_machine_heads", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Tutorial", b =>
@@ -3201,6 +3304,11 @@ namespace Backend.Migrations
                         .HasForeignKey("TopMaterialId")
                         .HasConstraintName("fk_guitars_materials_top_material_id");
 
+                    b.HasOne("Backend.Entities.TunerMachineHead", "TunerMachineHead")
+                        .WithMany("Guitars")
+                        .HasForeignKey("TunerMachineHeadId")
+                        .HasConstraintName("fk_guitars_tuner_machine_heads_tuner_machine_head_id");
+
                     b.OwnsMany("Backend.Entities.GuitarPickup", "Pickups", b1 =>
                         {
                             b1.Property<int>("GuitarId")
@@ -3298,6 +3406,8 @@ namespace Backend.Migrations
                     b.Navigation("TopMaterial");
 
                     b.Navigation("TopMaterialConstructionGrade");
+
+                    b.Navigation("TunerMachineHead");
                 });
 
             modelBuilder.Entity("Backend.Entities.GuitarReview", b =>
@@ -3765,6 +3875,11 @@ namespace Backend.Migrations
                         .HasForeignKey("StringSetId")
                         .HasConstraintName("fk_guitar_revisions_string_sets_string_set_id");
 
+                    b.HasOne("Backend.Entities.TunerMachineHead", "TunerMachineHead")
+                        .WithMany()
+                        .HasForeignKey("TunerMachineHeadId")
+                        .HasConstraintName("fk_guitar_revisions_tuner_machine_heads_tuner_machine_head_id");
+
                     b.OwnsMany("Backend.Entities.GuitarPickup", "Pickups", b1 =>
                         {
                             b1.Property<int>("GuitarRevisionId")
@@ -3849,6 +3964,8 @@ namespace Backend.Migrations
                     b.Navigation("SaddleMaterial");
 
                     b.Navigation("StringSet");
+
+                    b.Navigation("TunerMachineHead");
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.GuitaristRevision", b =>
@@ -4240,6 +4357,33 @@ namespace Backend.Migrations
                     b.Navigation("StringSet");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Revision.TunerMachineHeadRevision", b =>
+                {
+                    b.HasOne("Backend.Entities.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .HasConstraintName("fk_tuner_machine_head_revisions_brands_brand_id");
+
+                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
+                        .WithOne("TunerMachineHeadRevision")
+                        .HasForeignKey("Backend.Entities.Revision.TunerMachineHeadRevision", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tuner_machine_head_revisions_revision_metadatas_id");
+
+                    b.HasOne("Backend.Entities.TunerMachineHead", "TunerMachineHead")
+                        .WithMany("Revisions")
+                        .HasForeignKey("TunerMachineHeadId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tuner_machine_head_revisions_tuner_machine_heads_tuner_mach");
+
+                    b.Navigation("Brand");
+
+                    b.Navigation("RevisionMetadata");
+
+                    b.Navigation("TunerMachineHead");
+                });
+
             modelBuilder.Entity("Backend.Entities.Revision.TutorialRevision", b =>
                 {
                     b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
@@ -4321,6 +4465,16 @@ namespace Backend.Migrations
                         .WithMany("StringSets")
                         .HasForeignKey("BrandId")
                         .HasConstraintName("fk_string_sets_brands_brand_id");
+
+                    b.Navigation("Brand");
+                });
+
+            modelBuilder.Entity("Backend.Entities.TunerMachineHead", b =>
+                {
+                    b.HasOne("Backend.Entities.Brand", "Brand")
+                        .WithMany("TunerMachineHeads")
+                        .HasForeignKey("BrandId")
+                        .HasConstraintName("fk_tuner_machine_heads_brands_brand_id");
 
                     b.Navigation("Brand");
                 });
@@ -4669,6 +4823,8 @@ namespace Backend.Migrations
                     b.Navigation("Revisions");
 
                     b.Navigation("StringSets");
+
+                    b.Navigation("TunerMachineHeads");
                 });
 
             modelBuilder.Entity("Backend.Entities.Catalog.Country", b =>
@@ -4747,6 +4903,8 @@ namespace Backend.Migrations
 
                     b.Navigation("StringSetRevision");
 
+                    b.Navigation("TunerMachineHeadRevision");
+
                     b.Navigation("TutorialRevision");
                 });
 
@@ -4756,6 +4914,13 @@ namespace Backend.Migrations
                 });
 
             modelBuilder.Entity("Backend.Entities.StringSet", b =>
+                {
+                    b.Navigation("Guitars");
+
+                    b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("Backend.Entities.TunerMachineHead", b =>
                 {
                     b.Navigation("Guitars");
 

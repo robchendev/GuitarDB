@@ -165,12 +165,16 @@ public sealed class InitializationTests
     Assert.Equal("Existing", (await after.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).UserName);
     var metadata = await after.RevisionMetadatas.Include(row => row.MaterialRevision)
       .Include(row => row.MaterialConstructionGradeRevision)
+      .Include(row => row.BrandRevision).Include(row => row.TunerMachineHeadRevision)
       .Include(row => row.TutorialRevision)
       .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-    Assert.Equal(await after.Tutorials.CountAsync(TestContext.Current.CancellationToken), metadata.Count);
+    Assert.Equal(await after.Tutorials.CountAsync(TestContext.Current.CancellationToken)
+      + await after.Brands.CountAsync(TestContext.Current.CancellationToken)
+      + await after.TunerMachineHeads.CountAsync(TestContext.Current.CancellationToken), metadata.Count);
     Assert.All(metadata, row =>
     {
-      Assert.Single(new object?[] { row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision }.OfType<object>());
+      Assert.Single(new object?[] { row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision,
+        row.BrandRevision, row.TunerMachineHeadRevision }.OfType<object>());
       Assert.Null(row.CreatedById);
       Assert.Equal(RevisionStatus.Committed, row.Status);
     });
@@ -222,7 +226,7 @@ public sealed class InitializationTests
       }
 
       var brands = await context.Brands.Include(brand => brand.Revisions).ToListAsync(ct);
-      Assert.Equal(new[] { "D'Addario", "Elixir", "Epiphone", "Fender", "Gibson", "Martin Guitars", "Taylor Guitars", "Yamaha" },
+      Assert.Equal(new[] { "D'Addario", "Elixir", "Epiphone", "Fender", "Gibson", "Gotoh", "Martin Guitars", "Taylor Guitars", "Yamaha" },
         brands.Select(brand => brand.Name).Order(StringComparer.Ordinal));
       Assert.All(brands, brand => AssertSnapshot(brand, Assert.Single(brand.Revisions)));
       var luthiers = await context.Luthiers.Include(luthier => luthier.Revisions).ToListAsync(ct);
@@ -319,15 +323,16 @@ public sealed class InitializationTests
         .Include(m => m.BrandRevision).Include(m => m.LuthierRevision).Include(m => m.GuitaristRevision)
         .Include(m => m.StringSetRevision).Include(m => m.MaterialRevision)
         .Include(m => m.MaterialConstructionGradeRevision)
+        .Include(m => m.TunerMachineHeadRevision)
         .Include(m => m.TutorialRevision)
         .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
       Assert.Equal(brands.Count + luthiers.Count + guitars.Count + guitarists.Count + strings.Count + pickups.Count
-        + await context.Tutorials.CountAsync(ct), metadata.Count);
+        + await context.Tutorials.CountAsync(ct) + await context.TunerMachineHeads.CountAsync(ct), metadata.Count);
       Assert.All(metadata, row =>
       {
         Assert.Single(new object?[] { row.GuitarRevision, row.BrandRevision, row.LuthierRevision, row.GuitaristRevision,
           row.StringSetRevision, row.MaterialRevision, row.MaterialConstructionGradeRevision, row.TutorialRevision,
-          row.PickupRevision }.OfType<object>());
+          row.PickupRevision, row.TunerMachineHeadRevision }.OfType<object>());
         Assert.Equal(RevisionStatus.Committed, row.Status);
         Assert.Equal(1, row.Version);
         Assert.Null(row.CreatedById);

@@ -42,21 +42,24 @@ public class GuitarRevisionContent(
       ?? await ValidateSpecificationsAsync(input, false)
       ?? await ValidateMaterialsAsync(input, false)
       ?? await ValidatePickupsAsync(input.Pickups)
-      ?? await ValidateStringSetAsync(input.StringSetId);
+      ?? await ValidateStringSetAsync(input.StringSetId)
+      ?? await ValidateTunerMachineHeadAsync(input.TunerMachineHeadId);
 
   public async Task<string?> ValidateDraftAsync(GuitarCreateRevisionDto input, Guitar? entity)
     => await ValidateContentAsync(input.Name, input.CountryId, input.BrandId, input.LuthierId, entity?.Id, true)
       ?? await ValidateSpecificationsAsync(input, true)
       ?? await ValidateMaterialsAsync(input, true)
       ?? await ValidatePickupsAsync(input.Pickups)
-      ?? await ValidateStringSetAsync(input.StringSetId);
+      ?? await ValidateStringSetAsync(input.StringSetId)
+      ?? await ValidateTunerMachineHeadAsync(input.TunerMachineHeadId);
 
   public async Task<string?> ValidateCommitAsync(GuitarRevision revision)
     => await ValidateContentAsync(revision.Name, revision.CountryId, revision.BrandId, revision.LuthierId, revision.GuitarId)
       ?? await ValidateSpecificationsAsync(revision, false)
       ?? await ValidateMaterialsAsync(revision, false)
       ?? await ValidatePickupsAsync(InstallationInputs(revision.Pickups))
-      ?? await ValidateStringSetAsync(revision.StringSetId);
+      ?? await ValidateStringSetAsync(revision.StringSetId)
+      ?? await ValidateTunerMachineHeadAsync(revision.TunerMachineHeadId);
 
   public Task<string?> ValidateCommittedEditAsync(GuitarRevision revision, GuitarCreateRevisionDto input)
     => Task.FromResult(ValidateInstallationSelections(input.Pickups) ?? (revision.GuitarType != input.GuitarType
@@ -64,6 +67,7 @@ public class GuitarRevisionContent(
       : !InstallationInputs(revision.Pickups).SequenceEqual(NormalizeInstallations(input.Pickups))
         ? "Pickup installation changes require a new revision."
         : revision.BrandId != input.BrandId || revision.LuthierId != input.LuthierId || revision.CountryId != input.CountryId
+          || revision.TunerMachineHeadId != input.TunerMachineHeadId
           || !GuitarSpecificationContent.Values(revision).SequenceEqual(GuitarSpecificationContent.Values(input))
           || GuitarMaterialContent.HasChanges(revision, input)
             ? "Guitar specification and relationship changes require a new revision." : null));
@@ -71,6 +75,10 @@ public class GuitarRevisionContent(
   private async Task<string?> ValidateStringSetAsync(int? stringSetId)
     => stringSetId is int id && !await context.StringSets.AnyAsync(s => s.Id == id)
       ? $"String set ID {id} does not exist." : null;
+
+  private async Task<string?> ValidateTunerMachineHeadAsync(int? tunerMachineHeadId)
+    => tunerMachineHeadId is int id && !await context.TunerMachineHeads.AnyAsync(t => t.Id == id)
+      ? $"Tuner machine head ID {id} does not exist." : null;
 
   private async Task<string?> ValidatePickupsAsync(IEnumerable<GuitarPickupInput> installations)
   {
@@ -193,6 +201,7 @@ public class GuitarRevisionContent(
     => content.Name != input.Name
       || GuitarSpecificationContent.NormalizeText(content.Description) != GuitarSpecificationContent.NormalizeText(input.Description)
       || content.BrandId != input.BrandId || content.CountryId != input.CountryId || content.LuthierId != input.LuthierId
+      || content.TunerMachineHeadId != input.TunerMachineHeadId
       || !GuitarSpecificationContent.Values(content).SequenceEqual(GuitarSpecificationContent.Values(input))
       || GuitarMaterialContent.HasChanges(content, input)
       || !InstallationInputs(content.Pickups).SequenceEqual(NormalizeInstallations(input.Pickups));
@@ -233,6 +242,7 @@ public class GuitarRevisionContent(
     revision.BrandId = input.BrandId;
     revision.CountryId = input.CountryId;
     revision.LuthierId = input.LuthierId;
+    revision.TunerMachineHeadId = input.TunerMachineHeadId;
     GuitarSpecificationContent.Copy(input, revision);
     SyncPickups(revision.Pickups, NormalizeInstallations(input.Pickups));
   }
@@ -251,6 +261,7 @@ public class GuitarRevisionContent(
     entity.BrandId = revision.BrandId;
     entity.CountryId = revision.CountryId;
     entity.LuthierId = revision.LuthierId;
+    entity.TunerMachineHeadId = revision.TunerMachineHeadId;
     entity.GuitarType = revision.GuitarType;
     GuitarSpecificationContent.Copy(revision, entity);
     SyncPickups(entity.Pickups, InstallationInputs(revision.Pickups));

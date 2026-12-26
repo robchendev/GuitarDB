@@ -32,6 +32,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<TutorialImportRecord> TutorialImportRecords { get; set; }
   public DbSet<Pickup> Pickups { get; set; }
   public DbSet<StringSet> StringSets { get; set; }
+  public DbSet<TunerMachineHead> TunerMachineHeads { get; set; }
   public DbSet<Brand> Brands { get; set; } // Equipment Brands
   public DbSet<Guitarist> Guitarists { get; set; }
   public DbSet<Material> Materials { get; set; }
@@ -64,6 +65,7 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<TutorialRevision> TutorialRevisions { get; set; }
   public DbSet<PickupRevision> PickupRevisions { get; set; }
   public DbSet<StringSetRevision> StringSetRevisions { get; set; }
+  public DbSet<TunerMachineHeadRevision> TunerMachineHeadRevisions { get; set; }
   public DbSet<BrandRevision> BrandRevisions { get; set; }
   public DbSet<GuitaristRevision> GuitaristRevisions { get; set; }
   public DbSet<MaterialRevision> MaterialRevisions { get; set; }

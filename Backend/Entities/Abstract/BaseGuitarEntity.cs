@@ -23,6 +23,8 @@ public abstract class BaseGuitarEntity : IGuitarSpecifications
   public ICollection<GuitarPickup> Pickups { get; set; } = [];
   public int? StringSetId { get; set; }
   public StringSet? StringSet { get; set; }
+  public int? TunerMachineHeadId { get; set; }
+  public TunerMachineHead? TunerMachineHead { get; set; }
   public bool? IsLeftHanded { get; set; }
   public int? WeightGrams { get; set; }
   public decimal? NutWidthMm { get; set; }

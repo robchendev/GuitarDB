@@ -33,6 +33,8 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
     });
     builder.HasOne(g => g.StringSet).WithMany(s => s.Guitars)
       .HasForeignKey(g => g.StringSetId).OnDelete(DeleteBehavior.ClientSetNull);
+    builder.HasOne(g => g.TunerMachineHead).WithMany(t => t.Guitars)
+      .HasForeignKey(g => g.TunerMachineHeadId).OnDelete(DeleteBehavior.ClientSetNull);
 
     builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
     builder.HasIndex("NormalizedName", nameof(Guitar.BrandId))

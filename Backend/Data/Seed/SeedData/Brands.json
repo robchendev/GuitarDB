@@ -30,5 +30,9 @@
   {
     "Name": "Elixir",
     "Comment": "Source: https://global.elixirstrings.com/guitar-strings/acoustic-phosphor-bronze-nanoweb-coating"
+  },
+  {
+    "Name": "Gotoh",
+    "Comment": "Initial revision"
   }
 ]

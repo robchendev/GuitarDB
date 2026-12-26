@@ -11,7 +11,7 @@ public enum FilterOperator
 
 public abstract record FilterNode;
 
-public sealed record FilterCondition(string Field, JsonElement Value) : FilterNode;
+public sealed record FilterCondition(string Field, JsonElement Value, string Comparison = "eq") : FilterNode;
 
 public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNode> Items)
   : FilterNode, IParsable<FilterGroup>
@@ -75,9 +75,9 @@ public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNo
     {
       if (--remaining < 0 || item.ValueKind != JsonValueKind.Object)
         return null;
-      FilterNode? filter = TryReadProperty(item, "operator", out _)
-        ? ReadGroup(item, depth + 1, ref remaining)
-        : ReadCondition(item);
+      FilterNode? filter = TryReadProperty(item, "field", out _)
+        ? ReadCondition(item)
+        : ReadGroup(item, depth + 1, ref remaining);
       if (filter == null)
         return null;
       filters.Add(filter);
@@ -87,13 +87,18 @@ public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNo
 
   private static FilterCondition? ReadCondition(JsonElement node)
   {
-    if (node.GetPropertyCount() != 2 || !TryReadProperty(node, "field", out var field)
+    if (node.GetPropertyCount() is not (2 or 3) || !TryReadProperty(node, "field", out var field)
       || !TryReadString(field, out var name) || name.Length == 0
       || !TryReadProperty(node, "value", out var value)
-      || value.ValueKind is not (JsonValueKind.Number or JsonValueKind.String)
+      || value.ValueKind is not (JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null)
       || (value.ValueKind == JsonValueKind.String && !TryReadString(value, out _)))
       return null;
-    return new FilterCondition(name, value.Clone());
+    var comparison = "eq";
+    if (node.GetPropertyCount() == 3 && (!TryReadProperty(node, "comparison", out var operation)
+      || !TryReadString(operation, out comparison)
+      || comparison is not ("eq" or "ne" or "gt" or "gte" or "lt" or "lte" or "isNull" or "isNotNull")))
+      return null;
+    return new FilterCondition(name, value.Clone(), comparison);
   }
 
   // JsonDocument accepts some Unicode escapes that its property and value readers cannot decode.

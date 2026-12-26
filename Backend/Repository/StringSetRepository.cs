@@ -27,11 +27,9 @@ public class StringSetRepository(DataContext context) : IStringSetRepository
   public Task<StringSetDto?> GetByIdAsync(int id)
     => Project(context.StringSets.Where(s => s.Id == id), true).SingleOrDefaultAsync();
 
-  public Task<PagedList<StringSetDto>> GetAllAsync(EntityDirectoryParams parameters)
+  public Task<PagedList<StringSetDto>> GetAllAsync(StringSetSearchParams parameters)
   {
-    var query = context.StringSets.AsQueryable();
-    if (parameters.Id is int id)
-      query = query.Where(s => s.Id == id);
+    var query = FilterTreeQuery.ApplyScalarFilters(context, parameters, null);
     query = RelationshipLookup.Apply(query.OrderBy(s => s.Brand!.Name).ThenBy(s => s.Name).ThenBy(s => s.Id),
       parameters.Name, s => s.Name, s => (s.Brand == null ? "" : s.Brand.Name + " ") + s.Name + " "
         + s.WrapMaterial + " " + s.Gauge);

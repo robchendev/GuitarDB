@@ -82,7 +82,7 @@ internal static class SeedData
     await context.SaveChangesAsync();
   }
 
-  private static async Task<TEntity> AddBaselineAsync<TEntity, TRevision, TInput>(
+  internal static async Task<TEntity> AddBaselineAsync<TEntity, TRevision, TInput>(
     DataContext context, IServiceProvider services, TInput input)
     where TEntity : class, IRevisableEntity
     where TRevision : class, IRevisionEntity

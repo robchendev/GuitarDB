@@ -31,6 +31,8 @@ public abstract class GuitarCreateRevisionDto : BaseRevisionDto, IGuitarSpecific
   [Range(1, int.MaxValue)]
   public int? StringSetId { get; set; }
   [Range(1, int.MaxValue)]
+  public int? TunerMachineHeadId { get; set; }
+  [Range(1, int.MaxValue)]
   public int? GuitarBodyShapeId { get; set; }
   [Range(1, int.MaxValue)]
   public int? NumberOfStrings { get; set; }

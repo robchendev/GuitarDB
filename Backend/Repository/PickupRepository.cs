@@ -24,11 +24,9 @@ public class PickupRepository(DataContext context) : IPickupRepository
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault()
     }).SingleOrDefaultAsync();
 
-  public Task<PagedList<PickupDto>> GetAllAsync(EntityDirectoryParams parameters)
+  public Task<PagedList<PickupDto>> GetAllAsync(PickupSearchParams parameters)
   {
-    var query = context.Pickups.AsQueryable();
-    if (parameters.Id is int id)
-      query = query.Where(p => p.Id == id);
+    var query = FilterTreeQuery.ApplyScalarFilters(context, parameters, null);
     query = RelationshipLookup.Apply(query.OrderBy(p => p.Brand!.Name).ThenBy(p => p.Name).ThenBy(p => p.Id),
       parameters.Name, p => p.Name, p => (p.Brand == null ? "" : p.Brand.Name + " ") + p.Name);
 

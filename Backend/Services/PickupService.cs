@@ -17,7 +17,7 @@ public class PickupService(
   ILogger<PickupService> logger
 ) : IPickupService
 {
-  public Task<PagedList<PickupDto>> GetAllAsync(EntityDirectoryParams parameters)
+  public Task<PagedList<PickupDto>> GetAllAsync(PickupSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
   public async Task<ServiceResult<PickupDto>> GetByIdAsync(int id)

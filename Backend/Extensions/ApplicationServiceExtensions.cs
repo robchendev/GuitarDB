@@ -58,6 +58,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<ILuthierRepository, LuthierRepository>();
     services.AddScoped<IPickupRepository, PickupRepository>();
     services.AddScoped<IStringSetRepository, StringSetRepository>();
+    services.AddScoped<ITunerMachineHeadRepository, TunerMachineHeadRepository>();
     services.AddScoped<IGuitaristRepository, GuitaristRepository>();
     services.AddScoped<IBrandRepository, BrandRepository>();
     services.AddScoped<ICountryRepository, CountryRepository>();
@@ -75,6 +76,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IPickupService, PickupService>();
     services.AddScoped<IStringSetService, StringSetService>();
+    services.AddScoped<ITunerMachineHeadService, TunerMachineHeadService>();
     services.AddScoped<IGuitaristService, GuitaristService>();
     services.AddScoped<IBrandService, BrandService>();
     services.AddScoped<ICountryService, CountryService>();
@@ -93,6 +95,7 @@ public static class ApplicationServiceExtensions
     services.AddRevisionContent<Luthier, LuthierRevision, LuthierCreateRevisionDto, LuthierRevisionContent>();
     services.AddRevisionContent<Pickup, PickupRevision, PickupCreateRevisionDto, PickupRevisionContent>();
     services.AddRevisionContent<StringSet, StringSetRevision, StringSetCreateRevisionDto, StringSetRevisionContent>();
+    services.AddRevisionContent<TunerMachineHead, TunerMachineHeadRevision, TunerMachineHeadCreateRevisionDto, TunerMachineHeadRevisionContent>();
     services.AddRevisionContent<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto, GuitaristRevisionContent>();
     services.AddScoped<MaterialRevisionIdentitySource>();
     services.AddScoped<IRevisionIdentitySource>(provider => provider.GetRequiredService<MaterialRevisionIdentitySource>());

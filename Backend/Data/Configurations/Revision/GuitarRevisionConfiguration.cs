@@ -18,6 +18,7 @@ public class GuitarRevisionConfiguration : IEntityTypeConfiguration<GuitarRevisi
       .HasValue<SolidBodyElectricGuitarRevision>(GuitarType.SolidBodyElectric)
       .HasValue<HollowOrSemiHollowElectricGuitarRevision>(GuitarType.HollowOrSemiHollowElectric);
     builder.HasOne(r => r.StringSet).WithMany().HasForeignKey(r => r.StringSetId).OnDelete(DeleteBehavior.ClientSetNull);
+    builder.HasOne(r => r.TunerMachineHead).WithMany().HasForeignKey(r => r.TunerMachineHeadId).OnDelete(DeleteBehavior.ClientSetNull);
     builder.HasOne(r => r.Country).WithMany().HasForeignKey(r => r.CountryId).OnDelete(DeleteBehavior.ClientSetNull);
     builder.HasOne(r => r.Brand).WithMany().HasForeignKey(r => r.BrandId).OnDelete(DeleteBehavior.ClientSetNull);
     builder.HasOne(r => r.Luthier).WithMany().HasForeignKey(r => r.LuthierId).OnDelete(DeleteBehavior.ClientSetNull);

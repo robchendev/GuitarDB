@@ -25,6 +25,7 @@ public class RevisionMetadata : BaseAuditableEntity
   public TutorialRevision? TutorialRevision { get; set; }
   public PickupRevision? PickupRevision { get; set; }
   public StringSetRevision? StringSetRevision { get; set; }
+  public TunerMachineHeadRevision? TunerMachineHeadRevision { get; set; }
   public MaterialRevision? MaterialRevision { get; set; }
   public MaterialConstructionGradeRevision? MaterialConstructionGradeRevision { get; set; }
 }

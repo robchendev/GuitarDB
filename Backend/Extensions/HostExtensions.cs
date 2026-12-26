@@ -62,6 +62,7 @@ public static class HostExtensions
     }
 
     await Seed.SeedCountriesAsync(context);
+    await TunerMachineHeadSeed.InitializeAsync(context, services);
     await TutorialImport.InitializeAsync(context);
 
     await transaction.CommitAsync();
@@ -71,5 +72,6 @@ public static class HostExtensions
     => await context.Users.AnyAsync() || await context.RevisionMetadatas.AnyAsync()
       || await context.Brands.AnyAsync() || await context.Luthiers.AnyAsync() || await context.Guitars.AnyAsync()
       || await context.Guitarists.AnyAsync() || await context.Pickups.AnyAsync() || await context.StringSets.AnyAsync()
+      || await context.TunerMachineHeads.AnyAsync()
       || await context.ForumThreads.AnyAsync();
 }

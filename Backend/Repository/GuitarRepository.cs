@@ -135,6 +135,12 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
       FingerboardEndRadiusMm = g.FingerboardEndRadiusMm,
       LockingTuners = g.LockingTuners,
       TunerGearRatio = g.TunerGearRatio,
+      TunerMachineHead = g.TunerMachineHead == null ? null : new TunerMachineHeadExcerptDto
+      {
+        Id = g.TunerMachineHead.Id,
+        Name = g.TunerMachineHead.Name,
+        Brand = g.TunerMachineHead.Brand == null ? null : new BrandExcerptDto { Id = g.TunerMachineHead.Brand.Id, Name = g.TunerMachineHead.Brand.Name }
+      },
       HasOnboardPreamp = g.HasOnboardPreamp,
       BodyConstruction = g.BodyConstruction,
       HasVibrato = g.HasVibrato,
@@ -234,6 +240,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         r.FingerboardEndRadiusMm,
         r.LockingTuners,
         r.TunerGearRatio,
+        r.TunerMachineHead,
         r.HasOnboardPreamp,
         r.SupportsCoilSplitting,
         r.SupportsCoilTapping,
@@ -320,6 +327,12 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
         FingerboardEndRadiusMm = r.FingerboardEndRadiusMm,
         LockingTuners = r.LockingTuners,
         TunerGearRatio = r.TunerGearRatio,
+        TunerMachineHead = r.TunerMachineHead == null ? null : new TunerMachineHeadExcerptDto
+        {
+          Id = r.TunerMachineHead.Id,
+          Name = r.TunerMachineHead.Name,
+          Brand = r.TunerMachineHead.Brand == null ? null : new BrandExcerptDto { Id = r.TunerMachineHead.Brand.Id, Name = r.TunerMachineHead.Brand.Name }
+        },
         HasOnboardPreamp = r.HasOnboardPreamp,
         BodyConstruction = r.BodyConstruction,
         HasVibrato = r.HasVibrato,
