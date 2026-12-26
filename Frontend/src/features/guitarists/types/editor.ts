@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { EntityFormProps } from '@/types/entities';
 import { createRevisionContentSchema } from '@/types/revisions';
-import { isExternalLink } from '@/utils/external-link';
+import { externalUrlSchema, websitesFieldSchema } from '@/utils/external-link';
 
 import { guitaristFieldLabels } from '../constants/field-labels';
 import { streamingPlatforms } from '../constants/streaming-platforms';
@@ -10,11 +10,6 @@ import { streamingPlatforms } from '../constants/streaming-platforms';
 import type { Guitarist } from './guitarist';
 import { genderSchema } from './guitarist';
 import type { GuitaristRevision } from './revisions';
-
-const externalUrlSchema = z.string().refine(isExternalLink, {
-  message:
-    'Use a full HTTP or HTTPS URL (up to 2048 characters) without credentials, whitespace or backslashes.',
-});
 
 const calendarDate = z.iso
   .date()
@@ -29,7 +24,7 @@ export const formSchema = createRevisionContentSchema(guitaristFieldLabels)
   .extend({
     countryId: z.string().length(2).nullable(),
     gender: genderSchema,
-    websites: z.object({ url: externalUrlSchema }).array().max(10),
+    websites: websitesFieldSchema,
     platforms: z
       .object({
         platform: z.enum(streamingPlatforms),

@@ -35,6 +35,7 @@ describe.each([
       description: null,
       country: null,
       hasGuitars: false,
+      websites: [],
     };
     let deletions = 0;
     const listRequests: URL[] = [];

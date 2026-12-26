@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { CountrySelect } from '@/components/catalog/country-select';
 import { EntityForm } from '@/components/entities/entity-form';
 import { RevisionFields } from '@/components/entities/revision-fields';
+import { WebsiteLinkFields } from '@/components/entities/website-link-fields';
 import { entityFieldHints } from '@/constants/entity-field-hints';
 import { luthierRevisionPath } from '@/config/paths';
 import { draftOptions } from '@/lib/drafts';
@@ -13,7 +14,7 @@ import { draftOptions } from '@/lib/drafts';
 import { useSaveLuthier } from '../api/save-luthier';
 import { luthierFieldLabels } from '../constants/field-labels';
 import type { FormProps, Values } from '../types/editor';
-import { formSchema } from '../types/editor';
+import { formSchema, revisionInput } from '../types/editor';
 
 export function LuthierForm({
   mode,
@@ -45,6 +46,7 @@ export function LuthierForm({
           : mode === 'edit'
             ? id
             : null,
+        revisionInput,
       )}
       defaultValues={{
         name: loaded?.name ?? '',
@@ -58,13 +60,16 @@ export function LuthierForm({
                 ? loaded.comment
                 : '',
         countryId: loaded?.country?.id ?? null,
+        websites: loaded?.websites.map((url) => ({ url })) ?? [],
       }}
       unchanged={(values) =>
         loaded !== null &&
         (!('comment' in loaded) || values.comment === loaded.comment) &&
         values.name === loaded?.name &&
         values.description === (loaded?.description ?? '') &&
-        values.countryId === (loaded?.country?.id ?? null)
+        values.countryId === (loaded?.country?.id ?? null) &&
+        JSON.stringify(values.websites.map(({ url }) => url)) ===
+          JSON.stringify(loaded?.websites ?? [])
       }
       pending={mutation.isPending}
       error={mutation.error}
@@ -95,6 +100,10 @@ export function LuthierForm({
               onChange={field.onChange}
             />
           )}
+        />
+        <WebsiteLinkFields
+          label={luthierFieldLabels.websites}
+          hint={entityFieldHints.luthier.websites}
         />
       </RevisionFields>
     </EntityForm>

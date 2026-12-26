@@ -120,14 +120,18 @@ const editors = [
     render: () => (
       <EntityEditor entity={brandDefinition} form={BrandForm} mode="edit" />
     ),
-    input: {},
+    input: {
+      websites: historical.websites,
+    },
   },
   {
     resource: 'luthiers',
     render: () => (
       <EntityEditor entity={luthierDefinition} form={LuthierForm} mode="edit" />
     ),
-    input: {},
+    input: {
+      websites: historical.websites,
+    },
   },
   {
     resource: 'guitarists',
@@ -266,6 +270,7 @@ describe('reverting historical revisions', () => {
       name: historical.name,
       description: historical.description,
       countryId: 'US',
+      websites: historical.websites,
       comment: 'Revert to version 1',
     });
     await user.click(screen.getByRole('button', { name: 'Submit revision' }));

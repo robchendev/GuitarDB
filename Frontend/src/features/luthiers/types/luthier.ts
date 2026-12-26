@@ -6,6 +6,7 @@ export const luthierSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   country: z.object({ id: z.string(), name: z.string() }).nullable(),
+  websites: z.string().array(),
 });
 
 export type Luthier = z.infer<typeof luthierSchema>;

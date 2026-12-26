@@ -1,6 +1,7 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 
+import { WebsiteLinkFields } from '@/components/entities/website-link-fields';
 import actions from '@/components/ui/actions.module.css';
 import { TextInput } from '@/components/ui/form/text-input';
 import fieldStyles from '@/components/ui/form/field.module.css';
@@ -20,107 +21,15 @@ export function GuitaristExternalLinkFields() {
     setFocus,
     formState: { errors },
   } = useFormContext<Values>();
-  const websites = useFieldArray({ control, name: 'websites' });
   const platforms = useFieldArray({ control, name: 'platforms' });
-  const addWebsite = useRef<HTMLButtonElement>(null);
   const addPlatform = useRef<HTMLButtonElement>(null);
   const hint = useId();
-  const [announcement, setAnnouncement] = useState('');
   return (
     <>
-      <fieldset
-        className={styles.fields}
-        aria-describedby={
-          entityFieldHints.guitarist.websites
-            ? `${hint}-websites ${hint}`
-            : hint
-        }
-      >
-        <legend>{guitaristFieldLabels.websites}</legend>
-        {entityFieldHints.guitarist.websites && (
-          <p id={`${hint}-websites`} className={fieldStyles.hint}>
-            {entityFieldHints.guitarist.websites}
-          </p>
-        )}
-        <p id={hint}>
-          Up to 10 websites, most relevant first. Use full HTTP or HTTPS URLs.
-        </p>
-        <ul className={styles.entries}>
-          {websites.fields.map((field, index) => (
-            <li key={field.id}>
-              <div className={styles.entryHeader}>
-                <label htmlFor={`${hint}-website-${field.id}`}>
-                  Website {index + 1} URL
-                </label>
-                <button
-                  type="button"
-                  className={actions.secondary}
-                  aria-label={`Remove website ${index + 1}`}
-                  onClick={() => {
-                    if (websites.fields.length > 1)
-                      setFocus(
-                        `websites.${index + 1 < websites.fields.length ? index + 1 : index - 1}.url`,
-                      );
-                    else addWebsite.current?.focus();
-                    websites.remove(index);
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
-              <TextInput
-                id={`${hint}-website-${field.id}`}
-                label=""
-                aria-label={`Website ${index + 1} URL`}
-                placeholder="https://"
-                type="url"
-                maxLength={2048}
-                {...register(`websites.${index}.url`)}
-                error={errors.websites?.[index]?.url?.message}
-              />
-              <div className={styles.controls}>
-                <button
-                  type="button"
-                  className={actions.secondary}
-                  disabled={index === 0}
-                  aria-label={`Move website ${index + 1} up`}
-                  onClick={() => {
-                    websites.move(index, index - 1);
-                    setAnnouncement(`Website moved to position ${index}.`);
-                  }}
-                >
-                  Move up
-                </button>
-                <button
-                  type="button"
-                  className={actions.secondary}
-                  disabled={index === websites.fields.length - 1}
-                  aria-label={`Move website ${index + 1} down`}
-                  onClick={() => {
-                    websites.move(index, index + 1);
-                    setAnnouncement(`Website moved to position ${index + 2}.`);
-                  }}
-                >
-                  Move down
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {errors.websites?.root?.message && (
-          <p role="alert">{errors.websites.root.message}</p>
-        )}
-        <button
-          ref={addWebsite}
-          type="button"
-          className={actions.secondary}
-          disabled={websites.fields.length >= 10}
-          onClick={() => websites.append({ url: '' })}
-        >
-          Add website ({websites.fields.length}/10)
-        </button>
-        <span role="status">{announcement}</span>
-      </fieldset>
+      <WebsiteLinkFields
+        label={guitaristFieldLabels.websites}
+        hint={entityFieldHints.guitarist.websites}
+      />
       <fieldset
         className={styles.fields}
         aria-describedby={
