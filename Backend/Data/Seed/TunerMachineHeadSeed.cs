@@ -9,7 +9,6 @@ internal static class TunerMachineHeadSeed
 {
   public static async Task InitializeAsync(DataContext context, IServiceProvider services)
   {
-    // Existing revisions also record renamed or deleted defaults.
     if (await context.TunerMachineHeads.AnyAsync() || await context.TunerMachineHeadRevisions.AnyAsync())
       return;
 

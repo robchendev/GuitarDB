@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Backend.Entities;
 using Backend.Enums;
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Common.Params;

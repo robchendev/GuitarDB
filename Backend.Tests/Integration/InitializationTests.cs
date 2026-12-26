@@ -278,12 +278,12 @@ public sealed class InitializationTests
 
       var strings = await context.StringSets.Include(set => set.Brand).Include(set => set.Revisions).ToListAsync(ct);
       Assert.Equal(ReadSeed("StringSets.json").OrderBy(set => SeedText(set, "Name"))
-        .Select(set => (SeedText(set, "Name"), SeedText(set, "BrandName"), SeedText(set, "WrapMaterial"), SeedText(set, "Gauge"))),
+        .Select(set => (SeedText(set, "Name")!, SeedText(set, "BrandName")!, SeedText(set, "WrapMaterial")!, SeedText(set, "Gauge")!)),
         strings.OrderBy(set => set.Name).Select(set => (set.Name, set.Brand!.Name, set.WrapMaterial, set.Gauge)));
       Assert.All(strings, set => AssertSnapshot(set, Assert.Single(set.Revisions)));
       var pickups = await context.Pickups.Include(pickup => pickup.Brand).Include(pickup => pickup.Revisions).ToListAsync(ct);
       Assert.Equal(ReadSeed("Pickups.json").OrderBy(pickup => SeedText(pickup, "Name"))
-        .Select(pickup => (SeedText(pickup, "Name"), SeedText(pickup, "BrandName"))),
+        .Select(pickup => (SeedText(pickup, "Name")!, SeedText(pickup, "BrandName")!)),
         pickups.OrderBy(pickup => pickup.Name).Select(pickup => (pickup.Name, pickup.Brand!.Name)));
       Assert.All(pickups, pickup => AssertSnapshot(pickup, Assert.Single(pickup.Revisions)));
       var taylor = Assert.Single(guitars, guitar => guitar.Name == "114ce");

@@ -48,7 +48,7 @@ public class TunerMachineHeadRepository(DataContext context) : ITunerMachineHead
     return true;
   }
 
-  public Task<TunerMachineHeadRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null)
+  public Task<TunerMachineHeadRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId)
     => context.TunerMachineHeadRevisions.Where(r => r.Id == revisionId).VisibleTo(userId)
       .Select(r => new TunerMachineHeadRevisionSnapshotDto
       {

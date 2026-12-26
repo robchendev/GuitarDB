@@ -10,5 +10,5 @@ public interface ITunerMachineHeadRepository
   Task<PagedList<TunerMachineHeadDto>> GetAllAsync(TunerMachineHeadSearchParams parameters);
   Task<bool> ExistsAsync(string name, int? brandId, int? excludeId);
   Task<bool> DeleteAsync(int id);
-  Task<TunerMachineHeadRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId = null);
+  Task<TunerMachineHeadRevisionSnapshotDto?> GetRevisionSnapshotAsync(int revisionId, int? userId);
 }

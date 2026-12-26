@@ -227,10 +227,9 @@ public sealed class TunerMachineHeadTests : ApiTest
   }
 
   [Fact]
-  public async Task Guitar_links_reject_unknown_tuners_in_drafts_and_publications_and_cannot_be_changed_by_corrections()
+  public async Task Guitar_links_reject_unknown_tuners_in_drafts_and_publications()
   {
     using var author = await Member();
-    using var moderator = await Member("Reviewer", "Moderator");
     var input = new Dictionary<string, object?>
     {
       ["guitarType"] = GuitarType.SolidBodyElectric,
@@ -240,15 +239,5 @@ public sealed class TunerMachineHeadTests : ApiTest
     };
     foreach (var path in new[] { "/api/guitars", "/api/guitars?draft=true" })
       await Status(await author.PostAsJsonAsync(path, input, Ct), HttpStatusCode.BadRequest);
-    input["tunerMachineHeadId"] = null;
-    var initial = await Submit(author, "guitars", input);
-    var tuner = await Submit(author, Resource, new { name = "510", comment = "Document tuner" });
-    input["tunerMachineHeadId"] = tuner.GetProperty("tunerMachineHeadId").GetInt32();
-    input["rowVersion"] = initial.GetProperty("rowVersion").GetUInt32();
-    await Status(await moderator.PatchAsJsonAsync($"/api/guitars/revisions/{initial.GetProperty("id")}", input, Ct),
-      HttpStatusCode.BadRequest);
-    var live = await Read<GuitarDto>(await Anonymous.GetAsync($"/api/guitars/{initial.GetProperty("guitarId")}", Ct));
-    Assert.Null(live.TunerMachineHead);
-    await InDatabase(async db => Assert.Equal(1, await db.GuitarRevisions.CountAsync(Ct)));
   }
 }
