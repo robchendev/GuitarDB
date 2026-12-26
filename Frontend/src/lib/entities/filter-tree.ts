@@ -109,7 +109,13 @@ function readGroup(
 export function filterComparisons(
   field: FilterField,
 ): readonly (readonly [FilterComparison, string])[] {
-  if (field.valueType === 'date' || field.equalityOnly) return [['eq', 'Is']];
+  if (
+    field.valueType === 'date' ||
+    field.valueType === 'boolean' ||
+    (field.valueType === 'enum' && field.values?.length === 2) ||
+    field.equalityOnly
+  )
+    return [['eq', 'Is']];
   return [
     ['eq', 'Is'],
     ['ne', 'Is not'],

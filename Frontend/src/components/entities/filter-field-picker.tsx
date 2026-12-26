@@ -131,26 +131,28 @@ function FieldConditionPicker({
   const comparisons = filterComparisons(field);
   return (
     <div>
-      <label>
-        Comparison
-        <select
-          aria-label={`${field.label} comparison`}
-          className={fieldStyles.input}
-          value={comparison}
-          onChange={(event) => {
-            const selected = comparisons.find(
-              ([key]) => key === event.currentTarget.value,
-            )?.[0];
-            if (selected) setComparison(selected);
-          }}
-        >
-          {comparisons.map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {comparisons.length > 1 && (
+        <label>
+          Comparison
+          <select
+            aria-label={`${field.label} comparison`}
+            className={fieldStyles.input}
+            value={comparison}
+            onChange={(event) => {
+              const selected = comparisons.find(
+                ([key]) => key === event.currentTarget.value,
+              )?.[0];
+              if (selected) setComparison(selected);
+            }}
+          >
+            {comparisons.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <FieldValues
         field={field}
         onSelect={(value) =>

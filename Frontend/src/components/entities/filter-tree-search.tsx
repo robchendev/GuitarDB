@@ -94,14 +94,15 @@ function FilterGroup({
     key: string | number,
   ) {
     const item = group.items[index];
+    const comparisons = filterComparisons(definition);
     return (
       <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
-        {item && 'field' in item && definition.valueType !== 'date' && (
+        {item && 'field' in item && comparisons.length > 1 && (
           <FilterSelect
             aria-label={`${definition.label} comparison`}
             value={item.comparison ?? 'eq'}
             onChange={(event) => {
-              const comparison = filterComparisons(definition).find(
+              const comparison = comparisons.find(
                 ([key]) => key === event.currentTarget.value,
               )?.[0];
               if (!comparison) return;
@@ -111,7 +112,7 @@ function FilterGroup({
               });
             }}
           >
-            {filterComparisons(definition).map(([key, label]) => (
+            {comparisons.map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
               </option>
