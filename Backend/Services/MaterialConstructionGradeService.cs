@@ -5,7 +5,6 @@ using Backend.DTOs;
 using Backend.Entities;
 using Backend.Repository;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using System.Data;
 
 namespace Backend.Services;
@@ -49,8 +48,7 @@ public class MaterialConstructionGradeService(
       return ServiceResult<MaterialConstructionGradeDto>.Success(id == null ? StatusCodes.Status201Created : StatusCodes.Status200OK,
         new MaterialConstructionGradeDto { Id = grade.Id, Name = grade.Name, Description = grade.Description });
     }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex)
-      || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Construction grade {GradeId} changed during saving.", id);
       return ServiceResult<MaterialConstructionGradeDto>.Failure(StatusCodes.Status409Conflict, "The construction grades changed. Reload before saving.");
@@ -67,8 +65,7 @@ public class MaterialConstructionGradeService(
         ? ServiceResult<bool>.Success(StatusCodes.Status204NoContent, true)
         : ServiceResult<bool>.Failure(StatusCodes.Status404NotFound, "Construction / Grade not found.");
     }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex)
-      || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } })
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Construction grade {GradeId} is referenced or changed during deletion.", id);
       return ServiceResult<bool>.Failure(StatusCodes.Status409Conflict, "The construction grade is referenced by a guitar or revision and cannot be deleted.");

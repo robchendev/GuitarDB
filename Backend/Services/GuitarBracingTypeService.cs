@@ -5,7 +5,6 @@ using Backend.DTOs;
 using Backend.Entities.Catalog;
 using Backend.Entities.Revision;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Backend.Services;
 
@@ -39,8 +38,7 @@ public class GuitarBracingTypeService(DataContext context, ILogger<GuitarBracing
       return ServiceResult<CatalogExcerptDto>.Success(id == null ? StatusCodes.Status201Created : StatusCodes.Status200OK,
         new CatalogExcerptDto { Id = bracing.Id, Name = bracing.Name });
     }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex)
-      || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Bracing type {BracingTypeId} changed during saving.", id);
       return ServiceResult<CatalogExcerptDto>.Failure(StatusCodes.Status409Conflict, "The bracing types changed. Reload before saving.");
@@ -67,8 +65,7 @@ public class GuitarBracingTypeService(DataContext context, ILogger<GuitarBracing
       await transaction.CommitAsync();
       return ServiceResult<bool>.Success(StatusCodes.Status204NoContent, true);
     }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex)
-      || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } })
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Bracing type {BracingTypeId} is referenced or changed during deletion.", id);
       return ServiceResult<bool>.Failure(StatusCodes.Status409Conflict, "The bracing type is in use or changed. Reload before deleting.");

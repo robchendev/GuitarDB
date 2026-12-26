@@ -71,8 +71,7 @@ public class MaterialService(
       return ServiceResult<MaterialDto>.Success(id == null ? StatusCodes.Status201Created : StatusCodes.Status200OK,
         new MaterialDto { Id = material.Id, Name = material.Name, Description = material.Description });
     }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex)
-      || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Material {MaterialId} changed during saving.", id);
       return ServiceResult<MaterialDto>.Failure(StatusCodes.Status409Conflict, "The materials changed. Reload before saving.");

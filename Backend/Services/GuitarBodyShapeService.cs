@@ -4,7 +4,6 @@ using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities.Catalog;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Backend.Services;
 
@@ -38,8 +37,7 @@ public class GuitarBodyShapeService(DataContext context, ILogger<GuitarBodyShape
       return ServiceResult<CatalogExcerptDto>.Success(id == null ? StatusCodes.Status201Created : StatusCodes.Status200OK,
         new CatalogExcerptDto { Id = shape.Id, Name = shape.Name });
     }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex)
-      || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Body shape {BodyShapeId} changed during saving.", id);
       return ServiceResult<CatalogExcerptDto>.Failure(StatusCodes.Status409Conflict, "The body shapes changed. Reload before saving.");
@@ -64,8 +62,7 @@ public class GuitarBodyShapeService(DataContext context, ILogger<GuitarBodyShape
       await transaction.CommitAsync();
       return ServiceResult<bool>.Success(StatusCodes.Status204NoContent, true);
     }
-    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex)
-      || ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } })
+    catch (Exception ex) when (PostgresWriteConflict.IsMatch(ex))
     {
       logger.LogWarning(ex, "Body shape {BodyShapeId} is referenced or changed during deletion.", id);
       return ServiceResult<bool>.Failure(StatusCodes.Status409Conflict, "The body shape is in use or changed. Reload before deleting.");
