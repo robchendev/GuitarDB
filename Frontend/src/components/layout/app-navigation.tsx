@@ -312,16 +312,6 @@ export function AppNavigation({
               </NavLink>
             </li>
             <li>
-              <NavLink to="/materials" end>
-                Materials
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/material-construction-grades" end>
-                Construction / Grade
-              </NavLink>
-            </li>
-            <li>
               <NavLink to="/pickups" end>
                 Pickups
               </NavLink>

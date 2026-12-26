@@ -3,10 +3,7 @@ using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
-using Backend.Entities.Revision;
-using Backend.Interfaces.Services;
 using Backend.Repository;
-using Backend.Services.RevisionContent;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Data;
@@ -16,8 +13,6 @@ namespace Backend.Services;
 public class MaterialConstructionGradeService(
   DataContext context,
   MaterialConstructionGradeRepository repository,
-  IRevisionService revisions,
-  MaterialConstructionGradeRevisionIdentitySource content,
   ILogger<MaterialConstructionGradeService> logger)
 {
   public Task<PagedList<MaterialConstructionGradeDto>> GetAllAsync(EntityDirectoryParams parameters)
@@ -82,32 +77,4 @@ public class MaterialConstructionGradeService(
 
   private Task<bool> IsAdminAsync(int id)
     => context.UserRoles.AnyAsync(role => role.UserId == id && role.Role.Name == ApplicationRoles.Admin);
-
-  public async Task<ServiceResult<RevisionHistory>> GetRevisionHistoryAsync(int id, RevisionParams parameters)
-  {
-    if (await repository.GetNameAsync(id) is not { } name)
-      return ServiceResult<RevisionHistory>.Failure(400, $"Construction / Grade ID '{id}' does not exist");
-    var page = await revisions.GetRevisionExcerptsAsync(content, parameters, id);
-    return ServiceResult<RevisionHistory>.Success(200, new RevisionHistory(name, page));
-  }
-
-  public async Task<ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>> GetRevisionSnapshotAsync(int revisionId, RevisionActor actor)
-    => await repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor) is { } snapshot
-      ? ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>.Success(200, snapshot)
-      : ServiceResult<MaterialConstructionGradeRevisionSnapshotDto>.Failure(404, "Revision not found or user has no access.");
-
-  public Task<ServiceResult<RevisionDiffDto>> GetRevisionDiffAsync(int id, int revisionId1, int revisionId2, RevisionActor actor)
-    => RevisionDiffReader.ReadAsync(revisionId1, revisionId2, id, content.EntityType,
-      revisionId => repository.GetRevisionSnapshotAsync(revisionId, actor.UserId).ForViewerAsync(actor),
-      snapshot => snapshot.MaterialConstructionGradeId, CalculateDiff);
-
-  private static RevisionDiffDto CalculateDiff(int id, MaterialConstructionGradeRevisionSnapshotDto previous, MaterialConstructionGradeRevisionSnapshotDto next)
-  {
-    var diff = RevisionDiffDto.FromSnapshots(id, previous, next);
-    if (previous.Name != next.Name)
-      diff.Changes["name"] = new Change { Old = previous.Name, New = next.Name };
-    if (previous.Description != next.Description)
-      diff.Changes["description"] = new Change { Old = previous.Description, New = next.Description };
-    return diff;
-  }
 }

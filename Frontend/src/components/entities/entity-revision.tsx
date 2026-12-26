@@ -101,12 +101,10 @@ export function EntityRevision<
       ? second.data
       : snapshot;
   const editable =
-    !entity.readOnly &&
     Boolean(user) &&
     ((newer?.createdById === user?.id && newer?.status === 'Draft') ||
       (newer?.status === 'Committed' && canModerate(roles)));
   const revertible =
-    !entity.readOnly &&
     Boolean(user) &&
     newer?.status === 'Committed' &&
     newer.version !== null &&

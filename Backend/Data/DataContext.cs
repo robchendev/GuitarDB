@@ -68,8 +68,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
   public DbSet<TunerMachineHeadRevision> TunerMachineHeadRevisions { get; set; }
   public DbSet<BrandRevision> BrandRevisions { get; set; }
   public DbSet<GuitaristRevision> GuitaristRevisions { get; set; }
-  public DbSet<MaterialRevision> MaterialRevisions { get; set; }
-  public DbSet<MaterialConstructionGradeRevision> MaterialConstructionGradeRevisions { get; set; }
 
   protected override void OnModelCreating(ModelBuilder builder)
   {

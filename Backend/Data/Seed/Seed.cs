@@ -40,22 +40,11 @@ public class Seed
     await context.SaveChangesAsync();
   }
 
-  public static async Task SeedMaterialConstructionGradesAsync(DataContext context)
-  {
-    if (await context.MaterialConstructionGrades.AnyAsync() || await context.MaterialConstructionGradeRevisions.AnyAsync())
-      return;
+  public static Task SeedMaterialConstructionGradesAsync(DataContext context)
+    => SeedTable<MaterialConstructionGrade>(context, "MaterialConstructionGrades.json");
 
-    await SeedTable<MaterialConstructionGrade>(context, "MaterialConstructionGrades.json");
-  }
-
-  public static async Task SeedMaterialsAsync(DataContext context)
-  {
-    // Do not reinsert defaults after someone renames or deletes an entry.
-    if (await context.Materials.AnyAsync() || await context.MaterialRevisions.AnyAsync())
-      return;
-
-    await SeedTable<Material>(context, "Materials.json");
-  }
+  public static Task SeedMaterialsAsync(DataContext context)
+    => SeedTable<Material>(context, "Materials.json");
 
   public static async Task SeedTable<T>(DataContext context, string seedFileName) where T : class
   {

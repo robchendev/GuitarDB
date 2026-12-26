@@ -969,22 +969,10 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
-                    b.Property<bool>("IsLocked")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_locked");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("name");
-
-                    b.Property<uint>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_materials");
@@ -1006,22 +994,10 @@ namespace Backend.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
-                    b.Property<bool>("IsLocked")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_locked");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("name");
-
-                    b.Property<uint>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_material_construction_grades");
@@ -1600,64 +1576,6 @@ namespace Backend.Migrations
                         .HasDatabaseName("ix_luthier_revisions_luthier_id");
 
                     b.ToTable("luthier_revisions", (string)null);
-                });
-
-            modelBuilder.Entity("Backend.Entities.Revision.MaterialConstructionGradeRevision", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("description");
-
-                    b.Property<int?>("MaterialConstructionGradeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("material_construction_grade_id");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.HasKey("Id")
-                        .HasName("pk_material_construction_grade_revisions");
-
-                    b.HasIndex("MaterialConstructionGradeId")
-                        .HasDatabaseName("ix_material_construction_grade_revisions_material_construction");
-
-                    b.ToTable("material_construction_grade_revisions", (string)null);
-                });
-
-            modelBuilder.Entity("Backend.Entities.Revision.MaterialRevision", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("description");
-
-                    b.Property<int?>("MaterialId")
-                        .HasColumnType("integer")
-                        .HasColumnName("material_id");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.HasKey("Id")
-                        .HasName("pk_material_revisions");
-
-                    b.HasIndex("MaterialId")
-                        .HasDatabaseName("ix_material_revisions_material_id");
-
-                    b.ToTable("material_revisions", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
@@ -4236,46 +4154,6 @@ namespace Backend.Migrations
                     b.Navigation("RevisionMetadata");
                 });
 
-            modelBuilder.Entity("Backend.Entities.Revision.MaterialConstructionGradeRevision", b =>
-                {
-                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
-                        .WithOne("MaterialConstructionGradeRevision")
-                        .HasForeignKey("Backend.Entities.Revision.MaterialConstructionGradeRevision", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_material_construction_grade_revisions_revision_metadatas_id");
-
-                    b.HasOne("Backend.Entities.MaterialConstructionGrade", "MaterialConstructionGrade")
-                        .WithMany("Revisions")
-                        .HasForeignKey("MaterialConstructionGradeId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_material_construction_grade_revisions_material_construction");
-
-                    b.Navigation("MaterialConstructionGrade");
-
-                    b.Navigation("RevisionMetadata");
-                });
-
-            modelBuilder.Entity("Backend.Entities.Revision.MaterialRevision", b =>
-                {
-                    b.HasOne("Backend.Entities.Revision.RevisionMetadata", "RevisionMetadata")
-                        .WithOne("MaterialRevision")
-                        .HasForeignKey("Backend.Entities.Revision.MaterialRevision", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_material_revisions_revision_metadatas_id");
-
-                    b.HasOne("Backend.Entities.Material", "Material")
-                        .WithMany("Revisions")
-                        .HasForeignKey("MaterialId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_material_revisions_materials_material_id");
-
-                    b.Navigation("Material");
-
-                    b.Navigation("RevisionMetadata");
-                });
-
             modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
                 {
                     b.HasOne("Backend.Entities.Brand", "Brand")
@@ -4870,16 +4748,6 @@ namespace Backend.Migrations
                     b.Navigation("Revisions");
                 });
 
-            modelBuilder.Entity("Backend.Entities.Material", b =>
-                {
-                    b.Navigation("Revisions");
-                });
-
-            modelBuilder.Entity("Backend.Entities.MaterialConstructionGrade", b =>
-                {
-                    b.Navigation("Revisions");
-                });
-
             modelBuilder.Entity("Backend.Entities.Pickup", b =>
                 {
                     b.Navigation("Revisions");
@@ -4894,10 +4762,6 @@ namespace Backend.Migrations
                     b.Navigation("GuitaristRevision");
 
                     b.Navigation("LuthierRevision");
-
-                    b.Navigation("MaterialConstructionGradeRevision");
-
-                    b.Navigation("MaterialRevision");
 
                     b.Navigation("PickupRevision");
 

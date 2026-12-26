@@ -79,7 +79,6 @@ export function EntityDirectoryPage<
           : {})}
         action={
           !management &&
-          !entity.readOnly &&
           user && (
             <button
               type="button"

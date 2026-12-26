@@ -41,14 +41,6 @@ export function luthierRevisionPath(snapshot: LuthierRevisionReference) {
   return `/luthiers/${snapshot.luthierId ?? 'new'}/revisions/${snapshot.id}`;
 }
 
-export function materialRevisionPath(
-  resource: 'materials' | 'material-construction-grades',
-  entityId: number | null,
-  revisionId: number,
-) {
-  return `/${resource}/${entityId ?? 'new'}/revisions/${revisionId}`;
-}
-
 export function pickupRevisionPath(snapshot: PickupRevisionReference) {
   return `/pickups/${snapshot.pickupId ?? 'new'}/revisions/${snapshot.id}`;
 }

@@ -97,10 +97,6 @@ public static class ApplicationServiceExtensions
     services.AddRevisionContent<StringSet, StringSetRevision, StringSetCreateRevisionDto, StringSetRevisionContent>();
     services.AddRevisionContent<TunerMachineHead, TunerMachineHeadRevision, TunerMachineHeadCreateRevisionDto, TunerMachineHeadRevisionContent>();
     services.AddRevisionContent<Guitarist, GuitaristRevision, GuitaristCreateRevisionDto, GuitaristRevisionContent>();
-    services.AddScoped<MaterialRevisionIdentitySource>();
-    services.AddScoped<IRevisionIdentitySource>(provider => provider.GetRequiredService<MaterialRevisionIdentitySource>());
-    services.AddScoped<MaterialConstructionGradeRevisionIdentitySource>();
-    services.AddScoped<IRevisionIdentitySource>(provider => provider.GetRequiredService<MaterialConstructionGradeRevisionIdentitySource>());
 
     // API Documentation
     services.AddSwaggerGen(c =>

@@ -40,8 +40,9 @@ namespace Backend.Migrations
                     can_edit = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                     can_vote = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                     can_review = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
-                    exclude_votes = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
-                    show_guitarist_link = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    can_post_in_forum = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    count_votes = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    show_guitarist_link = table.Column<bool>(type: "boolean", nullable: false),
                     notify_mentions = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                     notify_replies = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                     notify_review_comments = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
@@ -138,26 +139,11 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "guitar_types",
-                columns: table => new
-                {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "text", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_guitar_types", x => x.id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "material_construction_grades",
                 columns: table => new
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    is_locked = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
-                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     name = table.Column<string>(type: "text", nullable: false),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
                 },
@@ -172,8 +158,6 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    is_locked = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
-                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     name = table.Column<string>(type: "text", nullable: false),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
                 },
@@ -205,7 +189,7 @@ namespace Backend.Migrations
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    is_group_only = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    is_group_only = table.Column<bool>(type: "boolean", nullable: false),
                     parent_id = table.Column<int>(type: "integer", nullable: true),
                     normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true)
                 },
@@ -458,7 +442,7 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    is_locked = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    is_locked = table.Column<bool>(type: "boolean", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -481,7 +465,7 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    is_locked = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    is_locked = table.Column<bool>(type: "boolean", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(btrim(name))", stored: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -507,7 +491,7 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    is_locked = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    is_locked = table.Column<bool>(type: "boolean", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -563,58 +547,6 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "material_construction_grade_revisions",
-                columns: table => new
-                {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
-                    name = table.Column<string>(type: "text", nullable: false),
-                    description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_material_construction_grade_revisions", x => x.id);
-                    table.ForeignKey(
-                        name: "fk_material_construction_grade_revisions_material_construction",
-                        column: x => x.material_construction_grade_id,
-                        principalTable: "material_construction_grades",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "fk_material_construction_grade_revisions_revision_metadatas_id",
-                        column: x => x.id,
-                        principalTable: "revision_metadatas",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "material_revisions",
-                columns: table => new
-                {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    material_id = table.Column<int>(type: "integer", nullable: true),
-                    name = table.Column<string>(type: "text", nullable: false),
-                    description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_material_revisions", x => x.id);
-                    table.ForeignKey(
-                        name: "fk_material_revisions_materials_material_id",
-                        column: x => x.material_id,
-                        principalTable: "materials",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "fk_material_revisions_revision_metadatas_id",
-                        column: x => x.id,
-                        principalTable: "revision_metadatas",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "tutorial_import_records",
                 columns: table => new
                 {
@@ -653,6 +585,30 @@ namespace Backend.Migrations
                         name: "fk_tutorial_likes_users_user_id",
                         column: x => x.user_id,
                         principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "tutorial_prerequisites",
+                columns: table => new
+                {
+                    prerequisite_id = table.Column<int>(type: "integer", nullable: false),
+                    tutorial_id = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_tutorial_prerequisites", x => new { x.tutorial_id, x.prerequisite_id });
+                    table.ForeignKey(
+                        name: "fk_tutorial_prerequisites_tutorials_prerequisite_id",
+                        column: x => x.prerequisite_id,
+                        principalTable: "tutorials",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_tutorial_prerequisites_tutorials_tutorial_id",
+                        column: x => x.tutorial_id,
+                        principalTable: "tutorials",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -749,9 +705,10 @@ namespace Backend.Migrations
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
                     brand_id = table.Column<int>(type: "integer", nullable: true),
-                    legacy_maker = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    type = table.Column<int>(type: "integer", nullable: false),
+                    sensing_technologies = table.Column<int[]>(type: "integer[]", nullable: true),
+                    magnetic_coil_construction = table.Column<int>(type: "integer", nullable: true),
+                    power_requirement = table.Column<int>(type: "integer", nullable: true),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
                 },
                 constraints: table =>
@@ -784,6 +741,29 @@ namespace Backend.Migrations
                     table.PrimaryKey("pk_string_sets", x => x.id);
                     table.ForeignKey(
                         name: "fk_string_sets_brands_brand_id",
+                        column: x => x.brand_id,
+                        principalTable: "brands",
+                        principalColumn: "id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "tuner_machine_heads",
+                columns: table => new
+                {
+                    id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    is_locked = table.Column<bool>(type: "boolean", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                    normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
+                    brand_id = table.Column<int>(type: "integer", nullable: true),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_tuner_machine_heads", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_tuner_machine_heads_brands_brand_id",
                         column: x => x.brand_id,
                         principalTable: "brands",
                         principalColumn: "id");
@@ -1022,6 +1002,30 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "tutorial_revision_prerequisites",
+                columns: table => new
+                {
+                    prerequisite_id = table.Column<int>(type: "integer", nullable: false),
+                    tutorial_revision_id = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_tutorial_revision_prerequisites", x => new { x.tutorial_revision_id, x.prerequisite_id });
+                    table.ForeignKey(
+                        name: "fk_tutorial_revision_prerequisites_tutorial_revisions_tutorial",
+                        column: x => x.tutorial_revision_id,
+                        principalTable: "tutorial_revisions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_tutorial_revision_prerequisites_tutorials_prerequisite_id",
+                        column: x => x.prerequisite_id,
+                        principalTable: "tutorials",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "tutorial_revision_tags",
                 columns: table => new
                 {
@@ -1052,9 +1056,10 @@ namespace Backend.Migrations
                     id = table.Column<int>(type: "integer", nullable: false),
                     pickup_id = table.Column<int>(type: "integer", nullable: true),
                     brand_id = table.Column<int>(type: "integer", nullable: true),
-                    legacy_maker = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    type = table.Column<int>(type: "integer", nullable: true),
+                    sensing_technologies = table.Column<int[]>(type: "integer[]", nullable: true),
+                    magnetic_coil_construction = table.Column<int>(type: "integer", nullable: true),
+                    power_requirement = table.Column<int>(type: "integer", nullable: true),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
                 },
                 constraints: table =>
@@ -1080,12 +1085,60 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "string_set_revisions",
+                columns: table => new
+                {
+                    id = table.Column<int>(type: "integer", nullable: false),
+                    string_set_id = table.Column<int>(type: "integer", nullable: true),
+                    brand_id = table.Column<int>(type: "integer", nullable: true),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    wrap_material = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    gauge = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_string_set_revisions", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_string_set_revisions_brands_brand_id",
+                        column: x => x.brand_id,
+                        principalTable: "brands",
+                        principalColumn: "id");
+                    table.ForeignKey(
+                        name: "fk_string_set_revisions_revision_metadatas_id",
+                        column: x => x.id,
+                        principalTable: "revision_metadatas",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_string_set_revisions_string_sets_string_set_id",
+                        column: x => x.string_set_id,
+                        principalTable: "string_sets",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "guitars",
                 columns: table => new
                 {
                     id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    is_locked = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    guitar_type = table.Column<int>(type: "integer", nullable: false),
+                    guitar_bracing_type_id = table.Column<int>(type: "integer", nullable: true),
+                    top_material_id = table.Column<int>(type: "integer", nullable: true),
+                    top_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
+                    back_material_id = table.Column<int>(type: "integer", nullable: true),
+                    back_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
+                    sides_material_id = table.Column<int>(type: "integer", nullable: true),
+                    sides_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
+                    bridge_pin_material_id = table.Column<int>(type: "integer", nullable: true),
+                    body_material_id = table.Column<int>(type: "integer", nullable: true),
+                    body_construction = table.Column<int>(type: "integer", nullable: true),
+                    has_vibrato = table.Column<bool>(type: "boolean", nullable: true),
+                    bridge_string_locking = table.Column<bool>(type: "boolean", nullable: true),
+                    nut_string_locking = table.Column<bool>(type: "boolean", nullable: true),
+                    is_locked = table.Column<bool>(type: "boolean", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -1093,44 +1146,60 @@ namespace Backend.Migrations
                     luthier_id = table.Column<int>(type: "integer", nullable: true),
                     brand_id = table.Column<int>(type: "integer", nullable: true),
                     country_id = table.Column<string>(type: "text", nullable: true),
-                    guitar_type_id = table.Column<int>(type: "integer", nullable: true),
                     guitar_body_shape_id = table.Column<int>(type: "integer", nullable: true),
-                    guitar_bracing_type_id = table.Column<int>(type: "integer", nullable: true),
                     number_of_strings = table.Column<int>(type: "integer", nullable: true),
                     number_of_frets = table.Column<int>(type: "integer", nullable: true),
                     scale_length = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
                     string_set_id = table.Column<int>(type: "integer", nullable: true),
+                    tuner_machine_head_id = table.Column<int>(type: "integer", nullable: true),
                     is_left_handed = table.Column<bool>(type: "boolean", nullable: true),
                     weight_grams = table.Column<int>(type: "integer", nullable: true),
+                    nut_width_mm = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
+                    neck_joint = table.Column<int>(type: "integer", nullable: true),
+                    fingerboard_radius_type = table.Column<int>(type: "integer", nullable: true),
+                    fingerboard_radius_mm = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
+                    fingerboard_end_radius_mm = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
+                    locking_tuners = table.Column<bool>(type: "boolean", nullable: true),
+                    tuner_gear_ratio = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: true),
+                    has_onboard_preamp = table.Column<bool>(type: "boolean", nullable: true),
+                    supports_coil_splitting = table.Column<bool>(type: "boolean", nullable: true),
+                    supports_coil_tapping = table.Column<bool>(type: "boolean", nullable: true),
                     fingerboard_material_id = table.Column<int>(type: "integer", nullable: true),
                     fingerboard_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
                     neck_material_id = table.Column<int>(type: "integer", nullable: true),
                     neck_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
-                    top_material_id = table.Column<int>(type: "integer", nullable: true),
-                    top_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
-                    back_material_id = table.Column<int>(type: "integer", nullable: true),
-                    back_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
-                    sides_material_id = table.Column<int>(type: "integer", nullable: true),
-                    sides_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
+                    binding_material_id = table.Column<int>(type: "integer", nullable: true),
+                    nut_material_id = table.Column<int>(type: "integer", nullable: true),
                     bridge_material_id = table.Column<int>(type: "integer", nullable: true),
                     bridge_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
-                    binding_material_id = table.Column<int>(type: "integer", nullable: true),
-                    saddle_material_id = table.Column<int>(type: "integer", nullable: true),
-                    nut_material_id = table.Column<int>(type: "integer", nullable: true),
-                    bridge_pin_material_id = table.Column<int>(type: "integer", nullable: true)
+                    saddle_material_id = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_guitars", x => x.id);
+                    table.CheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
                     table.CheckConstraint("ck_back_material", "back_material_id IS NOT NULL OR back_material_construction_grade_id IS NULL");
+                    table.CheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
                     table.CheckConstraint("ck_bridge_material", "bridge_material_id IS NOT NULL OR bridge_material_construction_grade_id IS NULL");
+                    table.CheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+                    table.CheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
                     table.CheckConstraint("ck_fingerboard_material", "fingerboard_material_id IS NOT NULL OR fingerboard_material_construction_grade_id IS NULL");
+                    table.CheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+                    table.CheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+                    table.CheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+                    table.CheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+                    table.CheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
                     table.CheckConstraint("ck_neck_material", "neck_material_id IS NOT NULL OR neck_material_construction_grade_id IS NULL");
                     table.CheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
                     table.CheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+                    table.CheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+                    table.CheckConstraint("ck_required_hollow_construction", "guitar_type <> 4 OR body_construction IS NOT NULL");
+                    table.CheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
                     table.CheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
                     table.CheckConstraint("ck_sides_material", "sides_material_id IS NOT NULL OR sides_material_construction_grade_id IS NULL");
+                    table.CheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
                     table.CheckConstraint("ck_top_material", "top_material_id IS NOT NULL OR top_material_construction_grade_id IS NULL");
+                    table.CheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
                     table.CheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                     table.ForeignKey(
                         name: "fk_guitars_brands_brand_id",
@@ -1151,11 +1220,6 @@ namespace Backend.Migrations
                         name: "fk_guitars_guitar_bracing_types_guitar_bracing_type_id",
                         column: x => x.guitar_bracing_type_id,
                         principalTable: "guitar_bracing_types",
-                        principalColumn: "id");
-                    table.ForeignKey(
-                        name: "fk_guitars_guitar_types_guitar_type_id",
-                        column: x => x.guitar_type_id,
-                        principalTable: "guitar_types",
                         principalColumn: "id");
                     table.ForeignKey(
                         name: "fk_guitars_luthiers_luthier_id",
@@ -1204,6 +1268,11 @@ namespace Backend.Migrations
                         principalTable: "materials",
                         principalColumn: "id");
                     table.ForeignKey(
+                        name: "fk_guitars_materials_body_material_id",
+                        column: x => x.body_material_id,
+                        principalTable: "materials",
+                        principalColumn: "id");
+                    table.ForeignKey(
                         name: "fk_guitars_materials_bridge_material_id",
                         column: x => x.bridge_material_id,
                         principalTable: "materials",
@@ -1248,38 +1317,41 @@ namespace Backend.Migrations
                         column: x => x.string_set_id,
                         principalTable: "string_sets",
                         principalColumn: "id");
+                    table.ForeignKey(
+                        name: "fk_guitars_tuner_machine_heads_tuner_machine_head_id",
+                        column: x => x.tuner_machine_head_id,
+                        principalTable: "tuner_machine_heads",
+                        principalColumn: "id");
                 });
 
             migrationBuilder.CreateTable(
-                name: "string_set_revisions",
+                name: "tuner_machine_head_revisions",
                 columns: table => new
                 {
                     id = table.Column<int>(type: "integer", nullable: false),
-                    string_set_id = table.Column<int>(type: "integer", nullable: true),
+                    tuner_machine_head_id = table.Column<int>(type: "integer", nullable: true),
                     brand_id = table.Column<int>(type: "integer", nullable: true),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    wrap_material = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    gauge = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_string_set_revisions", x => x.id);
+                    table.PrimaryKey("pk_tuner_machine_head_revisions", x => x.id);
                     table.ForeignKey(
-                        name: "fk_string_set_revisions_brands_brand_id",
+                        name: "fk_tuner_machine_head_revisions_brands_brand_id",
                         column: x => x.brand_id,
                         principalTable: "brands",
                         principalColumn: "id");
                     table.ForeignKey(
-                        name: "fk_string_set_revisions_revision_metadatas_id",
+                        name: "fk_tuner_machine_head_revisions_revision_metadatas_id",
                         column: x => x.id,
                         principalTable: "revision_metadatas",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "fk_string_set_revisions_string_sets_string_set_id",
-                        column: x => x.string_set_id,
-                        principalTable: "string_sets",
+                        name: "fk_tuner_machine_head_revisions_tuner_machine_heads_tuner_mach",
+                        column: x => x.tuner_machine_head_id,
+                        principalTable: "tuner_machine_heads",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                 });
@@ -1416,43 +1488,72 @@ namespace Backend.Migrations
                 {
                     id = table.Column<int>(type: "integer", nullable: false),
                     guitar_id = table.Column<int>(type: "integer", nullable: true),
-                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
-                    luthier_id = table.Column<int>(type: "integer", nullable: true),
-                    brand_id = table.Column<int>(type: "integer", nullable: true),
-                    country_id = table.Column<string>(type: "text", nullable: true),
-                    guitar_type_id = table.Column<int>(type: "integer", nullable: true),
-                    guitar_body_shape_id = table.Column<int>(type: "integer", nullable: true),
+                    guitar_type = table.Column<int>(type: "integer", nullable: false),
                     guitar_bracing_type_id = table.Column<int>(type: "integer", nullable: true),
-                    number_of_strings = table.Column<int>(type: "integer", nullable: true),
-                    number_of_frets = table.Column<int>(type: "integer", nullable: true),
-                    scale_length = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
-                    string_set_id = table.Column<int>(type: "integer", nullable: true),
-                    is_left_handed = table.Column<bool>(type: "boolean", nullable: true),
-                    weight_grams = table.Column<int>(type: "integer", nullable: true),
-                    fingerboard_material_id = table.Column<int>(type: "integer", nullable: true),
-                    fingerboard_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
-                    neck_material_id = table.Column<int>(type: "integer", nullable: true),
-                    neck_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
                     top_material_id = table.Column<int>(type: "integer", nullable: true),
                     top_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
                     back_material_id = table.Column<int>(type: "integer", nullable: true),
                     back_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
                     sides_material_id = table.Column<int>(type: "integer", nullable: true),
                     sides_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
+                    bridge_pin_material_id = table.Column<int>(type: "integer", nullable: true),
+                    body_construction = table.Column<int>(type: "integer", nullable: true),
+                    has_vibrato = table.Column<bool>(type: "boolean", nullable: true),
+                    bridge_string_locking = table.Column<bool>(type: "boolean", nullable: true),
+                    nut_string_locking = table.Column<bool>(type: "boolean", nullable: true),
+                    body_material_id = table.Column<int>(type: "integer", nullable: true),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
+                    luthier_id = table.Column<int>(type: "integer", nullable: true),
+                    brand_id = table.Column<int>(type: "integer", nullable: true),
+                    country_id = table.Column<string>(type: "text", nullable: true),
+                    guitar_body_shape_id = table.Column<int>(type: "integer", nullable: true),
+                    number_of_strings = table.Column<int>(type: "integer", nullable: true),
+                    number_of_frets = table.Column<int>(type: "integer", nullable: true),
+                    scale_length = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
+                    string_set_id = table.Column<int>(type: "integer", nullable: true),
+                    tuner_machine_head_id = table.Column<int>(type: "integer", nullable: true),
+                    is_left_handed = table.Column<bool>(type: "boolean", nullable: true),
+                    weight_grams = table.Column<int>(type: "integer", nullable: true),
+                    nut_width_mm = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
+                    neck_joint = table.Column<int>(type: "integer", nullable: true),
+                    fingerboard_radius_type = table.Column<int>(type: "integer", nullable: true),
+                    fingerboard_radius_mm = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
+                    fingerboard_end_radius_mm = table.Column<decimal>(type: "numeric(7,3)", precision: 7, scale: 3, nullable: true),
+                    locking_tuners = table.Column<bool>(type: "boolean", nullable: true),
+                    tuner_gear_ratio = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: true),
+                    has_onboard_preamp = table.Column<bool>(type: "boolean", nullable: true),
+                    supports_coil_splitting = table.Column<bool>(type: "boolean", nullable: true),
+                    supports_coil_tapping = table.Column<bool>(type: "boolean", nullable: true),
+                    fingerboard_material_id = table.Column<int>(type: "integer", nullable: true),
+                    fingerboard_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
+                    neck_material_id = table.Column<int>(type: "integer", nullable: true),
+                    neck_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
+                    binding_material_id = table.Column<int>(type: "integer", nullable: true),
+                    nut_material_id = table.Column<int>(type: "integer", nullable: true),
                     bridge_material_id = table.Column<int>(type: "integer", nullable: true),
                     bridge_material_construction_grade_id = table.Column<int>(type: "integer", nullable: true),
-                    binding_material_id = table.Column<int>(type: "integer", nullable: true),
-                    saddle_material_id = table.Column<int>(type: "integer", nullable: true),
-                    nut_material_id = table.Column<int>(type: "integer", nullable: true),
-                    bridge_pin_material_id = table.Column<int>(type: "integer", nullable: true)
+                    saddle_material_id = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_guitar_revisions", x => x.id);
+                    table.CheckConstraint("ck_acoustic_specifications", "guitar_type IN (1, 2) OR bridge_pin_material_id IS NULL");
+                    table.CheckConstraint("ck_body_construction", "body_construction IS NULL OR body_construction IN (1, 2)");
+                    table.CheckConstraint("ck_electric_specifications", "guitar_type IN (3, 4) OR (has_vibrato IS NULL AND bridge_string_locking IS NULL AND nut_string_locking IS NULL)");
+                    table.CheckConstraint("ck_fingerboard_end_radius", "fingerboard_end_radius_mm IS NULL OR fingerboard_end_radius_mm > 0");
+                    table.CheckConstraint("ck_fingerboard_radius", "fingerboard_radius_mm IS NULL OR fingerboard_radius_mm > 0");
+                    table.CheckConstraint("ck_fingerboard_radius_type", "fingerboard_radius_type IS NULL OR fingerboard_radius_type BETWEEN 1 AND 3");
+                    table.CheckConstraint("ck_guitar_type", "guitar_type BETWEEN 1 AND 4");
+                    table.CheckConstraint("ck_hollow_construction", "guitar_type = 4 OR body_construction IS NULL");
+                    table.CheckConstraint("ck_neck_joint", "neck_joint IS NULL OR neck_joint BETWEEN 1 AND 5");
                     table.CheckConstraint("ck_number_of_frets", "number_of_frets IS NULL OR number_of_frets >= 0");
                     table.CheckConstraint("ck_number_of_strings", "number_of_strings IS NULL OR number_of_strings > 0");
+                    table.CheckConstraint("ck_nut_width", "nut_width_mm IS NULL OR nut_width_mm > 0");
+                    table.CheckConstraint("ck_resonant_specifications", "guitar_type <> 3 OR (guitar_bracing_type_id IS NULL AND top_material_id IS NULL AND top_material_construction_grade_id IS NULL AND back_material_id IS NULL AND back_material_construction_grade_id IS NULL AND sides_material_id IS NULL AND sides_material_construction_grade_id IS NULL)");
                     table.CheckConstraint("ck_scale_length", "scale_length IS NULL OR scale_length > 0");
+                    table.CheckConstraint("ck_solid_body_material", "guitar_type = 3 OR body_material_id IS NULL");
+                    table.CheckConstraint("ck_tuner_gear_ratio", "tuner_gear_ratio IS NULL OR tuner_gear_ratio > 0");
                     table.CheckConstraint("ck_weight_grams", "weight_grams IS NULL OR weight_grams > 0");
                     table.ForeignKey(
                         name: "fk_guitar_revisions_brands_brand_id",
@@ -1473,11 +1574,6 @@ namespace Backend.Migrations
                         name: "fk_guitar_revisions_guitar_bracing_types_guitar_bracing_type_id",
                         column: x => x.guitar_bracing_type_id,
                         principalTable: "guitar_bracing_types",
-                        principalColumn: "id");
-                    table.ForeignKey(
-                        name: "fk_guitar_revisions_guitar_types_guitar_type_id",
-                        column: x => x.guitar_type_id,
-                        principalTable: "guitar_types",
                         principalColumn: "id");
                     table.ForeignKey(
                         name: "fk_guitar_revisions_guitars_guitar_id",
@@ -1531,6 +1627,11 @@ namespace Backend.Migrations
                         principalTable: "materials",
                         principalColumn: "id");
                     table.ForeignKey(
+                        name: "fk_guitar_revisions_materials_body_material_id",
+                        column: x => x.body_material_id,
+                        principalTable: "materials",
+                        principalColumn: "id");
+                    table.ForeignKey(
                         name: "fk_guitar_revisions_materials_bridge_material_id",
                         column: x => x.bridge_material_id,
                         principalTable: "materials",
@@ -1580,6 +1681,11 @@ namespace Backend.Migrations
                         name: "fk_guitar_revisions_string_sets_string_set_id",
                         column: x => x.string_set_id,
                         principalTable: "string_sets",
+                        principalColumn: "id");
+                    table.ForeignKey(
+                        name: "fk_guitar_revisions_tuner_machine_heads_tuner_machine_head_id",
+                        column: x => x.tuner_machine_head_id,
+                        principalTable: "tuner_machine_heads",
                         principalColumn: "id");
                 });
 
@@ -1645,12 +1751,18 @@ namespace Backend.Migrations
                 name: "guitars_pickups",
                 columns: table => new
                 {
-                    pickup_id = table.Column<int>(type: "integer", nullable: false),
-                    guitar_id = table.Column<int>(type: "integer", nullable: false)
+                    ordinal = table.Column<int>(type: "integer", nullable: false),
+                    guitar_id = table.Column<int>(type: "integer", nullable: false),
+                    pickup_id = table.Column<int>(type: "integer", nullable: true),
+                    pickup_text = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    position = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_guitars_pickups", x => new { x.guitar_id, x.pickup_id });
+                    table.PrimaryKey("PK_guitars_pickups", x => new { x.guitar_id, x.ordinal });
+                    table.CheckConstraint("ck_pickup_identity", "(pickup_id IS NOT NULL AND pickup_text IS NULL) OR (pickup_id IS NULL AND pickup_text IS NOT NULL AND length(btrim(pickup_text)) > 0)");
+                    table.CheckConstraint("ck_pickup_ordinal", "ordinal >= 0");
+                    table.CheckConstraint("ck_pickup_position", "position IS NULL OR position BETWEEN 1 AND 8");
                     table.ForeignKey(
                         name: "fk_guitars_pickups_guitars_guitar_id",
                         column: x => x.guitar_id,
@@ -1785,12 +1897,18 @@ namespace Backend.Migrations
                 name: "guitar_revisions_pickups",
                 columns: table => new
                 {
-                    pickup_id = table.Column<int>(type: "integer", nullable: false),
-                    guitar_revision_id = table.Column<int>(type: "integer", nullable: false)
+                    ordinal = table.Column<int>(type: "integer", nullable: false),
+                    guitar_revision_id = table.Column<int>(type: "integer", nullable: false),
+                    pickup_id = table.Column<int>(type: "integer", nullable: true),
+                    pickup_text = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    position = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_guitar_revisions_pickups", x => new { x.guitar_revision_id, x.pickup_id });
+                    table.PrimaryKey("pk_guitar_revisions_pickups", x => new { x.guitar_revision_id, x.ordinal });
+                    table.CheckConstraint("ck_pickup_identity", "(pickup_id IS NOT NULL AND pickup_text IS NULL) OR (pickup_id IS NULL AND pickup_text IS NOT NULL AND length(btrim(pickup_text)) > 0)");
+                    table.CheckConstraint("ck_pickup_ordinal", "ordinal >= 0");
+                    table.CheckConstraint("ck_pickup_position", "position IS NULL OR position BETWEEN 1 AND 8");
                     table.ForeignKey(
                         name: "fk_guitar_revisions_pickups_guitar_revisions_guitar_revision_id",
                         column: x => x.guitar_revision_id,
@@ -2014,6 +2132,11 @@ namespace Backend.Migrations
                 column: "binding_material_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_guitar_revisions_body_material_id",
+                table: "guitar_revisions",
+                column: "body_material_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_guitar_revisions_brand_id",
                 table: "guitar_revisions",
                 column: "brand_id");
@@ -2064,11 +2187,6 @@ namespace Backend.Migrations
                 column: "guitar_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_guitar_revisions_guitar_type_id",
-                table: "guitar_revisions",
-                column: "guitar_type_id");
-
-            migrationBuilder.CreateIndex(
                 name: "ix_guitar_revisions_luthier_id",
                 table: "guitar_revisions",
                 column: "luthier_id");
@@ -2117,6 +2235,11 @@ namespace Backend.Migrations
                 name: "ix_guitar_revisions_top_material_id",
                 table: "guitar_revisions",
                 column: "top_material_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_guitar_revisions_tuner_machine_head_id",
+                table: "guitar_revisions",
+                column: "tuner_machine_head_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_guitar_revisions_pickups_pickup_id",
@@ -2222,6 +2345,11 @@ namespace Backend.Migrations
                 column: "binding_material_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_guitars_body_material_id",
+                table: "guitars",
+                column: "body_material_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_guitars_brand_id",
                 table: "guitars",
                 column: "brand_id");
@@ -2265,11 +2393,6 @@ namespace Backend.Migrations
                 name: "ix_guitars_guitar_bracing_type_id",
                 table: "guitars",
                 column: "guitar_bracing_type_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_guitars_guitar_type_id",
-                table: "guitars",
-                column: "guitar_type_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_guitars_luthier_id",
@@ -2337,6 +2460,11 @@ namespace Backend.Migrations
                 column: "top_material_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_guitars_tuner_machine_head_id",
+                table: "guitars",
+                column: "tuner_machine_head_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_guitars_pickups_pickup_id",
                 table: "guitars_pickups",
                 column: "pickup_id");
@@ -2364,16 +2492,6 @@ namespace Backend.Migrations
                 .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
-                name: "ix_material_construction_grade_revisions_material_construction",
-                table: "material_construction_grade_revisions",
-                column: "material_construction_grade_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_material_revisions_material_id",
-                table: "material_revisions",
-                column: "material_id");
-
-            migrationBuilder.CreateIndex(
                 name: "ix_moderation_audits_actor_id",
                 table: "moderation_audits",
                 column: "actor_id");
@@ -2392,7 +2510,8 @@ namespace Backend.Migrations
                 name: "ix_pickups_brand_id_normalized_name",
                 table: "pickups",
                 columns: new[] { "brand_id", "normalized_name" },
-                unique: true);
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
                 name: "ix_review_comments_author_id",
@@ -2460,7 +2579,25 @@ namespace Backend.Migrations
                 name: "ix_string_sets_brand_id_normalized_name",
                 table: "string_sets",
                 columns: new[] { "brand_id", "normalized_name" },
-                unique: true);
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_tuner_machine_head_revisions_brand_id",
+                table: "tuner_machine_head_revisions",
+                column: "brand_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_tuner_machine_head_revisions_tuner_machine_head_id",
+                table: "tuner_machine_head_revisions",
+                column: "tuner_machine_head_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_tuner_machine_heads_brand_id_normalized_name",
+                table: "tuner_machine_heads",
+                columns: new[] { "brand_id", "normalized_name" },
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
                 name: "ix_tutorial_import_records_tutorial_id",
@@ -2476,6 +2613,16 @@ namespace Backend.Migrations
                 name: "ix_tutorial_likes_user_id",
                 table: "tutorial_likes",
                 column: "user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_tutorial_prerequisites_prerequisite_id",
+                table: "tutorial_prerequisites",
+                column: "prerequisite_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_tutorial_revision_prerequisites_prerequisite_id",
+                table: "tutorial_revision_prerequisites",
+                column: "prerequisite_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_tutorial_revision_tags_tutorial_revision_id",
@@ -2596,12 +2743,6 @@ namespace Backend.Migrations
                 name: "luthier_revisions");
 
             migrationBuilder.DropTable(
-                name: "material_construction_grade_revisions");
-
-            migrationBuilder.DropTable(
-                name: "material_revisions");
-
-            migrationBuilder.DropTable(
                 name: "moderation_audits");
 
             migrationBuilder.DropTable(
@@ -2617,10 +2758,19 @@ namespace Backend.Migrations
                 name: "string_set_revisions");
 
             migrationBuilder.DropTable(
+                name: "tuner_machine_head_revisions");
+
+            migrationBuilder.DropTable(
                 name: "tutorial_import_records");
 
             migrationBuilder.DropTable(
                 name: "tutorial_likes");
+
+            migrationBuilder.DropTable(
+                name: "tutorial_prerequisites");
+
+            migrationBuilder.DropTable(
+                name: "tutorial_revision_prerequisites");
 
             migrationBuilder.DropTable(
                 name: "tutorial_revision_tags");
@@ -2683,9 +2833,6 @@ namespace Backend.Migrations
                 name: "guitar_bracing_types");
 
             migrationBuilder.DropTable(
-                name: "guitar_types");
-
-            migrationBuilder.DropTable(
                 name: "luthiers");
 
             migrationBuilder.DropTable(
@@ -2696,6 +2843,9 @@ namespace Backend.Migrations
 
             migrationBuilder.DropTable(
                 name: "string_sets");
+
+            migrationBuilder.DropTable(
+                name: "tuner_machine_heads");
 
             migrationBuilder.DropTable(
                 name: "brands");

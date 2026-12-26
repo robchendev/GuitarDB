@@ -137,9 +137,7 @@ export function EntityDetails<
           ))}
       </Details>
       {record && children?.(record)}
-      {record && !entity.readOnly && (
-        <EntityEditingMode type={entity.label} id={record.id} />
-      )}
+      {record && <EntityEditingMode type={entity.label} id={record.id} />}
     </>
   );
 }

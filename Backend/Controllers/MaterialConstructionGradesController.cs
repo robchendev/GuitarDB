@@ -34,19 +34,4 @@ public class MaterialConstructionGradesController(MaterialConstructionGradeServi
   [HttpDelete("{id:int}")]
   public async Task<IActionResult> Delete(int id)
     => (await materials.DeleteAsync(id, Actor)).ToActionResult();
-
-  [AllowAnonymous]
-  [HttpGet("{id:int}/revisions")]
-  public async Task<IActionResult> GetHistory(int id, [FromQuery] RevisionParams parameters)
-    => (await materials.GetRevisionHistoryAsync(id, parameters)).ToHistoryActionResult(Response, "Material-Construction-Grade", encodeName: true);
-
-  [AllowAnonymous]
-  [HttpGet("revisions/{revisionId:int}")]
-  public async Task<IActionResult> GetRevision(int revisionId)
-    => (await materials.GetRevisionSnapshotAsync(revisionId, Actor)).ToActionResult();
-
-  [AllowAnonymous]
-  [HttpGet("{id:int}/revisions/diff")]
-  public async Task<IActionResult> GetDiff(int id, [FromQuery] int revisionId1, [FromQuery] int revisionId2)
-    => (await materials.GetRevisionDiffAsync(id, revisionId1, revisionId2, Actor)).ToActionResult();
 }

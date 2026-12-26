@@ -24,11 +24,5 @@ function route(
 }
 
 export const materialReadRoutes = [
-  ...route('', () => import('./materials')),
   ...route('/:id', () => import('./material')),
-  ...route('/:id/revisions', () => import('./history')),
-  ...route(
-    '/:id/revisions/:revisionId1/:revisionId2?',
-    () => import('./revision'),
-  ),
 ];
