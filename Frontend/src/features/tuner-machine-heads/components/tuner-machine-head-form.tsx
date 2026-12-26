@@ -8,6 +8,7 @@ import { RelationshipPicker } from '@/components/entities/relationship-picker';
 import { RevisionFields } from '@/components/entities/revision-fields';
 import { draftOptions } from '@/lib/drafts';
 import { getBrandsQueryOptions } from '@/lib/entities/get-brands';
+import { queryClient } from '@/lib/react-query';
 
 import { useSaveTunerMachineHead } from '../api/save-tuner-machine-head';
 import {
@@ -53,6 +54,20 @@ export function TunerMachineHeadForm({
     loaded && 'rowVersion' in loaded ? loaded.rowVersion : undefined;
   const mutation = useSaveTunerMachineHead(mode, id, rowVersion);
   const navigate = useNavigate();
+  const draft = draftOptions(
+    'tuner-machine-heads',
+    mode,
+    loaded,
+    loaded && 'tunerMachineHeadId' in loaded
+      ? loaded.tunerMachineHeadId
+      : mode === 'edit'
+        ? id
+        : null,
+    tunerMachineHeadInput,
+  );
+  if (draft)
+    draft.onPublish = () =>
+      queryClient.invalidateQueries({ queryKey: ['guitars'] });
   return (
     <EntityForm<TunerMachineHeadValues>
       label="Tuner machine head"
@@ -96,17 +111,7 @@ export function TunerMachineHeadForm({
         });
       }}
       revertVersion={revertVersion}
-      draft={draftOptions(
-        'tuner-machine-heads',
-        mode,
-        loaded,
-        loaded && 'tunerMachineHeadId' in loaded
-          ? loaded.tunerMachineHeadId
-          : mode === 'edit'
-            ? id
-            : null,
-        tunerMachineHeadInput,
-      )}
+      draft={draft}
     >
       <RevisionFields labels={tunerMachineHeadFieldLabels}>
         <TunerMachineHeadFields />
