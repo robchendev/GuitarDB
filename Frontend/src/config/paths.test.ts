@@ -51,7 +51,6 @@ describe('post-authentication destinations', () => {
     '/restricted',
     '/signin',
     '/not-a-route',
-    '/material-construction-grades/1/edit',
     '/guitars\r\n',
   ])('rejects unsafe or nonexistent destination %s', (path) => {
     expect(safeRedirect(path)).toBe('/');

@@ -66,13 +66,12 @@ export function safeRedirect(value: string | null) {
   const routes = [
     /^\/$/,
     /^\/tutorials(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
-    /^\/moderation\/tutorial-tags\/?$/,
     /^\/guitars(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/guitars\/[1-9]\d*\/(?:sound-profiles|reviews)\/?$/,
     /^\/guitars\/[1-9]\d*\/reviews\/[1-9]\d*\/?$/,
     /^\/brands(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/luthiers(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
-    /^\/(?:materials|material-construction-grades)(?:\/(?:[1-9]\d*|new)(?:\/revisions(?:\/[1-9]\d*(?:\/[1-9]\d*)?)?)?)?\/?$/,
+    /^\/(?:materials|material-construction-grades)\/[1-9]\d*\/?$/,
     /^\/pickups(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/string-sets(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
     /^\/tuner-machine-heads(?:\/(?:create|[1-9]\d*|new)(?:\/(?:edit|revisions(?:\/[1-9]\d*(?:\/(?:edit|[1-9]\d*))?)?))?)?\/?$/,
@@ -84,7 +83,7 @@ export function safeRedirect(value: string | null) {
     /^\/notifications\/?$/,
     /^\/moderation\/?$/,
     /^\/settings(?:\/guitarist-link)?\/?$/,
-    /^\/admin(?:\/(?:users|guitars|server-error|materials|material-construction-grades|guitar-body-shapes|guitar-bracing-types))?\/?$/,
+    /^\/admin(?:\/(?:users|guitars|server-error|materials|material-construction-grades|guitar-body-shapes|guitar-bracing-types|tutorial-tags))?\/?$/,
     /^\/admin\/verifications\/?$/,
   ];
   if (
