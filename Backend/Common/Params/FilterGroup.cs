@@ -90,13 +90,13 @@ public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNo
     if (node.GetPropertyCount() is not (2 or 3) || !TryReadProperty(node, "field", out var field)
       || !TryReadString(field, out var name) || name.Length == 0
       || !TryReadProperty(node, "value", out var value)
-      || value.ValueKind is not (JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null)
+      || value.ValueKind is not (JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False)
       || (value.ValueKind == JsonValueKind.String && !TryReadString(value, out _)))
       return null;
     var comparison = "eq";
     if (node.GetPropertyCount() == 3 && (!TryReadProperty(node, "comparison", out var operation)
       || !TryReadString(operation, out comparison)
-      || comparison is not ("eq" or "ne" or "gt" or "gte" or "lt" or "lte" or "isNull" or "isNotNull")))
+      || comparison is not ("eq" or "ne" or "gt" or "gte" or "lt" or "lte")))
       return null;
     return new FilterCondition(name, value.Clone(), comparison);
   }

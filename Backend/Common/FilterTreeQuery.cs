@@ -20,8 +20,6 @@ internal sealed record FilterRule(Func<JsonElement, object?> ReadValue, string? 
 
   public bool IsValid(FilterCondition condition)
     => EqualityOnly ? condition.Comparison == "eq" && ReadValue(condition.Value) is not null
-      : condition.Comparison is "isNull" or "isNotNull"
-      ? condition.Value.ValueKind == JsonValueKind.Null && (Column is not null || Selector is not null)
       : (condition.Comparison is "eq" or "ne" || Numeric && condition.Comparison is "gt" or "gte" or "lt" or "lte")
         && ReadValue(condition.Value) is not null;
 }
@@ -95,7 +93,7 @@ internal static class FilterTreeQuery
 
     bool HasNegativeCollectionCondition(FilterNode node)
       => Conditions(node).Any(condition => parameters.FilterFields[condition.Field].Collection is not null
-        && condition.Comparison is "ne" or "isNull");
+        && condition.Comparison == "ne");
 
     Expression? Build(FilterGroup filters, ParameterExpression target)
     {
@@ -160,9 +158,9 @@ internal static class FilterTreeQuery
       {
         var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");
         // Negative collection filters exclude matching installations, including guitars with no installations.
-        var positive = condition.Comparison switch { "ne" => "eq", "isNull" => "isNotNull", _ => condition.Comparison };
+        var positive = condition.Comparison == "ne" ? "eq" : condition.Comparison;
         var match = Any(rule, related, Compare(condition with { Comparison = positive }, rule, related));
-        return condition.Comparison is "ne" or "isNull" ? Expression.Not(match) : match;
+        return condition.Comparison == "ne" ? Expression.Not(match) : match;
       }
       return Compare(condition, rule, target);
     }
@@ -174,14 +172,6 @@ internal static class FilterTreeQuery
         ? new ReplaceParameter(selector.Parameters[0], source).Visit(selector.Body)!
         : Expression.Property(source, context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
           .Single(property => property.GetColumnName() == rule.Column).Name);
-      if (condition.Comparison is "isNull" or "isNotNull")
-      {
-        if (property.Type.IsValueType && Nullable.GetUnderlyingType(property.Type) is null)
-          return Expression.Constant(condition.Comparison == "isNotNull");
-        return condition.Comparison == "isNull"
-          ? Expression.Equal(property, Expression.Constant(null, property.Type))
-          : Expression.NotEqual(property, Expression.Constant(null, property.Type));
-      }
       var value = rule.ReadValue(condition.Value)!;
       var type = rule.ContainsValue ? property.Type.GetElementType()! : Nullable.GetUnderlyingType(property.Type) ?? property.Type;
       if (type.IsEnum) value = System.Enum.ToObject(type, value);

@@ -9,10 +9,8 @@ import type {
 
 const conditionSchema = z.strictObject({
   field: z.string().min(1),
-  value: z.union([z.number(), z.string(), z.boolean(), z.null()]),
-  comparison: z
-    .enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'isNull', 'isNotNull'])
-    .optional(),
+  value: z.union([z.number(), z.string(), z.boolean()]),
+  comparison: z.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte']).optional(),
 });
 const groupSchema = z.strictObject({
   operator: z.enum(['and', 'or']),
@@ -60,11 +58,6 @@ function readGroup(
     };
     if (!filterComparisons(definition).some(([key]) => key === operation))
       return invalid;
-    if (operation === 'isNull' || operation === 'isNotNull') {
-      if (value !== null) return invalid;
-      items.push({ field, value, comparison: operation });
-      continue;
-    }
     const item = { field, value, ...(comparison ? { comparison } : {}) };
     if (
       definition.valueType === 'number' ||
@@ -128,8 +121,6 @@ export function filterComparisons(
           ['lte', '≤'],
         ] as const)
       : []),
-    ['isNull', 'Unknown'],
-    ['isNotNull', 'Known'],
   ];
 }
 export function readFilterTree(

@@ -2,16 +2,8 @@ import type { ComponentType, ReactNode } from 'react';
 
 import type { PageParams } from './pagination';
 
-export type FilterValue = number | string | boolean | null;
-export type FilterComparison =
-  | 'eq'
-  | 'ne'
-  | 'gt'
-  | 'gte'
-  | 'lt'
-  | 'lte'
-  | 'isNull'
-  | 'isNotNull';
+export type FilterValue = number | string | boolean;
+export type FilterComparison = 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte';
 export type FilterCondition = {
   field: string;
   value: FilterValue;

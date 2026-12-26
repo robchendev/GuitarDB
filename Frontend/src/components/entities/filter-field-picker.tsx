@@ -283,41 +283,11 @@ export function FilterFieldPicker({
         </nav>
       )}
       {field ? (
-        <div>
-          <FieldValues
-            key={field.key}
-            field={field}
-            onSelect={(value) => onSelect({ field: field.key, value })}
-          />
-          {field.valueType !== 'date' && !field.equalityOnly && (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  onSelect({
-                    field: field.key,
-                    value: null,
-                    comparison: 'isNull',
-                  })
-                }
-              >
-                Unknown
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onSelect({
-                    field: field.key,
-                    value: null,
-                    comparison: 'isNotNull',
-                  })
-                }
-              >
-                Known
-              </button>
-            </>
-          )}
-        </div>
+        <FieldValues
+          key={field.key}
+          field={field}
+          onSelect={(value) => onSelect({ field: field.key, value })}
+        />
       ) : (
         <div ref={choices} className={styles.pickerChoices}>
           {path.length === 0 && allowGroup && (

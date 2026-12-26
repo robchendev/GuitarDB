@@ -108,66 +108,35 @@ function FilterGroup({
               changeItem(index, {
                 ...item,
                 comparison,
-                value:
-                  comparison === 'isNull' || comparison === 'isNotNull'
-                    ? null
-                    : item.value,
               });
             }}
           >
-            {filterComparisons(definition)
-              .filter(
-                ([key]) =>
-                  item.value !== null ||
-                  key === 'isNull' ||
-                  key === 'isNotNull',
-              )
-              .map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
+            {filterComparisons(definition).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
           </FilterSelect>
         )}
-        {item &&
-        'field' in item &&
-        (item.comparison === 'isNull' || item.comparison === 'isNotNull') ? (
-          <>
-            <span>{definition.label}</span>
-            <button
-              type="button"
-              className={actions.secondary}
-              aria-label={`Remove ${definition.label} filter`}
-              onClick={() => {
-                focusGroupControl();
-                changeItem(index, null);
-              }}
-            >
-              <MdClose aria-hidden="true" />
-            </button>
-          </>
-        ) : (
-          <FilterLookup
-            definition={definition}
-            value={item && 'field' in item ? item.value : null}
-            onChange={(value) => {
-              if (value === null && typeof key === 'number')
-                focusGroupControl();
-              changeItem(
-                index,
-                value === null
-                  ? null
-                  : {
-                      field: definition.key,
-                      value,
-                      ...(item && 'field' in item && item.comparison
-                        ? { comparison: item.comparison }
-                        : {}),
-                    },
-              );
-            }}
-          />
-        )}
+        <FilterLookup
+          definition={definition}
+          value={item && 'field' in item ? item.value : null}
+          onChange={(value) => {
+            if (value === null && typeof key === 'number') focusGroupControl();
+            changeItem(
+              index,
+              value === null
+                ? null
+                : {
+                    field: definition.key,
+                    value,
+                    ...(item && 'field' in item && item.comparison
+                      ? { comparison: item.comparison }
+                      : {}),
+                  },
+            );
+          }}
+        />
         {typeof key === 'number' && item && 'field' in item && (
           <button
             type="button"

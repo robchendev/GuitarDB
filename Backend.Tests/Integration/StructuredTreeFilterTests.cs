@@ -41,7 +41,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
         Condition("tunerMachineHeadId", tuner.Id), Condition("weightGrams", 3500, "lt"),
         Group("or", Condition("tunerGearRatio", 20m, "gte"), Condition("guitarType", (int)GuitarType.Classical))), sort: sort));
       Assert.Equal(new[] { guitars[2].Id, guitars[3].Id }.Order(), await Matches(Group("and", Condition("tunerMachineHeadId", tuner.Id, "ne")), sort: sort));
-      Assert.Equal([guitars[3].Id], await Matches(Group("and", Condition("tunerMachineHeadId", null, "isNull")), sort: sort));
     }
     var detail = await Read<JsonElement>(await Anonymous.GetAsync($"/api/guitars/{guitars[0].Id}", Ct));
     Assert.Equal("Gotoh510", detail.GetProperty("tunerMachineHead").GetProperty("name").GetString());
@@ -106,8 +105,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
       Assert.Equal([match.Id], await Matches(Group("and", conditions)));
     Assert.Equal([fretless.Id], await Matches(Group("and", Condition("numberOfFrets", 0), Condition("bodyMaterialId", material.Id))));
     Assert.Equal(new[] { unknown.Id, fretless.Id }.Order(), await Matches(Group("and", Condition("lockingTuners", true, "ne"))));
-    Assert.Equal([unknown.Id], await Matches(Group("and", Condition("scaleLength", null, "isNull"))));
-    Assert.Equal(new[] { match.Id, fretless.Id }.Order(), await Matches(Group("and", Condition("scaleLength", null, "isNotNull"))));
   }
 
   [Fact]
@@ -155,8 +152,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
         Group("or", Condition("pickupPosition", (int)PickupPosition.Bridge), Condition("pickupPosition", (int)PickupPosition.Soundhole))), sort: sort));
       Assert.Equal(new[] { guitars[0].Id, guitars[3].Id, guitars[4].Id }.Order(), await Matches(Group("and",
         Condition("pickupId", hybrid.Id, "ne")), sort: sort));
-      Assert.Equal(new[] { guitars[3].Id, guitars[4].Id }.Order(), await Matches(Group("and",
-        Condition("pickupId", null, "isNull")), sort: sort));
     }
     Assert.Equal([guitars[1].Id], await Matches(Group("and", Condition("pickupId", hybrid.Id),
       Group("or", Group("and", Condition("pickupPosition", (int)PickupPosition.Bridge),
@@ -185,7 +180,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
       Condition("powerRequirement", (int)PickupPowerRequirement.Active)), "pickups"));
     Assert.Equal(new[] { pickups[1].Id, pickups[2].Id }.Order(), await Matches(Group("and",
       Condition("sensingTechnology", (int)PickupSensingTechnology.Magnetic, "ne")), "pickups"));
-    Assert.Equal([pickups[2].Id], await Matches(Group("and", Condition("sensingTechnology", null, "isNull")), "pickups"));
     Assert.Equal([sets[0].Id], await Matches(Group("and", Condition("brandId", brand.Id)), "string-sets"));
     var filter = Uri.EscapeDataString(JsonSerializer.Serialize(Group("and", Condition("brandId", brand.Id))));
     var records = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/pickups?name=Factory&filters={filter}&pageSize=1", Ct));
@@ -194,26 +188,22 @@ public sealed class StructuredTreeFilterTests : ApiTest
     Assert.Equal(pickups[0].Id, Assert.Single(second).GetProperty("id").GetInt32());
   }
 
-  [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task Scalar_negation_preserves_pickup_correlation_inside_nested_groups(bool unknownNeck)
+  [Fact]
+  public async Task Scalar_negation_preserves_pickup_correlation_inside_nested_groups()
   {
     var selected = new Pickup { Name = "Selected pickup" };
     var other = new Pickup { Name = "Other pickup" };
     Guitar[] guitars =
     [
-      new() { Name = "Split positions", GuitarType = GuitarType.SolidBodyElectric, NeckJoint = GuitarNeckJoint.BoltOn,
+      new() { Name = "Split positions", GuitarType = GuitarType.SolidBodyElectric,
         Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Neck }, new() { Ordinal = 1, Pickup = other, Position = PickupPosition.Bridge }] },
-      new() { Name = "Matching position", GuitarType = GuitarType.SolidBodyElectric, NeckJoint = GuitarNeckJoint.BoltOn,
+      new() { Name = "Matching position", GuitarType = GuitarType.SolidBodyElectric,
         Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Bridge }] },
       new() { Name = "Matching scalar", GuitarType = GuitarType.Acoustic,
         Pickups = [new() { Ordinal = 0, Pickup = selected, Position = PickupPosition.Neck }] },
     ];
     await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
-    var scalar = unknownNeck
-      ? Condition("neckJoint", null, "isNull")
-      : Condition("guitarType", (int)GuitarType.SolidBodyElectric, "ne");
+    var scalar = Condition("guitarType", (int)GuitarType.SolidBodyElectric, "ne");
     var group = Group("and", Condition("pickupId", selected.Id),
       Group("or", scalar, Condition("pickupPosition", (int)PickupPosition.Bridge)));
     foreach (var sort in new[] { "newest", "popularity" })
@@ -249,7 +239,8 @@ public sealed class StructuredTreeFilterTests : ApiTest
   [InlineData("pickupId", "0", "eq")]
   [InlineData("scaleLength", "null", "gt")]
   [InlineData("brandId", "1", "gt")]
-  [InlineData("scaleLength", "1", "isNull")]
+  [InlineData("scaleLength", "null", "isNull")]
+  [InlineData("scaleLength", "null", "isNotNull")]
   public async Task Invalid_structured_values_or_comparisons_are_rejected(string field, string value, string comparison)
   {
     var filter = Uri.EscapeDataString($$"""{"operator":"and","items":[{"field":"{{field}}","value":{{value}},"comparison":"{{comparison}}"}]}""");
