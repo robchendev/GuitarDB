@@ -254,15 +254,21 @@
 }
 
 @media (width <= 36rem) {
+  .dialog {
+    --dialog-inset: 20px 12px;
+  }
+
   .trait > div {
     grid-template-columns: 1fr;
     gap: 6px;
   }
 
   .numbers {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     width: 100%;
+    column-gap: 4px;
   }
 
   .numbers .error {
