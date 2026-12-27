@@ -6,9 +6,16 @@ import {
   SOUND_PROFILE_MAXIMUM,
   type SoundProfileFilter,
   formatSoundProfileFilterBound,
+  SOUND_PROFILE_PREFERENCE_RANGE,
 } from '@/lib/sound-profile/filter';
-import { soundProfileTraits } from '@/lib/sound-profile/traits';
-import type { SoundProfileTrait } from '@/lib/sound-profile/values';
+import {
+  getSoundProfileDisplayValue,
+  soundProfileTraits,
+} from '@/lib/sound-profile/traits';
+import type {
+  SoundProfileTrait,
+  SoundProfileValues,
+} from '@/lib/sound-profile/values';
 
 export type TraitFilterDraft = {
   enabled: boolean;
@@ -21,6 +28,38 @@ export type SoundProfileFilterDraft = {
   linked: boolean;
   rows: Record<SoundProfileTrait, TraitFilterDraft>;
 };
+
+export function applySoundProfilePreferences(
+  draft: SoundProfileFilterDraft,
+  values: SoundProfileValues,
+): SoundProfileFilterDraft {
+  const rows = { ...draft.rows };
+  for (const { key } of soundProfileTraits) {
+    const rating = values[key];
+    rows[key] =
+      rating === null
+        ? { ...rows[key], enabled: false }
+        : {
+            ...rows[key],
+            enabled: true,
+            lower: String(
+              Math.max(
+                SOUND_PROFILE_MINIMUM,
+                getSoundProfileDisplayValue(rating) -
+                  SOUND_PROFILE_PREFERENCE_RANGE,
+              ),
+            ),
+            upper: String(
+              Math.min(
+                SOUND_PROFILE_MAXIMUM,
+                getSoundProfileDisplayValue(rating) +
+                  SOUND_PROFILE_PREFERENCE_RANGE,
+              ),
+            ),
+          };
+  }
+  return { ...draft, rows };
+}
 
 export function createSoundProfileFilterDraft(
   filter?: SoundProfileFilter,

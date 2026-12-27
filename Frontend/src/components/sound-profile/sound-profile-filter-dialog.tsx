@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useContext,
   type CSSProperties,
   type RefObject,
 } from 'react';
@@ -24,7 +25,9 @@ import {
   readSoundProfileFilterDraft,
   type SoundProfileFilterDraft,
   type TraitFilterDraft,
+  applySoundProfilePreferences,
 } from './sound-profile-filter-draft';
+import { SoundProfilePreferenceActionContext } from './sound-profile-filter-preferences';
 import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profile-filter-dialog.module.css';
 
@@ -44,6 +47,9 @@ export function SoundProfileFilterDialog({
   returnFocus?: RefObject<HTMLElement | null> | undefined;
 }) {
   const id = useId();
+  const renderPreferenceAction = useContext(
+    SoundProfilePreferenceActionContext,
+  );
   const checkAll = useRef<HTMLInputElement>(null);
   const selected = soundProfileTraits.filter(
     ({ key }) => draft.rows[key].enabled,
@@ -113,6 +119,10 @@ export function SoundProfileFilterDialog({
           >
             {draft.operator.toUpperCase()}
           </button>
+          {renderPreferenceAction?.({
+            onUse: (values) =>
+              onChange(applySoundProfilePreferences(draft, values)),
+          })}
         </div>
         <div className={styles.rows}>
           <div className={styles.numericHeadings} aria-hidden="true">
