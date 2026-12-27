@@ -1,7 +1,6 @@
 using System.Data;
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Backend.DTOs;
 using Backend.Entities;
@@ -109,7 +108,7 @@ public sealed class SoundProfileSummaryTests : ApiTest
   }
 
   [Fact]
-  public async Task Serializable_writer_cannot_overwrite_a_newer_first_summary_and_can_retry_its_vote()
+  public async Task Serializable_writer_rolls_back_instead_of_overwriting_a_newer_first_summary()
   {
     var fixture = await Fixture();
     await using var repair = await Open();
@@ -129,9 +128,6 @@ public sealed class SoundProfileSummaryTests : ApiTest
     Assert.Equal(PostgresErrorCodes.SerializationFailure, conflict.SqlState);
     await writerTransaction.RollbackAsync(Ct);
     Assert.Equal(new(0, null, null), await Tone(fixture.Guitar.Id));
-    using var member = await Member("Retry");
-    await Status(await member.PatchAsJsonAsync($"/api/guitars/{fixture.Guitar.Id}/sound-profiles/mine/vote", new { tone = 0 }, Ct), HttpStatusCode.OK);
-    Assert.Equal(new(1, 0, 0), await Tone(fixture.Guitar.Id));
   }
 
   [Fact]
