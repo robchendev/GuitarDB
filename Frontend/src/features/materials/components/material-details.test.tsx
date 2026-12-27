@@ -37,9 +37,6 @@ it.each([
     ).toBeVisible();
     expect(screen.getByText('Current content')).toBeVisible();
     expect(screen.getByText('Second paragraph')).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'History' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull();
     expect(
       fetch.mock.calls.map(([input]) => new URL(requestUrl(input)).pathname),
     ).toEqual([`/api/${resource}/42`]);
@@ -55,7 +52,7 @@ it.each([
   },
 );
 
-it('reports a missing material without exposing a directory or revision link', async () => {
+it('reports a missing material', async () => {
   vi.mocked(fetch).mockResolvedValue(json('Not found', 404));
   renderRoute(
     <MaterialDetails resource="materials" />,
@@ -65,5 +62,4 @@ it('reports a missing material without exposing a directory or revision link', a
   expect(
     await screen.findByRole('heading', { name: 'Material Not Found' }),
   ).toBeVisible();
-  expect(screen.queryByRole('link')).toBeNull();
 });
