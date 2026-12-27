@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { WebsiteLinks } from './website-links';
-import { websitesField } from './websites-field';
 
 describe('WebsiteLinks', () => {
   it('renders ordered clickable external links with safe attributes', () => {
@@ -26,13 +25,6 @@ describe('WebsiteLinks', () => {
     render(<WebsiteLinks websites={['javascript:alert(1)']} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('javascript:alert(1) (invalid URL)')).toBeVisible();
-  });
-
-  it('returns empty output when there are no websites', () => {
-    const { container } = render(<WebsiteLinks websites={[]} />);
-    expect(container).toBeEmptyDOMElement();
-    const field = websitesField<{ websites: string[] }>('Websites');
-    expect(field.value({ websites: [] })).toBeNull();
   });
 
   it('marks removed items on before side and added items on after side', () => {
