@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Backend.Common;
 using Backend.Common.Interfaces;
 using Backend.Common.Params;
 using Backend.Data;
@@ -26,7 +27,8 @@ public static class ApplicationServiceExtensions
     IConfiguration config
   )
   {
-    services.AddControllers();
+    services.AddControllers(options =>
+      options.ModelValidatorProviders.Add(new NulStringValidatorProvider()));
 
     // Database
     services.AddDbContext<DataContext>(opt =>

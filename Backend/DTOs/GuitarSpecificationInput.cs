@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Backend.Common;
 
 namespace Backend.DTOs;
 
@@ -8,5 +9,6 @@ public class GuitarSpecificationInput
 
   [Required]
   [MaxLength(MaximumNameLength)]
+  [SingleLineText]
   public required string Name { get; set; }
 }
