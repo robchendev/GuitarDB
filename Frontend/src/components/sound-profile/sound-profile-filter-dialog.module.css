@@ -83,6 +83,22 @@
     center / calc(100% - var(--thumb-target-size)) var(--track-height) no-repeat;
 
   input {
+    --thumb-fill: var(--color-focus);
+    --thumb-background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--thumb-fill), var(--color-text) 25%),
+      var(--thumb-fill) 50%,
+      color-mix(in srgb, var(--thumb-fill), var(--color-surface) 20%)
+    );
+    --thumb-radius: calc(
+        (var(--thumb-target-size) - var(--thumb-width)) / 2 +
+          var(--thumb-corner-radius)
+      ) /
+      calc(
+        (var(--thumb-target-size) - var(--thumb-height)) / 2 +
+          var(--thumb-corner-radius)
+      );
+
     grid-area: 1 / 1;
     width: 100%;
     margin: 0;
@@ -107,9 +123,9 @@
       border: solid transparent;
       border-width: calc((var(--thumb-target-size) - var(--thumb-height)) / 2)
         calc((var(--thumb-target-size) - var(--thumb-width)) / 2);
-      border-radius: 0;
+      border-radius: var(--thumb-radius);
       margin-top: calc((var(--track-height) - var(--thumb-target-size)) / 2);
-      background: var(--color-focus);
+      background: var(--thumb-background);
       background-clip: padding-box;
     }
 
@@ -127,12 +143,34 @@
       border: solid transparent;
       border-width: calc((var(--thumb-target-size) - var(--thumb-height)) / 2)
         calc((var(--thumb-target-size) - var(--thumb-width)) / 2);
-      border-radius: 0;
-      background: var(--color-focus);
+      border-radius: var(--thumb-radius);
+      background: var(--thumb-background);
       background-clip: padding-box;
     }
 
+    &:hover {
+      --thumb-fill: color-mix(
+        in srgb,
+        var(--color-focus),
+        var(--color-text) 15%
+      );
+    }
+
+    &:active {
+      --thumb-fill: color-mix(
+        in srgb,
+        var(--color-focus),
+        var(--color-text) 25%
+      );
+    }
+
     &:focus-visible {
+      --thumb-fill: color-mix(
+        in srgb,
+        var(--color-focus),
+        var(--color-text) 30%
+      );
+
       outline: 2px solid var(--color-focus);
       outline-offset: 2px;
     }
@@ -282,8 +320,9 @@
   --dialog-max-width: 42rem;
   --bound-width: calc(7ch + 16px);
   --count-width: calc(5ch + 16px);
-  --thumb-width: 8px;
+  --thumb-width: var(--track-height);
   --thumb-height: 20px;
+  --thumb-corner-radius: 1px;
   --thumb-target-size: 24px;
   --track-height: 4px;
 }
