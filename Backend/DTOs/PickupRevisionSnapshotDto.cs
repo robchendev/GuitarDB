@@ -1,4 +1,5 @@
 using Backend.DTOs.Interfaces;
+using Backend.Enums;
 
 namespace Backend.DTOs;
 
@@ -8,7 +9,9 @@ public class PickupRevisionSnapshotDto : IRevisionSnapshotDto
   public int? PickupId { get; set; }
   public BrandExcerptDto? Brand { get; set; }
   public required string Name { get; set; }
-  public string? Type { get; set; }
+  public PickupSensingTechnology[]? SensingTechnologies { get; set; }
+  public MagneticCoilConstruction? MagneticCoilConstruction { get; set; }
+  public PickupPowerRequirement? PowerRequirement { get; set; }
   public string? Description { get; set; }
   public string Comment { get; set; } = null!;
   public string Status { get; set; } = null!;

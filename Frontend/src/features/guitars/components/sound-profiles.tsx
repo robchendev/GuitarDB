@@ -10,6 +10,7 @@ import { getMySoundProfileQueryOptions } from '../api/get-my-sound-profile';
 import { getSoundProfileSummaryQueryOptions } from '../api/get-sound-profile-summary';
 import { soundProfileKeys } from '../api/sound-profile-query-keys';
 import type { SoundProfileDrafts } from '../types/sound-profile';
+import type { Guitar } from '../types/guitar';
 
 import { SoundProfileEditor } from './sound-profile-editor';
 import { SoundProfileSummary } from './sound-profile-summary';
@@ -17,9 +18,11 @@ import styles from './sound-profiles.module.css';
 
 export function SoundProfiles({
   guitarId,
+  eligibleRevision,
   drafts,
 }: {
   guitarId: number;
+  eligibleRevision: Guitar['baseRevisionId'];
   drafts: SoundProfileDrafts;
 }) {
   const id = useId();
@@ -34,7 +37,11 @@ export function SoundProfiles({
     wasEditing.current = editing;
   }, [editing]);
   const summary = useQuery(getSoundProfileSummaryQueryOptions(guitarId));
-  const mine = useQuery(getMySoundProfileQueryOptions(guitarId, user?.id));
+  const mine = useQuery(
+    getMySoundProfileQueryOptions(guitarId, user?.id, {
+      revisionId: eligibleRevision,
+    }),
+  );
   const writing =
     useIsMutating({
       mutationKey: soundProfileKeys.write(guitarId, user?.id),

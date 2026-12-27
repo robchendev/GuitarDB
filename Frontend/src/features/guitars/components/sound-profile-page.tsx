@@ -8,12 +8,14 @@ import { ApiError } from '@/utils/errors';
 import { routeId } from '@/utils/pagination';
 
 import { getGuitarQueryOptions } from '../api/get-guitar';
+import { isAcousticGuitar } from '../types/specifications';
 
 import { guitarDefinition } from './guitar-definition';
-import { SoundProfileList } from './sound-profile-list';
 import { Reviews } from './reviews';
+import { SoundProfileList } from './sound-profile-list';
+import { StoredSoundProfileVote } from './stored-sound-profile-vote';
 
-export function SoundProfilePage({ view }: { view: 'votes' | 'reviews' }) {
+export function SoundProfilePage({ view }: { view: 'reviews' | 'votes' }) {
   const { id: rawId } = useParams();
   const id = routeId(rawId);
   const result = useQuery({
@@ -38,13 +40,19 @@ export function SoundProfilePage({ view }: { view: 'votes' | 'reviews' }) {
         navigation={<EntityFrame entity={guitarDefinition} id={id} />}
         feedback={<QueryFeedback query={result} loading="Loading guitar..." />}
       >
-        <h2>{view === 'votes' ? 'Recent votes' : 'Reviews'}</h2>
+        {view === 'reviews' ? (
+          <h2>Reviews</h2>
+        ) : (
+          isAcousticGuitar(result.data?.guitarType) && <h2>Recent votes</h2>
+        )}
       </EntityDetails>
       {result.data &&
         (view === 'reviews' ? (
           <Reviews key={`${id}:reviews`} guitarId={id} />
-        ) : (
+        ) : isAcousticGuitar(result.data.guitarType) ? (
           <SoundProfileList key={`${id}:votes`} guitarId={id} />
+        ) : (
+          <StoredSoundProfileVote key={id} guitarId={id} />
         ))}
     </>
   );

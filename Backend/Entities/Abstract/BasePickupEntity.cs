@@ -6,8 +6,9 @@ public abstract class BasePickupEntity
 {
   public int? BrandId { get; set; }
   public Brand? Brand { get; set; }
-  public string? LegacyMaker { get; set; }
   public string Name { get; set; } = string.Empty;
-  public PickupType? Type { get; set; }
+  public PickupSensingTechnology[]? SensingTechnologies { get; set; }
+  public MagneticCoilConstruction? MagneticCoilConstruction { get; set; }
+  public PickupPowerRequirement? PowerRequirement { get; set; }
   public string? Description { get; set; }
 }

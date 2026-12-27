@@ -32,9 +32,7 @@ export function useContributionPermissions() {
 }
 
 export function entityLockPath(type: string, id: number | null) {
-  const resource =
-    type === 'Construction / Grade' ? 'MaterialConstructionGrade' : type;
-  return `moderation/entities/${resource}/${id}`;
+  return `moderation/entities/${type}/${id}`;
 }
 
 export function entityLockQueryOptions(type: string, id: number | null) {

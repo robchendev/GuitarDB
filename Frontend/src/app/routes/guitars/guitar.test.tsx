@@ -14,6 +14,12 @@ import type {
   SoundProfileSummary,
   SoundProfileVote,
 } from '@/features/guitars/types/sound-profile';
+import { guitarSchema, type Guitar } from '@/features/guitars/types/guitar';
+import {
+  GuitarType,
+  isAcousticGuitar,
+} from '@/features/guitars/types/specifications';
+import { soundProfileTraits } from '@/lib/sound-profile/traits';
 import { queryClient } from '@/lib/react-query';
 import { emptySoundProfile } from '@/lib/sound-profile/values';
 import { setCurrentUser } from '@/stores/session';
@@ -63,14 +69,15 @@ function mockApi(profiles: SoundProfileVote[] = []) {
     summary: SoundProfileSummary;
     failure: 'server' | 'offline' | null;
     pendingSave?: Promise<Response>;
-  } = { profiles, mine: null, summary: emptySummary, failure: null };
+    guitar: Guitar;
+  } = { profiles, mine: null, summary: emptySummary, failure: null, guitar };
   const fetch = vi
     .mocked(globalThis.fetch)
     .mockImplementation(async (input, options) => {
       const url = new URL(requestUrl(input));
       const method = options?.method ?? 'GET';
       const base = '/api/guitars/7/sound-profiles';
-      if (url.pathname === '/api/guitars/7') return json(guitar);
+      if (url.pathname === '/api/guitars/7') return json(state.guitar);
       if (url.pathname === `${base}/summary`) return json(state.summary);
       if (url.pathname === base && method === 'GET') {
         const currentPage = Number(url.searchParams.get('page'));
@@ -82,8 +89,15 @@ function mockApi(profiles: SoundProfileVote[] = []) {
         );
       }
       if (url.pathname === `${base}/mine` && method === 'GET')
-        return json({ profile: state.mine });
-      if (url.pathname === `${base}/mine/vote` && method === 'PUT') {
+        return json({
+          profile: isAcousticGuitar(state.guitar.guitarType)
+            ? state.mine
+            : null,
+          hasStoredVote: soundProfileTraits.some(
+            ({ key }) => state.mine?.[key] != null,
+          ),
+        });
+      if (url.pathname === `${base}/mine/vote` && method === 'PATCH') {
         if (state.failure === 'offline')
           throw new TypeError('Network unavailable.');
         if (state.failure === 'server') return json('Save failed', 500);
@@ -146,7 +160,7 @@ function mockApi(profiles: SoundProfileVote[] = []) {
     fetch,
     writes: () =>
       fetch.mock.calls.filter(([, options]) =>
-        ['PUT', 'DELETE'].includes(options?.method ?? ''),
+        ['PATCH', 'PUT', 'DELETE'].includes(options?.method ?? ''),
       ),
   };
 }
@@ -166,6 +180,80 @@ async function editor() {
 }
 
 describe('guitar sound profiles', () => {
+  it.each([
+    GuitarType.SolidBodyElectric,
+    GuitarType.HollowOrSemiHollowElectric,
+  ])(
+    'keeps removal available without sound voting or aggregate requests for electric type %s',
+    async (guitarType) => {
+      setCurrentUser(sessionUser());
+      queryClient.setQueryData(['contribution-permissions', 1], {
+        canEdit: true,
+        canVote: false,
+        canReview: true,
+        editingPaused: false,
+        reviewsPaused: false,
+        isModerator: false,
+      });
+      const api = mockApi();
+      api.state.guitar = guitarSchema.parse({
+        ...guitar,
+        guitarType,
+        bodyConstruction:
+          guitarType === GuitarType.HollowOrSemiHollowElectric ? 2 : null,
+      });
+      api.state.mine = profile({ tone: 4, review: 'Stored review' });
+      const user = userEvent.setup();
+      renderGuitar();
+      await user.click(
+        await screen.findByRole('button', { name: 'Remove my vote' }),
+      );
+      expect(
+        screen.queryByRole('button', { name: 'Vote' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'SP Votes' }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Write a review' }),
+      ).toBeVisible();
+      expect(
+        api.fetch.mock.calls.some(([input]) =>
+          /sound-profiles(\/summary)?$/.test(
+            new URL(requestUrl(input)).pathname,
+          ),
+        ),
+      ).toBe(false);
+      await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'Remove my vote' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(api.writes()).toHaveLength(1);
+      expect(api.writes()[0]?.[1]?.method).toBe('DELETE');
+    },
+  );
+
+  it('shows an electric review without rating data from a stored vote', async () => {
+    const api = mockApi([
+      profile({ userId: 2, tone: 9, review: 'Electric guitar review' }),
+    ]);
+    api.state.guitar = guitarSchema.parse({
+      ...guitar,
+      guitarType: GuitarType.SolidBodyElectric,
+    });
+    renderGuitar('/guitars/7/reviews/2');
+    expect(await screen.findByText('Electric guitar review')).toBeVisible();
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(
+      api.fetch.mock.calls.some(([input]) =>
+        requestUrl(input).includes('/sound-profiles'),
+      ),
+    ).toBe(false);
+  });
+
   it.each([true, false])(
     'opens the review editor directly from details with signed-in=%s and retains the sign-in destination',
     async (signedIn) => {
@@ -366,10 +454,10 @@ describe('guitar sound profiles', () => {
     expect(api.writes()).toHaveLength(1);
     const [input, options] = api.writes()[0]!;
     expect(requestUrl(input)).toMatch(/\/sound-profiles\/mine\/vote$/);
-    expect(options?.method).toBe('PUT');
+    expect(options?.method).toBe('PATCH');
     expect(requestBody(options)).toEqual({
-      ...emptySoundProfile,
       tone: 5,
+      sustain: null,
       fullness: 10,
       acousticVolume: 0,
     });
@@ -425,8 +513,8 @@ describe('guitar sound profiles', () => {
         ).toHaveAttribute('aria-valuenow', '0');
         expect(api.writes()).toHaveLength(2);
         expect(requestBody(api.writes()[1]?.[1])).toEqual({
-          ...emptySoundProfile,
           tone: 5,
+          sustain: null,
         });
       } finally {
         act(() => onlineManager.setOnline(true));
@@ -443,6 +531,9 @@ describe('guitar sound profiles', () => {
     api.state.pendingSave = pending.promise;
     renderGuitar();
     let form = await editor();
+    fireEvent.change(within(form).getByRole('slider', { name: 'Attack' }), {
+      target: { value: '4' },
+    });
     await user.click(
       within(form).getByRole('button', { name: 'Save sound profile' }),
     );

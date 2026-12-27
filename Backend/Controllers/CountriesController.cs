@@ -10,8 +10,8 @@ public class CountriesController(ICountryService countriesService) : BaseApiCont
   [AllowAnonymous]
   [HttpGet]
   [ProducesResponseType(200)]
-  public async Task<IActionResult> GetAll()
-    => Ok(await countriesService.GetAllAsync());
+  public async Task<IActionResult> GetAll([FromQuery] string? name, [FromQuery] string? id)
+    => Ok(await countriesService.GetAllAsync(name, id));
 
   [AllowAnonymous]
   [HttpGet("{id}")]

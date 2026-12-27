@@ -1,3 +1,10 @@
+import {
+  GuitarType,
+  hasResonantBody,
+  isAcousticGuitar,
+  type GuitarType as GuitarTypeValue,
+} from '../types/specifications';
+
 export const guitarMaterialFields = [
   { key: 'fingerboardMaterial', options: 'materials' },
   {
@@ -39,4 +46,20 @@ export const guitarMaterialFields = [
   { key: 'saddleMaterial', options: 'materials' },
   { key: 'nutMaterial', options: 'materials' },
   { key: 'bridgePinMaterial', options: 'materials' },
+  { key: 'bodyMaterial', options: 'materials' },
 ] as const;
+
+export function isGuitarMaterialApplicable(
+  key: (typeof guitarMaterialFields)[number]['key'],
+  type: GuitarTypeValue | undefined,
+) {
+  if (key === 'bodyMaterial') return type === GuitarType.SolidBodyElectric;
+  if (
+    key.startsWith('topMaterial') ||
+    key.startsWith('backMaterial') ||
+    key.startsWith('sidesMaterial')
+  )
+    return hasResonantBody(type);
+  if (key === 'bridgePinMaterial') return isAcousticGuitar(type);
+  return true;
+}

@@ -11,6 +11,7 @@ import { guitaristDefinition } from '@/features/guitarists/components/guitarist-
 import { GuitaristForm } from '@/features/guitarists/components/guitarist-form';
 import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
 import { GuitarForm } from '@/features/guitars/components/guitar-form';
+import { GuitarType } from '@/features/guitars/types/specifications';
 import { luthierDefinition } from '@/features/luthiers/components/luthier-definition';
 import { LuthierForm } from '@/features/luthiers/components/luthier-form';
 import { queryClient } from '@/lib/react-query';
@@ -30,6 +31,7 @@ import { renderRoute } from '@/testing/render';
 
 const current = {
   ...guitar,
+  guitarType: GuitarType.SolidBodyElectric,
   baseRevisionId: 30,
   hasGuitars: false,
   gender: null,
@@ -55,16 +57,30 @@ const historical = {
   numberOfStrings: 12,
   pickups: [
     {
-      id: 8,
-      brand: { id: 17, name: 'Fishman' },
-      name: 'Rare Earth',
-      type: 'Magnetic',
+      ordinal: 0,
+      pickup: {
+        id: 8,
+        brand: { id: 17, name: 'Fishman' },
+        name: 'Rare Earth',
+        sensingTechnologies: [1],
+        magneticCoilConstruction: 1,
+        powerRequirement: 1,
+      },
+      pickupText: null,
+      position: 5,
     },
     {
-      id: 9,
-      brand: { id: 18, name: 'LR Baggs' },
-      name: 'Element',
-      type: 'Piezo',
+      ordinal: 1,
+      pickup: {
+        id: 9,
+        brand: { id: 18, name: 'LR Baggs' },
+        name: 'Element',
+        sensingTechnologies: [2],
+        magneticCoilConstruction: null,
+        powerRequirement: 2,
+      },
+      pickupText: null,
+      position: 4,
     },
   ],
   stringSet: {
@@ -73,6 +89,11 @@ const historical = {
     brand: { id: 19, name: "D'Addario" },
     gauge: 'Light (.012-.053)',
     wrapMaterial: 'Phosphor Bronze',
+  },
+  tunerMachineHead: {
+    id: 6,
+    name: '510',
+    brand: { id: 20, name: 'Gotoh' },
   },
   scaleLength: 632.46,
   isLeftHanded: false,
@@ -109,8 +130,12 @@ const editors = [
       brandId: null,
       luthierId: null,
       numberOfStrings: 12,
-      pickupIds: [8, 9],
+      pickups: [
+        { pickupId: 8, pickupText: null, position: 5 },
+        { pickupId: 9, pickupText: null, position: 4 },
+      ],
       stringSetId: 4,
+      tunerMachineHeadId: 6,
       scaleLength: 632.46,
       isLeftHanded: false,
     },
@@ -160,7 +185,6 @@ describe('reverting historical revisions', () => {
   beforeEach(() => {
     setCurrentUser(sessionUser());
     queryClient.setQueryData(['guitar-specifications'], specificationOptions);
-    queryClient.setQueryData(['countries', 'lookup'], [historical.country]);
   });
 
   it.each(editors)(
@@ -200,6 +224,10 @@ describe('reverting historical revisions', () => {
       );
       const summary = screen.getByRole('textbox', { name: 'Edit summary' });
       expect(summary).toHaveValue('Revert to version 1');
+      if (resource === 'guitars')
+        expect(
+          screen.getByRole('combobox', { name: 'Guitar type' }),
+        ).toHaveValue(String(GuitarType.Acoustic));
       expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
       await user.clear(summary);
       await user.type(summary, 'Restore the documented original values');

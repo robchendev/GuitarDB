@@ -72,6 +72,9 @@ describe('material filter picker', () => {
       const trigger = screen.getByRole('button', { name: 'Add field' });
       await user.click(trigger);
       const dialog = screen.getByRole('dialog', { name: 'Add field' });
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Materials' }),
+      );
       const category =
         options === 'materials' ? 'Material' : 'Construction / Grade';
       await user.click(within(dialog).getByRole('button', { name: category }));

@@ -12,6 +12,7 @@ import { soundProfileTraits } from '@/lib/sound-profile/traits';
 import {
   emptySoundProfile,
   soundProfileValuesSchema,
+  type SoundProfileTrait,
   type SoundProfileValues,
 } from '@/lib/sound-profile/values';
 
@@ -38,12 +39,16 @@ export function SoundProfileEditor({
   onDone: () => void;
 }) {
   const draftKey = `${guitarId}:${userId}`;
+  const draft = drafts.get(draftKey);
+  const [editedTraits, setEditedTraits] = useState<SoundProfileTrait[]>(
+    () => draft?.editedTraits ?? [],
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { control, getValues, setFocus, handleSubmit, reset } =
     useForm<SoundProfileValues>({
       resolver: zodResolver(soundProfileValuesSchema),
       defaultValues: soundProfileValuesSchema.parse(
-        drafts.get(draftKey) ?? profile ?? emptySoundProfile,
+        draft?.values ?? profile ?? emptySoundProfile,
       ),
     });
   const values = useWatch({ control });
@@ -72,14 +77,10 @@ export function SoundProfileEditor({
       aria-busy={busy}
       onSubmit={(event) => {
         void handleSubmit((input) => {
-          if (busy || votingBlocked || (!hasAnswer && !hasSavedVote)) return;
-          if (Object.values(input).every((value) => value === null)) {
-            remove.mutate(undefined, {
-              onSuccess: () => finish(emptySoundProfile, 'Vote removed.'),
-            });
-            return;
-          }
-          save.mutate(input, {
+          if (busy || votingBlocked || editedTraits.length === 0) return;
+          const patch: Partial<SoundProfileValues> = {};
+          for (const trait of editedTraits) patch[trait] = input[trait];
+          save.mutate(patch, {
             onSuccess: () => finish(input, 'Sound profile saved.'),
           });
         })(event);
@@ -95,16 +96,27 @@ export function SoundProfileEditor({
       <SoundProfileTraitInputs
         control={control}
         disabled={busy || votingBlocked}
-        onChange={() => drafts.set(draftKey, { ...getValues() })}
+        onChange={(trait) => {
+          const edited = editedTraits.includes(trait)
+            ? editedTraits
+            : [...editedTraits, trait];
+          setEditedTraits(edited);
+          drafts.set(draftKey, {
+            values: { ...getValues() },
+            editedTraits: edited,
+          });
+        }}
       />
       <fieldset disabled={busy} className={styles.fields}>
         <legend className={traitStyles.visuallyHidden}>Vote actions</legend>
-        {!hasAnswer && !hasSavedVote && <p>Rate at least one trait.</p>}
+        {!hasAnswer && !hasSavedVote && editedTraits.length === 0 && (
+          <p>Rate at least one trait.</p>
+        )}
         <div className={styles.actions}>
           <button
             className={actions.primary}
             type="submit"
-            disabled={votingBlocked || (!hasAnswer && !hasSavedVote)}
+            disabled={votingBlocked || editedTraits.length === 0}
           >
             {save.isPending ? 'Saving...' : 'Save sound profile'}
           </button>

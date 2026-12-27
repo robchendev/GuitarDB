@@ -1,10 +1,9 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { json, page, requestUrl, revision } from '@/testing/fixtures';
+import { guitar, json, page, requestUrl, revision } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 import { EntityHistory } from '@/components/entities/entity-history';
-
 import { guitarDefinition } from './guitar-definition';
 
 describe('public guitar history', () => {
@@ -13,7 +12,13 @@ describe('public guitar history', () => {
       { ...revision, parentRevisionId: 10, version: 2, status: 'Committed' },
     ]);
     response.headers.set('Guitar-Name', 'Named "guitar"');
-    vi.mocked(fetch).mockResolvedValue(response);
+    vi.mocked(fetch).mockImplementation((input) =>
+      Promise.resolve(
+        requestUrl(input).endsWith('/guitars/7')
+          ? json(guitar)
+          : response.clone(),
+      ),
+    );
     renderRoute(
       <EntityHistory entity={guitarDefinition} />,
       '/guitars/7/revisions',
@@ -28,13 +33,18 @@ describe('public guitar history', () => {
       'href',
       '/guitars/7/revisions/11/10',
     );
-    expect(requestUrl(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
-      'page=1&pageSize=20',
-    );
+    const history = vi
+      .mocked(fetch)
+      .mock.calls.find(([input]) => requestUrl(input).includes('/revisions?'));
+    expect(requestUrl(history?.[0])).toContain('page=1&pageSize=20');
   });
 
   it('reports a missing entity-name header rather than presenting unnamed history as success', async () => {
-    vi.mocked(fetch).mockResolvedValue(page([]));
+    vi.mocked(fetch).mockImplementation((input) =>
+      Promise.resolve(
+        requestUrl(input).endsWith('/guitars/7') ? json(guitar) : page([]),
+      ),
+    );
     renderRoute(
       <EntityHistory entity={guitarDefinition} />,
       '/guitars/7/revisions',
@@ -46,7 +56,13 @@ describe('public guitar history', () => {
   });
 
   it('surfaces server failures without rendering history', async () => {
-    vi.mocked(fetch).mockResolvedValue(json('Guitar ID does not exist', 400));
+    vi.mocked(fetch).mockImplementation((input) =>
+      Promise.resolve(
+        requestUrl(input).endsWith('/guitars/7')
+          ? json(guitar)
+          : json('Guitar ID does not exist', 400),
+      ),
+    );
     renderRoute(
       <EntityHistory entity={guitarDefinition} />,
       '/guitars/7/revisions',

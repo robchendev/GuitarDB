@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { guitarMaterials } from '@/testing/fixtures';
+import { guitar } from '@/testing/fixtures';
 
 import type { GuitarRevision } from '../types/revisions';
 import { EntityRevisionView } from '@/components/entities/entity-revision-view';
@@ -8,7 +8,7 @@ import { EntityRevisionView } from '@/components/entities/entity-revision-view';
 import { guitarDefinition } from './guitar-definition';
 
 const initial: GuitarRevision = {
-  ...guitarMaterials,
+  ...guitar,
   id: 11,
   guitarId: null,
   name: 'Stage Acoustic',
@@ -17,7 +17,6 @@ const initial: GuitarRevision = {
     'A steel-string acoustic with a spruce top and a cutaway body.\n\nThe satin-finished neck provides access to the upper frets.',
   luthier: { id: 1, name: 'River Workshop' },
   country: { id: 'US', name: 'United States' },
-  guitarType: null,
   guitarBodyShape: null,
   guitarBracingType: null,
   numberOfStrings: null,

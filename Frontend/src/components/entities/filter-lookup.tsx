@@ -13,7 +13,7 @@ import type {
 import styles from './filter-tree-search.module.css';
 
 export function FilterLookup({
-  definition: { label, Options, valueType, showIds = true },
+  definition: { label, Options, valueType, values, showIds = true },
   value,
   onChange,
   onDismiss,
@@ -49,6 +49,75 @@ export function FilterLookup({
     document.addEventListener('pointerdown', dismissOutside);
     return () => document.removeEventListener('pointerdown', dismissOutside);
   }, [close, open]);
+
+  if (valueType === 'boolean') {
+    return (
+      <label>
+        {label}
+        <select
+          value={value === null ? '' : String(value)}
+          onChange={(event) => {
+            if (event.currentTarget.value)
+              onChange(event.currentTarget.value === 'true');
+          }}
+        >
+          <option value="">—</option>
+          {values?.map(({ id, name }) => (
+            <option key={String(id)} value={String(id)}>
+              {name}
+            </option>
+          ))}
+        </select>
+        {value !== null && (
+          <button
+            type="button"
+            className={actions.secondary}
+            aria-label={`Clear ${label.toLowerCase()} filter`}
+            onClick={() => onChange(null)}
+          >
+            <MdClose aria-hidden="true" />
+          </button>
+        )}
+      </label>
+    );
+  }
+  if (valueType === 'number' || valueType === 'integer') {
+    return (
+      <label>
+        {label}
+        <input
+          key={String(value)}
+          type="number"
+          min="0"
+          step={valueType === 'integer' ? '1' : 'any'}
+          defaultValue={typeof value === 'number' ? value : ''}
+          onBlur={(event) => {
+            if (!event.currentTarget.value) {
+              onChange(null);
+              return;
+            }
+            const number = event.currentTarget.valueAsNumber;
+            if (
+              Number.isFinite(number) &&
+              number >= 0 &&
+              (valueType !== 'integer' || Number.isInteger(number))
+            )
+              onChange(number);
+          }}
+        />
+        {value !== null && (
+          <button
+            type="button"
+            className={actions.secondary}
+            aria-label={`Clear ${label.toLowerCase()} filter`}
+            onClick={() => onChange(null)}
+          >
+            <MdClose aria-hidden="true" />
+          </button>
+        )}
+      </label>
+    );
+  }
 
   if (valueType === 'date') {
     return (

@@ -40,6 +40,9 @@ export function GuitarCatalogField({
               requiresMaterial ? 'Select a material first' : 'Not specified'
             }
             label={label}
+            showIds={
+              name !== 'guitarBodyShapeId' && name !== 'guitarBracingTypeId'
+            }
             staticLabel
             plural="matches"
             name={field.name}

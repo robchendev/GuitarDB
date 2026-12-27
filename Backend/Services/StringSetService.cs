@@ -17,7 +17,7 @@ public class StringSetService(
   ILogger<StringSetService> logger
 ) : IStringSetService
 {
-  public Task<PagedList<StringSetDto>> GetAllAsync(EntityDirectoryParams parameters)
+  public Task<PagedList<StringSetDto>> GetAllAsync(StringSetSearchParams parameters)
     => repository.GetAllAsync(parameters);
 
   public async Task<ServiceResult<StringSetDto>> GetByIdAsync(int id)

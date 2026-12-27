@@ -3,10 +3,12 @@ using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Entities.Revision;
+using Backend.Enums;
 using Backend.Interfaces.Repository;
 using Backend.Services.RevisionContent;
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using System.Text.Json;
 
 namespace Backend.Tests.Services;
 
@@ -22,8 +24,39 @@ public sealed class GuitarRevisionContentTests : IDisposable
 
   public void Dispose() => context.Dispose();
 
-  private static GuitarCreateRevisionDto Input(string? description = "Original")
+  private static AcousticGuitarCreateRevisionDto Input(string? description = "Original")
     => new() { Name = "Model", Description = description, CountryId = "US", LuthierId = 4, Comment = "New explanation" };
+
+  [Theory]
+  [InlineData("""{"name":"Missing guitar type","comment":"Invalid"}""")]
+  [InlineData("""{"guitarType":0,"name":"Unsupported type","comment":"Invalid"}""")]
+  [InlineData("""{"guitarType":3,"topMaterialId":1,"name":"Invalid specification","comment":"Invalid"}""")]
+  [InlineData("""{"guitarType":1,"guitarType":3,"name":"Duplicate type","comment":"Invalid"}""")]
+  public void Invalid_discriminated_inputs_are_json_validation_errors(string json)
+    => Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<GuitarCreateRevisionDto>(json,
+      new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+  [Theory]
+  [InlineData(GuitarType.Acoustic)]
+  [InlineData(GuitarType.Classical)]
+  [InlineData(GuitarType.SolidBodyElectric)]
+  [InlineData(GuitarType.HollowOrSemiHollowElectric)]
+  public void Common_materials_and_electronics_round_trip_through_typed_inputs_snapshots_and_live_content(GuitarType type)
+  {
+    var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    var json = $$"""{"name":"Shared specifications","comment":"Document shared specifications","bridgeMaterialId":4,"saddleMaterialId":5,"supportsCoilSplitting":true,"supportsCoilTapping":false,"guitarType":{{(int)type}}}""";
+    var input = JsonSerializer.Deserialize<GuitarCreateRevisionDto>(json, options)!;
+    var snapshot = Content.CreateSnapshot(11, null, input);
+    var live = Content.CreateEntity(snapshot);
+    Assert.Equal(4, live.BridgeMaterialId);
+    Assert.Equal(5, live.SaddleMaterialId);
+    Assert.True(live.SupportsCoilSplitting);
+    Assert.False(live.SupportsCoilTapping);
+    var serialized = JsonSerializer.Serialize(input, options);
+    var restored = JsonSerializer.Deserialize<GuitarCreateRevisionDto>(serialized, options)!;
+    Assert.False(Content.HasChanges(live, restored));
+    Assert.False(Content.HasChanges(snapshot, restored));
+  }
 
   [Theory]
   [InlineData(null, " \r\n\t ")]
@@ -31,8 +64,8 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [InlineData("Original", "Original")]
   public void Equivalent_descriptions_are_not_content_changes(string? stored, string? submitted)
   {
-    var entity = new Guitar { Name = "Model", Description = stored, CountryId = "US", LuthierId = 4 };
-    var snapshot = new GuitarRevision(11) { Name = "Model", Description = stored, CountryId = "US", LuthierId = 4 };
+    var entity = new Guitar { GuitarType = GuitarType.Acoustic, Name = "Model", Description = stored, CountryId = "US", LuthierId = 4 };
+    var snapshot = new AcousticGuitarRevision(11) { Name = "Model", Description = stored, CountryId = "US", LuthierId = 4 };
     Assert.False(Content.HasChanges(entity, Input(submitted)));
     Assert.False(Content.HasChanges(snapshot, Input(submitted)));
   }
@@ -48,8 +81,8 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [InlineData("clear-brand")]
   public void Actual_content_and_relationship_changes_are_detected_for_entity_and_snapshot(string field)
   {
-    var entity = new Guitar { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
-    var snapshot = new GuitarRevision(11) { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
+    var entity = new Guitar { GuitarType = GuitarType.Acoustic, Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
+    var snapshot = new AcousticGuitarRevision(11) { Name = "Model", Description = "Original", CountryId = "US", LuthierId = 4 };
     var input = Input();
     entity.BrandId = snapshot.BrandId = input.BrandId = 3;
     switch (field)
@@ -70,7 +103,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [Fact]
   public void Snapshot_mapping_captures_the_proposed_brand_without_mutating_the_entity()
   {
-    var entity = new Guitar { Id = 8, Name = "Unchanged entity", Description = "Original", BrandId = 3, CountryId = "US", LuthierId = 4 };
+    var entity = new Guitar { GuitarType = GuitarType.Acoustic, Id = 8, Name = "Unchanged entity", Description = "Original", BrandId = 3, CountryId = "US", LuthierId = 4 };
     var input = Input(" \r\n ");
     input.Name = "Edited model";
     input.BrandId = 5;
@@ -104,7 +137,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
   [InlineData(null)]
   public void Editing_and_applying_content_update_brand_specifications_and_materials(int? brandId)
   {
-    var snapshot = new GuitarRevision(11) { GuitarId = 8, BrandId = 3, NumberOfStrings = 6, TopMaterialId = 6 };
+    var snapshot = new AcousticGuitarRevision(11) { GuitarId = 8, BrandId = 3, NumberOfStrings = 6, TopMaterialId = 6 };
     var input = Input("  Preserve significant whitespace  ");
     input.CountryId = null;
     input.LuthierId = null;
@@ -116,7 +149,7 @@ public sealed class GuitarRevisionContentTests : IDisposable
     input.TopMaterialId = 8;
     Content.UpdateSnapshot(snapshot, input);
     Assert.Equal("Model", snapshot.Name);
-    Assert.Equal(input.Description, snapshot.Description);
+    Assert.Equal("Preserve significant whitespace", snapshot.Description);
     Assert.Null(snapshot.CountryId);
     Assert.Null(snapshot.LuthierId);
     Assert.Equal(8, snapshot.GuitarId);
@@ -126,11 +159,11 @@ public sealed class GuitarRevisionContentTests : IDisposable
     Assert.Equal(650.123m, snapshot.ScaleLength);
     Assert.False(snapshot.IsLeftHanded);
     Assert.Equal(8, snapshot.TopMaterialId);
-    var target = new Guitar { Id = 8, BrandId = 9, NumberOfStrings = 7, TopMaterialId = 7, CountryId = "US", LuthierId = 4 };
+    var target = new Guitar { GuitarType = GuitarType.Acoustic, Id = 8, BrandId = 9, NumberOfStrings = 7, TopMaterialId = 7, CountryId = "US", LuthierId = 4 };
     Content.Apply(snapshot, target);
     Content.Link(snapshot, target);
     Assert.Equal("Model", target.Name);
-    Assert.Equal(input.Description, target.Description);
+    Assert.Equal("Preserve significant whitespace", target.Description);
     Assert.Null(target.CountryId);
     Assert.Null(target.LuthierId);
     Assert.Equal(brandId, target.BrandId);
@@ -157,8 +190,8 @@ public sealed class GuitarRevisionContentTests : IDisposable
     guitars.Setup(r => r.ExistsAsync(It.Is<GuitarExistsParams>(p =>
       p.Name == input.Name && p.BrandId == brandId && p.LuthierId == 4 && p.ExcludeId == 8))).ReturnsAsync(false);
     luthiers.Setup(r => r.ExistsByIdAsync(4)).ReturnsAsync(true);
-    Assert.Null(await Content.ValidateAsync(input, new Guitar { Id = 8, BrandId = 99 }));
-    Assert.Null(await Content.ValidateCommitAsync(new GuitarRevision(11)
+    Assert.Null(await Content.ValidateAsync(input, new Guitar { GuitarType = GuitarType.Acoustic, Id = 8, BrandId = 99 }));
+    Assert.Null(await Content.ValidateCommitAsync(new AcousticGuitarRevision(11)
     {
       GuitarId = 8,
       Name = input.Name,

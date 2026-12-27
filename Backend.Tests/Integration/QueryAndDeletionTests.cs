@@ -52,7 +52,7 @@ public sealed class QueryAndDeletionTests : ApiTest
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
       foreach (var field in fields)
       {
-        var guitar = new Guitar { Name = field };
+        var guitar = new Guitar { GuitarType = GuitarType.Acoustic, Name = field };
         db.Guitars.Add(guitar);
         var property = char.ToUpperInvariant(field[0]) + field[1..];
         db.Entry(guitar).Property(property).CurrentValue = Value(field);
@@ -60,7 +60,7 @@ public sealed class QueryAndDeletionTests : ApiTest
           db.Entry(guitar).Property(property.Replace("ConstructionGrade", "")).CurrentValue = other.Id;
         matches.Add(field, guitar);
       }
-      db.Guitars.Add(new Guitar { Name = "No materials" });
+      db.Guitars.Add(new Guitar { GuitarType = GuitarType.Acoustic, Name = "No materials" });
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
     foreach (var field in fields)
@@ -96,15 +96,15 @@ public sealed class QueryAndDeletionTests : ApiTest
     var luthier = new Luthier { Name = "Independent Builder" };
     Guitar[] guitars =
     [
-      new() { Name = "Projection both", Brand = brand, Luthier = luthier },
-      new() { Name = "Projection brand", Brand = brand },
-      new() { Name = "Projection luthier", Luthier = luthier },
-      new() { Name = "Projection neither" }
+      new() { GuitarType = GuitarType.Acoustic, Name = "Projection both", Brand = brand, Luthier = luthier },
+      new() { GuitarType = GuitarType.Acoustic, Name = "Projection brand", Brand = brand },
+      new() { GuitarType = GuitarType.Acoustic, Name = "Projection luthier", Luthier = luthier },
+      new() { GuitarType = GuitarType.Acoustic, Name = "Projection neither" }
     ];
     await InDatabase(async db =>
     {
       db.Guitars.AddRange(guitars);
-      db.Guitars.Add(new Guitar { Name = "Unrelated", Brand = brand, Luthier = luthier });
+      db.Guitars.Add(new Guitar { GuitarType = GuitarType.Acoustic, Name = "Unrelated", Brand = brand, Luthier = luthier });
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
 

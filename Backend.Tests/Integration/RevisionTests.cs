@@ -23,6 +23,7 @@ public sealed class RevisionTests : ApiTest
     var id = first.GetProperty(key).GetInt32();
     var updated = await Submit(author, type, new
     {
+      guitarType = GuitarType.Acoustic,
       name = "Changed name",
       description = "Changed description",
       comment = "Explain update",
@@ -41,6 +42,7 @@ public sealed class RevisionTests : ApiTest
       Content(), Ct), HttpStatusCode.NotFound);
     await Status(await author.PostAsJsonAsync($"/api/{type}/{id}/revisions", new
     {
+      guitarType = GuitarType.Acoustic,
       name = "Stale edit",
       comment = "Stale update",
       baseRevisionId = first.GetProperty("id").GetInt32()
@@ -142,13 +144,14 @@ public sealed class RevisionTests : ApiTest
     using var author = await Member();
     await Status(await author.PostAsJsonAsync($"/api/{type}", new
     {
+      guitarType = GuitarType.Acoustic,
       name = "Invalid country",
       comment = "Invalid",
       countryId = "ZZ"
     }, Ct), HttpStatusCode.BadRequest);
     await InDatabase(async db => Assert.Equal(0, await db.RevisionMetadatas.CountAsync(Ct)));
     await Status(await author.PostAsJsonAsync($"/api/{type}",
-      new { name = "", comment = "Invalid" }, Ct), HttpStatusCode.BadRequest);
+      new { guitarType = GuitarType.Acoustic, name = "", comment = "Invalid" }, Ct), HttpStatusCode.BadRequest);
   }
 
   private static CancellationToken Ct => TestContext.Current.CancellationToken;

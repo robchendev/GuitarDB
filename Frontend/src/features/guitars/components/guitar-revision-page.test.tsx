@@ -8,6 +8,7 @@ import { readableDate } from '@/utils/dates';
 import { EntityRevision } from '@/components/entities/entity-revision';
 
 import { guitarDefinition } from './guitar-definition';
+import { GuitarType, PickupPosition } from '../types/specifications';
 
 const us = { id: 'US', name: 'United States' };
 const ca = { id: 'CA', name: 'Canada' };
@@ -211,5 +212,111 @@ describe('revision comparison views', () => {
     );
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows both construction snapshots and complete reordered pickup sequences across a type change', async () => {
+    const pickup = {
+      id: 8,
+      name: 'Shared model',
+      brand: null,
+      sensingTechnologies: [1],
+      magneticCoilConstruction: 2,
+      powerRequirement: 1,
+    };
+    const beforePickups = [
+      { ordinal: 0, pickup, pickupText: null, position: PickupPosition.Neck },
+      {
+        ordinal: 1,
+        pickup: null,
+        pickupText: 'Custom pickup',
+        position: PickupPosition.Contact,
+      },
+      { ordinal: 2, pickup, pickupText: null, position: PickupPosition.Bridge },
+    ];
+    const afterPickups = [
+      { ...beforePickups[2], ordinal: 0 },
+      { ...beforePickups[0], ordinal: 1 },
+      { ...beforePickups[1], ordinal: 2 },
+    ];
+    const older = {
+      ...revision,
+      id: 10,
+      status: 'Committed',
+      version: 1,
+      topMaterial: { id: 3, name: 'Spruce' },
+      pickups: beforePickups,
+    };
+    const newer = {
+      ...revision,
+      parentRevisionId: 10,
+      guitarType: GuitarType.SolidBodyElectric,
+      bodyMaterial: { id: 4, name: 'Mahogany' },
+      pickups: afterPickups,
+    };
+    vi.mocked(fetch).mockImplementation((input) => {
+      const url = requestUrl(input);
+      if (url.includes('/diff'))
+        return Promise.resolve(
+          json({
+            entityId: 7,
+            rowVersion: 42,
+            changes: {
+              id: { old: 10, new: 11 },
+              version: { old: 1, new: null },
+              createdAt: { old: revision.createdAt, new: revision.createdAt },
+              createdBy: { old: 'Author', new: 'Author' },
+              comment: { old: revision.comment, new: revision.comment },
+              guitarType: {
+                old: GuitarType.Acoustic,
+                new: GuitarType.SolidBodyElectric,
+              },
+              topMaterial: { old: older.topMaterial, new: null },
+              bodyMaterial: { old: null, new: newer.bodyMaterial },
+              pickups: { old: beforePickups, new: afterPickups },
+            },
+          }),
+        );
+      return Promise.resolve(json(url.endsWith('/10') ? older : newer));
+    });
+    renderRoute(
+      <EntityRevision entity={guitarDefinition} />,
+      '/guitars/7/revisions/11',
+      '/guitars/:id/revisions/:revisionId1',
+    );
+    const table = await screen.findByRole('table', { name: 'Guitar revision' });
+    expect(
+      within(table).getByRole('row', { name: /^Guitar type / }),
+    ).toHaveTextContent('AcousticSolid-body electric');
+    const [previousTopMaterial, newTopMaterial] = within(
+      within(table).getByRole('row', { name: /^Top material / }),
+    ).getAllByRole('cell');
+    expect(previousTopMaterial).toHaveTextContent('Spruce');
+    expect(newTopMaterial).toHaveTextContent(/^$/);
+    const [previousBodyMaterial, newBodyMaterial] = within(
+      within(table).getByRole('row', { name: /^Body material / }),
+    ).getAllByRole('cell');
+    expect(previousBodyMaterial).toHaveTextContent(/^$/);
+    expect(newBodyMaterial).toHaveTextContent('Mahogany');
+    const cells = within(
+      within(table).getByRole('row', { name: /^Factory pickups / }),
+    ).getAllByRole('cell');
+    expect(
+      cells.map((cell) =>
+        within(cell)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ),
+    ).toEqual([
+      [
+        'Shared model (Magnetic) · Neck',
+        'Custom pickup · Contact',
+        'Shared model (Magnetic) · Bridge',
+      ],
+      [
+        'Shared model (Magnetic) · Bridge',
+        'Shared model (Magnetic) · Neck',
+        'Custom pickup · Contact',
+      ],
+    ]);
   });
 });

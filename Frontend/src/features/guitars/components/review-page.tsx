@@ -19,6 +19,7 @@ import { getGuitarQueryOptions } from '../api/get-guitar';
 import { getReviewQueryOptions } from '../api/get-review';
 import { useSetReviewVisibility } from '../api/set-review-visibility';
 import type { GuitarReview } from '../types/reviews';
+import { isAcousticGuitar } from '../types/specifications';
 
 import { DeleteSoundProfile } from './delete-sound-profile';
 import { guitarDefinition } from './guitar-definition';
@@ -94,7 +95,7 @@ export function ReviewPage({
           </div>
           <p className={styles.review}>{data.review}</p>
           {data.isHidden && <p>Hidden from public view.</p>}
-          {data.soundProfile && (
+          {data.soundProfile && isAcousticGuitar(guitar.data?.guitarType) && (
             <SoundProfileRatings
               profile={data.soundProfile}
               label={`Sound profile by ${author}`}

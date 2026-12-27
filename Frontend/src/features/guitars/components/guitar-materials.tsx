@@ -5,7 +5,10 @@ import { QueryFeedback } from '@/components/entities/query-feedback';
 import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
 
 import { guitarFieldLabels } from '../constants/field-labels';
-import { guitarMaterialFields } from '../constants/material-fields';
+import {
+  guitarMaterialFields,
+  isGuitarMaterialApplicable,
+} from '../constants/material-fields';
 import type { Values } from '../types/editor';
 import type { Guitar } from '../types/guitar';
 
@@ -25,12 +28,15 @@ export function GuitarMaterials({ initial }: { initial: Guitar | null }) {
   const { control, setValue } = useFormContext<Values>();
   const values = useWatch({ control });
   const result = useQuery(getSpecificationOptionsQueryOptions());
+  const applicableMaterialRows = materialRows.filter(({ key }) =>
+    isGuitarMaterialApplicable(key, values.guitarType),
+  );
   return (
     <fieldset className={styles.specifications}>
       <legend>Materials</legend>
       <QueryFeedback query={result} loading="Loading material options..." />
       <div className={styles.materials}>
-        {materialRows.map(({ key, constructionGrade }) => (
+        {applicableMaterialRows.map(({ key, constructionGrade }) => (
           <div className={styles.materialRow} key={key}>
             <GuitarCatalogField
               name={`${key}Id`}

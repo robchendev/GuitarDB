@@ -16,9 +16,9 @@ public class TutorialSearchParams : DirectorySearchParams<Tutorial>
   internal override IReadOnlyDictionary<string, FilterRule> FilterFields => Fields;
   private static readonly IReadOnlyDictionary<string, FilterRule> Fields = new Dictionary<string, FilterRule>
   {
-    ["tagId"] = FilterTreeQuery.ById("id"),
-    ["createdAfter"] = new("", value => value.ValueKind == JsonValueKind.String ? ReadDate(value.GetString()) : null),
-    ["createdBefore"] = new("", value => value.ValueKind == JsonValueKind.String ? ReadDate(value.GetString()) : null)
+    ["tagId"] = FilterTreeQuery.ById("id") with { EqualityOnly = true },
+    ["createdAfter"] = new(value => value.ValueKind == JsonValueKind.String ? ReadDate(value.GetString()) : null) { EqualityOnly = true },
+    ["createdBefore"] = new(value => value.ValueKind == JsonValueKind.String ? ReadDate(value.GetString()) : null) { EqualityOnly = true }
   };
 
   internal static DateTime? ReadDate(string? value)

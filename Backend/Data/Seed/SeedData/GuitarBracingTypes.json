@@ -4,5 +4,15 @@
   { "Name": "V" },
   { "Name": "X" },
   { "Name": "C-Class" },
-  { "Name": "Lattice" }
+  { "Name": "Lattice" },
+  { "Name": "Other" },
+  { "Name": "A" },
+  { "Name": "Double X" },
+  { "Name": "Falcate" },
+  { "Name": "Kasha" },
+  { "Name": "Parallel" },
+  { "Name": "Trestle" },
+  { "Name": "ML" },
+  { "Name": "Sound post" },
+  { "Name": "Fanned V-Class" }
 ]

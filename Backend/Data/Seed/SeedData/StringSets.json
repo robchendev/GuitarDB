@@ -38,5 +38,85 @@
     "Gauge": "Medium (.013-.056)",
     "Description": "Uncoated six-string acoustic guitar set.",
     "Comment": "Source: https://www.daddario.com/en-eu/products/ej17-phosphor-bronze-acoustic-guitar-strings-medium-13-56"
+  },
+  {
+    "BrandName": "D'Addario",
+    "Name": "XSAPB1253",
+    "WrapMaterial": "Phosphor Bronze",
+    "Gauge": "Light (.012-.053)",
+    "Description": "Six-string acoustic set with XS coating.",
+    "Comment": "Source: https://www.daddario.com/en-gb/products/xsapb1253-12-53-light-xs-phosphor-bronze-coated-acoustic-guitar-strings"
+  },
+  {
+    "BrandName": "D'Addario",
+    "Name": "XSAPB1356",
+    "WrapMaterial": "Phosphor Bronze",
+    "Gauge": "Medium (.013-.056)",
+    "Description": "Six-string acoustic set with XS coating.",
+    "Comment": "Source: https://www.daddario.com/en-eu/products/xsapb1356-13-56-medium-xs-phosphor-bronze-coated-acoustic-guitar-strings"
+  },
+  {
+    "BrandName": "Martin Guitars",
+    "Name": "MA550T",
+    "WrapMaterial": "Phosphor Bronze",
+    "Gauge": "Medium (.013-.056)",
+    "Description": "Authentic Acoustic Lifespan 2.0 treated acoustic guitar strings.",
+    "Comment": "Source: https://www.martinguitar.com/strings/acoustic/41Y18MA550T.html"
+  },
+  {
+    "BrandName": "Fender",
+    "Name": "Dura-Tone 880L",
+    "WrapMaterial": "80/20 Bronze",
+    "Gauge": "Light (.012-.052)",
+    "Description": "Coated six-string acoustic guitar set.",
+    "Comment": "Source: https://www.fender.com/products/dura-tone-880-coated-80-20-bronze-acoustic-guitar-strings"
+  },
+  {
+    "BrandName": "Fender",
+    "Name": "250L",
+    "WrapMaterial": "Nickel-Plated Steel",
+    "Gauge": "Light (.009-.042)",
+    "Description": "SuperSonic 250 six-string electric guitar set.",
+    "Comment": "Source: https://eu.fender.com/products/supersonic-250-nickel-plated-steel-guitar-strings"
+  },
+  {
+    "BrandName": "PRS",
+    "Name": "Classic Regular Light 10-46",
+    "WrapMaterial": "Nickel-Plated Steel",
+    "Gauge": "Regular Light (.010-.046)",
+    "Description": "Six-string electric guitar set with a high-carbon steel core.",
+    "Comment": "Source: https://us.prsaccessories.com/products/prs-10-46-electric-guitar-strings"
+  },
+  {
+    "BrandName": "D'Addario",
+    "Name": "EXL120",
+    "WrapMaterial": "Nickel-Plated Steel",
+    "Gauge": "Super Light (.009-.042)",
+    "Description": "XL roundwound six-string electric guitar set.",
+    "Comment": "Source: https://www.daddario.com/en-eu/products/exl120-xl-nickel-wound-electric-guitar-strings-super-light-09-42"
+  },
+  {
+    "BrandName": "D'Addario",
+    "Name": "EXL140",
+    "WrapMaterial": "Nickel-Plated Steel",
+    "Gauge": "Light Top/Heavy Bottom (.010-.052)",
+    "Description": "XL roundwound six-string electric guitar set.",
+    "Comment": "Source: https://www.daddario.com/en-eu/products/exl140-xl-nickel-wound-electric-guitar-strings-light-topheavy-bottom-10-52"
+  },
+  {
+    "BrandName": "Savarez",
+    "Name": "500CJ",
+    "WrapMaterial": "",
+    "Gauge": "High Tension",
+    "Description": "Cristal nylon trebles and Corum basses for classical guitar.",
+    "Comment": "Source: https://www.savarez.com/new-cristal-corum-high-tension-500cj"
+  },
+  {
+    "BrandName": "D'Addario",
+    "Name": "XTC44",
+    "WrapMaterial": "Silver-Plated Copper",
+    "Gauge": "Extra Hard Tension",
+    "Description": "XT-coated composite basses and Pro-Arte nylon trebles.",
+    "Comment": "Source: https://www.daddario.com/en-eu/products/xtc44-xt-classical-guitar-strings-silver-plated-copper-extra-hard-tension"
   }
 ]
