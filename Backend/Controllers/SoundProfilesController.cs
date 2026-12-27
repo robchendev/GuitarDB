@@ -29,8 +29,8 @@ public class SoundProfilesController(ISoundProfileService profiles) : Controller
     => (await profiles.GetMineAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), cancellationToken)).ToActionResult();
 
   [Authorize]
-  [HttpPut("mine/vote")]
-  public async Task<IActionResult> SaveVote(int guitarId, SoundProfileInput input, CancellationToken cancellationToken)
+  [HttpPatch("mine/vote")]
+  public async Task<IActionResult> SaveVote(int guitarId, SoundProfilePatchInput input, CancellationToken cancellationToken)
     => (await profiles.SaveVoteAsync(guitarId, UserClaimsUtils.GetUserIdOrNull(User), input, cancellationToken)).ToActionResult();
 
   [Authorize]

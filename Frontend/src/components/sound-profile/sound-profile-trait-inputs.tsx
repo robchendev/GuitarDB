@@ -6,7 +6,10 @@ import {
   getSoundProfileDisplayValue,
   soundProfileTraits,
 } from '@/lib/sound-profile/traits';
-import type { SoundProfileValues } from '@/lib/sound-profile/values';
+import type {
+  SoundProfileTrait,
+  SoundProfileValues,
+} from '@/lib/sound-profile/values';
 
 import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profile-traits.module.css';
@@ -18,7 +21,7 @@ export function SoundProfileTraitInputs({
 }: {
   control: Control<SoundProfileValues>;
   disabled?: boolean | undefined;
-  onChange?: () => void;
+  onChange?: (trait: SoundProfileTrait) => void;
 }) {
   const id = useId();
   return (
@@ -32,7 +35,7 @@ export function SoundProfileTraitInputs({
           render={({ field }) => {
             const change = (value: number | null) => {
               field.onChange(value);
-              onChange?.();
+              onChange?.(trait.key);
             };
             return (
               <SoundProfileTraitRow
@@ -52,7 +55,6 @@ export function SoundProfileTraitInputs({
                     className={styles.reset}
                     type="button"
                     aria-label={`Reset ${trait.label}`}
-                    disabled={field.value === null}
                     onClick={() => change(null)}
                   >
                     <MdRestartAlt aria-hidden="true" />

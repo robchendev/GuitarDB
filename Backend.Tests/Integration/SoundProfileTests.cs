@@ -46,7 +46,7 @@ public sealed class SoundProfileTests : ApiTest
       input["bodyConstruction"] = (int)GuitarBodyConstruction.Hollow;
     var snapshot = await Submit(author, "guitars", input);
     var guitarId = snapshot.GetProperty("guitarId").GetInt32();
-    await Status(await author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+    await Status(await author.PatchAsJsonAsync($"{Url(guitarId)}/mine/vote",
       new { tone = 7, guitarType = (int)GuitarType.Acoustic }, TestContext.Current.CancellationToken), expected);
     await InDatabase(async db => Assert.Equal(expected == HttpStatusCode.OK ? 1 : 0,
       await db.SoundProfileVotes.CountAsync(vote => vote.GuitarId == guitarId, TestContext.Current.CancellationToken)));
@@ -73,7 +73,7 @@ public sealed class SoundProfileTests : ApiTest
       baseRevisionId = acoustic.GetProperty("id").GetInt32(),
       comment = "Correct guitar type"
     }, guitarId);
-    await Status(await author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+    await Status(await author.PatchAsJsonAsync($"{Url(guitarId)}/mine/vote",
       new { tone = 9 }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await Status(await Anonymous.GetAsync($"{Url(guitarId)}/summary", TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     await Status(await Anonymous.GetAsync(Url(guitarId), TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
@@ -122,7 +122,7 @@ public sealed class SoundProfileTests : ApiTest
     });
     var guitarId = acoustic.GetProperty("guitarId").GetInt32();
     reads.PauseVoteInsert();
-    var vote = author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+    var vote = author.PatchAsJsonAsync($"{Url(guitarId)}/mine/vote",
       new { tone = 7 }, TestContext.Current.CancellationToken);
     await reads.VoteInsertReached.Task.WaitAsync(ConcurrentWriteTimeout, TestContext.Current.CancellationToken);
     try
@@ -141,7 +141,7 @@ public sealed class SoundProfileTests : ApiTest
     }
     using var response = await vote.WaitAsync(ConcurrentWriteTimeout, TestContext.Current.CancellationToken);
     Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.BadRequest });
-    await Status(await author.PutAsJsonAsync($"{Url(guitarId)}/mine/vote",
+    await Status(await author.PatchAsJsonAsync($"{Url(guitarId)}/mine/vote",
       new { tone = 9 }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     Assert.Null((await Read<MySoundProfileDto>(await author.GetAsync(
       $"{Url(guitarId)}/mine", TestContext.Current.CancellationToken))).Profile);
@@ -179,7 +179,7 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   [Fact]
-  public async Task Summary_uses_independent_counts_means_and_medians_and_replacement_preserves_null_and_zero()
+  public async Task Summary_uses_independent_counts_means_and_medians_and_partial_updates_preserve_other_traits()
   {
     var guitar = await Guitar();
     using var first = await Member("First");
@@ -204,18 +204,17 @@ public sealed class SoundProfileTests : ApiTest
     Assert.Equal(10, summary["tone"].Median);
     Assert.Equal(new(2, 5, 5), summary["sustain"]);
 
-    // Omitted traits clear the prior answers; they do not become midpoint votes.
     await Save(first, guitar, new { tone = 5 });
     var mine = (await Read<MySoundProfileDto>(await first.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     Assert.Equal((short)5, mine.Tone);
-    Assert.Null(mine.Sustain);
-    Assert.Null(mine.Attack);
+    Assert.Equal((short)0, mine.Sustain);
+    Assert.Equal((short)10, mine.Attack);
     summary = await Summary(guitar);
     Assert.Equal(3, summary["tone"].Count);
     Assert.Equal(25d / 3, summary["tone"].Average);
     Assert.Equal(10, summary["tone"].Median);
-    Assert.Equal(new(1, 10, 10), summary["sustain"]);
-    Assert.All(traits.Skip(2), trait => Assert.Equal(new(0, null, null), summary[trait]));
+    Assert.Equal(new(2, 5, 5), summary["sustain"]);
+    Assert.All(traits.Skip(2), trait => Assert.Equal(single[trait], summary[trait]));
 
     await Status(await first.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.NoContent);
     Assert.Equal(new(2, 10, 10), (await Summary(guitar))["tone"]);
@@ -274,24 +273,24 @@ public sealed class SoundProfileTests : ApiTest
   {
     var guitar = await Guitar();
     using var author = await Member();
-    await Status(await Anonymous.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 1 }, TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
+    await Status(await Anonymous.PatchAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 1 }, TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     await Status(await Anonymous.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     await Status(await Anonymous.DeleteAsync($"{Url(guitar)}/mine/vote", TestContext.Current.CancellationToken), HttpStatusCode.Unauthorized);
     await Save(author, guitar, new { tone = 0, userId = int.MaxValue, username = "Impersonated" });
     foreach (var trait in traits)
     {
       foreach (var invalid in new object[] { -1, 11, 0.5 })
-        await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/vote",
+        await Status(await author.PatchAsJsonAsync($"{Url(guitar)}/mine/vote",
           new Dictionary<string, object> { [trait] = invalid }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     }
-    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
+    await Status(await author.PatchAsJsonAsync($"{Url(guitar)}/mine/vote", new { }, TestContext.Current.CancellationToken), HttpStatusCode.BadRequest);
     var profile = (await Read<MySoundProfileDto>(await author.GetAsync($"{Url(guitar)}/mine", TestContext.Current.CancellationToken))).Profile!;
     Assert.Equal("Author", profile.Username);
     Assert.Equal((short)0, profile.Tone);
     Assert.Equal(new(1, 0, 0), (await Summary(guitar))["tone"]);
     foreach (var suffix in new[] { "", "/summary", "/mine" })
       await Status(await author.GetAsync($"{Url(int.MaxValue)}{suffix}", TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
-    await Status(await author.PutAsJsonAsync($"{Url(int.MaxValue)}/mine/vote", new { tone = 0 }, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
+    await Status(await author.PatchAsJsonAsync($"{Url(int.MaxValue)}/mine/vote", new { tone = 0 }, TestContext.Current.CancellationToken), HttpStatusCode.NotFound);
   }
 
   [Fact]
@@ -322,8 +321,8 @@ public sealed class SoundProfileTests : ApiTest
     var guitar = await Guitar();
     using var author = await Member();
     var responses = await Task.WhenAll(
-      author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 0, sustain = 0 }, TestContext.Current.CancellationToken),
-      author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 10, sustain = 10 }, TestContext.Current.CancellationToken));
+      author.PatchAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 0, sustain = 0 }, TestContext.Current.CancellationToken),
+      author.PatchAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 10, sustain = 10 }, TestContext.Current.CancellationToken));
     foreach (var response in responses) await Status(response, HttpStatusCode.OK);
     var profile = Assert.Single(await Read<SoundProfileVoteDto[]>(await Anonymous.GetAsync(Url(guitar), TestContext.Current.CancellationToken)));
     Assert.Contains(profile.Tone, new short?[] { 0, 10 });
@@ -585,7 +584,7 @@ public sealed class SoundProfileTests : ApiTest
   {
     var guitar = await Guitar();
     using var author = await Member();
-    Task<HttpResponseMessage> Vote() => author.PutAsJsonAsync($"{Url(guitar)}/mine/vote",
+    Task<HttpResponseMessage> Vote() => author.PatchAsJsonAsync($"{Url(guitar)}/mine/vote",
       new { tone = 5 }, TestContext.Current.CancellationToken);
     Task<HttpResponseMessage> Review() => author.PutAsJsonAsync($"{Url(guitar)}/mine/review",
       new { review = "Concurrent review" }, TestContext.Current.CancellationToken);
@@ -726,7 +725,7 @@ public sealed class SoundProfileTests : ApiTest
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
     await SaveReview(author, guitar, "Changed review");
-    await Status(await author.PutAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 5, review = "Changed review" },
+    await Status(await author.PatchAsJsonAsync($"{Url(guitar)}/mine/vote", new { tone = 5, review = "Changed review" },
       TestContext.Current.CancellationToken), HttpStatusCode.Forbidden);
     await InDatabase(async db =>
     {
@@ -879,7 +878,7 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   private static async Task Save(HttpClient client, int guitarId, object input)
-    => await Status(await client.PutAsJsonAsync($"{Url(guitarId)}/mine/vote", input, TestContext.Current.CancellationToken), HttpStatusCode.OK);
+    => await Status(await client.PatchAsJsonAsync($"{Url(guitarId)}/mine/vote", input, TestContext.Current.CancellationToken), HttpStatusCode.OK);
 
   private static async Task SaveReview(HttpClient client, int guitarId, string review)
     => await Status(await client.PutAsJsonAsync($"{Url(guitarId)}/mine/review", new { review }, TestContext.Current.CancellationToken), HttpStatusCode.OK);

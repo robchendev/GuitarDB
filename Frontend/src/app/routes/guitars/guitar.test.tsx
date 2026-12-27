@@ -97,7 +97,7 @@ function mockApi(profiles: SoundProfileVote[] = []) {
             ({ key }) => state.mine?.[key] != null,
           ),
         });
-      if (url.pathname === `${base}/mine/vote` && method === 'PUT') {
+      if (url.pathname === `${base}/mine/vote` && method === 'PATCH') {
         if (state.failure === 'offline')
           throw new TypeError('Network unavailable.');
         if (state.failure === 'server') return json('Save failed', 500);
@@ -160,7 +160,7 @@ function mockApi(profiles: SoundProfileVote[] = []) {
     fetch,
     writes: () =>
       fetch.mock.calls.filter(([, options]) =>
-        ['PUT', 'DELETE'].includes(options?.method ?? ''),
+        ['PATCH', 'PUT', 'DELETE'].includes(options?.method ?? ''),
       ),
   };
 }
@@ -454,10 +454,10 @@ describe('guitar sound profiles', () => {
     expect(api.writes()).toHaveLength(1);
     const [input, options] = api.writes()[0]!;
     expect(requestUrl(input)).toMatch(/\/sound-profiles\/mine\/vote$/);
-    expect(options?.method).toBe('PUT');
+    expect(options?.method).toBe('PATCH');
     expect(requestBody(options)).toEqual({
-      ...emptySoundProfile,
       tone: 5,
+      sustain: null,
       fullness: 10,
       acousticVolume: 0,
     });
@@ -513,8 +513,8 @@ describe('guitar sound profiles', () => {
         ).toHaveAttribute('aria-valuenow', '0');
         expect(api.writes()).toHaveLength(2);
         expect(requestBody(api.writes()[1]?.[1])).toEqual({
-          ...emptySoundProfile,
           tone: 5,
+          sustain: null,
         });
       } finally {
         act(() => onlineManager.setOnline(true));
@@ -531,6 +531,9 @@ describe('guitar sound profiles', () => {
     api.state.pendingSave = pending.promise;
     renderGuitar();
     let form = await editor();
+    fireEvent.change(within(form).getByRole('slider', { name: 'Attack' }), {
+      target: { value: '4' },
+    });
     await user.click(
       within(form).getByRole('button', { name: 'Save sound profile' }),
     );

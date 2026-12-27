@@ -65,7 +65,7 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
       : ServiceResult<MyGuitarReviewDto>.Failure(404, "Guitar not found.");
   }
 
-  public Task<ServiceResult<bool>> SaveVoteAsync(int guitarId, int? userId, SoundProfileInput input, CancellationToken cancellationToken)
+  public Task<ServiceResult<bool>> SaveVoteAsync(int guitarId, int? userId, SoundProfilePatchInput input, CancellationToken cancellationToken)
     => WriteAsync(guitarId, userId, async actorId =>
     {
       if (!await IsEligibleAsync(guitarId, cancellationToken))
