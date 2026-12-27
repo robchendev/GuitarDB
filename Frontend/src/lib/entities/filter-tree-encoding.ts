@@ -32,7 +32,7 @@ const integerRanges = [
   { prefix: 63, start: 1090785969, digits: 6 },
 ] as const;
 const integerLimit = 69810262705;
-const comparisonBits = 8;
+const comparisonCodeRadix = 8;
 type FilterNode = FilterGroup['items'][number];
 const boundScale = 10 ** SOUND_PROFILE_BOUND_PRECISION;
 const utf8 = new TextEncoder();
@@ -129,7 +129,7 @@ function node(input: FilterNode): string {
   const comparison = 'comparison' in input ? (input.comparison ?? 'eq') : 'eq';
   return (
     unsigned(field) +
-    unsigned(comparisons[comparison] + comparisonBits * type) +
+    unsigned(comparisons[comparison] + comparisonCodeRadix * type) +
     payload
   );
 }
@@ -209,8 +209,8 @@ export function decodeFilterTree(
       const field = fieldNames.get(id);
       if (!field) return invalid();
       const header = integer();
-      const comparison = comparisonNames.get(header % comparisonBits);
-      const type = Math.floor(header / comparisonBits);
+      const comparison = comparisonNames.get(header % comparisonCodeRadix);
+      const type = Math.floor(header / comparisonCodeRadix);
       if (!comparison) return invalid();
       if (type === valueTypes.soundProfile) {
         if (field !== 'soundProfile' || comparison !== 'eq') return invalid();

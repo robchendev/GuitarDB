@@ -6,7 +6,7 @@ namespace Backend.Common.Params;
 internal static class FilterTreeEncoding
 {
   private const long IntegerLimit = 69810262705;
-  private const int ComparisonBits = 8;
+  private const int ComparisonCodeRadix = 8;
   private static readonly (int Prefix, long Start, int Digits)[] IntegerRanges =
     [(59, 689, 2), (60, 4785, 3), (61, 266929, 4), (62, 17044145, 5), (63, 1090785969, 6)];
   private static readonly Configuration Config = JsonSerializer.Deserialize<Configuration>(
@@ -113,8 +113,8 @@ internal static class FilterTreeEncoding
         }
         if (id > int.MaxValue || !Fields.TryGetValue((int)id, out var field)) throw new FormatException();
         var header = Integer();
-        if (!Comparisons.TryGetValue((int)(header % ComparisonBits), out var comparison)) throw new FormatException();
-        var type = header / ComparisonBits;
+        if (!Comparisons.TryGetValue((int)(header % ComparisonCodeRadix), out var comparison)) throw new FormatException();
+        var type = header / ComparisonCodeRadix;
         JsonElement value;
         if (type == Config.ValueTypes["soundProfile"])
         {
