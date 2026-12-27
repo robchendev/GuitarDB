@@ -57,9 +57,7 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     var candidates = FilterTreeQuery.ApplyScalarFilters(context, parameters, name);
     var total = await candidates.CountAsync();
     var offset = ((long)parameters.Page - 1) * parameters.PageSize;
-    var publicVotes = context.SoundProfileVotes.Where(vote =>
-      (vote.Guitar.GuitarType == GuitarType.Acoustic || vote.Guitar.GuitarType == GuitarType.Classical) &&
-      !context.Users.Any(voter => !voter.CountVotes && voter.Id == vote.UserId));
+    var publicVotes = SoundProfileQuery.PublicVotes(context);
     if (parameters.Id.HasValue || name is not null || parameters.Filters?.Conditions().Any() == true)
       publicVotes = publicVotes.Where(vote => candidates.Select(guitar => guitar.Id).Contains(vote.GuitarId));
     var counts = publicVotes.GroupBy(vote => vote.GuitarId)

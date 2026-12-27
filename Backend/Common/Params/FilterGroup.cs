@@ -90,7 +90,8 @@ public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNo
     if (node.GetPropertyCount() is not (2 or 3) || !TryReadProperty(node, "field", out var field)
       || !TryReadString(field, out var name) || name.Length == 0
       || !TryReadProperty(node, "value", out var value)
-      || value.ValueKind is not (JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False)
+      || value.ValueKind is not (JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Object)
+      || (value.ValueKind == JsonValueKind.Object && name != "soundProfile")
       || (value.ValueKind == JsonValueKind.String && !TryReadString(value, out _)))
       return null;
     var comparison = "eq";

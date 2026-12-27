@@ -12,6 +12,7 @@ namespace Backend.Common;
 internal sealed record FilterRule(Func<JsonElement, object?> ReadValue, string? Column = null)
 {
   public LambdaExpression? Selector { get; init; }
+  public Func<DataContext, LambdaExpression>? ContextSelector { get; init; }
   public LambdaExpression? Collection { get; init; }
   public bool Numeric { get; init; }
   public bool ContainsValue { get; init; }
@@ -45,6 +46,13 @@ internal static class FilterTreeQuery
         : value.TryGetDecimal(out var number) && number >= 0 ? number : null
       : null, column)
   { Numeric = true };
+
+  public static FilterRule SoundProfile() => new(value => SoundProfileFilter.Read(value)) { EqualityOnly = true };
+
+  public static FilterRule ReviewCount() => Number("", integer: true) with
+  {
+    ContextSelector = context => (Expression<Func<Guitar, int>>)(guitar => context.GuitarReviews.Count(review => review.GuitarId == guitar.Id && !review.IsHidden))
+  };
 
   public static FilterRule Boolean(string column) => new(value => value.ValueKind switch
   {
@@ -104,6 +112,23 @@ internal static class FilterTreeQuery
     {
       if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
         throw new InvalidOperationException("Entity filter must be validated before building its query.");
+      if (rule.ReadValue(condition.Value) is SoundProfileFilter profile)
+      {
+        var traits = profile.Traits.Select(trait =>
+        {
+          var count = SoundProfileQuery.Bind(SoundProfileQuery.AnswerCount(trait.Trait), entity);
+          var median = SoundProfileQuery.Bind(SoundProfileQuery.Median(trait.Trait), entity);
+          var minimumAnswers = trait.MinimumAnswers;
+          double lower = (double)trait.Lower, upper = (double)trait.Upper;
+          Expression<Func<int>> minimumValue = () => minimumAnswers;
+          Expression<Func<double?>> lowerValue = () => lower, upperValue = () => upper;
+          return Expression.AndAlso(Expression.GreaterThan(count, Expression.Constant(0)),
+            Expression.AndAlso(Expression.GreaterThanOrEqual(count, minimumValue.Body),
+              Expression.AndAlso(Expression.GreaterThanOrEqual(median, lowerValue.Body), Expression.LessThanOrEqual(median, upperValue.Body))));
+        });
+        Expression<Func<Guitar, bool>> eligible = guitar => guitar.GuitarType == Enums.GuitarType.Acoustic || guitar.GuitarType == Enums.GuitarType.Classical;
+        return Expression.AndAlso(SoundProfileQuery.Bind(eligible, entity), Combine(traits, profile.Operator)!);
+      }
       if (rule.Collection is not null)
       {
         var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");
@@ -116,7 +141,7 @@ internal static class FilterTreeQuery
 
     Expression Compare(FilterCondition condition, FilterRule rule, ParameterExpression target)
     {
-      var property = rule.Selector is { } selector
+      var property = (rule.ContextSelector?.Invoke(context) ?? rule.Selector) is { } selector
         ? new ReplaceParameter(selector.Parameters[0], target).Visit(selector.Body)!
         : Expression.Property(target, context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
           .Single(property => property.GetColumnName() == rule.Column).Name);

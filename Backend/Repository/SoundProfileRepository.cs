@@ -11,22 +11,17 @@ namespace Backend.Repository;
 
 public class SoundProfileRepository(DataContext context) : ISoundProfileRepository
 {
-  private static readonly string[] traits =
-    ["tone", "sustain", "attack", "noteSeparation", "overtones", "fullness", "dynamicRange", "acousticVolume"];
-  private static readonly Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> frequencyProjection = BuildFrequencyProjection();
+  private static readonly Expression<Func<Guitar, SoundProfileTraitDto[]>> summaryProjection = BuildSummaryProjection();
 
-  private static Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> BuildFrequencyProjection()
+  private static Expression<Func<Guitar, SoundProfileTraitDto[]>> BuildSummaryProjection()
   {
-    var group = Expression.Parameter(typeof(IGrouping<int, SoundProfileVote>), "group");
-    var vote = Expression.Parameter(typeof(SoundProfileVote), "vote");
-    string[] properties = [nameof(SoundProfileVote.Tone), nameof(SoundProfileVote.Sustain), nameof(SoundProfileVote.Attack),
-      nameof(SoundProfileVote.NoteSeparation), nameof(SoundProfileVote.Overtones), nameof(SoundProfileVote.Fullness),
-      nameof(SoundProfileVote.DynamicRange), nameof(SoundProfileVote.AcousticVolume)];
-    var counts = properties.SelectMany(property => Enumerable.Range(0, 11).Select(value =>
-      Expression.Call(typeof(Enumerable), nameof(Enumerable.Count), [typeof(SoundProfileVote)], group,
-        Expression.Lambda<Func<SoundProfileVote, bool>>(Expression.Equal(Expression.Property(vote, property),
-          Expression.Convert(Expression.Constant((short)value), typeof(short?))), vote))));
-    return Expression.Lambda<Func<IGrouping<int, SoundProfileVote>, int[]>>(Expression.NewArrayInit(typeof(int), counts), group);
+    var guitar = Expression.Parameter(typeof(Guitar), "guitar");
+    var constructor = typeof(SoundProfileTraitDto).GetConstructor([typeof(int), typeof(double?), typeof(double?)])!;
+    var summaries = SoundProfileQuery.Properties.Keys.Select(trait => Expression.New(constructor,
+      SoundProfileQuery.Bind(SoundProfileQuery.AnswerCount(trait), guitar),
+      SoundProfileQuery.Bind(SoundProfileQuery.Average(trait), guitar),
+      SoundProfileQuery.Bind(SoundProfileQuery.Median(trait), guitar)));
+    return Expression.Lambda<Func<Guitar, SoundProfileTraitDto[]>>(Expression.NewArrayInit(typeof(SoundProfileTraitDto), summaries), guitar);
   }
 
   public Task<bool> GuitarExistsAsync(int guitarId, CancellationToken cancellationToken)
@@ -34,31 +29,10 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
-    // The fixed 0..10 domain needs 88 counts, independent of the number of votes.
-    var frequencies = await context.SoundProfileVotes.EligibleForSoundProfiles().Where(vote => vote.GuitarId == guitarId && vote.User.CountVotes)
-      .GroupBy(vote => 1).Select(frequencyProjection).SingleOrDefaultAsync(cancellationToken) ?? new int[88];
-    return traits.Select((trait, index) =>
-    {
-      var bins = Enumerable.Range(0, 11).Select(value => new
-      {
-        Value = (short)value,
-        Count = frequencies[index * 11 + value]
-      }).ToArray();
-      var count = bins.Sum(bin => bin.Count);
-      if (count == 0) return (trait, Summary: new SoundProfileTraitDto(0, null, null));
-      var lower = (count - 1) / 2;
-      var upper = count / 2;
-      var seen = 0;
-      short lowerValue = 0, upperValue = 0;
-      foreach (var bin in bins)
-      {
-        if (seen <= lower && seen + bin.Count > lower) lowerValue = bin.Value;
-        if (seen <= upper && seen + bin.Count > upper) upperValue = bin.Value;
-        seen += bin.Count;
-      }
-      return (trait, Summary: new SoundProfileTraitDto(count,
-        bins.Sum(bin => (long)bin.Value * bin.Count) / (double)count, (lowerValue + upperValue) / 2.0));
-    }).ToDictionary(item => item.trait, item => item.Summary);
+    var summaries = await context.Guitars.EligibleForSoundProfiles().Where(guitar => guitar.Id == guitarId)
+      .Select(summaryProjection).SingleAsync(cancellationToken);
+    return SoundProfileQuery.Properties.Keys.Select((trait, index) => (trait, summary: summaries[index]))
+      .ToDictionary(item => item.trait, item => item.summary);
   }
 
   public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, SoundProfileParams parameters, bool moderator = false)
