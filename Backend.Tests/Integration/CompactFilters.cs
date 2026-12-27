@@ -41,7 +41,7 @@ internal static class CompactFilters
       type = field == "countryId" ? "country" : "text";
       payload = type == "country" ? value.GetString()! : Text(value.GetString()!);
     }
-    else if (value.TryGetInt64(out var integer) && integer >= 0 && integer < 69810262705)
+    else if (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var integer) && integer >= 0 && integer < 69810262705)
     {
       type = "unsignedInteger";
       payload = Integer(integer);

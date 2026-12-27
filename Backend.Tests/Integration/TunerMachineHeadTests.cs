@@ -57,11 +57,11 @@ public sealed class TunerMachineHeadTests : ApiTest
       await Anonymous.GetAsync($"/api/{Resource}?name=Gotoh%20510", Ct)));
     Assert.Equal(entityId, lookup.Id);
     Assert.Equal("Gotoh", lookup.Brand?.Name);
-    var filter = Uri.EscapeDataString(JsonSerializer.Serialize(new
+    var filter = CompactFilters.Encode(new
     {
       @operator = "and",
       items = new[] { new { field = "brandId", value = brandId } }
-    }));
+    });
     Assert.Equal(entityId, Assert.Single(await Read<TunerMachineHeadDto[]>(
       await Anonymous.GetAsync($"/api/{Resource}?filters={filter}", Ct))).Id);
 

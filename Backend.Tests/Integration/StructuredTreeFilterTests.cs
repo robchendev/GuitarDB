@@ -15,7 +15,7 @@ public sealed class StructuredTreeFilterTests : ApiTest
 
   private async Task<int[]> Matches(object group, string directory = "guitars", string sort = "newest")
   {
-    var filter = Uri.EscapeDataString(JsonSerializer.Serialize(group));
+    var filter = CompactFilters.Encode(group);
     var records = await Read<JsonElement[]>(await Anonymous.GetAsync(
       $"/api/{directory}?pageSize=50&sort={sort}&filters={filter}", Ct));
     return records.Select(record => record.GetProperty("id").GetInt32()).Order().ToArray();
@@ -175,7 +175,7 @@ public sealed class StructuredTreeFilterTests : ApiTest
     Assert.Equal(new[] { pickups[1].Id, pickups[2].Id }.Order(), await Matches(Group("and",
       Condition("sensingTechnology", (int)PickupSensingTechnology.Magnetic, "ne")), "pickups"));
     Assert.Equal([sets[0].Id], await Matches(Group("and", Condition("brandId", brand.Id)), "string-sets"));
-    var filter = Uri.EscapeDataString(JsonSerializer.Serialize(Group("and", Condition("brandId", brand.Id))));
+    var filter = CompactFilters.Encode(Group("and", Condition("brandId", brand.Id)));
     var records = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/pickups?name=Factory&filters={filter}&pageSize=1", Ct));
     Assert.Equal(pickups[1].Id, Assert.Single(records).GetProperty("id").GetInt32());
     var second = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/pickups?name=Factory&filters={filter}&pageSize=1&page=2", Ct));
@@ -213,7 +213,7 @@ public sealed class StructuredTreeFilterTests : ApiTest
   [InlineData("brandId", "1", "gt")]
   public async Task Invalid_structured_values_or_comparisons_are_rejected(string field, string value, string comparison)
   {
-    var filter = Uri.EscapeDataString($$"""{"operator":"and","items":[{"field":"{{field}}","value":{{value}},"comparison":"{{comparison}}"}]}""");
+    var filter = CompactFilters.Encode(Group("and", Condition(field, JsonSerializer.Deserialize<JsonElement>(value), comparison)));
     await Status(await Anonymous.GetAsync($"/api/guitars?filters={filter}", Ct), HttpStatusCode.BadRequest);
   }
 }

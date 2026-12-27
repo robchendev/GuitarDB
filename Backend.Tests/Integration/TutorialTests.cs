@@ -191,8 +191,8 @@ public sealed class TutorialTests : ApiTest
       new { name = child.Name, parentId = parent.Id, isGroupOnly = true }, Ct), HttpStatusCode.Conflict);
     await Status(await admin.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
       new { name = parent.Name, isGroupOnly = false }, Ct), HttpStatusCode.Conflict);
-    await Status(await Anonymous.GetAsync("/api/tutorials?filters=" + Uri.EscapeDataString(JsonSerializer.Serialize(
-      new { @operator = "and", items = new[] { new { @operator = "or", items = new[] { new { field = "tagId", value = parent.Id } } } } })), Ct),
+    await Status(await Anonymous.GetAsync("/api/tutorials?filters=" + CompactFilters.Encode(
+      new { @operator = "and", items = new[] { new { @operator = "or", items = new[] { new { field = "tagId", value = parent.Id } } } } }), Ct),
       HttpStatusCode.BadRequest);
     Assert.Equal(first.TutorialId, Assert.Single(await Filter("and", new { field = "tagId", value = child.Id })).Id);
     var and = await Filter("and", new { field = "tagId", value = child.Id }, new { field = "tagId", value = other.Id });
@@ -217,7 +217,7 @@ public sealed class TutorialTests : ApiTest
       => await Read<TutorialTagDto>(await admin.PostAsJsonAsync("/api/tutorialtags", new { name, parentId, isGroupOnly = group }, Ct), HttpStatusCode.Created);
     async Task<TutorialDto[]> Filter(string op, params object[] items)
       => await Read<TutorialDto[]>(await Anonymous.GetAsync("/api/tutorials?filters=" +
-        Uri.EscapeDataString(JsonSerializer.Serialize(new { @operator = op, items })), Ct));
+        CompactFilters.Encode(new { @operator = op, items }), Ct));
   }
 
   [Fact]
