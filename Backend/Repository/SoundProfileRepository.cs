@@ -16,16 +16,16 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
-    var summary = await SoundProfileQuery.PublicSummaries(context).AsNoTracking()
-      .SingleOrDefaultAsync(summary => summary.GuitarId == guitarId, cancellationToken);
-    return SoundProfileQuery.ToTraits(summary ?? new GuitarSoundProfileSummary());
+    return await context.Guitars.EligibleForSoundProfiles().AsNoTracking()
+      .Where(guitar => guitar.Id == guitarId).Select(SoundProfileQuery.TraitProjection)
+      .SingleOrDefaultAsync(cancellationToken) ?? SoundProfileQuery.EmptyTraits();
   }
 
-  public async Task RebuildSummariesAsync(CancellationToken cancellationToken)
+  public async Task RebuildStatisticsAsync(CancellationToken cancellationToken)
   {
     await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
     await context.Database.ExecuteSqlRawAsync(
-      "SELECT public.refresh_guitar_sound_profile_summaries(ARRAY(SELECT id FROM public.guitars ORDER BY id))", cancellationToken);
+      "SELECT public.refresh_guitar_sound_profile_statistics(ARRAY(SELECT id FROM public.guitars ORDER BY id))", cancellationToken);
     await transaction.CommitAsync(cancellationToken);
   }
 

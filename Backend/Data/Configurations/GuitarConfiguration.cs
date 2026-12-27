@@ -2,6 +2,7 @@ using Backend.Data.Configurations.Property;
 using Backend.Entities;
 using Backend.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Backend.Data.Configurations;
@@ -12,6 +13,21 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
     GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitars_pickups", "GuitarId");
+    var voteCount = builder.Property(guitar => guitar.SoundProfileVoteCount).HasDefaultValue(0).ValueGeneratedOnAddOrUpdate();
+    voteCount.Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
+    voteCount.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
+    foreach (var trait in new[] { "Tone", "Sustain", "Attack", "NoteSeparation", "Overtones", "Fullness", "DynamicRange", "AcousticVolume" })
+    {
+      var count = builder.Property<int>($"SoundProfile{trait}Count").HasDefaultValue(0).ValueGeneratedOnAddOrUpdate();
+      count.Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
+      count.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
+      foreach (var statistic in new[] { "Average", "Median" })
+      {
+        var property = builder.Property<double?>($"SoundProfile{trait}{statistic}").ValueGeneratedOnAddOrUpdate();
+        property.Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
+        property.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
+      }
+    }
     foreach (var part in new[] { "Top", "Back", "Sides" })
     {
       builder.HasOne<Material>($"{part}Material").WithMany()

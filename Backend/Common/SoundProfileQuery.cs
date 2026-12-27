@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using Backend.Common.Params;
-using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Enums;
 
 namespace Backend.Common;
 
@@ -15,34 +15,33 @@ internal static class SoundProfileQuery
   private static readonly IReadOnlyDictionary<string, TraitAccessors> traits =
     new Dictionary<string, TraitAccessors>(StringComparer.Ordinal)
     {
-      ["tone"] = new(summary => summary.ToneCount, summary => summary.ToneMedian),
-      ["sustain"] = new(summary => summary.SustainCount, summary => summary.SustainMedian),
-      ["attack"] = new(summary => summary.AttackCount, summary => summary.AttackMedian),
-      ["noteSeparation"] = new(summary => summary.NoteSeparationCount, summary => summary.NoteSeparationMedian),
-      ["overtones"] = new(summary => summary.OvertonesCount, summary => summary.OvertonesMedian),
-      ["fullness"] = new(summary => summary.FullnessCount, summary => summary.FullnessMedian),
-      ["dynamicRange"] = new(summary => summary.DynamicRangeCount, summary => summary.DynamicRangeMedian),
-      ["acousticVolume"] = new(summary => summary.AcousticVolumeCount, summary => summary.AcousticVolumeMedian)
+      ["tone"] = new(guitar => guitar.SoundProfileToneCount, guitar => guitar.SoundProfileToneMedian),
+      ["sustain"] = new(guitar => guitar.SoundProfileSustainCount, guitar => guitar.SoundProfileSustainMedian),
+      ["attack"] = new(guitar => guitar.SoundProfileAttackCount, guitar => guitar.SoundProfileAttackMedian),
+      ["noteSeparation"] = new(guitar => guitar.SoundProfileNoteSeparationCount, guitar => guitar.SoundProfileNoteSeparationMedian),
+      ["overtones"] = new(guitar => guitar.SoundProfileOvertonesCount, guitar => guitar.SoundProfileOvertonesMedian),
+      ["fullness"] = new(guitar => guitar.SoundProfileFullnessCount, guitar => guitar.SoundProfileFullnessMedian),
+      ["dynamicRange"] = new(guitar => guitar.SoundProfileDynamicRangeCount, guitar => guitar.SoundProfileDynamicRangeMedian),
+      ["acousticVolume"] = new(guitar => guitar.SoundProfileAcousticVolumeCount, guitar => guitar.SoundProfileAcousticVolumeMedian)
     };
 
   public static bool HasTrait(string trait) => traits.ContainsKey(trait);
 
-  public static IQueryable<GuitarSoundProfileSummary> PublicSummaries(DataContext context)
-    => context.GuitarSoundProfileSummaries.Where(summary => context.Guitars.EligibleForSoundProfiles()
-      .Any(guitar => guitar.Id == summary.GuitarId));
-
-  public static Dictionary<string, SoundProfileTraitDto> ToTraits(GuitarSoundProfileSummary summary)
-    => new()
+  public static Expression<Func<Guitar, Dictionary<string, SoundProfileTraitDto>>> TraitProjection { get; }
+    = guitar => new()
     {
-      ["tone"] = new(summary.ToneCount, summary.ToneAverage, summary.ToneMedian),
-      ["sustain"] = new(summary.SustainCount, summary.SustainAverage, summary.SustainMedian),
-      ["attack"] = new(summary.AttackCount, summary.AttackAverage, summary.AttackMedian),
-      ["noteSeparation"] = new(summary.NoteSeparationCount, summary.NoteSeparationAverage, summary.NoteSeparationMedian),
-      ["overtones"] = new(summary.OvertonesCount, summary.OvertonesAverage, summary.OvertonesMedian),
-      ["fullness"] = new(summary.FullnessCount, summary.FullnessAverage, summary.FullnessMedian),
-      ["dynamicRange"] = new(summary.DynamicRangeCount, summary.DynamicRangeAverage, summary.DynamicRangeMedian),
-      ["acousticVolume"] = new(summary.AcousticVolumeCount, summary.AcousticVolumeAverage, summary.AcousticVolumeMedian)
+      { "tone", new(guitar.SoundProfileToneCount, guitar.SoundProfileToneAverage, guitar.SoundProfileToneMedian) },
+      { "sustain", new(guitar.SoundProfileSustainCount, guitar.SoundProfileSustainAverage, guitar.SoundProfileSustainMedian) },
+      { "attack", new(guitar.SoundProfileAttackCount, guitar.SoundProfileAttackAverage, guitar.SoundProfileAttackMedian) },
+      { "noteSeparation", new(guitar.SoundProfileNoteSeparationCount, guitar.SoundProfileNoteSeparationAverage, guitar.SoundProfileNoteSeparationMedian) },
+      { "overtones", new(guitar.SoundProfileOvertonesCount, guitar.SoundProfileOvertonesAverage, guitar.SoundProfileOvertonesMedian) },
+      { "fullness", new(guitar.SoundProfileFullnessCount, guitar.SoundProfileFullnessAverage, guitar.SoundProfileFullnessMedian) },
+      { "dynamicRange", new(guitar.SoundProfileDynamicRangeCount, guitar.SoundProfileDynamicRangeAverage, guitar.SoundProfileDynamicRangeMedian) },
+      { "acousticVolume", new(guitar.SoundProfileAcousticVolumeCount, guitar.SoundProfileAcousticVolumeAverage, guitar.SoundProfileAcousticVolumeMedian) }
     };
+
+  public static Dictionary<string, SoundProfileTraitDto> EmptyTraits()
+    => traits.Keys.ToDictionary(trait => trait, _ => new SoundProfileTraitDto(0, null, null));
 
   public static Expression MatchProfile(SoundProfileFilter filter, Expression row)
   {
@@ -62,11 +61,12 @@ internal static class SoundProfileQuery
       combined = combined is null ? predicate : filter.Operator == FilterOperator.And
         ? Expression.AndAlso(combined, predicate) : Expression.OrElse(combined, predicate);
     }
-    return combined!;
+    Expression<Func<Guitar, bool>> eligible = guitar => guitar.GuitarType == GuitarType.Acoustic || guitar.GuitarType == GuitarType.Classical;
+    return Expression.AndAlso(new ReplaceParameter(eligible.Parameters[0], row).Visit(eligible.Body)!, combined!);
   }
 
-  private sealed record TraitAccessors(Expression<Func<GuitarSoundProfileSummary, int>> Count,
-    Expression<Func<GuitarSoundProfileSummary, double?>> Median);
+  private sealed record TraitAccessors(Expression<Func<Guitar, int>> Count,
+    Expression<Func<Guitar, double?>> Median);
 
   private sealed class ReplaceParameter(ParameterExpression source, Expression target) : ExpressionVisitor
   {

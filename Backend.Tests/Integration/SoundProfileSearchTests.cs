@@ -66,6 +66,21 @@ public sealed class SoundProfileSearchTests : ApiTest
   }
 
   [Fact]
+  public async Task Type_publication_immediately_changes_profile_eligibility_and_public_counts()
+  {
+    var guitar = await Guitar([4]);
+    await InDatabase(db => db.Guitars.Where(entity => entity.Id == guitar.Id)
+      .ExecuteUpdateAsync(setters => setters.SetProperty(entity => entity.GuitarType, GuitarType.SolidBodyElectric), Ct));
+    var profile = Profile("and", Trait("tone", 4, 4));
+    Assert.Empty(await Matches(Group("and", profile)));
+    var alternative = Group("or", profile, new { field = "guitarType", value = (int)GuitarType.SolidBodyElectric });
+    Assert.Equal([guitar.Id], await Matches(alternative, "popularity"));
+    var results = await Read<JsonElement[]>(await Anonymous.GetAsync(
+      $"/api/guitars?sort=popularity&filters={CompactFilters.Encode(alternative)}", Ct));
+    Assert.Equal(0, Assert.Single(results).GetProperty("votes").GetInt32());
+  }
+
+  [Fact]
   public async Task Separate_sound_profile_filters_combine_their_own_ranges_and_answer_minima()
   {
     var warm = await Guitar([2, 2, 2]);

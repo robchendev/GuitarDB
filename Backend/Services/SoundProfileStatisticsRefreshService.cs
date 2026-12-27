@@ -5,8 +5,8 @@ using Npgsql;
 
 namespace Backend.Services;
 
-public sealed class SoundProfileSummaryRefreshService(IServiceScopeFactory scopes, TimeProvider time,
-  ILogger<SoundProfileSummaryRefreshService> logger) : BackgroundService
+public sealed class SoundProfileStatisticsRefreshService(IServiceScopeFactory scopes, TimeProvider time,
+  ILogger<SoundProfileStatisticsRefreshService> logger) : BackgroundService
 {
   private const int ConflictRetries = 2;
   private readonly TimeSpan interval = SearchConfiguration.SoundProfileVoteStatisticsFullRebuildInterval;
@@ -32,7 +32,7 @@ public sealed class SoundProfileSummaryRefreshService(IServiceScopeFactory scope
       try
       {
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ISoundProfileRepository>().RebuildSummariesAsync(cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ISoundProfileRepository>().RebuildStatisticsAsync(cancellationToken);
         logger.LogInformation("Rebuilt guitar sound profile vote statistics.");
         return;
       }

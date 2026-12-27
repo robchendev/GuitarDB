@@ -707,7 +707,7 @@ public sealed class SoundProfileTests : ApiTest
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
     Assert.Equal(new(1, 10, 10), (await Summary(guitar))["tone"]);
-    await InDatabase(db => new Backend.Repository.SoundProfileRepository(db).RebuildSummariesAsync(TestContext.Current.CancellationToken));
+    await InDatabase(db => new Backend.Repository.SoundProfileRepository(db).RebuildStatisticsAsync(TestContext.Current.CancellationToken));
     var restored = (await Summary(guitar))["tone"];
     Assert.Equal(2, restored.Count);
     Assert.Equal(7, restored.Average);

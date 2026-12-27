@@ -90,29 +90,9 @@ internal static class FilterTreeQuery
   {
     IQueryable<TEntity> query = context.Set<TEntity>();
     var entity = Expression.Parameter(typeof(TEntity), "entity");
-    Expression? statistics = null;
     if (parameters.Filters is { } group)
     {
-      var profiles = group.Conditions().Where(condition => condition.Field == "soundProfile").Select(condition =>
-      {
-        if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
-          throw new InvalidOperationException("Entity filter must be validated before building its query.");
-        return (SoundProfileFilter)rule.ReadValue(condition.Value)!;
-      }).ToArray();
-      if (profiles.Length > 0)
-      {
-        var aggregates = SoundProfileQuery.PublicSummaries(context);
-        var candidates = query.GroupJoin(aggregates, entry => entry.Id, summary => summary.GuitarId,
-          (entry, summaries) => new { entry, summaries })
-          .SelectMany(candidate => candidate.summaries.DefaultIfEmpty(),
-            (candidate, summary) => new FilterCandidate<TEntity> { Entity = candidate.entry, Statistics = summary });
-        var candidate = Expression.Parameter(typeof(FilterCandidate<TEntity>), "candidate");
-        statistics = Expression.Property(candidate, nameof(FilterCandidate<TEntity>.Statistics));
-        var predicate = Build(group)!;
-        predicate = new ReplaceParameter(entity, Expression.Property(candidate, nameof(FilterCandidate<TEntity>.Entity))).Visit(predicate)!;
-        query = candidates.Where(Expression.Lambda<Func<FilterCandidate<TEntity>, bool>>(predicate, candidate)).Select(candidate => candidate.Entity);
-      }
-      else if (Build(group) is { } predicate)
+      if (Build(group) is { } predicate)
         query = query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
     }
     if (parameters.Id is int id)
@@ -136,7 +116,7 @@ internal static class FilterTreeQuery
       if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
         throw new InvalidOperationException("Entity filter must be validated before building its query.");
       if (rule.ReadValue(condition.Value) is SoundProfileFilter profile)
-        return SoundProfileQuery.MatchProfile(profile, statistics!);
+        return SoundProfileQuery.MatchProfile(profile, entity);
       if (rule.Collection is not null)
       {
         var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");
@@ -204,12 +184,6 @@ internal static class FilterTreeQuery
   private sealed class ReplaceParameter(ParameterExpression source, Expression target) : ExpressionVisitor
   {
     protected override Expression VisitParameter(ParameterExpression node) => node == source ? target : node;
-  }
-
-  private sealed class FilterCandidate<TEntity>
-  {
-    public TEntity Entity { get; set; } = default!;
-    public GuitarSoundProfileSummary? Statistics { get; set; }
   }
 
   private static object? ReadId(JsonElement value)

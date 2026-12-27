@@ -1,6 +1,7 @@
 using System.Data;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Backend.DTOs;
 using Backend.Entities;
@@ -100,7 +101,7 @@ public sealed class SoundProfileSummaryTests : ApiTest
     await using var rebuild = Database.CreateContext();
     await rebuild.Database.OpenConnectionAsync(Ct);
     var connection = Assert.IsType<NpgsqlConnection>(rebuild.Database.GetDbConnection());
-    var waiting = new SoundProfileRepository(rebuild).RebuildSummariesAsync(Ct);
+    var waiting = new SoundProfileRepository(rebuild).RebuildStatisticsAsync(Ct);
     await WaitForLock(connection.ProcessID);
     await transaction.CommitAsync(Ct);
     await waiting.WaitAsync(ConcurrentTimeout, Ct);
@@ -108,7 +109,7 @@ public sealed class SoundProfileSummaryTests : ApiTest
   }
 
   [Fact]
-  public async Task Serializable_writer_rolls_back_instead_of_overwriting_a_newer_first_summary()
+  public async Task Serializable_writer_rolls_back_instead_of_overwriting_newer_guitar_statistics()
   {
     var fixture = await Fixture();
     await using var repair = await Open();
@@ -117,17 +118,14 @@ public sealed class SoundProfileSummaryTests : ApiTest
     await using var writerTransaction = await writer.BeginTransactionAsync(IsolationLevel.Serializable, Ct);
     await using (var snapshot = new NpgsqlCommand("SELECT count(*) FROM sound_profile_votes", writer, writerTransaction))
       await snapshot.ExecuteScalarAsync(Ct);
-    await using (var parentLock = new NpgsqlCommand("SELECT id FROM guitars ORDER BY id FOR NO KEY UPDATE", repair, repairTransaction))
-      await parentLock.ExecuteNonQueryAsync(Ct);
-    var waiting = Insert(writer, writerTransaction, fixture.Guitar.Id, fixture.First.Id, 0);
+    await Insert(repair, repairTransaction, fixture.Guitar.Id, fixture.First.Id, 0);
+    var waiting = Insert(writer, writerTransaction, fixture.Guitar.Id, fixture.Second.Id, 10);
     await WaitForLock(writer.ProcessID);
-    await using (var refresh = new NpgsqlCommand("SELECT refresh_guitar_sound_profile_summaries(ARRAY(SELECT id FROM guitars))", repair, repairTransaction))
-      await refresh.ExecuteNonQueryAsync(Ct);
     await repairTransaction.CommitAsync(Ct);
     var conflict = await Assert.ThrowsAsync<PostgresException>(() => waiting);
     Assert.Equal(PostgresErrorCodes.SerializationFailure, conflict.SqlState);
     await writerTransaction.RollbackAsync(Ct);
-    Assert.Equal(new(0, null, null), await Tone(fixture.Guitar.Id));
+    Assert.Equal(new(1, 0, 0), await Tone(fixture.Guitar.Id));
   }
 
   [Fact]
@@ -217,8 +215,106 @@ public sealed class SoundProfileSummaryTests : ApiTest
     await InDatabase(async db =>
     {
       await db.Guitars.ExecuteDeleteAsync(Ct);
-      Assert.Empty(await db.GuitarSoundProfileSummaries.ToArrayAsync(Ct));
+      Assert.Empty(await db.SoundProfileVotes.ToArrayAsync(Ct));
     });
     await Status(await Anonymous.GetAsync($"/api/guitars/{fixture.Guitar.Id}/sound-profiles/summary", Ct), HttpStatusCode.NotFound);
+  }
+
+  [Fact]
+  public async Task Unchanged_vote_and_rebuild_preserve_lock_forms_but_changed_statistics_require_reloading()
+  {
+    var fixture = await Fixture();
+    using var moderator = await Member("StatisticsModerator", "Admin");
+    await InDatabase(async db =>
+    {
+      db.SoundProfileVotes.Add(new SoundProfileVote { GuitarId = fixture.Guitar.Id, UserId = fixture.First.Id, Tone = 2 });
+      await db.SaveChangesAsync(Ct);
+    });
+    var route = $"/api/moderation/entities/Guitar/{fixture.Guitar.Id}";
+    var original = await Read<EntityLockDto>(await moderator.GetAsync(route, Ct));
+    await InDatabase(async db =>
+    {
+      await db.SoundProfileVotes.ExecuteUpdateAsync(setters => setters.SetProperty(vote => vote.Tone, (short?)2), Ct);
+      await new SoundProfileRepository(db).RebuildStatisticsAsync(Ct);
+    });
+    Assert.Equal(original.RowVersion, (await Read<EntityLockDto>(await moderator.GetAsync(route, Ct))).RowVersion);
+    await InDatabase(db => db.SoundProfileVotes.ExecuteUpdateAsync(setters => setters.SetProperty(vote => vote.Tone, (short?)8), Ct));
+    await Status(await moderator.PutAsJsonAsync(route, original with { IsLocked = true }, Ct), HttpStatusCode.Conflict);
+    var current = await Read<EntityLockDto>(await moderator.GetAsync(route, Ct));
+    await Status(await moderator.PutAsJsonAsync(route, current with { IsLocked = true }, Ct), HttpStatusCode.OK);
+    Assert.True((await Read<EntityLockDto>(await moderator.GetAsync(route, Ct))).IsLocked);
+  }
+
+  [Fact]
+  public async Task Entity_inserts_and_detached_updates_cannot_overwrite_database_owned_statistics()
+  {
+    var fixture = await Fixture();
+    var guitar = new Guitar
+    {
+      Name = "Database owned statistics",
+      GuitarType = GuitarType.Acoustic,
+      SoundProfileVoteCount = 99,
+      SoundProfileToneCount = 99,
+      SoundProfileToneAverage = 9,
+      SoundProfileToneMedian = 9
+    };
+    await InDatabase(async db => { db.Guitars.Add(guitar); await db.SaveChangesAsync(Ct); });
+    Assert.Equal(new(0, null, null), await Tone(guitar.Id));
+    await InDatabase(async db =>
+    {
+      db.SoundProfileVotes.Add(new SoundProfileVote { GuitarId = guitar.Id, UserId = fixture.First.Id, Tone = 4 });
+      await db.SaveChangesAsync(Ct);
+    });
+    await InDatabase(async db =>
+    {
+      var current = await db.Guitars.AsNoTracking().SingleAsync(entity => entity.Id == guitar.Id, Ct);
+      current.Name = "Updated content";
+      current.SoundProfileVoteCount = 99;
+      current.SoundProfileToneCount = 99;
+      current.SoundProfileToneAverage = 9;
+      current.SoundProfileToneMedian = 9;
+      db.Guitars.Update(current);
+      await db.SaveChangesAsync(Ct);
+    });
+    Assert.Equal(new(1, 4, 4), await Tone(guitar.Id));
+    await InDatabase(async db =>
+    {
+      var current = await db.Guitars.SingleAsync(entity => entity.Id == guitar.Id, Ct);
+      Assert.Equal("Updated content", current.Name);
+      Assert.Equal(1, current.SoundProfileVoteCount);
+    });
+  }
+
+  [Fact]
+  public async Task Revision_publication_updates_content_without_replacing_vote_statistics()
+  {
+    using var author = await Member("StatisticsAuthor", "Admin");
+    var initial = await Submit(author, "guitars", new
+    {
+      name = "Revision statistics",
+      guitarType = GuitarType.Acoustic,
+      comment = "Create acoustic"
+    });
+    var guitarId = initial.GetProperty("guitarId").GetInt32();
+    await InDatabase(async db =>
+    {
+      db.SoundProfileVotes.Add(new SoundProfileVote
+      {
+        GuitarId = guitarId,
+        Tone = 4,
+        User = new User { UserName = "Revision voter" }
+      });
+      await db.SaveChangesAsync(Ct);
+    });
+    var revision = await Submit(author, "guitars", new
+    {
+      name = "Published statistics",
+      guitarType = GuitarType.Acoustic,
+      comment = "Update acoustic",
+      baseRevisionId = initial.GetProperty("id").GetInt32()
+    }, guitarId);
+    var published = await ReadEntity(author, "guitars", revision, guitarId);
+    Assert.Equal("Published statistics", published.GetProperty("name").GetString());
+    Assert.Equal(new(1, 4, 4), await Tone(guitarId));
   }
 }

@@ -50,7 +50,6 @@ public class DataContext(DbContextOptions options) : IdentityDbContext<
 
   // one off entities (do not have revision)
   public DbSet<SoundProfileVote> SoundProfileVotes { get; set; }
-  public DbSet<GuitarSoundProfileSummary> GuitarSoundProfileSummaries { get; set; }
   public DbSet<UserSoundProfilePreference> UserSoundProfilePreferences { get; set; }
   public DbSet<GuitarReview> GuitarReviews { get; set; }
   public DbSet<ForumThread> ForumThreads { get; set; }
