@@ -6,12 +6,9 @@ import { expect, it } from 'vitest';
 import {
   readFilterTree,
   serializeFilterTree,
-  maxFilterLength,
 } from '@/lib/entities/filter-tree';
 import type { FilterGroup } from '@/types/entity-filters';
-import { DEFAULT_SOUND_PROFILE_MINIMUM_ANSWERS } from '@/config/constants';
 import { soundProfileTraits } from '@/lib/sound-profile/traits';
-import { MAXIMUM_ANSWER_COUNT } from '@/lib/sound-profile/filter';
 
 import { booleanFilter, choiceFilter, numberFilter } from './filter-options';
 import { FilterTreeSearch } from './filter-tree-search';
@@ -47,63 +44,69 @@ function readHarness() {
   );
 }
 
-it('prevents applying a compound filter that would exceed the URL budget', async () => {
+it('starts every new dialog with all traits and full ranges while preserving dismissed selections', async () => {
   const user = userEvent.setup();
-  const initial: FilterGroup = {
-    operator: 'and',
-    items: Array.from({ length: 5 }, () => ({
-      field: 'soundProfile',
-      value: {
-        operator: 'and',
-        traits: soundProfileTraits.map(({ key }) => ({
-          trait: key,
-          lower: 0,
-          upper: 10,
-          minimumAnswers: MAXIMUM_ANSWER_COUNT,
-        })),
-      },
-    })),
-  };
-  while (JSON.stringify(initial).length < maxFilterLength - 120)
-    initial.items.push({
-      field: 'scaleLength',
-      value: 648.125,
-      comparison: 'gte',
-    });
-  render(<Harness initial={initial} />);
-  expect(readHarness()).toEqual({ group: initial });
-  const dialog = await addSoundProfile(user);
-  await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
-  expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled();
-  expect(dialog.getByRole('alert')).toHaveTextContent(
-    'This filter exceeds the URL filter limit.',
-  );
+  render(<Harness initial={{ operator: 'and', items: [] }} />);
+  let dialog = await addSoundProfile(user);
+  expect(dialog.getByRole('checkbox', { name: 'Check all' })).toBeChecked();
+  await user.click(dialog.getByRole('button', { name: 'Apply' }));
+  expect(readHarness()).toEqual({
+    group: {
+      operator: 'and',
+      items: [
+        {
+          field: 'soundProfile',
+          value: {
+            operator: 'and',
+            traits: soundProfileTraits.map(({ key }) => ({
+              trait: key,
+              lower: 0,
+              upper: 10,
+            })),
+          },
+        },
+      ],
+    },
+  });
+  dialog = await addSoundProfile(user);
+  expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('-5');
+  expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('5');
+  await user.click(dialog.getByRole('checkbox', { name: 'Filter Tone' }));
+  await user.click(dialog.getByRole('button', { name: 'Close' }));
+  dialog = await addSoundProfile(user);
+  expect(
+    dialog.getByRole('checkbox', { name: 'Filter Tone' }),
+  ).not.toBeChecked();
+  expect(
+    dialog.getByRole('checkbox', { name: 'Filter Sustain' }),
+  ).toBeChecked();
 });
 
 it('preserves a dismissed precise dialog draft and applies only checked valid traits', async () => {
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [] }} />);
   let dialog = await addSoundProfile(user);
+  await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
   expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled();
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Tone' }));
-  const lower = dialog.getByRole('textbox', { name: 'Tone min' });
+  const lower = dialog.getByRole('textbox', { name: 'Tone min.' });
   await user.clear(lower);
   await user.type(lower, '-1.234');
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   expect(screen.getByLabelText('Filter URL')).toHaveTextContent('');
   dialog = await addSoundProfile(user);
-  expect(dialog.getByRole('textbox', { name: 'Tone min' })).toHaveValue(
+  expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue(
     '-1.234',
   );
-  const toneMaximum = dialog.getByRole('textbox', { name: 'Tone max' });
+  const toneMaximum = dialog.getByRole('textbox', { name: 'Tone max.' });
   await user.clear(toneMaximum);
   await user.type(toneMaximum, '.5');
   expect(dialog.getByRole('button', { name: 'Apply' })).toBeEnabled();
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   dialog = await addSoundProfile(user);
-  expect(dialog.getByRole('textbox', { name: 'Tone max' })).toHaveValue('.5');
+  expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('.5');
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Attack' }));
-  const upper = dialog.getByRole('textbox', { name: 'Attack max' });
+  const upper = dialog.getByRole('textbox', { name: 'Attack max.' });
   await user.clear(upper);
   await user.type(upper, 'invalid');
   expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled();
@@ -122,7 +125,6 @@ it('preserves a dismissed precise dialog draft and applies only checked valid tr
                 trait: 'tone',
                 lower: 3.766,
                 upper: 5.5,
-                minimumAnswers: DEFAULT_SOUND_PROFILE_MINIMUM_ANSWERS,
               },
             ],
           },
@@ -132,53 +134,24 @@ it('preserves a dismissed precise dialog draft and applies only checked valid tr
   });
 });
 
-it('keeps linked minimums and separate filter drafts isolated through removal and reopening', async () => {
+it('keeps separate filter drafts isolated through removal and reopening', async () => {
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [] }} />);
   let dialog = await addSoundProfile(user);
+  await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Tone' }));
-  await user.click(dialog.getByRole('checkbox', { name: 'Filter Attack' }));
-  const toneMinimum = dialog.getByRole('textbox', {
-    name: 'Tone min. votes',
-  });
-  await user.clear(toneMinimum);
-  await user.type(toneMinimum, '7');
-  expect(
-    dialog.getByRole('textbox', { name: 'Attack min. votes' }),
-  ).toHaveValue('7');
-  await user.click(
-    dialog.getByRole('button', { name: 'Unlink Tone min. votes' }),
-  );
-  const attackMinimum = dialog.getByRole('textbox', {
-    name: 'Attack min. votes',
-  });
-  await user.clear(attackMinimum);
-  await user.type(attackMinimum, '2');
-  await user.click(
-    dialog.getByRole('button', { name: 'Link Attack min. votes' }),
-  );
-  expect(dialog.getByRole('textbox', { name: 'Tone min. votes' })).toHaveValue(
-    '2',
-  );
-  await user.click(
-    dialog.getByRole('button', { name: 'Unlink Tone min. votes' }),
-  );
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   dialog = await addSoundProfile(user);
-  expect(
-    dialog.getByRole('checkbox', { name: 'Filter Tone' }),
-  ).not.toBeChecked();
+  expect(dialog.getByRole('checkbox', { name: 'Filter Tone' })).toBeChecked();
+  await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Sustain' }));
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   await user.click(
     screen.getAllByRole('button', { name: /Sound Profile \(AND\):/ })[0]!,
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
-  expect(
-    dialog.getByRole('button', { name: 'Link Tone min. votes' }),
-  ).toHaveAttribute('aria-pressed', 'false');
-  await user.clear(dialog.getByRole('textbox', { name: 'Tone min' }));
-  await user.type(dialog.getByRole('textbox', { name: 'Tone min' }), '-2.345');
+  await user.clear(dialog.getByRole('textbox', { name: 'Tone min.' }));
+  await user.type(dialog.getByRole('textbox', { name: 'Tone min.' }), '-2.345');
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   await user.click(
     screen.getAllByRole('button', { name: 'Clear Sound Profile filter' })[1]!,
@@ -187,7 +160,7 @@ it('keeps linked minimums and separate filter drafts isolated through removal an
     screen.getByRole('button', { name: /Sound Profile \(AND\):/ }),
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
-  expect(dialog.getByRole('textbox', { name: 'Tone min' })).toHaveValue(
+  expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue(
     '-2.345',
   );
   expect(
@@ -195,15 +168,16 @@ it('keeps linked minimums and separate filter drafts isolated through removal an
   ).not.toBeChecked();
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   dialog = await addSoundProfile(user);
+  await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Sustain' }));
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   await user.click(
     screen.getAllByRole('button', { name: /Sound Profile \(AND\):/ })[1]!,
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
-  await user.clear(dialog.getByRole('textbox', { name: 'Sustain min' }));
+  await user.clear(dialog.getByRole('textbox', { name: 'Sustain min.' }));
   await user.type(
-    dialog.getByRole('textbox', { name: 'Sustain min' }),
+    dialog.getByRole('textbox', { name: 'Sustain min.' }),
     '-3.456',
   );
   await user.click(dialog.getByRole('button', { name: 'Close' }));
@@ -214,7 +188,7 @@ it('keeps linked minimums and separate filter drafts isolated through removal an
     screen.getByRole('button', { name: /Sound Profile \(AND\):/ }),
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
-  expect(dialog.getByRole('textbox', { name: 'Sustain min' })).toHaveValue(
+  expect(dialog.getByRole('textbox', { name: 'Sustain min.' })).toHaveValue(
     '-3.456',
   );
 });
@@ -228,9 +202,7 @@ it('restores URL filters and applies keyboard-selected operator and precise boun
         field: 'soundProfile',
         value: {
           operator: 'or',
-          traits: [
-            { trait: 'tone', lower: 4.123, upper: 6.5, minimumAnswers: 0 },
-          ],
+          traits: [{ trait: 'tone', lower: 4.123, upper: 6.5 }],
         },
       },
       { field: 'lockingTuners', value: true },
@@ -247,13 +219,13 @@ it('restores URL filters and applies keyboard-selected operator and precise boun
   dialog.getByRole('button', { name: 'OR' }).focus();
   await user.keyboard(' ');
   expect(dialog.getByRole('button', { name: 'AND' })).toHaveFocus();
-  expect(dialog.getByRole('textbox', { name: 'Tone min' })).toHaveValue(
+  expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue(
     '-0.877',
   );
-  fireEvent.change(dialog.getByRole('slider', { name: 'Tone max range' }), {
+  fireEvent.change(dialog.getByRole('slider', { name: 'Tone max. range' }), {
     target: { value: '2.1' },
   });
-  expect(dialog.getByRole('textbox', { name: 'Tone max' })).toHaveValue('2.1');
+  expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('2.1');
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(readHarness()).toEqual({
     group: {
@@ -263,12 +235,79 @@ it('restores URL filters and applies keyboard-selected operator and precise boun
           field: 'soundProfile',
           value: {
             operator: 'and',
-            traits: [
-              { trait: 'tone', lower: 4.123, upper: 7.1, minimumAnswers: 0 },
-            ],
+            traits: [{ trait: 'tone', lower: 4.123, upper: 7.1 }],
           },
         },
         initial.items[1],
+      ],
+    },
+  });
+});
+
+it('moves the nearest bound on track presses without changing the other precise value', async () => {
+  const user = userEvent.setup();
+  render(<Harness initial={{ operator: 'and', items: [] }} />);
+  const dialog = await addSoundProfile(user);
+  await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
+  await user.click(dialog.getByRole('checkbox', { name: 'Filter Tone' }));
+  const lower = dialog.getByRole('textbox', { name: 'Tone min.' });
+  const upper = dialog.getByRole('textbox', { name: 'Tone max.' });
+  fireEvent.change(lower, { target: { value: '-1.234' } });
+  fireEvent.change(upper, { target: { value: '2.345' } });
+  const minimumRange = dialog.getByRole('slider', { name: 'Tone min. range' });
+  const maximumRange = dialog.getByRole('slider', { name: 'Tone max. range' });
+  minimumRange.style.setProperty('--thumb-target-size', '24px');
+  minimumRange.getBoundingClientRect = () => new DOMRect(0, 0, 124, 24);
+  const band = minimumRange.parentElement!;
+  function press(value: number) {
+    fireEvent(
+      band,
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        clientX: 12 + (value + 5) * 10,
+        clientY: 12,
+      }),
+    );
+  }
+  press(4);
+  expect(lower).toHaveValue('-1.234');
+  expect(upper).toHaveValue('4');
+  expect(maximumRange).toHaveFocus();
+  press(-4);
+  expect(lower).toHaveValue('-4');
+  expect(upper).toHaveValue('4');
+  expect(minimumRange).toHaveFocus();
+  press(5);
+  press(-5);
+  expect(lower).toHaveValue('-5');
+  expect(upper).toHaveValue('5');
+  fireEvent.change(lower, { target: { value: '0' } });
+  fireEvent.change(upper, { target: { value: '0' } });
+  press(1);
+  expect(lower).toHaveValue('0');
+  expect(upper).toHaveValue('1');
+  press(-1);
+  expect(lower).toHaveValue('-1');
+  expect(upper).toHaveValue('1');
+  await user.click(dialog.getByRole('button', { name: 'Apply' }));
+  expect(readHarness()).toEqual({
+    group: {
+      operator: 'and',
+      items: [
+        {
+          field: 'soundProfile',
+          value: {
+            operator: 'and',
+            traits: [
+              {
+                trait: 'tone',
+                lower: 4,
+                upper: 6,
+              },
+            ],
+          },
+        },
       ],
     },
   });

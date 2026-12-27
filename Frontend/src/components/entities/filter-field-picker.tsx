@@ -182,7 +182,6 @@ export function FilterFieldPicker({
   onClose,
   editor,
   draftKey,
-  maximumLength,
 }: {
   entries: readonly Entry[];
   allowGroup: boolean;
@@ -192,7 +191,6 @@ export function FilterFieldPicker({
   onClose: () => void;
   editor: FilterEditorState;
   draftKey: string;
-  maximumLength: number;
 }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -289,7 +287,6 @@ export function FilterFieldPicker({
       <SoundProfileFilterEditor
         drafts={editor.drafts}
         draftKey={draftKey}
-        maximumLength={maximumLength}
         returnFocus={trigger}
         onClose={onClose}
         onApply={(value) => {

@@ -2,7 +2,6 @@ import { act, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
-import { DEFAULT_SOUND_PROFILE_MINIMUM_ANSWERS } from '@/config/constants';
 import { ownPreferenceKey } from '@/features/users/api/get-sound-profile-preference';
 import { queryClient } from '@/lib/react-query';
 import { emptySoundProfile } from '@/lib/sound-profile/values';
@@ -12,6 +11,7 @@ import {
   json,
   page,
   requestUrl,
+  requestFilters,
   sessionUser,
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
@@ -24,7 +24,7 @@ async function openPreferences(user: ReturnType<typeof userEvent.setup>) {
   return within(screen.getByRole('dialog', { name: 'Sound Profile' }));
 }
 
-it('uses owner-private preferences only on request and preserves the latest minima, operator and Search boundary', async () => {
+it('uses owner-private preferences only on request and preserves the operator and Search boundary', async () => {
   const owner = sessionUser();
   setCurrentUser(owner);
   const user = userEvent.setup();
@@ -54,11 +54,8 @@ it('uses owner-private preferences only on request and preserves the latest mini
   );
   await screen.findByText('No guitars found.');
   let dialog = await openPreferences(user);
-  expect(
-    dialog.getByRole('checkbox', { name: 'Filter Tone' }),
-  ).not.toBeChecked();
+  expect(dialog.getByRole('checkbox', { name: 'Filter Tone' })).toBeChecked();
   expect(preferenceReads).toBe(0);
-  await user.click(dialog.getByRole('checkbox', { name: 'Filter Tone' }));
   await user.click(dialog.getByRole('button', { name: 'AND' }));
   await user.click(dialog.getByRole('button', { name: 'Use my preferences' }));
   expect(
@@ -67,9 +64,6 @@ it('uses owner-private preferences only on request and preserves the latest mini
   expect(dialog.getByRole('status')).toHaveTextContent(
     'Loading your sound profile preference...',
   );
-  const minimum = dialog.getByRole('textbox', { name: 'Tone min. votes' });
-  await user.clear(minimum);
-  await user.type(minimum, '7');
   await act(async () => {
     pending.resolve(
       json({
@@ -81,13 +75,10 @@ it('uses owner-private preferences only on request and preserves the latest mini
     );
     await pending.promise;
   });
-  expect(dialog.getByRole('textbox', { name: 'Tone min' })).toHaveValue('-5');
-  expect(dialog.getByRole('textbox', { name: 'Tone max' })).toHaveValue('-4');
-  expect(dialog.getByRole('textbox', { name: 'Attack min' })).toHaveValue('4');
-  expect(dialog.getByRole('textbox', { name: 'Attack max' })).toHaveValue('5');
-  expect(dialog.getByRole('textbox', { name: 'Tone min. votes' })).toHaveValue(
-    '7',
-  );
+  expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('-5');
+  expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('-4');
+  expect(dialog.getByRole('textbox', { name: 'Attack min.' })).toHaveValue('4');
+  expect(dialog.getByRole('textbox', { name: 'Attack max.' })).toHaveValue('5');
   expect(
     dialog.getByRole('checkbox', { name: 'Filter Fullness' }),
   ).not.toBeChecked();
@@ -95,13 +86,13 @@ it('uses owner-private preferences only on request and preserves the latest mini
   expect(directoryReads).toBe(1);
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   dialog = await openPreferences(user);
-  expect(dialog.getByRole('textbox', { name: 'Tone max' })).toHaveValue('-4');
+  expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('-4');
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(router.state.location.search).toBe('');
   expect(directoryReads).toBe(1);
   await user.click(screen.getByRole('button', { name: 'Search' }));
-  const filters: unknown = JSON.parse(
-    new URLSearchParams(router.state.location.search).get('filters') ?? '{}',
+  const filters = requestFilters(
+    new URLSearchParams(router.state.location.search),
   );
   expect(filters).toEqual({
     operator: 'and',
@@ -111,9 +102,9 @@ it('uses owner-private preferences only on request and preserves the latest mini
         value: {
           operator: 'or',
           traits: [
-            { trait: 'tone', lower: 0, upper: 1, minimumAnswers: 7 },
-            { trait: 'sustain', lower: 4, upper: 6, minimumAnswers: 7 },
-            { trait: 'attack', lower: 9, upper: 10, minimumAnswers: 7 },
+            { trait: 'tone', lower: 0, upper: 1 },
+            { trait: 'sustain', lower: 4, upper: 6 },
+            { trait: 'attack', lower: 9, upper: 10 },
           ],
         },
       },
@@ -123,7 +114,7 @@ it('uses owner-private preferences only on request and preserves the latest mini
   await waitFor(() => expect(directoryReads).toBe(2));
 });
 
-it('reuses available owner data and starts a separate new filter blank with editable default minima', async () => {
+it('reuses available owner data and starts a separate new filter with fresh full ranges', async () => {
   const owner = sessionUser();
   setCurrentUser(owner);
   queryClient.setQueryData(ownPreferenceKey(owner.id), {
@@ -143,16 +134,13 @@ it('reuses available owner data and starts a separate new filter blank with edit
   const user = userEvent.setup();
   let dialog = await openPreferences(user);
   await user.click(dialog.getByRole('button', { name: 'Use my preferences' }));
-  expect(dialog.getByRole('textbox', { name: 'Tone min' })).toHaveValue('4');
+  expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('4');
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   dialog = await openPreferences(user);
-  expect(
-    dialog.getByRole('checkbox', { name: 'Filter Tone' }),
-  ).not.toBeChecked();
-  expect(dialog.getByRole('textbox', { name: 'Tone min. votes' })).toHaveValue(
-    String(DEFAULT_SOUND_PROFILE_MINIMUM_ANSWERS),
-  );
-  expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  expect(dialog.getByRole('checkbox', { name: 'Filter Tone' })).toBeChecked();
+  expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('-5');
+  expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('5');
+  expect(dialog.getByRole('button', { name: 'Apply' })).toBeEnabled();
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
@@ -183,13 +171,11 @@ it('shows preference read errors, retries explicitly and disables the shortcut w
   expect(
     dialog.getByRole('button', { name: 'Use my preferences' }),
   ).toBeDisabled();
-  expect(
-    dialog.getByRole('checkbox', { name: 'Filter Tone' }),
-  ).not.toBeChecked();
+  expect(dialog.getByRole('checkbox', { name: 'Filter Tone' })).toBeChecked();
   expect(reads).toBe(2);
 });
 
-it('hides owner preference access from anonymous filtering and leaves the new dialog blank', async () => {
+it('uses fresh defaults without owner preference access for anonymous filtering', async () => {
   const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
     const url = new URL(requestUrl(input));
     if (url.pathname.replace(/\/$/, '') === '/api/guitars')
@@ -202,8 +188,6 @@ it('hides owner preference access from anonymous filtering and leaves the new di
   expect(
     dialog.queryByRole('button', { name: 'Use my preferences' }),
   ).not.toBeInTheDocument();
-  expect(
-    dialog.getByRole('checkbox', { name: 'Filter Tone' }),
-  ).not.toBeChecked();
+  expect(dialog.getByRole('checkbox', { name: 'Filter Tone' })).toBeChecked();
   expect(fetch).toHaveBeenCalledTimes(1);
 });

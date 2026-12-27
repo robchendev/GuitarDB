@@ -16,12 +16,10 @@ export function SoundProfileFilterLookup({
   condition,
   editor,
   onChange,
-  maximumLength,
 }: {
   condition: SoundProfileCondition;
   editor: FilterEditorState;
   onChange: (condition: SoundProfileCondition | null) => void;
-  maximumLength: number;
 }) {
   const [open, setOpen] = useState(false);
   const summary = `Sound Profile (${condition.value.operator.toUpperCase()}): ${condition.value.traits
@@ -29,7 +27,7 @@ export function SoundProfileFilterLookup({
       const trait = soundProfileTraits.find(
         ({ key }) => key === selected.trait,
       );
-      return `${trait?.label}: ${formatSoundProfileFilterBound(selected.lower)} to ${formatSoundProfileFilterBound(selected.upper)}, Min. votes: ${selected.minimumAnswers}`;
+      return `${trait?.label}: ${formatSoundProfileFilterBound(selected.lower)} to ${formatSoundProfileFilterBound(selected.upper)}`;
     })
     .join('; ')}`;
   return (
@@ -57,7 +55,6 @@ export function SoundProfileFilterLookup({
           drafts={editor.drafts}
           draftKey={editor.id(condition)}
           filter={condition.value}
-          maximumLength={maximumLength}
           onClose={() => setOpen(false)}
           onApply={(value) => {
             setOpen(false);

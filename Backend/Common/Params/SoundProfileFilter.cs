@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Backend.Common.Params;
 
-internal sealed record SoundProfileTraitFilter(string Trait, decimal Lower, decimal Upper, int MinimumAnswers);
+internal sealed record SoundProfileTraitFilter(string Trait, decimal Lower, decimal Upper);
 
 internal sealed record SoundProfileFilter(FilterOperator Operator, IReadOnlyList<SoundProfileTraitFilter> Traits)
 {
@@ -36,15 +36,13 @@ internal sealed record SoundProfileFilter(FilterOperator Operator, IReadOnlyList
     var keys = new HashSet<string>(StringComparer.Ordinal);
     foreach (var trait in traits.EnumerateArray())
     {
-      if (trait.ValueKind != JsonValueKind.Object || trait.GetPropertyCount() != 4
+      if (trait.ValueKind != JsonValueKind.Object || trait.GetPropertyCount() != 3
         || !trait.TryGetProperty("trait", out var key) || key.ValueKind != JsonValueKind.String
         || key.GetString() is not { } name || !SoundProfileQuery.Properties.ContainsKey(name) || !keys.Add(name)
         || !trait.TryGetProperty("lower", out var lower) || !ReadBound(lower, out var minimum)
-        || !trait.TryGetProperty("upper", out var upper) || !ReadBound(upper, out var maximum) || minimum > maximum
-        || !trait.TryGetProperty("minimumAnswers", out var answers) || answers.ValueKind != JsonValueKind.Number
-        || !answers.TryGetInt32(out var count) || count < 0)
+        || !trait.TryGetProperty("upper", out var upper) || !ReadBound(upper, out var maximum) || minimum > maximum)
         return null;
-      selected.Add(new(name, minimum, maximum, count));
+      selected.Add(new(name, minimum, maximum));
     }
     return new(combination.Value, selected);
   }

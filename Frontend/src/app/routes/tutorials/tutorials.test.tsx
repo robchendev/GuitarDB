@@ -6,6 +6,8 @@ import { expect, it, vi } from 'vitest';
 
 import { RequireAdmin } from '@/components/auth/require-admin';
 import { queryClient } from '@/lib/react-query';
+import { serializeFilterTree } from '@/lib/entities/filter-tree';
+import type { FilterGroup } from '@/types/entity-filters';
 import { setCurrentUser } from '@/stores/session';
 import {
   json,
@@ -49,7 +51,7 @@ const tutorialResponse = {
 };
 
 it('preserves nested tag filters when changing the like ranking', async () => {
-  const filters = {
+  const filters: FilterGroup = {
     operator: 'and',
     items: [
       { field: 'tagId', value: 3 },
@@ -72,7 +74,7 @@ it('preserves nested tag filters when changing the like ranking', async () => {
   const user = userEvent.setup();
   renderRoute(
     <TutorialsRoute />,
-    `/tutorials?${new URLSearchParams({ filters: JSON.stringify(filters), p: '3' })}`,
+    `/tutorials?${new URLSearchParams({ filters: serializeFilterTree(filters), p: '3' })}`,
   );
   expect(
     await screen.findByRole('link', { name: tutorial.name }),
@@ -93,7 +95,9 @@ it('preserves nested tag filters when changing the like ranking', async () => {
     const ranked = urls.find(
       (url) => url.searchParams.get('sort') === 'likes7d',
     );
-    expect(ranked?.searchParams.get('filters')).toBe(JSON.stringify(filters));
+    expect(ranked?.searchParams.get('filters')).toBe(
+      serializeFilterTree(filters),
+    );
     expect(ranked?.searchParams.get('page')).toBe('1');
   });
 });

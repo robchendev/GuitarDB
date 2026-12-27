@@ -67,9 +67,9 @@ internal static class SoundProfileQuery
       var ratings = Expression.Property(row, Properties[trait.Trait]);
       var count = Expression.Property(row, Properties[trait.Trait] + "Count");
       var median = Median(ratings, count);
-      var minimumAnswers = trait.MinimumAnswers;
+      var minimumVotes = SearchConfiguration.SoundProfileMinimumVotes;
       double lower = (double)trait.Lower, upper = (double)trait.Upper;
-      Expression<Func<int>> minimumValue = () => minimumAnswers;
+      Expression<Func<int>> minimumValue = () => minimumVotes;
       Expression<Func<double?>> lowerValue = () => lower, upperValue = () => upper;
       var predicate = Expression.AndAlso(Expression.GreaterThan(count, Expression.Constant(0)),
         Expression.AndAlso(Expression.GreaterThanOrEqual(count, minimumValue.Body),

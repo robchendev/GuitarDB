@@ -8,6 +8,7 @@ import type {
   FilterGroup,
 } from '@/types/entity-filters';
 import { queryClient } from '@/lib/react-query';
+import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import {
   abortableResponse,
   deferred,
@@ -15,6 +16,7 @@ import {
   json,
   page,
   requestUrl,
+  requestFilters,
   specificationOptions,
   sessionUser,
 } from '@/testing/fixtures';
@@ -59,9 +61,7 @@ it.each(['vote', 'review'] as const)(
                 field: 'soundProfile',
                 value: {
                   operator: 'and',
-                  traits: [
-                    { trait: 'tone', lower: 6, upper: 6, minimumAnswers: 1 },
-                  ],
+                  traits: [{ trait: 'tone', lower: 6, upper: 6 }],
                 },
               },
             ]
@@ -86,7 +86,7 @@ it.each(['vote', 'review'] as const)(
         <EntityDirectoryPage entity={guitarDefinition} />
         <ContributionControl kind={kind} />
       </>,
-      `/guitars?${new URLSearchParams({ filters: JSON.stringify(filters) })}`,
+      `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
       '/guitars',
     );
     await screen.findByText('No guitars found.');
@@ -119,9 +119,7 @@ describe('material filter picker', () => {
           return Promise.resolve(json(filterCatalog));
         if (url.pathname.replace(/\/$/, '') === '/api/guitars') {
           if (url.searchParams.has('filters'))
-            expect(JSON.parse(url.searchParams.get('filters') ?? '')).toEqual(
-              filters,
-            );
+            expect(requestFilters(url.searchParams)).toEqual(filters);
           return Promise.resolve(
             page(
               [
@@ -195,7 +193,7 @@ describe('material filter picker', () => {
         await screen.findByRole('link', { name: 'Matching guitar' }),
       ).toBeVisible();
       const search = new URLSearchParams(router.state.location.search);
-      expect(JSON.parse(search.get('filters') ?? '')).toEqual(filters);
+      expect(requestFilters(search)).toEqual(filters);
       expect(search.get('n')).toBe('updated');
       expect(search.get('p')).toBe('1');
       expect(
@@ -212,19 +210,20 @@ describe('material filter picker', () => {
     'opens %s filter links',
     async (field) => {
       const value = field === 'topMaterialId' ? 101 : 103;
-      const filters = { operator: 'and', items: [{ field, value }] };
+      const filters: FilterGroup = {
+        operator: 'and',
+        items: [{ field, value }],
+      };
       vi.mocked(fetch).mockImplementation((input) => {
         const url = new URL(requestUrl(input));
         if (url.pathname === '/api/guitars/specifications')
           return Promise.resolve(json(filterCatalog));
-        expect(JSON.parse(url.searchParams.get('filters') ?? '')).toEqual(
-          filters,
-        );
+        expect(requestFilters(url.searchParams)).toEqual(filters);
         return Promise.resolve(page([guitar]));
       });
       renderRoute(
         <EntityDirectoryPage entity={guitarDefinition} />,
-        `/guitars?${new URLSearchParams({ filters: JSON.stringify(filters) })}`,
+        `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
         '/guitars',
       );
       expect(
@@ -318,10 +317,7 @@ describe('material filter picker', () => {
       expect(trigger).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(
-        JSON.parse(
-          new URLSearchParams(router.state.location.search).get('filters') ??
-            '',
-        ),
+        requestFilters(new URLSearchParams(router.state.location.search)),
       ).toEqual({
         operator: 'and',
         items: [{ field: 'backMaterialConstructionGradeId', value: 103 }],

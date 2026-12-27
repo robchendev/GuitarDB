@@ -1,0 +1,261 @@
+import config from '../../../../config/search-filter-encoding.json';
+import type { FilterComparison, FilterGroup } from '@/types/entity-filters';
+import {
+  SOUND_PROFILE_BOUND_PRECISION,
+  soundProfileFilterSchema,
+} from '@/lib/sound-profile/filter';
+import type { SoundProfileTrait } from '@/lib/sound-profile/values';
+
+const { alphabet, groups, comparisons, valueTypes } = config;
+const fields = new Map(Object.entries(config.fields));
+const fieldNames = new Map(
+  Object.entries(config.fields).map(([key, id]) => [id, key]),
+);
+const traitIds = new Map(Object.entries(config.traits));
+const traitNames = new Map(
+  Object.entries(config.traits).map(([key, id]) => [
+    id,
+    key as SoundProfileTrait,
+  ]),
+);
+const comparisonNames = new Map(
+  Object.entries(comparisons).map(([key, id]) => [id, key as FilterComparison]),
+);
+const digits = new Map(
+  [...alphabet].map((character, index) => [character, index]),
+);
+const integerRanges = [
+  { prefix: 59, start: 689, digits: 2 },
+  { prefix: 60, start: 4785, digits: 3 },
+  { prefix: 61, start: 266929, digits: 4 },
+  { prefix: 62, start: 17044145, digits: 5 },
+  { prefix: 63, start: 1090785969, digits: 6 },
+] as const;
+const integerLimit = 69810262705;
+const comparisonBits = 8;
+type FilterNode = FilterGroup['items'][number];
+const boundScale = 10 ** SOUND_PROFILE_BOUND_PRECISION;
+const utf8 = new TextEncoder();
+const utf8Reader = new TextDecoder('utf-8', { fatal: true });
+
+export class FilterEncodingError extends Error {}
+
+function invalid(): never {
+  throw new FilterEncodingError('Invalid entity filter tree.');
+}
+
+function unsigned(value: number): string {
+  if (!Number.isInteger(value) || value < 0 || value >= integerLimit) invalid();
+  if (value < 49) return alphabet.charAt(value);
+  if (value < 689) {
+    const offset = value - 49;
+    return (
+      alphabet.charAt(49 + Math.floor(offset / 64)) +
+      alphabet.charAt(offset % 64)
+    );
+  }
+  const range = integerRanges.find(
+    ({ start, digits }) => value < start + 64 ** digits,
+  );
+  if (!range) return invalid();
+  let offset = value - range.start;
+  let result = '';
+  for (let index = 0; index < range.digits; index++) {
+    result = alphabet.charAt(offset % 64) + result;
+    offset = Math.floor(offset / 64);
+  }
+  return alphabet.charAt(range.prefix) + result;
+}
+
+function text(value: string): string {
+  const bytes = utf8.encode(value);
+  let result = unsigned(bytes.length);
+  let bits = 0;
+  let remaining = 0;
+  for (const byte of bytes) {
+    bits = (bits << 8) | byte;
+    remaining += 8;
+    while (remaining >= 6) {
+      remaining -= 6;
+      result += alphabet.charAt((bits >>> remaining) & 63);
+    }
+    bits &= (1 << remaining) - 1;
+  }
+  if (remaining) result += alphabet.charAt(bits << (6 - remaining));
+  return result;
+}
+
+function node(input: FilterNode): string {
+  if ('operator' in input)
+    return (
+      unsigned(groups[input.operator]) +
+      unsigned(input.items.length) +
+      input.items.map(node).join('')
+    );
+  const field = fields.get(input.field);
+  if (field === undefined) return invalid();
+  let type: number;
+  let payload: string;
+  if (input.field === 'soundProfile' && typeof input.value === 'object') {
+    const profile = soundProfileFilterSchema.parse(input.value);
+    type = valueTypes.soundProfile;
+    payload =
+      unsigned(groups[profile.operator]) + unsigned(profile.traits.length);
+    for (const trait of profile.traits) {
+      const id = traitIds.get(trait.trait);
+      if (id === undefined) return invalid();
+      payload +=
+        unsigned(id) +
+        unsigned(Math.round(trait.lower * boundScale)) +
+        unsigned(Math.round(trait.upper * boundScale));
+    }
+  } else if (typeof input.value === 'boolean') {
+    type = valueTypes.boolean;
+    payload = unsigned(Number(input.value));
+  } else if (typeof input.value === 'string') {
+    type = input.field === 'countryId' ? valueTypes.country : valueTypes.text;
+    payload = type === valueTypes.country ? input.value : text(input.value);
+  } else if (
+    typeof input.value === 'number' &&
+    Number.isFinite(input.value) &&
+    input.value >= 0
+  ) {
+    const integer = Number.isInteger(input.value) && input.value < integerLimit;
+    type = integer ? valueTypes.unsignedInteger : valueTypes.decimal;
+    payload = integer
+      ? unsigned(input.value)
+      : text(JSON.stringify(input.value));
+  } else return invalid();
+  const comparison = 'comparison' in input ? (input.comparison ?? 'eq') : 'eq';
+  return (
+    unsigned(field) +
+    unsigned(comparisons[comparison] + comparisonBits * type) +
+    payload
+  );
+}
+
+export function encodeFilterTree(group: FilterGroup): string {
+  return node(group);
+}
+
+export function decodeFilterTree(
+  encoded: string,
+  limits: { length: number; items: number; depth: number },
+): FilterGroup {
+  if (!encoded.length || encoded.length > limits.length) return invalid();
+  let position = 0;
+  let budget = limits.items;
+  function digit() {
+    const value = digits.get(encoded.charAt(position++));
+    return value ?? invalid();
+  }
+  function integer(maximum = integerLimit - 1): number {
+    const prefix = digit();
+    let value: number;
+    if (prefix < 49) value = prefix;
+    else if (prefix < 59) value = 49 + (prefix - 49) * 64 + digit();
+    else {
+      const range = integerRanges.find((range) => range.prefix === prefix);
+      if (!range) return invalid();
+      let offset = 0;
+      for (let index = 0; index < range.digits; index++)
+        offset = offset * 64 + digit();
+      value = range.start + offset;
+    }
+    return value <= maximum ? value : invalid();
+  }
+  function readText(): string {
+    const length = integer(
+      Math.floor(((encoded.length - position - 1) * 6) / 8),
+    );
+    const symbols = Math.ceil((length * 8) / 6);
+    if (symbols > encoded.length - position) return invalid();
+    const bytes = new Uint8Array(length);
+    let bits = 0;
+    let remaining = 0;
+    let index = 0;
+    for (let symbol = 0; symbol < symbols; symbol++) {
+      bits = (bits << 6) | digit();
+      remaining += 6;
+      if (remaining >= 8) {
+        remaining -= 8;
+        bytes[index++] = (bits >>> remaining) & 255;
+      }
+      bits &= (1 << remaining) - 1;
+    }
+    if (bits !== 0) return invalid();
+    try {
+      return utf8Reader.decode(bytes);
+    } catch (error) {
+      if (error instanceof TypeError) return invalid();
+      throw error;
+    }
+  }
+  function group(operator: number, depth: number): FilterGroup {
+    if (
+      depth > limits.depth ||
+      (operator !== groups.and && operator !== groups.or)
+    )
+      return invalid();
+    const count = integer(budget);
+    const items: FilterNode[] = [];
+    for (let index = 0; index < count; index++) {
+      if (--budget < 0) return invalid();
+      const id = integer();
+      if (id === groups.and || id === groups.or) {
+        items.push(group(id, depth + 1));
+        continue;
+      }
+      const field = fieldNames.get(id);
+      if (!field) return invalid();
+      const header = integer();
+      const comparison = comparisonNames.get(header % comparisonBits);
+      const type = Math.floor(header / comparisonBits);
+      if (!comparison) return invalid();
+      if (type === valueTypes.soundProfile) {
+        if (field !== 'soundProfile' || comparison !== 'eq') return invalid();
+        const operator = integer(1);
+        const traitCount = integer(traitNames.size);
+        if (!traitCount) return invalid();
+        const traits = [];
+        const selected = new Set<string>();
+        for (let trait = 0; trait < traitCount; trait++) {
+          const name = traitNames.get(integer());
+          if (!name || selected.has(name)) return invalid();
+          selected.add(name);
+          const lower = integer(10 * boundScale) / boundScale;
+          const upper = integer(10 * boundScale) / boundScale;
+          if (lower > upper) return invalid();
+          traits.push({ trait: name, lower, upper });
+        }
+        items.push({
+          field,
+          value: { operator: operator === groups.and ? 'and' : 'or', traits },
+        });
+        continue;
+      }
+      let value: number | string | boolean;
+      if (type === valueTypes.unsignedInteger) value = integer();
+      else if (type === valueTypes.boolean) value = Boolean(integer(1));
+      else if (type === valueTypes.country)
+        value = alphabet.charAt(digit()) + alphabet.charAt(digit());
+      else if (type === valueTypes.text) value = readText();
+      else if (type === valueTypes.decimal) {
+        const literal = readText();
+        if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(literal))
+          return invalid();
+        value = Number(literal);
+        if (!Number.isFinite(value) || value < 0) return invalid();
+      } else return invalid();
+      items.push({
+        field,
+        value,
+        ...(comparison !== 'eq' ? { comparison } : {}),
+      });
+    }
+    return { operator: operator === groups.and ? 'and' : 'or', items };
+  }
+  const result = group(integer(), 0);
+  if (position !== encoded.length) return invalid();
+  return result;
+}

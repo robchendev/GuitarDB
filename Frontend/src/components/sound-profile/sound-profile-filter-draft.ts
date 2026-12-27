@@ -1,6 +1,4 @@
-import { DEFAULT_SOUND_PROFILE_MINIMUM_ANSWERS } from '@/config/constants';
 import {
-  MAXIMUM_ANSWER_COUNT,
   SOUND_PROFILE_BOUND_PRECISION,
   SOUND_PROFILE_MINIMUM,
   SOUND_PROFILE_MAXIMUM,
@@ -21,11 +19,9 @@ export type TraitFilterDraft = {
   enabled: boolean;
   lower: string;
   upper: string;
-  minimumAnswers: string;
 };
 export type SoundProfileFilterDraft = {
   operator: 'and' | 'or';
-  linked: boolean;
   rows: Record<SoundProfileTrait, TraitFilterDraft>;
 };
 
@@ -64,28 +60,21 @@ export function applySoundProfilePreferences(
 export function createSoundProfileFilterDraft(
   filter?: SoundProfileFilter,
 ): SoundProfileFilterDraft {
-  const firstMinimum =
-    filter?.traits[0]?.minimumAnswers ?? DEFAULT_SOUND_PROFILE_MINIMUM_ANSWERS;
   const rows = {} as Record<SoundProfileTrait, TraitFilterDraft>;
   for (const { key } of soundProfileTraits) {
     const selected = filter?.traits.find(({ trait }) => trait === key);
     rows[key] = {
-      enabled: selected !== undefined,
+      enabled: filter === undefined || selected !== undefined,
       lower: selected
         ? formatSoundProfileFilterBound(selected.lower)
         : String(SOUND_PROFILE_MINIMUM),
       upper: selected
         ? formatSoundProfileFilterBound(selected.upper)
         : String(SOUND_PROFILE_MAXIMUM),
-      minimumAnswers: String(selected?.minimumAnswers ?? firstMinimum),
     };
   }
   return {
     operator: filter?.operator ?? 'and',
-    linked:
-      filter?.traits.every(
-        ({ minimumAnswers }) => minimumAnswers === firstMinimum,
-      ) ?? true,
     rows,
   };
 }
@@ -99,13 +88,7 @@ export function boundError(value: string): string | undefined {
     number > SOUND_PROFILE_MAXIMUM ||
     Number(number.toFixed(SOUND_PROFILE_BOUND_PRECISION)) !== number
   )
-    return 'Bound must be a number from -5 to 5 with up to three decimal places.';
-  return undefined;
-}
-
-export function minimumAnswersError(value: string): string | undefined {
-  if (!/^\d+$/.test(value) || Number(value) > MAXIMUM_ANSWER_COUNT)
-    return `Minimum answers must be a nonnegative whole number up to ${MAXIMUM_ANSWER_COUNT}.`;
+    return 'Enter a number from -5 to 5, with up to 3 decimal places.';
   return undefined;
 }
 
@@ -119,7 +102,6 @@ export function readSoundProfileFilterDraft(
     if (
       boundError(row.lower) ||
       boundError(row.upper) ||
-      minimumAnswersError(row.minimumAnswers) ||
       Number(row.lower) > Number(row.upper)
     )
       return undefined;
@@ -135,7 +117,6 @@ export function readSoundProfileFilterDraft(
           SOUND_PROFILE_BOUND_PRECISION,
         ),
       ),
-      minimumAnswers: Number(row.minimumAnswers),
     });
   }
   return traits.length ? { operator: draft.operator, traits } : undefined;

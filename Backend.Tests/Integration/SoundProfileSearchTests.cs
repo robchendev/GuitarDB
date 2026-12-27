@@ -10,14 +10,14 @@ namespace Backend.Tests.Integration;
 public sealed class SoundProfileSearchTests : ApiTest
 {
   private static CancellationToken Ct => TestContext.Current.CancellationToken;
-  private static object Trait(string trait, decimal lower = 0, decimal upper = 10, int minimumAnswers = 3)
-    => new { trait, lower, upper, minimumAnswers };
+  private static object Trait(string trait, decimal lower = 0, decimal upper = 10)
+    => new { trait, lower, upper };
   private static object Profile(string operation, params object[] traits)
     => new { field = "soundProfile", value = new { @operator = operation, traits } };
   private static object Group(string operation, params object[] items) => new { @operator = operation, items };
   private async Task<int[]> Matches(object filters, string sort = "newest")
     => (await Read<JsonElement[]>(await Anonymous.GetAsync(
-      $"/api/guitars?pageSize=50&sort={sort}&filters={Uri.EscapeDataString(JsonSerializer.Serialize(filters))}", Ct)))
+      $"/api/guitars?pageSize=50&sort={sort}&filters={CompactFilters.Encode(filters)}", Ct)))
       .Select(item => item.GetProperty("id").GetInt32()).Order().ToArray();
 
   private async Task<Guitar> Guitar(short?[] tone, short?[]? attack = null, bool excludedLast = false,
@@ -41,8 +41,8 @@ public sealed class SoundProfileSearchTests : ApiTest
   public async Task Inclusive_median_bounds_use_independent_public_answers_in_both_sorts(string sort)
   {
     var match = await Guitar([0, 2, 10, 10]);
-    await Guitar([6, 6, null], [null, null, 5]);
-    await Guitar([6, 6, 6], excludedLast: true);
+    await Guitar([5, 5, null], [null, null, 5]);
+    await Guitar([6], excludedLast: true);
     await Guitar([6, 6, 6], type: GuitarType.SolidBodyElectric);
     Assert.Equal([match.Id], await Matches(Group("and", Profile("and", Trait("tone", 6, 6))), sort));
     Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone", 6.001m, 10))), sort));
@@ -70,10 +70,39 @@ public sealed class SoundProfileSearchTests : ApiTest
   {
     var warm = await Guitar([2, 2, 2]);
     var bright = await Guitar([8, 8]);
-    var warmFilter = Profile("and", Trait("tone", 2, 2, 3));
-    var brightFilter = Profile("and", Trait("tone", 8, 8, 2));
+    var warmFilter = Profile("and", Trait("tone", 2, 2));
+    var brightFilter = Profile("and", Trait("tone", 8, 8));
     Assert.Equal(new[] { warm.Id, bright.Id }.Order(), await Matches(Group("or", warmFilter, brightFilter)));
     Assert.Empty(await Matches(Group("and", warmFilter, brightFilter)));
+  }
+
+  [Fact]
+  public async Task Nested_profile_groups_preserve_scalar_alternatives_and_independent_ranges()
+  {
+    await Guitar([2, 2, 2]);
+    var bright = await Guitar([8, 8]);
+    await Guitar([], type: GuitarType.SolidBodyElectric);
+    var warmFilter = Profile("and", Trait("tone", 2, 2));
+    var brightFilter = Profile("and", Trait("tone", 8, 8));
+    Assert.Equal([bright.Id], await Matches(Group("and",
+      Group("or", warmFilter, brightFilter),
+      Group("or", brightFilter, new { field = "guitarType", value = (int)GuitarType.SolidBodyElectric }))));
+  }
+
+  [Fact]
+  public async Task Compact_decimal_filters_keep_precision_beyond_sound_profile_bounds()
+  {
+    var guitar = await Guitar([]);
+    await InDatabase(async db =>
+    {
+      db.Guitars.Attach(guitar);
+      guitar.ScaleLength = 648.125m;
+      await db.SaveChangesAsync(Ct);
+    });
+    Assert.Equal([guitar.Id], await Matches(Group("and",
+      new { field = "scaleLength", value = 648.12499999999999999999999999m, comparison = "gt" })));
+    Assert.Empty(await Matches(Group("and",
+      new { field = "scaleLength", value = 648.12500000000000000000000001m, comparison = "gt" })));
   }
 
   [Fact]
@@ -91,7 +120,7 @@ public sealed class SoundProfileSearchTests : ApiTest
     });
     Assert.Equal([acoustic.Id], await Matches(Group("and", new { field = "reviewCount", value = 0 })));
     Assert.Equal([electric.Id], await Matches(Group("and", new { field = "reviewCount", value = 1, comparison = "gte" }), "popularity"));
-    Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone", minimumAnswers: 0)))));
+    Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone")))));
   }
 
   [Theory]
@@ -103,8 +132,8 @@ public sealed class SoundProfileSearchTests : ApiTest
   public async Task Search_and_summary_share_exact_odd_even_and_duplicate_score_medians(short[] ratings, double median)
   {
     var guitar = await Guitar(ratings.Select(rating => (short?)rating).ToArray());
-    Assert.Equal([guitar.Id], await Matches(Group("and", Profile("and", Trait("tone", (decimal)median, (decimal)median, 0)))));
-    Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone", (decimal)median + 0.001m, 10, 0)))));
+    Assert.Equal([guitar.Id], await Matches(Group("and", Profile("and", Trait("tone", (decimal)median, (decimal)median)))));
+    Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone", (decimal)median + 0.001m, 10)))));
     var summary = await Read<Dictionary<string, SoundProfileTraitDto>>(await Anonymous.GetAsync(
       $"/api/guitars/{guitar.Id}/sound-profiles/summary", Ct));
     Assert.Equal(new(ratings.Length, ratings.Average(rating => (double)rating), median), summary["tone"]);
@@ -112,16 +141,25 @@ public sealed class SoundProfileSearchTests : ApiTest
   }
 
   [Theory]
-  [InlineData("""{"operator":"and","traits":[]}""")]
-  [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":0,"upper":10,"minimumAnswers":3},{"trait":"tone","lower":0,"upper":10,"minimumAnswers":3}]}""")]
-  [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":5,"upper":4,"minimumAnswers":3}]}""")]
-  [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":0.0001,"upper":10,"minimumAnswers":3}]}""")]
-  [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":0,"upper":10,"minimumAnswers":1.5}]}""")]
-  [InlineData("""{"operator":"and","traits":[{"trait":"unknown","lower":0,"upper":10,"minimumAnswers":3}]}""")]
-  [InlineData("""{"operator":"and","traits":[{"trait":"\ud800","lower":0,"upper":10,"minimumAnswers":3}]}""")]
+  [InlineData("015800")]
+  [InlineData("015802000000")]
+  [InlineData("0158010Y0i-XPL")]
+  [InlineData("015801800")]
+  [InlineData("0158010?00")]
   public async Task Invalid_compound_filters_are_rejected(string value)
   {
-    var filters = Uri.EscapeDataString($$"""{"operator":"and","items":[{"field":"soundProfile","value":{{value}}}]}""");
-    await Status(await Anonymous.GetAsync($"/api/guitars?filters={filters}", Ct), HttpStatusCode.BadRequest);
+    await Status(await Anonymous.GetAsync($"/api/guitars?filters={value}", Ct), HttpStatusCode.BadRequest);
+  }
+
+  [Fact]
+  public async Task Configured_minimum_requires_public_answers_with_a_real_median()
+  {
+    using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config", "search.json")));
+    var required = Math.Max(1, configuration.RootElement.GetProperty("soundProfileMinimumVotes").GetInt32());
+    var zero = await Guitar(Enumerable.Repeat<short?>(0, required).ToArray());
+    await Guitar(Enumerable.Repeat<short?>(null, required).ToArray(), Enumerable.Repeat<short?>(0, required).ToArray());
+    await Guitar(Enumerable.Repeat<short?>(0, required).ToArray(), excludedLast: true);
+    await Guitar(Enumerable.Repeat<short?>(0, required).ToArray(), type: GuitarType.SolidBodyElectric);
+    Assert.Equal([zero.Id], await Matches(Group("and", Profile("and", Trait("tone", 0, 0)))));
   }
 }

@@ -86,7 +86,7 @@ public sealed class QueryAndDeletionTests : ApiTest
     int Value(string field) => field.Contains("Construction", StringComparison.Ordinal)
       ? construction.Id : material.Id;
     static string Filters(string operation, params object[] items)
-      => Uri.EscapeDataString(JsonSerializer.Serialize(new { @operator = operation, items }));
+      => CompactFilters.Encode(new { @operator = operation, items });
   }
 
   [Fact]

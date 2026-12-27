@@ -7,7 +7,6 @@ export const SOUND_PROFILE_MINIMUM = -5;
 export const SOUND_PROFILE_MAXIMUM = 5;
 export const SOUND_PROFILE_SLIDER_STEP = 0.1;
 export const SOUND_PROFILE_BOUND_PRECISION = 3;
-export const MAXIMUM_ANSWER_COUNT = 2_147_483_647;
 export const SOUND_PROFILE_PREFERENCE_RANGE = 1;
 
 export function formatSoundProfileFilterBound(value: number) {
@@ -32,7 +31,6 @@ const traitSchema = z
     ),
     lower: boundSchema,
     upper: boundSchema,
-    minimumAnswers: z.number().int().min(0).max(MAXIMUM_ANSWER_COUNT),
   })
   .refine((trait) => trait.lower <= trait.upper);
 

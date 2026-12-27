@@ -7,7 +7,6 @@ import {
   filterComparisons,
   maxFilterDepth,
   maxFilterItems,
-  maxFilterLength,
   type FilterTreeState,
   serializeFilterTree,
 } from '@/lib/entities/filter-tree';
@@ -46,7 +45,6 @@ function FilterGroup({
   onChange,
   onRemove,
   editor,
-  remainingLength,
 }: {
   group: Group;
   fields: readonly FilterField[];
@@ -57,7 +55,6 @@ function FilterGroup({
   onChange: (group: Group) => void;
   onRemove?: () => void;
   editor: FilterEditorState;
-  remainingLength: number;
 }) {
   const add = useRef<HTMLButtonElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
@@ -122,7 +119,6 @@ function FilterGroup({
           <SoundProfileFilterLookup
             condition={item}
             editor={editor}
-            maximumLength={remainingLength + JSON.stringify(item).length}
             onChange={(next) => changeItem(index, next)}
           />
           <button
@@ -260,7 +256,6 @@ function FilterGroup({
                   remaining={remaining}
                   depth={depth + 1}
                   editor={editor}
-                  remainingLength={remainingLength}
                   onChange={(nested) => changeItem(index, nested)}
                   onRemove={() => {
                     focusGroupControl();
@@ -297,7 +292,6 @@ function FilterGroup({
               onClose={closePicker}
               editor={editor}
               draftKey={`${editor.id(group)}:add`}
-              maximumLength={remainingLength - (group.items.length ? 1 : 0)}
               onSelect={(condition) => {
                 closePicker();
                 changeItem(-1, condition);
@@ -374,7 +368,6 @@ export function FilterTreeSearch({
       label={label}
       remaining={maxFilterItems - countFilterItems(group)}
       editor={editor}
-      remainingLength={maxFilterLength - JSON.stringify(group).length}
       onChange={onChange}
     />
   );

@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { soundProfileFilterSchema } from '@/lib/sound-profile/filter';
+import {
+  decodeFilterTree,
+  encodeFilterTree,
+  FilterEncodingError,
+} from './filter-tree-encoding';
 
 import type {
   DirectorySearchParams,
@@ -154,7 +159,11 @@ export function readFilterTree(
   if (values.length !== 1 || !encoded || encoded.length > maxFilterLength)
     return { error: invalidLink };
   try {
-    const input: unknown = JSON.parse(encoded);
+    const input = decodeFilterTree(encoded, {
+      length: maxFilterLength,
+      items: maxFilterItems,
+      depth: maxFilterDepth,
+    });
     return readGroup(
       input,
       new Map(fields.map((field) => [field.key, field])),
@@ -163,14 +172,14 @@ export function readFilterTree(
       { remaining: maxFilterItems },
     );
   } catch (error) {
-    if (error instanceof SyntaxError) return { error: invalidLink };
+    if (error instanceof FilterEncodingError) return { error: invalidLink };
     throw error;
   }
 }
 
 export function serializeFilterTree(group: FilterGroup): string {
   return group.items.length || group.operator === 'or'
-    ? JSON.stringify(group)
+    ? encodeFilterTree(group)
     : '';
 }
 

@@ -2,6 +2,17 @@
   display: grid;
   gap: 16px;
   min-width: 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .toolbar {
@@ -24,7 +35,7 @@
 
 .rows {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) max-content;
+  grid-template-columns: 20px 8.5rem minmax(0, 1fr) max-content;
   column-gap: 8px;
 }
 
@@ -38,17 +49,20 @@
   align-items: start;
 
   > input {
+    grid-column: 1;
+    grid-row: 1;
     margin: 6px 0 0;
   }
 }
 
 .trait {
-  min-width: 0;
+  display: contents;
 
   > div {
     border: 0;
     padding: 0;
-    grid-template-columns: 8.5rem minmax(0, 1fr);
+    grid-column: 2 / -1;
+    grid-template-columns: subgrid;
     column-gap: 8px;
     align-items: start;
   }
@@ -74,6 +88,8 @@
 .handles {
   display: grid;
   align-items: center;
+  height: var(--thumb-target-size);
+  cursor: pointer;
   background: linear-gradient(
       to right,
       var(--color-panel) 0 var(--range-lower),
@@ -105,7 +121,8 @@
     pointer-events: none;
     background: transparent;
     appearance: none;
-    min-height: 28px;
+    height: var(--thumb-target-size);
+    min-height: var(--thumb-target-size);
     accent-color: var(--color-focus);
 
     &::-webkit-slider-runnable-track {
@@ -192,15 +209,13 @@
 
 .numericHeadings,
 .numbers {
-  grid-column: 3;
   display: grid;
-  grid-template-columns:
-    var(--bound-width) var(--bound-width)
-    var(--count-width) 2rem;
+  grid-template-columns: var(--bound-width) var(--bound-width);
   gap: 4px 6px;
 }
 
 .numericHeadings {
+  grid-column: 4;
   align-items: end;
   color: var(--fgColor-muted);
 
@@ -215,6 +230,7 @@
 }
 
 .numbers {
+  grid-column: 3;
   border: 0;
   padding: 0;
   margin: 0;
@@ -234,18 +250,6 @@
     margin-top: 0;
     font-variant-numeric: tabular-nums;
   }
-
-  input[inputmode="numeric"] {
-    width: var(--count-width);
-  }
-
-  button {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    min-height: 32px;
-    padding: 0;
-  }
 }
 
 .error {
@@ -255,8 +259,6 @@
 }
 
 .footer {
-  position: sticky;
-  bottom: 0;
   padding-block: 8px;
   background: var(--color-surface);
 }
@@ -271,7 +273,7 @@
 
 @media (width <= 40rem) {
   .rows {
-    grid-template-columns: 20px minmax(0, 1fr);
+    grid-template-columns: 20px 8.5rem minmax(0, 1fr);
   }
 
   .numericHeadings {
@@ -283,13 +285,9 @@
   }
 
   .numbers {
-    grid-column: 2;
+    grid-column: 1 / -1;
     justify-self: start;
     margin-top: 0;
-  }
-
-  .numbers button {
-    align-self: end;
   }
 }
 
@@ -299,8 +297,21 @@
   }
 
   .trait > div {
-    grid-template-columns: 1fr;
+    grid-column: 1 / -1;
+    grid-row: 1;
     gap: 6px;
+
+    > div:first-child {
+      grid-column: 2;
+    }
+
+    > div:nth-child(2) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .rows {
+    grid-template-columns: 20px minmax(0, 1fr);
   }
 
   .numbers {
@@ -319,10 +330,16 @@
 .dialog {
   --dialog-max-width: 42rem;
   --bound-width: calc(7ch + 16px);
-  --count-width: calc(5ch + 16px);
   --thumb-width: var(--track-height);
   --thumb-height: 20px;
   --thumb-corner-radius: 1px;
   --thumb-target-size: 24px;
   --track-height: 4px;
+
+  &[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: min(45rem, calc(100dvh - 32px));
+    overflow: hidden;
+  }
 }

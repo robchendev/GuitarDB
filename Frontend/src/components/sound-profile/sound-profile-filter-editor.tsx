@@ -14,7 +14,6 @@ export function SoundProfileFilterEditor({
   filter,
   onApply,
   onClose,
-  maximumLength,
   returnFocus,
 }: {
   drafts: Map<string, SoundProfileFilterDraft>;
@@ -22,7 +21,6 @@ export function SoundProfileFilterEditor({
   filter?: SoundProfileFilter;
   onApply: (filter: SoundProfileFilter) => void;
   onClose: (restoreFocus: boolean) => void;
-  maximumLength: number;
   returnFocus?: RefObject<HTMLElement | null> | undefined;
 }) {
   const [draft, setDraft] = useState(
@@ -37,7 +35,6 @@ export function SoundProfileFilterEditor({
       }}
       onApply={onApply}
       onClose={onClose}
-      maximumLength={maximumLength}
       returnFocus={returnFocus}
     />
   );

@@ -13,6 +13,7 @@ import { UserHistory } from '@/features/users/components/user-history';
 import { UserDirectory } from '@/features/users/components/user-directory';
 import { request } from '@/lib/api-client';
 import { queryClient } from '@/lib/react-query';
+import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import { getSession, setCurrentUser } from '@/stores/session';
 import {
   abortableResponse,
@@ -45,11 +46,11 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     websites: [],
   };
   const luthier = { id: 9, name: 'Independent Builder' };
-  const brandTree = JSON.stringify({
+  const brandTree = serializeFilterTree({
     operator: 'and',
     items: [{ field: 'brandId', value: brand.id }],
   });
-  const bothMakersTree = JSON.stringify({
+  const bothMakersTree = serializeFilterTree({
     operator: 'and',
     items: [
       { field: 'brandId', value: brand.id },
