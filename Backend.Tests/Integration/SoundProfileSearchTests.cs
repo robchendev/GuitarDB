@@ -66,6 +66,17 @@ public sealed class SoundProfileSearchTests : ApiTest
   }
 
   [Fact]
+  public async Task Separate_sound_profile_filters_combine_their_own_ranges_and_answer_minima()
+  {
+    var warm = await Guitar([2, 2, 2]);
+    var bright = await Guitar([8, 8]);
+    var warmFilter = Profile("and", Trait("tone", 2, 2, 3));
+    var brightFilter = Profile("and", Trait("tone", 8, 8, 2));
+    Assert.Equal(new[] { warm.Id, bright.Id }.Order(), await Matches(Group("or", warmFilter, brightFilter)));
+    Assert.Empty(await Matches(Group("and", warmFilter, brightFilter)));
+  }
+
+  [Fact]
   public async Task Public_review_count_includes_zero_and_all_guitar_types_without_hidden_reviews()
   {
     var electric = await Guitar([], type: GuitarType.SolidBodyElectric);
