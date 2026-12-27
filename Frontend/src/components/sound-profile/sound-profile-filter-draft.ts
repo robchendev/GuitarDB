@@ -5,11 +5,9 @@ import {
   SOUND_PROFILE_MINIMUM,
   SOUND_PROFILE_MAXIMUM,
   type SoundProfileFilter,
+  formatSoundProfileFilterBound,
 } from '@/lib/sound-profile/filter';
-import {
-  getSoundProfileDisplayValue,
-  soundProfileTraits,
-} from '@/lib/sound-profile/traits';
+import { soundProfileTraits } from '@/lib/sound-profile/traits';
 import type { SoundProfileTrait } from '@/lib/sound-profile/values';
 
 export type TraitFilterDraft = {
@@ -35,22 +33,10 @@ export function createSoundProfileFilterDraft(
     rows[key] = {
       enabled: selected !== undefined,
       lower: selected
-        ? String(
-            Number(
-              getSoundProfileDisplayValue(selected.lower).toFixed(
-                SOUND_PROFILE_BOUND_PRECISION,
-              ),
-            ),
-          )
+        ? formatSoundProfileFilterBound(selected.lower)
         : String(SOUND_PROFILE_MINIMUM),
       upper: selected
-        ? String(
-            Number(
-              getSoundProfileDisplayValue(selected.upper).toFixed(
-                SOUND_PROFILE_BOUND_PRECISION,
-              ),
-            ),
-          )
+        ? formatSoundProfileFilterBound(selected.upper)
         : String(SOUND_PROFILE_MAXIMUM),
       minimumAnswers: String(selected?.minimumAnswers ?? firstMinimum),
     };
@@ -66,18 +52,21 @@ export function createSoundProfileFilterDraft(
 }
 
 export function boundError(value: string): string | undefined {
+  const number = Number(value);
   if (
-    !/^-?\d+(?:\.\d{1,3})?$/.test(value) ||
-    Number(value) < SOUND_PROFILE_MINIMUM ||
-    Number(value) > SOUND_PROFILE_MAXIMUM
+    !value.trim() ||
+    !Number.isFinite(number) ||
+    number < SOUND_PROFILE_MINIMUM ||
+    number > SOUND_PROFILE_MAXIMUM ||
+    Number(number.toFixed(SOUND_PROFILE_BOUND_PRECISION)) !== number
   )
-    return 'Enter a number from -5 to 5 with up to three decimal places.';
+    return 'Bound must be a number from -5 to 5 with up to three decimal places.';
   return undefined;
 }
 
 export function minimumAnswersError(value: string): string | undefined {
   if (!/^\d+$/.test(value) || Number(value) > MAXIMUM_ANSWER_COUNT)
-    return 'Enter a nonnegative whole number up to 2147483647.';
+    return `Minimum answers must be a nonnegative whole number up to ${MAXIMUM_ANSWER_COUNT}.`;
   return undefined;
 }
 

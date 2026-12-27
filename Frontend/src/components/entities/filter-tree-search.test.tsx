@@ -95,6 +95,13 @@ it('preserves a dismissed precise dialog draft and applies only checked valid tr
   expect(dialog.getByRole('textbox', { name: 'Tone min' })).toHaveValue(
     '-1.234',
   );
+  const toneMaximum = dialog.getByRole('textbox', { name: 'Tone max' });
+  await user.clear(toneMaximum);
+  await user.type(toneMaximum, '.5');
+  expect(dialog.getByRole('button', { name: 'Apply' })).toBeEnabled();
+  await user.click(dialog.getByRole('button', { name: 'Close' }));
+  dialog = await addSoundProfile(user);
+  expect(dialog.getByRole('textbox', { name: 'Tone max' })).toHaveValue('.5');
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Attack' }));
   const upper = dialog.getByRole('textbox', { name: 'Attack max' });
   await user.clear(upper);
@@ -114,7 +121,7 @@ it('preserves a dismissed precise dialog draft and applies only checked valid tr
               {
                 trait: 'tone',
                 lower: 3.766,
-                upper: 10,
+                upper: 5.5,
                 minimumAnswers: DEFAULT_SOUND_PROFILE_MINIMUM_ANSWERS,
               },
             ],
