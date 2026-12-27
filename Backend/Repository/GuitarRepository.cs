@@ -58,8 +58,6 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     var total = await candidates.CountAsync();
     var offset = ((long)parameters.Page - 1) * parameters.PageSize;
     var publicVotes = SoundProfileQuery.PublicVotes(context);
-    if (parameters.Id.HasValue || name is not null || parameters.Filters?.Conditions().Any() == true)
-      publicVotes = publicVotes.Where(vote => candidates.Select(guitar => guitar.Id).Contains(vote.GuitarId));
     var counts = publicVotes.GroupBy(vote => vote.GuitarId)
       .Select(group => new { GuitarId = group.Key, Votes = (int?)group.Count() });
     var ranked = from guitar in candidates

@@ -59,10 +59,8 @@ internal static class SoundProfileQuery
     return votes.GroupBy(vote => vote.GuitarId).Select(projection);
   }
 
-  public static Expression Matches(DataContext context, SoundProfileFilter filter, Expression guitar)
+  public static Expression MatchProfile(SoundProfileFilter filter, Expression row)
   {
-    var aggregates = Aggregate(PublicVotes(context), filter.Traits.Select(trait => trait.Trait), includeAverage: false);
-    var row = Expression.Parameter(typeof(SoundProfileAggregation), "summary");
     Expression? combined = null;
     foreach (var trait in filter.Traits)
     {
@@ -79,8 +77,7 @@ internal static class SoundProfileQuery
       combined = combined is null ? predicate : filter.Operator == FilterOperator.And
         ? Expression.AndAlso(combined, predicate) : Expression.OrElse(combined, predicate);
     }
-    var ids = aggregates.Where(Expression.Lambda<Func<SoundProfileAggregation, bool>>(combined!, row)).Select(summary => summary.GuitarId);
-    return Expression.Call(typeof(Queryable), nameof(Queryable.Contains), [typeof(int)], ids.Expression, Expression.Property(guitar, nameof(Guitar.Id)));
+    return combined!;
   }
 
   public static Expression<Func<SoundProfileAggregation, SoundProfileTraitDto[]>> SummaryProjection()
