@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { soundProfileFilterSchema } from '@/lib/sound-profile/filter';
 
 import type {
   DirectorySearchParams,
@@ -16,9 +17,14 @@ const groupSchema = z.strictObject({
   operator: z.enum(['and', 'or']),
   items: z.array(z.unknown()),
 });
+const soundProfileConditionSchema = z.strictObject({
+  field: z.literal('soundProfile'),
+  value: soundProfileFilterSchema,
+});
 
 export const maxFilterDepth = 3;
 export const maxFilterItems = 32;
+export const maxFilterLength = 4096;
 const invalidLink = 'The filters in this URL are invalid.';
 export type FilterTreeState = { group: FilterGroup } | { error: string };
 
@@ -40,6 +46,13 @@ function readGroup(
   const items: FilterGroup['items'] = [];
   for (const raw of parsed.data.items) {
     if (--budget.remaining < 0) return { error: invalidLink };
+    const profile = soundProfileConditionSchema.safeParse(raw);
+    if (profile.success) {
+      if (fields.get('soundProfile')?.valueType !== 'soundProfile')
+        return { error: invalidLink };
+      items.push(profile.data);
+      continue;
+    }
     const condition = conditionSchema.safeParse(raw);
     if (!condition.success) {
       const subgroup = readGroup(raw, fields, directory, depth + 1, budget);
@@ -56,6 +69,7 @@ function readGroup(
     const invalid = {
       error: `Invalid value for the ${definition.label} filter.`,
     };
+    if (definition.valueType === 'soundProfile') return invalid;
     if (!filterComparisons(definition).some(([key]) => key === operation))
       return invalid;
     const item = { field, value, ...(comparison ? { comparison } : {}) };
@@ -137,7 +151,7 @@ export function readFilterTree(
   const values = search.getAll('filters');
   if (values.length === 0) return { group: { operator: 'and', items: [] } };
   const [encoded] = values;
-  if (values.length !== 1 || !encoded || encoded.length > 4096)
+  if (values.length !== 1 || !encoded || encoded.length > maxFilterLength)
     return { error: invalidLink };
   try {
     const input: unknown = JSON.parse(encoded);

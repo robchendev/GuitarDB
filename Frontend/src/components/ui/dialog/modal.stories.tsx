@@ -23,8 +23,8 @@ const meta = {
         {open && (
           <Modal
             {...args}
-            onClose={() => {
-              args.onClose();
+            onClose={(restoreFocus) => {
+              args.onClose(restoreFocus);
               setOpen(false);
             }}
           />

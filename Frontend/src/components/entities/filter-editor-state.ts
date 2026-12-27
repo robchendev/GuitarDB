@@ -1,0 +1,37 @@
+import type { SoundProfileFilterDraft } from '@/components/sound-profile/sound-profile-filter-draft';
+import type { FilterGroup, FilterCondition } from '@/types/entity-filters';
+
+type Node = FilterGroup | FilterCondition;
+
+export function createFilterEditorState() {
+  const identities = new WeakMap<Node, string>();
+  const drafts = new Map<string, SoundProfileFilterDraft>();
+  let nextId = 0;
+  function id(node: Node): string {
+    const existing = identities.get(node);
+    if (existing) return existing;
+    const value = String(++nextId);
+    identities.set(node, value);
+    return value;
+  }
+  function inherit(previous: Node, next: Node) {
+    identities.set(next, id(previous));
+  }
+  function remove(node: Node) {
+    drafts.delete(id(node));
+    drafts.delete(`${id(node)}:add`);
+    if ('operator' in node) node.items.forEach(remove);
+  }
+  function restore(previous: FilterGroup, next: FilterGroup) {
+    inherit(previous, next);
+    previous.items.forEach((item, index) => {
+      const nextItem = next.items[index];
+      if (!nextItem) return;
+      inherit(item, nextItem);
+      if ('operator' in item && 'operator' in nextItem) restore(item, nextItem);
+    });
+  }
+  return { id, inherit, remove, restore, drafts };
+}
+
+export type FilterEditorState = ReturnType<typeof createFilterEditorState>;

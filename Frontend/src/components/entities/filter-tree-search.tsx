@@ -7,8 +7,11 @@ import {
   filterComparisons,
   maxFilterDepth,
   maxFilterItems,
+  maxFilterLength,
   type FilterTreeState,
+  serializeFilterTree,
 } from '@/lib/entities/filter-tree';
+import { isSoundProfileCondition } from '@/lib/sound-profile/filter';
 import type {
   FilterField,
   FilterCategory,
@@ -18,6 +21,11 @@ import type {
 import { FilterLookup } from './filter-lookup';
 import { FilterFieldPicker } from './filter-field-picker';
 import styles from './filter-tree-search.module.css';
+import {
+  createFilterEditorState,
+  type FilterEditorState,
+} from './filter-editor-state';
+import { SoundProfileFilterLookup } from './sound-profile-filter-lookup';
 
 function FilterSelect({ className, ...props }: ComponentProps<'select'>) {
   return (
@@ -37,6 +45,8 @@ function FilterGroup({
   depth = 0,
   onChange,
   onRemove,
+  editor,
+  remainingLength,
 }: {
   group: Group;
   fields: readonly FilterField[];
@@ -46,6 +56,8 @@ function FilterGroup({
   depth?: number;
   onChange: (group: Group) => void;
   onRemove?: () => void;
+  editor: FilterEditorState;
+  remainingLength: number;
 }) {
   const add = useRef<HTMLButtonElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
@@ -81,19 +93,52 @@ function FilterGroup({
       if (remaining === 1) focusGroupControl(true);
       items.push(item);
     } else if (item === null) {
+      const previous = items[index];
+      if (previous) editor.remove(previous);
       items.splice(index, 1);
     } else {
+      const previous = items[index];
+      if (previous) {
+        if (!('operator' in item && item.items.includes(previous)))
+          editor.inherit(previous, item);
+      }
       items[index] = item;
     }
-    onChange({ ...group, items });
+    const next = { ...group, items };
+    editor.inherit(group, next);
+    onChange(next);
   }
 
   function lookup(
     definition: FilterField,
     index: number,
     key: string | number,
+    quick = false,
   ) {
     const item = group.items[index];
+    if (item && 'field' in item && isSoundProfileCondition(item))
+      return (
+        <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
+          <SoundProfileFilterLookup
+            condition={item}
+            editor={editor}
+            maximumLength={remainingLength + JSON.stringify(item).length}
+            onChange={(next) => changeItem(index, next)}
+          />
+          <button
+            type="button"
+            className={`${actions.secondary} ${styles.clear} ${styles.wrap}`}
+            aria-label="Group Sound Profile filter"
+            disabled={!canAddGroup}
+            onClick={() => {
+              subgroupToFocus.current = index;
+              changeItem(index, { operator: 'and', items: [item] });
+            }}
+          >
+            +
+          </button>
+        </div>
+      );
     const comparisons = filterComparisons(definition);
     return (
       <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
@@ -123,7 +168,7 @@ function FilterGroup({
           definition={definition}
           value={item && 'field' in item ? item.value : null}
           onChange={(value) => {
-            if (value === null && typeof key === 'number') focusGroupControl();
+            if (value === null && !quick) focusGroupControl();
             changeItem(
               index,
               value === null
@@ -138,7 +183,7 @@ function FilterGroup({
             );
           }}
         />
-        {typeof key === 'number' && item && 'field' in item && (
+        {!quick && item && 'field' in item && (
           <button
             type="button"
             className={`${actions.secondary} ${styles.clear} ${styles.wrap}`}
@@ -177,8 +222,11 @@ function FilterGroup({
         value={group.operator}
         onChange={(event) => {
           const operator = event.currentTarget.value;
-          if (operator === 'and' || operator === 'or')
-            onChange({ ...group, operator });
+          if (operator === 'and' || operator === 'or') {
+            const next: Group = { ...group, operator };
+            editor.inherit(group, next);
+            onChange(next);
+          }
         }}
       >
         <option value="and">And</option>
@@ -187,7 +235,7 @@ function FilterGroup({
       <div className={styles.branches}>
         {quickFilters.map(({ definition, index }) =>
           index >= 0 || remaining > 0
-            ? lookup(definition, index, definition.key)
+            ? lookup(definition, index, definition.key, true)
             : null,
         )}
         {group.items.map((item, index) => {
@@ -195,7 +243,7 @@ function FilterGroup({
           if ('operator' in item) {
             return (
               <div
-                key={index}
+                key={editor.id(item)}
                 className={styles.branch}
                 ref={(branch) => {
                   if (branch && subgroupToFocus.current === index) {
@@ -211,6 +259,8 @@ function FilterGroup({
                   label={label}
                   remaining={remaining}
                   depth={depth + 1}
+                  editor={editor}
+                  remainingLength={remainingLength}
                   onChange={(nested) => changeItem(index, nested)}
                   onRemove={() => {
                     focusGroupControl();
@@ -222,7 +272,7 @@ function FilterGroup({
           }
           const definition = fields.find(({ key }) => key === item.field);
           if (!definition) throw new Error('Unsupported entity filter.');
-          return lookup(definition, index, index);
+          return lookup(definition, index, editor.id(item));
         })}
         <div className={`${styles.branch} ${styles.branchActions}`}>
           <button
@@ -245,6 +295,9 @@ function FilterGroup({
               allowGroup={depth < maxFilterDepth}
               trigger={add}
               onClose={closePicker}
+              editor={editor}
+              draftKey={`${editor.id(group)}:add`}
+              maximumLength={remainingLength - (group.items.length ? 1 : 0)}
               onSelect={(condition) => {
                 focusGroupControl(true);
                 closePicker();
@@ -286,6 +339,16 @@ export function FilterTreeSearch({
   label: string;
   onChange: (group: Group) => void;
 }) {
+  const [editor] = useState(createFilterEditorState);
+  const [previous, setPrevious] = useState<Group | undefined>();
+  if ('group' in state && previous !== state.group) {
+    if (
+      previous &&
+      serializeFilterTree(previous) === serializeFilterTree(state.group)
+    )
+      editor.restore(previous, state.group);
+    setPrevious(state.group);
+  }
   if ('error' in state) {
     return (
       <div>
@@ -310,6 +373,8 @@ export function FilterTreeSearch({
       {...(categories ? { categories } : {})}
       label={label}
       remaining={maxFilterItems - countFilterItems(group)}
+      editor={editor}
+      remainingLength={maxFilterLength - JSON.stringify(group).length}
       onChange={onChange}
     />
   );

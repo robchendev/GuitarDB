@@ -14,7 +14,7 @@ import type { SoundProfileSummary as Summary } from '../types/sound-profile';
 import styles from './sound-profiles.module.css';
 
 export function SoundProfileSummary({ summary }: { summary: Summary }) {
-  const [statistic, setStatistic] = useState<'average' | 'median'>('average');
+  const [statistic, setStatistic] = useState<'average' | 'median'>('median');
   return (
     <>
       <div

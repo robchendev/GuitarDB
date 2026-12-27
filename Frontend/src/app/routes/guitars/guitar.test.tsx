@@ -331,7 +331,7 @@ describe('guitar sound profiles', () => {
     expect(api.state.mine?.tone).toBeNull();
   });
 
-  it('displays per-trait aggregates from the first rating and switches to median without fetching', async () => {
+  it('displays per-trait medians from the first rating and switches to average without fetching', async () => {
     const user = userEvent.setup();
     const api = mockApi();
     api.state.summary = {
@@ -343,15 +343,15 @@ describe('guitar sound profiles', () => {
     const tone = await screen.findByRole('meter', { name: 'Tone' });
     expect(tone).toHaveAttribute(
       'aria-valuetext',
-      'average 1.3, Warm to Bright, 4 ratings',
+      'median 1.5, Warm to Bright, 4 ratings',
     );
     expect(screen.getByRole('meter', { name: 'Sustain' })).toHaveAttribute(
       'aria-valuetext',
-      'average -5.0, Short to Long, 1 rating',
+      'median -5.0, Short to Long, 1 rating',
     );
     const requests = api.fetch.mock.calls.length;
-    await user.click(screen.getByRole('button', { name: 'Median' }));
-    expect(tone).toHaveAttribute('aria-valuenow', '1.5');
+    await user.click(screen.getByRole('button', { name: 'Average' }));
+    expect(tone).toHaveAttribute('aria-valuenow', '1.25');
     expect(api.fetch).toHaveBeenCalledTimes(requests);
   });
 

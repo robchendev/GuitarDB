@@ -23,8 +23,10 @@ import type {
   FilterValue,
 } from '@/types/entity-filters';
 import { canRefetchAfterRateLimit } from '@/utils/errors';
+import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
 
 import styles from './filter-tree-search.module.css';
+import type { FilterEditorState } from './filter-editor-state';
 
 type Entry = FilterCategory | FilterField;
 
@@ -178,6 +180,9 @@ export function FilterFieldPicker({
   onSelect,
   onGroup,
   onClose,
+  editor,
+  draftKey,
+  maximumLength,
 }: {
   entries: readonly Entry[];
   allowGroup: boolean;
@@ -185,6 +190,9 @@ export function FilterFieldPicker({
   onSelect: (condition: FilterCondition) => void;
   onGroup: () => void;
   onClose: () => void;
+  editor: FilterEditorState;
+  draftKey: string;
+  maximumLength: number;
 }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -229,6 +237,7 @@ export function FilterFieldPicker({
   }, [path, field]);
 
   useEffect(() => {
+    if (field?.valueType === 'soundProfile') return;
     const outside = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
@@ -239,7 +248,7 @@ export function FilterFieldPicker({
     };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
-  }, [onClose, trigger]);
+  }, [onClose, trigger, field]);
 
   function navigate(depth: number) {
     returnKey.current = path[depth]?.key ?? null;
@@ -274,6 +283,26 @@ export function FilterFieldPicker({
           : (index + offset + buttons.length) % buttons.length;
     buttons[next]?.focus();
   }
+
+  if (field?.valueType === 'soundProfile')
+    return (
+      <SoundProfileFilterEditor
+        drafts={editor.drafts}
+        draftKey={draftKey}
+        maximumLength={maximumLength}
+        onClose={(restoreFocus) => {
+          if (restoreFocus) trigger.current?.focus();
+          onClose();
+        }}
+        onApply={(value) => {
+          const condition = { field: 'soundProfile' as const, value };
+          const draft = editor.drafts.get(draftKey);
+          if (draft) editor.drafts.set(editor.id(condition), draft);
+          editor.drafts.delete(draftKey);
+          onSelect(condition);
+        }}
+      />
+    );
 
   return (
     <div
