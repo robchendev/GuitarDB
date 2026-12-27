@@ -101,8 +101,7 @@ internal static class FilterTreeQuery
       }).ToArray();
       if (profiles.Length > 0)
       {
-        var aggregates = SoundProfileQuery.Aggregate(SoundProfileQuery.PublicVotes(context),
-          profiles.SelectMany(profile => profile.Traits).Select(trait => trait.Trait).Distinct(StringComparer.Ordinal), includeAverage: false);
+        var aggregates = SoundProfileQuery.PublicSummaries(context);
         var candidates = query.GroupJoin(aggregates, entry => entry.Id, summary => summary.GuitarId,
           (entry, summaries) => new { entry, summaries })
           .SelectMany(candidate => candidate.summaries.DefaultIfEmpty(),
@@ -210,7 +209,7 @@ internal static class FilterTreeQuery
   private sealed class FilterCandidate<TEntity>
   {
     public TEntity Entity { get; set; } = default!;
-    public SoundProfileQuery.SoundProfileAggregation? Statistics { get; set; }
+    public GuitarSoundProfileSummary? Statistics { get; set; }
   }
 
   private static object? ReadId(JsonElement value)

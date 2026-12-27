@@ -696,6 +696,26 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "brands_websites",
+                columns: table => new
+                {
+                    position = table.Column<int>(type: "integer", nullable: false),
+                    brand_id = table.Column<int>(type: "integer", nullable: false),
+                    url = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_brands_websites", x => new { x.brand_id, x.position });
+                    table.CheckConstraint("ck_brands_websites_position", "position >= 0 AND position < 10");
+                    table.ForeignKey(
+                        name: "fk_brands_websites_brands_brand_id",
+                        column: x => x.brand_id,
+                        principalTable: "brands",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "pickups",
                 columns: table => new
                 {
@@ -1002,6 +1022,26 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "luthiers_websites",
+                columns: table => new
+                {
+                    position = table.Column<int>(type: "integer", nullable: false),
+                    luthier_id = table.Column<int>(type: "integer", nullable: false),
+                    url = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_luthiers_websites", x => new { x.luthier_id, x.position });
+                    table.CheckConstraint("ck_luthiers_websites_position", "position >= 0 AND position < 10");
+                    table.ForeignKey(
+                        name: "fk_luthiers_websites_luthiers_luthier_id",
+                        column: x => x.luthier_id,
+                        principalTable: "luthiers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "tutorial_revision_prerequisites",
                 columns: table => new
                 {
@@ -1045,6 +1085,26 @@ namespace Backend.Migrations
                         name: "fk_tutorial_revision_tags_tutorial_tags_tags_id",
                         column: x => x.tags_id,
                         principalTable: "tutorial_tags",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "brand_revisions_websites",
+                columns: table => new
+                {
+                    position = table.Column<int>(type: "integer", nullable: false),
+                    brand_revision_id = table.Column<int>(type: "integer", nullable: false),
+                    url = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_brand_revisions_websites", x => new { x.brand_revision_id, x.position });
+                    table.CheckConstraint("ck_brand_revisions_websites_position", "position >= 0 AND position < 10");
+                    table.ForeignKey(
+                        name: "fk_brand_revisions_websites_brand_revisions_brand_revision_id",
+                        column: x => x.brand_revision_id,
+                        principalTable: "brand_revisions",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -1452,6 +1512,26 @@ namespace Backend.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "luthier_revisions_websites",
+                columns: table => new
+                {
+                    position = table.Column<int>(type: "integer", nullable: false),
+                    luthier_revision_id = table.Column<int>(type: "integer", nullable: false),
+                    url = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_luthier_revisions_websites", x => new { x.luthier_revision_id, x.position });
+                    table.CheckConstraint("ck_luthier_revisions_websites_position", "position >= 0 AND position < 10");
+                    table.ForeignKey(
+                        name: "fk_luthier_revisions_websites_luthier_revisions_luthier_revisi",
+                        column: x => x.luthier_revision_id,
+                        principalTable: "luthier_revisions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "guitar_reviews",
                 columns: table => new
                 {
@@ -1687,6 +1767,48 @@ namespace Backend.Migrations
                         column: x => x.tuner_machine_head_id,
                         principalTable: "tuner_machine_heads",
                         principalColumn: "id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "guitar_sound_profile_summaries",
+                columns: table => new
+                {
+                    guitar_id = table.Column<int>(type: "integer", nullable: false),
+                    public_vote_count = table.Column<int>(type: "integer", nullable: false),
+                    tone_count = table.Column<int>(type: "integer", nullable: false),
+                    tone_average = table.Column<double>(type: "double precision", nullable: true),
+                    tone_median = table.Column<double>(type: "double precision", nullable: true),
+                    sustain_count = table.Column<int>(type: "integer", nullable: false),
+                    sustain_average = table.Column<double>(type: "double precision", nullable: true),
+                    sustain_median = table.Column<double>(type: "double precision", nullable: true),
+                    attack_count = table.Column<int>(type: "integer", nullable: false),
+                    attack_average = table.Column<double>(type: "double precision", nullable: true),
+                    attack_median = table.Column<double>(type: "double precision", nullable: true),
+                    note_separation_count = table.Column<int>(type: "integer", nullable: false),
+                    note_separation_average = table.Column<double>(type: "double precision", nullable: true),
+                    note_separation_median = table.Column<double>(type: "double precision", nullable: true),
+                    overtones_count = table.Column<int>(type: "integer", nullable: false),
+                    overtones_average = table.Column<double>(type: "double precision", nullable: true),
+                    overtones_median = table.Column<double>(type: "double precision", nullable: true),
+                    fullness_count = table.Column<int>(type: "integer", nullable: false),
+                    fullness_average = table.Column<double>(type: "double precision", nullable: true),
+                    fullness_median = table.Column<double>(type: "double precision", nullable: true),
+                    dynamic_range_count = table.Column<int>(type: "integer", nullable: false),
+                    dynamic_range_average = table.Column<double>(type: "double precision", nullable: true),
+                    dynamic_range_median = table.Column<double>(type: "double precision", nullable: true),
+                    acoustic_volume_count = table.Column<int>(type: "integer", nullable: false),
+                    acoustic_volume_average = table.Column<double>(type: "double precision", nullable: true),
+                    acoustic_volume_median = table.Column<double>(type: "double precision", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_guitar_sound_profile_summaries", x => x.guitar_id);
+                    table.ForeignKey(
+                        name: "fk_guitar_sound_profile_summaries_guitars_guitar_id",
+                        column: x => x.guitar_id,
+                        principalTable: "guitars",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1962,16 +2084,6 @@ namespace Backend.Migrations
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
-
-            // EF cannot model deferred uniqueness during primary-guitar swaps.
-            migrationBuilder.Sql("""
-                ALTER TABLE guitarists_guitars
-                ADD CONSTRAINT uq_guitarists_guitars_primary
-                UNIQUE (primary_owner_id) DEFERRABLE INITIALLY DEFERRED;
-                ALTER TABLE guitarist_revisions_guitars
-                ADD CONSTRAINT uq_guitarist_revisions_guitars_primary
-                UNIQUE (primary_owner_id) DEFERRABLE INITIALLY DEFERRED;
-                """);
 
             migrationBuilder.InsertData(
                 table: "moderation_settings",
@@ -2665,11 +2777,109 @@ namespace Backend.Migrations
                 table: "tutorials",
                 column: "source_key",
                 unique: true);
+
+            migrationBuilder.Sql("""
+                ALTER TABLE guitarists_guitars
+                ADD CONSTRAINT uq_guitarists_guitars_primary
+                UNIQUE (primary_owner_id) DEFERRABLE INITIALLY DEFERRED;
+                ALTER TABLE guitarist_revisions_guitars
+                ADD CONSTRAINT uq_guitarist_revisions_guitars_primary
+                UNIQUE (primary_owner_id) DEFERRABLE INITIALLY DEFERRED;
+
+                CREATE FUNCTION public.refresh_guitar_sound_profile_summaries(affected_guitar_ids integer[])
+                RETURNS void LANGUAGE plpgsql VOLATILE AS $$
+                BEGIN
+                    PERFORM id FROM public.guitars
+                    WHERE id = ANY(affected_guitar_ids)
+                    ORDER BY id FOR NO KEY UPDATE;
+
+                    INSERT INTO public.guitar_sound_profile_summaries (
+                        guitar_id, public_vote_count,
+                        tone_count, tone_average, tone_median,
+                        sustain_count, sustain_average, sustain_median,
+                        attack_count, attack_average, attack_median,
+                        note_separation_count, note_separation_average, note_separation_median,
+                        overtones_count, overtones_average, overtones_median,
+                        fullness_count, fullness_average, fullness_median,
+                        dynamic_range_count, dynamic_range_average, dynamic_range_median,
+                        acoustic_volume_count, acoustic_volume_average, acoustic_volume_median
+                    )
+                    SELECT guitar.id, count(vote.id)::integer,
+                        count(vote.tone)::integer, avg(vote.tone::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.tone::double precision),
+                        count(vote.sustain)::integer, avg(vote.sustain::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.sustain::double precision),
+                        count(vote.attack)::integer, avg(vote.attack::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.attack::double precision),
+                        count(vote.note_separation)::integer, avg(vote.note_separation::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.note_separation::double precision),
+                        count(vote.overtones)::integer, avg(vote.overtones::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.overtones::double precision),
+                        count(vote.fullness)::integer, avg(vote.fullness::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.fullness::double precision),
+                        count(vote.dynamic_range)::integer, avg(vote.dynamic_range::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.dynamic_range::double precision),
+                        count(vote.acoustic_volume)::integer, avg(vote.acoustic_volume::double precision),
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY vote.acoustic_volume::double precision)
+                    FROM public.guitars guitar
+                    LEFT JOIN public.sound_profile_votes vote ON vote.guitar_id = guitar.id
+                        AND EXISTS (SELECT 1 FROM public."AspNetUsers" voter WHERE voter.id = vote.user_id AND voter.count_votes)
+                    WHERE guitar.id = ANY(affected_guitar_ids)
+                    GROUP BY guitar.id
+                    ON CONFLICT (guitar_id) DO UPDATE SET
+                        public_vote_count = EXCLUDED.public_vote_count,
+                        tone_count = EXCLUDED.tone_count, tone_average = EXCLUDED.tone_average, tone_median = EXCLUDED.tone_median,
+                        sustain_count = EXCLUDED.sustain_count, sustain_average = EXCLUDED.sustain_average, sustain_median = EXCLUDED.sustain_median,
+                        attack_count = EXCLUDED.attack_count, attack_average = EXCLUDED.attack_average, attack_median = EXCLUDED.attack_median,
+                        note_separation_count = EXCLUDED.note_separation_count, note_separation_average = EXCLUDED.note_separation_average, note_separation_median = EXCLUDED.note_separation_median,
+                        overtones_count = EXCLUDED.overtones_count, overtones_average = EXCLUDED.overtones_average, overtones_median = EXCLUDED.overtones_median,
+                        fullness_count = EXCLUDED.fullness_count, fullness_average = EXCLUDED.fullness_average, fullness_median = EXCLUDED.fullness_median,
+                        dynamic_range_count = EXCLUDED.dynamic_range_count, dynamic_range_average = EXCLUDED.dynamic_range_average, dynamic_range_median = EXCLUDED.dynamic_range_median,
+                        acoustic_volume_count = EXCLUDED.acoustic_volume_count, acoustic_volume_average = EXCLUDED.acoustic_volume_average, acoustic_volume_median = EXCLUDED.acoustic_volume_median;
+                END;
+                $$;
+
+                CREATE FUNCTION public.sound_profile_votes_refresh_summaries()
+                RETURNS trigger LANGUAGE plpgsql VOLATILE AS $$
+                DECLARE affected_ids integer[];
+                BEGIN
+                    IF TG_OP = 'INSERT' THEN
+                        SELECT array_agg(DISTINCT guitar_id ORDER BY guitar_id) INTO affected_ids FROM new_votes;
+                    ELSIF TG_OP = 'DELETE' THEN
+                        SELECT array_agg(DISTINCT guitar_id ORDER BY guitar_id) INTO affected_ids FROM old_votes;
+                    ELSE
+                        SELECT array_agg(guitar_id ORDER BY guitar_id) INTO affected_ids
+                        FROM (SELECT guitar_id FROM new_votes UNION SELECT guitar_id FROM old_votes) changed;
+                    END IF;
+                    PERFORM public.refresh_guitar_sound_profile_summaries(affected_ids);
+                    RETURN NULL;
+                END;
+                $$;
+
+                CREATE TRIGGER sound_profile_votes_insert_summaries
+                AFTER INSERT ON public.sound_profile_votes REFERENCING NEW TABLE AS new_votes
+                FOR EACH STATEMENT EXECUTE FUNCTION public.sound_profile_votes_refresh_summaries();
+                CREATE TRIGGER sound_profile_votes_update_summaries
+                AFTER UPDATE ON public.sound_profile_votes REFERENCING OLD TABLE AS old_votes NEW TABLE AS new_votes
+                FOR EACH STATEMENT EXECUTE FUNCTION public.sound_profile_votes_refresh_summaries();
+                CREATE TRIGGER sound_profile_votes_delete_summaries
+                AFTER DELETE ON public.sound_profile_votes REFERENCING OLD TABLE AS old_votes
+                FOR EACH STATEMENT EXECUTE FUNCTION public.sound_profile_votes_refresh_summaries();
+
+                SELECT public.refresh_guitar_sound_profile_summaries(ARRAY(SELECT id FROM public.guitars ORDER BY id));
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                DROP TRIGGER sound_profile_votes_insert_summaries ON public.sound_profile_votes;
+                DROP TRIGGER sound_profile_votes_update_summaries ON public.sound_profile_votes;
+                DROP TRIGGER sound_profile_votes_delete_summaries ON public.sound_profile_votes;
+                DROP FUNCTION public.sound_profile_votes_refresh_summaries();
+                DROP FUNCTION public.refresh_guitar_sound_profile_summaries(integer[]);
+                """);
             migrationBuilder.DropTable(
                 name: "AspNetRoleClaims");
 
@@ -2686,7 +2896,10 @@ namespace Backend.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
-                name: "brand_revisions");
+                name: "brand_revisions_websites");
+
+            migrationBuilder.DropTable(
+                name: "brands_websites");
 
             migrationBuilder.DropTable(
                 name: "data_protection_keys");
@@ -2699,6 +2912,9 @@ namespace Backend.Migrations
 
             migrationBuilder.DropTable(
                 name: "guitar_revisions_pickups");
+
+            migrationBuilder.DropTable(
+                name: "guitar_sound_profile_summaries");
 
             migrationBuilder.DropTable(
                 name: "guitarist_account_links");
@@ -2740,7 +2956,10 @@ namespace Backend.Migrations
                 name: "guitars_pickups");
 
             migrationBuilder.DropTable(
-                name: "luthier_revisions");
+                name: "luthier_revisions_websites");
+
+            migrationBuilder.DropTable(
+                name: "luthiers_websites");
 
             migrationBuilder.DropTable(
                 name: "moderation_audits");
@@ -2785,6 +3004,9 @@ namespace Backend.Migrations
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
+                name: "brand_revisions");
+
+            migrationBuilder.DropTable(
                 name: "forum_posts");
 
             migrationBuilder.DropTable(
@@ -2795,6 +3017,9 @@ namespace Backend.Migrations
 
             migrationBuilder.DropTable(
                 name: "guitarist_revisions");
+
+            migrationBuilder.DropTable(
+                name: "luthier_revisions");
 
             migrationBuilder.DropTable(
                 name: "pickups");

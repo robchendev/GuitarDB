@@ -104,7 +104,7 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
     => WriteAsync(guitarId, userId, async actorId =>
       await profiles.RemoveVoteAsync(guitarId, actorId, cancellationToken)
         ? ServiceResult<bool>.Success(204, true)
-        : ServiceResult<bool>.Failure(404, "Sound profile vote not found."), cancellationToken);
+        : ServiceResult<bool>.Failure(404, "Sound profile vote not found."), cancellationToken, serializationRetries: 2);
 
   public Task<ServiceResult<bool>> RemoveReviewAsync(int guitarId, int? userId, CancellationToken cancellationToken)
     => WriteAsync(guitarId, userId, async actorId =>
@@ -119,7 +119,7 @@ public class SoundProfileService(ISoundProfileRepository profiles, DataContext c
       return await profiles.DeleteAsync(guitarId, ownerId, cancellationToken)
         ? ServiceResult<bool>.Success(204, true)
         : ServiceResult<bool>.Failure(404, "Sound profile not found.");
-    }, cancellationToken);
+    }, cancellationToken, serializationRetries: 2);
 
   private async Task<ServiceResult<bool>> WriteAsync(int guitarId, int? actorId,
     Func<int, Task<ServiceResult<bool>>> write, CancellationToken cancellationToken, int serializationRetries = 0)

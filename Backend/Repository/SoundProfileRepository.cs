@@ -1,27 +1,32 @@
-using System.Linq.Expressions;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Repository;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Repository;
 
 public class SoundProfileRepository(DataContext context) : ISoundProfileRepository
 {
-  private static readonly Expression<Func<SoundProfileQuery.SoundProfileAggregation, SoundProfileTraitDto[]>> summaryProjection = SoundProfileQuery.SummaryProjection();
-
   public Task<bool> GuitarExistsAsync(int guitarId, CancellationToken cancellationToken)
     => context.Guitars.AnyAsync(g => g.Id == guitarId, cancellationToken);
 
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
-    var summaries = await SoundProfileQuery.Aggregate(SoundProfileQuery.PublicVotes(context).Where(vote => vote.GuitarId == guitarId),
-      SoundProfileQuery.Properties.Keys, includeAverage: true).Select(summaryProjection).SingleOrDefaultAsync(cancellationToken);
-    return SoundProfileQuery.Properties.Keys.Select((trait, index) => (trait, summary: summaries is null ? new SoundProfileTraitDto(0, null, null) : summaries[index]))
-      .ToDictionary(item => item.trait, item => item.summary);
+    var summary = await SoundProfileQuery.PublicSummaries(context).AsNoTracking()
+      .SingleOrDefaultAsync(summary => summary.GuitarId == guitarId, cancellationToken);
+    return SoundProfileQuery.ToTraits(summary ?? new GuitarSoundProfileSummary());
+  }
+
+  public async Task RebuildSummariesAsync(CancellationToken cancellationToken)
+  {
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+    await context.Database.ExecuteSqlRawAsync(
+      "SELECT public.refresh_guitar_sound_profile_summaries(ARRAY(SELECT id FROM public.guitars ORDER BY id))", cancellationToken);
+    await transaction.CommitAsync(cancellationToken);
   }
 
   public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, SoundProfileParams parameters, bool moderator = false)

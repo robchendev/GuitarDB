@@ -743,6 +743,118 @@ namespace Backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Entities.GuitarSoundProfileSummary", b =>
+                {
+                    b.Property<int>("GuitarId")
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_id");
+
+                    b.Property<double?>("AcousticVolumeAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("acoustic_volume_average");
+
+                    b.Property<int>("AcousticVolumeCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("acoustic_volume_count");
+
+                    b.Property<double?>("AcousticVolumeMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("acoustic_volume_median");
+
+                    b.Property<double?>("AttackAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("attack_average");
+
+                    b.Property<int>("AttackCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attack_count");
+
+                    b.Property<double?>("AttackMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("attack_median");
+
+                    b.Property<double?>("DynamicRangeAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dynamic_range_average");
+
+                    b.Property<int>("DynamicRangeCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("dynamic_range_count");
+
+                    b.Property<double?>("DynamicRangeMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dynamic_range_median");
+
+                    b.Property<double?>("FullnessAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fullness_average");
+
+                    b.Property<int>("FullnessCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("fullness_count");
+
+                    b.Property<double?>("FullnessMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fullness_median");
+
+                    b.Property<double?>("NoteSeparationAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("note_separation_average");
+
+                    b.Property<int>("NoteSeparationCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("note_separation_count");
+
+                    b.Property<double?>("NoteSeparationMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("note_separation_median");
+
+                    b.Property<double?>("OvertonesAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("overtones_average");
+
+                    b.Property<int>("OvertonesCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("overtones_count");
+
+                    b.Property<double?>("OvertonesMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("overtones_median");
+
+                    b.Property<int>("PublicVoteCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("public_vote_count");
+
+                    b.Property<double?>("SustainAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("sustain_average");
+
+                    b.Property<int>("SustainCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("sustain_count");
+
+                    b.Property<double?>("SustainMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("sustain_median");
+
+                    b.Property<double?>("ToneAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("tone_average");
+
+                    b.Property<int>("ToneCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("tone_count");
+
+                    b.Property<double?>("ToneMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("tone_median");
+
+                    b.HasKey("GuitarId")
+                        .HasName("pk_guitar_sound_profile_summaries");
+
+                    b.ToTable("guitar_sound_profile_summaries", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Entities.Guitarist", b =>
                 {
                     b.Property<int>("Id")
@@ -3377,6 +3489,18 @@ namespace Backend.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Backend.Entities.GuitarSoundProfileSummary", b =>
+                {
+                    b.HasOne("Backend.Entities.Guitar", "Guitar")
+                        .WithOne("SoundProfileSummary")
+                        .HasForeignKey("Backend.Entities.GuitarSoundProfileSummary", "GuitarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guitar_sound_profile_summaries_guitars_guitar_id");
+
+                    b.Navigation("Guitar");
+                });
+
             modelBuilder.Entity("Backend.Entities.Guitarist", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
@@ -4854,6 +4978,8 @@ namespace Backend.Migrations
             modelBuilder.Entity("Backend.Entities.Guitar", b =>
                 {
                     b.Navigation("Revisions");
+
+                    b.Navigation("SoundProfileSummary");
 
                     b.Navigation("SoundProfileVotes");
                 });

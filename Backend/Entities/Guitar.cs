@@ -38,4 +38,5 @@ public class Guitar : BaseGuitarEntity, IRevisableEntity, IResonantGuitarSpecifi
   public uint RowVersion { get; set; }
   public ICollection<GuitarRevision> Revisions { get; set; } = [];
   public ICollection<SoundProfileVote> SoundProfileVotes { get; set; } = [];
+  public GuitarSoundProfileSummary? SoundProfileSummary { get; set; }
 }

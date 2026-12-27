@@ -8,6 +8,7 @@ public interface ISoundProfileRepository
 {
   Task<bool> GuitarExistsAsync(int guitarId, CancellationToken cancellationToken);
   Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken);
+  Task RebuildSummariesAsync(CancellationToken cancellationToken);
   Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, SoundProfileParams parameters, bool moderator = false);
   Task<PagedList<GuitarReviewExcerptDto>> GetReviewExcerptsAsync(int guitarId, SoundProfileParams parameters, bool moderator);
   Task<GuitarReviewDto?> GetReviewAsync(int guitarId, int userId, bool includeHidden, CancellationToken cancellationToken);

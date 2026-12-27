@@ -57,9 +57,8 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     var candidates = FilterTreeQuery.ApplyScalarFilters(context, parameters, name);
     var total = await candidates.CountAsync();
     var offset = ((long)parameters.Page - 1) * parameters.PageSize;
-    var publicVotes = SoundProfileQuery.PublicVotes(context);
-    var counts = publicVotes.GroupBy(vote => vote.GuitarId)
-      .Select(group => new { GuitarId = group.Key, Votes = (int?)group.Count() });
+    var counts = SoundProfileQuery.PublicSummaries(context)
+      .Select(summary => new { summary.GuitarId, Votes = (int?)summary.PublicVoteCount });
     var ranked = from guitar in candidates
                  join count in counts on guitar.Id equals count.GuitarId into votes
                  from count in votes.DefaultIfEmpty()
@@ -95,8 +94,8 @@ public class GuitarRepository(DataContext context) : IGuitarRepository
     => query.Select(g => new GuitarDto
     {
       Id = g.Id,
-      Votes = countVotes && (g.GuitarType == GuitarType.Acoustic || g.GuitarType == GuitarType.Classical) ? g.SoundProfileVotes.Count(vote =>
-        !context.Users.Where(voter => !voter.CountVotes).Select(voter => voter.Id).Contains(vote.UserId)) : 0,
+      Votes = countVotes && (g.GuitarType == GuitarType.Acoustic || g.GuitarType == GuitarType.Classical) && g.SoundProfileSummary != null
+        ? g.SoundProfileSummary.PublicVoteCount : 0,
       BaseRevisionId = includeBase ? g.Revisions.Where(r => r.RevisionMetadata.Status == Enums.RevisionStatus.Committed)
         .OrderByDescending(r => r.RevisionMetadata.Version).Select(r => (int?)r.Id).FirstOrDefault() : null,
       Name = g.Name,

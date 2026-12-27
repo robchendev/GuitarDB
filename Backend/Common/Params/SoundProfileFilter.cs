@@ -38,7 +38,7 @@ internal sealed record SoundProfileFilter(FilterOperator Operator, IReadOnlyList
     {
       if (trait.ValueKind != JsonValueKind.Object || trait.GetPropertyCount() != 3
         || !trait.TryGetProperty("trait", out var key) || key.ValueKind != JsonValueKind.String
-        || key.GetString() is not { } name || !SoundProfileQuery.Properties.ContainsKey(name) || !keys.Add(name)
+        || key.GetString() is not { } name || !SoundProfileQuery.HasTrait(name) || !keys.Add(name)
         || !trait.TryGetProperty("lower", out var lower) || !ReadBound(lower, out var minimum)
         || !trait.TryGetProperty("upper", out var upper) || !ReadBound(upper, out var maximum) || minimum > maximum)
         return null;
