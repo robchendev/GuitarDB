@@ -290,10 +290,8 @@ export function FilterFieldPicker({
         drafts={editor.drafts}
         draftKey={draftKey}
         maximumLength={maximumLength}
-        onClose={(restoreFocus) => {
-          if (restoreFocus) trigger.current?.focus();
-          onClose();
-        }}
+        returnFocus={trigger}
+        onClose={onClose}
         onApply={(value) => {
           const condition = { field: 'soundProfile' as const, value };
           const draft = editor.drafts.get(draftKey);

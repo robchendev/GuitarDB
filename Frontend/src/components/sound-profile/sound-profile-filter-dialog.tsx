@@ -1,4 +1,10 @@
-import { useEffect, useId, useRef, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 import { MdLink, MdLinkOff } from 'react-icons/md';
 
 import { Modal } from '@/components/ui/dialog/modal';
@@ -28,12 +34,14 @@ export function SoundProfileFilterDialog({
   onApply,
   onClose,
   maximumLength,
+  returnFocus,
 }: {
   draft: SoundProfileFilterDraft;
   onChange: (draft: SoundProfileFilterDraft) => void;
   onApply: (filter: SoundProfileFilter) => void;
   onClose: (restoreFocus: boolean) => void;
   maximumLength: number;
+  returnFocus?: RefObject<HTMLElement | null> | undefined;
 }) {
   const id = useId();
   const checkAll = useRef<HTMLInputElement>(null);
@@ -68,6 +76,8 @@ export function SoundProfileFilterDialog({
       busy={false}
       onClose={onClose}
       className={styles.dialog}
+      restoreFocusOnOutsideDismiss={false}
+      returnFocus={returnFocus}
     >
       <div className={styles.editor}>
         <p>
@@ -91,22 +101,25 @@ export function SoundProfileFilterDialog({
             />
             Check all
           </label>
-          <label>
-            Combine traits
-            <select
-              value={draft.operator}
-              onChange={(event) => {
-                const operator = event.currentTarget.value;
-                if (operator === 'and' || operator === 'or')
-                  onChange({ ...draft, operator });
-              }}
-            >
-              <option value="and">AND</option>
-              <option value="or">OR</option>
-            </select>
-          </label>
+          <button
+            type="button"
+            className={styles.operator}
+            onClick={() =>
+              onChange({
+                ...draft,
+                operator: draft.operator === 'and' ? 'or' : 'and',
+              })
+            }
+          >
+            {draft.operator.toUpperCase()}
+          </button>
         </div>
         <div className={styles.rows}>
+          <div className={styles.numericHeadings} aria-hidden="true">
+            <span>Min</span>
+            <span>Max</span>
+            <span>Min. votes</span>
+          </div>
           {soundProfileTraits.map((trait) => {
             const { key } = trait;
             const row = draft.rows[key];
@@ -120,6 +133,11 @@ export function SoundProfileFilterDialog({
             const countError = row.enabled
               ? minimumAnswersError(row.minimumAnswers)
               : undefined;
+            const numericalFields = [
+              ['lower', 'Min', lowerError],
+              ['upper', 'Max', upperError],
+              ['minimumAnswers', 'Min. votes', countError],
+            ] as const;
             const lower = boundError(row.lower)
               ? SOUND_PROFILE_MINIMUM
               : Number(row.lower);
@@ -161,7 +179,7 @@ export function SoundProfileFilterDialog({
                             max={SOUND_PROFILE_MAXIMUM}
                             step={SOUND_PROFILE_SLIDER_STEP}
                             value={lower}
-                            aria-label={`${trait.label} lower range`}
+                            aria-label={`${trait.label} min range`}
                             aria-describedby={hintId}
                             onChange={(event) =>
                               changeRow(key, {
@@ -180,7 +198,7 @@ export function SoundProfileFilterDialog({
                             max={SOUND_PROFILE_MAXIMUM}
                             step={SOUND_PROFILE_SLIDER_STEP}
                             value={upper}
-                            aria-label={`${trait.label} upper range`}
+                            aria-label={`${trait.label} max range`}
                             aria-describedby={hintId}
                             onChange={(event) =>
                               changeRow(key, {
@@ -207,17 +225,11 @@ export function SoundProfileFilterDialog({
                 </div>
                 <fieldset className={styles.numbers} disabled={!row.enabled}>
                   <legend className={styles.visuallyHidden}>
-                    {trait.label} bounds and minimum answers
+                    {trait.label} filter
                   </legend>
-                  {(
-                    [
-                      ['lower', 'Lower bound', lowerError],
-                      ['upper', 'Upper bound', upperError],
-                      ['minimumAnswers', 'Minimum answers', countError],
-                    ] as const
-                  ).map(([field, label, error]) => (
+                  {numericalFields.map(([field, label, error]) => (
                     <label key={field}>
-                      {label}
+                      <span className={styles.fieldLabel}>{label}</span>
                       <input
                         className={fieldStyles.input}
                         type="text"
@@ -234,19 +246,11 @@ export function SoundProfileFilterDialog({
                           changeRow(key, { [field]: event.currentTarget.value })
                         }
                       />
-                      {error && (
-                        <span
-                          id={`${id}-${key}-${field}`}
-                          className={fieldStyles.error}
-                        >
-                          {error}
-                        </span>
-                      )}
                     </label>
                   ))}
                   <button
                     type="button"
-                    aria-label={`${draft.linked ? 'Unlink' : 'Link'} ${trait.label} minimum answers`}
+                    aria-label={`${draft.linked ? 'Unlink' : 'Link'} ${trait.label} min. votes`}
                     aria-pressed={draft.linked}
                     onClick={() => {
                       if (draft.linked) onChange({ ...draft, linked: false });
@@ -267,6 +271,17 @@ export function SoundProfileFilterDialog({
                       <MdLinkOff aria-hidden="true" />
                     )}
                   </button>
+                  {numericalFields.map(([field, label, error]) =>
+                    error ? (
+                      <span
+                        key={field}
+                        id={`${id}-${key}-${field}`}
+                        className={styles.error}
+                      >
+                        {label}: {error}
+                      </span>
+                    ) : null,
+                  )}
                 </fieldset>
               </div>
             );
@@ -274,7 +289,7 @@ export function SoundProfileFilterDialog({
         </div>
         <div className={styles.footer}>
           {exceedsLimit && (
-            <p role="alert" className={fieldStyles.error}>
+            <p role="alert" className={styles.error}>
               This filter exceeds the URL filter limit.
             </p>
           )}

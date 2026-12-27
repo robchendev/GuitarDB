@@ -1,13 +1,21 @@
 import { z } from 'zod';
 
 import type { SoundProfileTrait } from './values';
-import { soundProfileTraits } from './traits';
+import { getSoundProfileDisplayValue, soundProfileTraits } from './traits';
 
 export const SOUND_PROFILE_MINIMUM = -5;
 export const SOUND_PROFILE_MAXIMUM = 5;
 export const SOUND_PROFILE_SLIDER_STEP = 0.1;
 export const SOUND_PROFILE_BOUND_PRECISION = 3;
 export const MAXIMUM_ANSWER_COUNT = 2_147_483_647;
+
+export function formatSoundProfileFilterBound(value: number) {
+  return String(
+    Number(
+      getSoundProfileDisplayValue(value).toFixed(SOUND_PROFILE_BOUND_PRECISION),
+    ),
+  );
+}
 
 const boundSchema = z
   .number()

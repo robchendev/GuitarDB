@@ -3,11 +3,11 @@ import { MdClose, MdExpandMore } from 'react-icons/md';
 
 import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
 import actions from '@/components/ui/actions.module.css';
-import type { SoundProfileCondition } from '@/lib/sound-profile/filter';
 import {
-  getSoundProfileDisplayValue,
-  soundProfileTraits,
-} from '@/lib/sound-profile/traits';
+  formatSoundProfileFilterBound,
+  type SoundProfileCondition,
+} from '@/lib/sound-profile/filter';
+import { soundProfileTraits } from '@/lib/sound-profile/traits';
 
 import type { FilterEditorState } from './filter-editor-state';
 import styles from './filter-tree-search.module.css';
@@ -29,7 +29,7 @@ export function SoundProfileFilterLookup({
       const trait = soundProfileTraits.find(
         ({ key }) => key === selected.trait,
       );
-      return `${trait?.label}: ${getSoundProfileDisplayValue(selected.lower)} to ${getSoundProfileDisplayValue(selected.upper)}, minimum ${selected.minimumAnswers} answers`;
+      return `${trait?.label}: ${formatSoundProfileFilterBound(selected.lower)} to ${formatSoundProfileFilterBound(selected.upper)}, Min. votes: ${selected.minimumAnswers}`;
     })
     .join('; ')}`;
   return (

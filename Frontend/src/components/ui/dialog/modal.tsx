@@ -10,6 +10,8 @@ export function Modal({
   children,
   initialFocus,
   className,
+  restoreFocusOnOutsideDismiss = true,
+  returnFocus,
 }: {
   title: string;
   busy: boolean;
@@ -17,6 +19,8 @@ export function Modal({
   children: ReactNode;
   initialFocus?: RefObject<HTMLElement | null>;
   className?: string | undefined;
+  restoreFocusOnOutsideDismiss?: boolean;
+  returnFocus?: RefObject<HTMLElement | null> | undefined;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const restoreFocus = useRef(true);
@@ -24,18 +28,19 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
+    const target = returnFocus?.current ?? opener;
     dialog?.showModal();
     initialFocus?.current?.focus();
     return () => {
       dialog?.close();
       if (
         restoreFocus.current &&
-        opener instanceof HTMLElement &&
-        opener.isConnected
+        target instanceof HTMLElement &&
+        target.isConnected
       )
-        opener.focus();
+        target.focus();
     };
-  }, [initialFocus]);
+  }, [initialFocus, returnFocus]);
   return (
     <dialog
       className={`${styles.content} ${className ?? ''}`}
@@ -44,7 +49,12 @@ export function Modal({
       aria-busy={busy}
       closedby={busy ? 'none' : 'any'}
       onPointerDown={(event) => {
-        if (event.target !== event.currentTarget || busy) return;
+        if (
+          event.target !== event.currentTarget ||
+          busy ||
+          restoreFocusOnOutsideDismiss
+        )
+          return;
         const bounds = event.currentTarget.getBoundingClientRect();
         if (
           event.clientX < bounds.left ||

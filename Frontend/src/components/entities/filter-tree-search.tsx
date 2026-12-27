@@ -299,9 +299,9 @@ function FilterGroup({
               draftKey={`${editor.id(group)}:add`}
               maximumLength={remainingLength - (group.items.length ? 1 : 0)}
               onSelect={(condition) => {
-                focusGroupControl(true);
                 closePicker();
                 changeItem(-1, condition);
+                queueMicrotask(() => focusGroupControl(true));
               }}
               onGroup={() => {
                 focusGroupControl(true);
