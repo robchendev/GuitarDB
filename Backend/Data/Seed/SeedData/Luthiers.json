@@ -3,12 +3,18 @@
     "Name": "Michael Greenfield",
     "Description": "Luthier behind Greenfield Guitars, building bespoke acoustic guitars in Montreal.",
     "CountryId": "ca",
+    "Websites": ["https://www.greenfieldguitars.com/"],
     "Comment": "Sources: https://www.greenfieldguitars.com/ https://www.boutiqueguitarshowcase.com/greenfield-guitars"
   },
   {
     "Name": "Andreas Cuntz",
     "Description": "Luthier behind Cuntz Guitars, handcrafting guitars in Germany.",
     "CountryId": "de",
+    "Websites": [
+      "https://www.cuntz-guitars.de/",
+      "https://www.instagram.com/c_u_n_t_z_guitars_germany/",
+      "https://www.facebook.com/ACGuitarsGermany"
+    ],
     "Comment": "Source: https://www.cuntz-guitars.de/"
   }
 ]
