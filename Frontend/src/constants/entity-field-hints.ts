@@ -22,11 +22,13 @@ export const entityFieldHints = {
     description: '',
     comment: '',
     country: '',
+    websites: '',
   },
   luthier: {
     name: '',
     description: '',
     comment: '',
     country: '',
+    websites: '',
   },
 };

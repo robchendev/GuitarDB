@@ -6,4 +6,5 @@ public class BaseBrandDto
   public string? Description { get; set; }
   public CountryExcerptDto? Country { get; set; }
   public bool HasGuitars { get; set; }
+  public List<string> Websites { get; set; } = [];
 }

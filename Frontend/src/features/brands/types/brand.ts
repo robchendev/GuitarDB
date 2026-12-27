@@ -7,6 +7,7 @@ export const brandSchema = z.object({
   description: z.string().nullable(),
   country: z.object({ id: z.string(), name: z.string() }).nullable(),
   hasGuitars: z.boolean(),
+  websites: z.string().array(),
 });
 
 export type Brand = z.infer<typeof brandSchema>;

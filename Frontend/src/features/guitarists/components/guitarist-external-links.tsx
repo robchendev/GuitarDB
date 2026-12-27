@@ -9,31 +9,20 @@ import styles from './guitarist-external-links.module.css';
 import { StreamingPlatformIcon } from './streaming-platform-icon';
 
 export function GuitaristExternalLinks({
-  websites,
   platforms,
   comparison,
 }: {
-  websites?: Guitarist['websites'];
-  platforms?: Guitarist['platforms'];
+  platforms: Guitarist['platforms'];
   comparison?: {
-    websites?: Guitarist['websites'];
-    platforms?: Guitarist['platforms'];
+    platforms: Guitarist['platforms'];
     side: 'before' | 'after';
   };
 }) {
-  type Link = {
-    url: string;
-    platform?: Guitarist['platforms'][number]['platform'];
-  };
-  const content: Link[] = websites?.map((url) => ({ url })) ?? platforms ?? [];
-  const other: Link[] =
-    comparison?.websites?.map((url) => ({ url })) ??
-    comparison?.platforms ??
-    [];
+  const other = comparison?.platforms ?? [];
   const links = comparison
     ? diffArrays(
-        comparison.side === 'before' ? content : other,
-        comparison.side === 'after' ? content : other,
+        comparison.side === 'before' ? platforms : other,
+        comparison.side === 'after' ? platforms : other,
         { comparator: (a, b) => a.url === b.url && a.platform === b.platform },
       )
         .filter((part) =>
@@ -45,7 +34,7 @@ export function GuitaristExternalLinks({
             change: part.added ? 'added' : part.removed ? 'removed' : undefined,
           })),
         )
-    : content.map((link) => ({ ...link, change: undefined }));
+    : platforms.map((link) => ({ ...link, change: undefined }));
   if (links.length === 0) return null;
   return (
     <ul className={styles.links}>
@@ -61,13 +50,13 @@ export function GuitaristExternalLinks({
                 : undefined
           }
         >
-          {platform && <StreamingPlatformIcon platform={platform} />}
+          <StreamingPlatformIcon platform={platform} />
           {isExternalLink(url) ? (
             <a href={url} target="_blank" rel="noopener noreferrer">
-              {platform ? `${platform}: ${url}` : url}
+              {`${platform}: ${url}`}
             </a>
           ) : (
-            <span>{platform ? `${platform}: ${url}` : url} (invalid URL)</span>
+            <span>{`${platform}: ${url}`} (invalid URL)</span>
           )}
         </li>
       ))}

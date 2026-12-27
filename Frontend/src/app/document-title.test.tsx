@@ -14,6 +14,7 @@ it('updates titles from asynchronously loaded records and ordinary new page head
     description: null,
     country: null,
     hasGuitars: false,
+    websites: [],
   };
   const second = deferred<Response>();
   vi.mocked(fetch).mockImplementation((input) => {

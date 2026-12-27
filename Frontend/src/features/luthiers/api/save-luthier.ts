@@ -5,6 +5,7 @@ import { assertCurrentSession, getSession } from '@/stores/session';
 import type { EditorMode } from '@/types/entities';
 
 import type { Values } from '../types/editor';
+import { revisionInput } from '../types/editor';
 import { luthierRevisionSchema } from '../types/revisions';
 
 import { invalidateLuthierQueries } from './query-keys';
@@ -28,7 +29,9 @@ export function useSaveLuthier(
       const result = await request(path, luthierRevisionSchema, {
         method: mode === 'revision' ? 'PATCH' : 'POST',
         body: JSON.stringify(
-          mode === 'revision' ? { ...input, rowVersion } : input,
+          mode === 'revision'
+            ? { ...revisionInput(input), rowVersion }
+            : revisionInput(input),
         ),
       });
       assertCurrentSession(token);

@@ -30,6 +30,7 @@ export const brandDiffSchema = z.object({
     name: change(z.string()).optional(),
     description: change(z.string()).optional(),
     country: change(z.object({ id: z.string(), name: z.string() })).optional(),
+    websites: change(z.string().array()).optional(),
   }),
 });
 

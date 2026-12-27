@@ -79,6 +79,8 @@ public class BrandService(
       diff.Changes["description"] = new Change { Old = oldRevision.Description, New = newRevision.Description };
     if (oldRevision.Country?.Id != newRevision.Country?.Id)
       diff.Changes["country"] = new Change { Old = oldRevision.Country, New = newRevision.Country };
+    if (!oldRevision.Websites.SequenceEqual(newRevision.Websites))
+      diff.Changes["websites"] = new Change { Old = oldRevision.Websites, New = newRevision.Websites };
     return diff;
   }
 }

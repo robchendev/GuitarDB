@@ -42,6 +42,7 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     hasGuitars: true,
     description: null,
     country: null,
+    websites: [],
   };
   const luthier = { id: 9, name: 'Independent Builder' };
   const brandTree = JSON.stringify({

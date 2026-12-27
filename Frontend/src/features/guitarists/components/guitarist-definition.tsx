@@ -2,6 +2,7 @@ import {
   countryFilter,
   relationshipFilter,
 } from '@/components/entities/filter-options';
+import { websitesField } from '@/components/entities/websites-field';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
 
@@ -35,28 +36,7 @@ const gender = {
 };
 
 const externalLinks = [
-  {
-    key: 'websites',
-    label: guitaristFieldLabels.websites,
-    value: (record: Guitarist) =>
-      record.websites.length ? (
-        <GuitaristExternalLinks websites={record.websites} />
-      ) : null,
-    compare: (before: Guitarist, after: Guitarist) => ({
-      before: before.websites.length ? (
-        <GuitaristExternalLinks
-          websites={before.websites}
-          comparison={{ websites: after.websites, side: 'before' }}
-        />
-      ) : null,
-      after: after.websites.length ? (
-        <GuitaristExternalLinks
-          websites={after.websites}
-          comparison={{ websites: before.websites, side: 'after' }}
-        />
-      ) : null,
-    }),
-  },
+  websitesField<Guitarist>(guitaristFieldLabels.websites),
   {
     key: 'platforms',
     label: guitaristFieldLabels.platforms,

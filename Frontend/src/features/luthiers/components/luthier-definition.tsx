@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import { countryFilter } from '@/components/entities/filter-options';
+import { websitesField } from '@/components/entities/websites-field';
 import { guitarsByMakerPath } from '@/config/paths';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
@@ -19,6 +20,8 @@ const country = {
   label: luthierFieldLabels.country,
   value: (record: Pick<Luthier, 'country'>) => lookupLabel(record.country),
 };
+
+const websites = websitesField<Luthier>(luthierFieldLabels.websites);
 
 export const luthierDefinition: EntityDefinition<
   Luthier,
@@ -49,6 +52,7 @@ export const luthierDefinition: EntityDefinition<
         </Link>
       ),
     },
+    websites,
   ],
-  revisionFields: [country],
+  revisionFields: [country, websites],
 };
