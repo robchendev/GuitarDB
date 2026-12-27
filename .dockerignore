@@ -1,5 +1,7 @@
 **
 !global.json
+!config/
+!config/search-filter-encoding.json
 !Backend/
 !Backend/**
 Backend/bin/
