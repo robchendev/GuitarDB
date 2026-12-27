@@ -1,3 +1,4 @@
+using Backend.Common;
 using Backend.Entities;
 using Backend.Entities.Revision;
 using Microsoft.EntityFrameworkCore;
@@ -37,11 +38,11 @@ public class BrandRevisionConfiguration : IEntityTypeConfiguration<BrandRevision
     builder.OwnsMany(br => br.Websites, links =>
     {
       links.ToTable("brand_revisions_websites", t =>
-        t.HasCheckConstraint("ck_brand_revisions_websites_position", "position >= 0 AND position < 10"));
+        t.HasCheckConstraint("ck_brand_revisions_websites_position", $"position >= 0 AND position < {ExternalLink.MaxWebsites}"));
       links.WithOwner().HasForeignKey("BrandRevisionId");
       links.HasKey("BrandRevisionId", nameof(BrandWebsite.Position));
       links.Property(l => l.Position).ValueGeneratedNever();
-      links.Property(l => l.Url).HasMaxLength(2048).IsRequired();
+      links.Property(l => l.Url).HasMaxLength(ExternalLink.MaxUrlLength).IsRequired();
     });
   }
 }

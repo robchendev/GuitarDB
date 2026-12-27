@@ -5,7 +5,11 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { websitesFieldSchema } from '@/utils/external-link';
+import {
+  MAX_EXTERNAL_URL_LENGTH,
+  MAX_WEBSITES,
+  websitesFieldSchema,
+} from '@/utils/external-link';
 
 import { WebsiteLinkFields } from './website-link-fields';
 
@@ -37,15 +41,17 @@ describe('WebsiteLinkFields', () => {
     const user = userEvent.setup();
     render(<Harness />);
     const addButton = screen.getByRole('button', {
-      name: 'Add website (0/10)',
+      name: `Add website (0/${MAX_WEBSITES})`,
     });
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < MAX_WEBSITES; i += 1) {
       await user.click(addButton);
     }
     expect(
-      screen.getByRole('button', { name: 'Add website (10/10)' }),
+      screen.getByRole('button', {
+        name: `Add website (${MAX_WEBSITES}/${MAX_WEBSITES})`,
+      }),
     ).toBeDisabled();
-    expect(screen.getAllByRole('textbox')).toHaveLength(10);
+    expect(screen.getAllByRole('textbox')).toHaveLength(MAX_WEBSITES);
   });
 
   it('reorders websites and updates the visible live status announcement', async () => {
@@ -110,26 +116,26 @@ describe('WebsiteLinkFields', () => {
     'https://user:pass@example.test',
     'https://example.test/a b',
     'https://example.test\\path',
-    `https://example.test/${'a'.repeat(2028)}`,
+    `https://example.test/${'a'.repeat(MAX_EXTERNAL_URL_LENGTH - 'https://example.test/'.length + 1)}`,
   ])('rejects invalid URL %s with an accessible field error', async (url) => {
     const user = userEvent.setup();
     render(<Harness initial={[url]} />);
     await user.click(screen.getByRole('button', { name: 'Validate' }));
     const input = screen.getByRole('textbox', { name: 'Website 1 URL' });
-    expect(input).toHaveAttribute('maxlength', '2048');
+    expect(input).toHaveAttribute('maxlength', String(MAX_EXTERNAL_URL_LENGTH));
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Use a full HTTP or HTTPS URL (up to 2048 characters) without credentials, whitespace or backslashes.',
+      `Use a full HTTP or HTTPS URL (up to ${MAX_EXTERNAL_URL_LENGTH} characters) without credentials, whitespace or backslashes.`,
     );
     expect(input).toHaveAccessibleDescription(
-      'Use a full HTTP or HTTPS URL (up to 2048 characters) without credentials, whitespace or backslashes.',
+      `Use a full HTTP or HTTPS URL (up to ${MAX_EXTERNAL_URL_LENGTH} characters) without credentials, whitespace or backslashes.`,
     );
   });
 
   it('accepts a valid 2048-character URL', async () => {
     const user = userEvent.setup();
-    const maxLengthUrl = `https://example.test/${'a'.repeat(2027)}`;
-    expect(maxLengthUrl).toHaveLength(2048);
+    const maxLengthUrl = `https://example.test/${'a'.repeat(MAX_EXTERNAL_URL_LENGTH - 'https://example.test/'.length)}`;
+    expect(maxLengthUrl).toHaveLength(MAX_EXTERNAL_URL_LENGTH);
     render(<Harness initial={[maxLengthUrl]} />);
     await user.click(screen.getByRole('button', { name: 'Validate' }));
     expect(

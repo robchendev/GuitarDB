@@ -4,6 +4,7 @@ import { useFieldArray, useFormContext } from 'react-hook-form';
 import actions from '@/components/ui/actions.module.css';
 import fieldStyles from '@/components/ui/form/field.module.css';
 import { TextInput } from '@/components/ui/form/text-input';
+import { MAX_EXTERNAL_URL_LENGTH, MAX_WEBSITES } from '@/utils/external-link';
 
 import styles from './website-links.module.css';
 
@@ -40,7 +41,8 @@ export function WebsiteLinkFields({
         </p>
       )}
       <p id={hintId}>
-        Up to 10 websites, most relevant first. Use full HTTP or HTTPS URLs.
+        Up to {MAX_WEBSITES} websites, most relevant first. Use full HTTP or
+        HTTPS URLs.
       </p>
       <ul className={styles.entries}>
         {websites.fields.map((field, index) => (
@@ -71,7 +73,7 @@ export function WebsiteLinkFields({
               aria-label={`Website ${index + 1} URL`}
               placeholder="https://"
               type="url"
-              maxLength={2048}
+              maxLength={MAX_EXTERNAL_URL_LENGTH}
               {...register(`websites.${index}.url`)}
               error={errors.websites?.[index]?.url?.message}
             />
@@ -111,10 +113,10 @@ export function WebsiteLinkFields({
         ref={addWebsite}
         type="button"
         className={actions.secondary}
-        disabled={websites.fields.length >= 10}
+        disabled={websites.fields.length >= MAX_WEBSITES}
         onClick={() => websites.append({ url: '' })}
       >
-        Add website ({websites.fields.length}/10)
+        Add website ({websites.fields.length}/{MAX_WEBSITES})
       </button>
       <span role="status">{announcement}</span>
     </fieldset>

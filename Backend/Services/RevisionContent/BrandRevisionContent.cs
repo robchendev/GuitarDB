@@ -49,8 +49,8 @@ public class BrandRevisionContent(
   {
     if (!draft && string.IsNullOrWhiteSpace(name))
       return "Name must be provided";
-    if (websites == null || websites.Count > 10 || websites.Any(url => !ExternalLink.IsValid(url)))
-      return "Websites must contain at most 10 absolute HTTP or HTTPS URLs, each at most 2048 characters, without credentials, whitespace or backslashes.";
+    if (websites == null || websites.Count > ExternalLink.MaxWebsites || websites.Any(url => !ExternalLink.IsValid(url)))
+      return $"Websites must contain at most {ExternalLink.MaxWebsites} absolute HTTP or HTTPS URLs, each at most {ExternalLink.MaxUrlLength} characters, without credentials, whitespace or backslashes.";
     if (countryId != null && await countries.GetByIdAsync(countryId) == null)
       return $"Country ID {countryId} does not exist.";
     if (!draft && !isHistoricalRevision
