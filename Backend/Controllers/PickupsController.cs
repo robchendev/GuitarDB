@@ -11,7 +11,7 @@ public class PickupsController(IPickupService pickups) : BaseApiController
 {
   [AllowAnonymous]
   [HttpGet]
-  public async Task<IActionResult> GetAll([FromQuery] EntityDirectoryParams parameters)
+  public async Task<IActionResult> GetAll([FromQuery] PickupSearchParams parameters)
     => (await pickups.GetAllAsync(parameters)).ToPagedActionResult(Response);
 
   [AllowAnonymous]

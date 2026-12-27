@@ -7,8 +7,8 @@ namespace Backend.Services;
 
 public class CountryService(ICountryRepository repository) : ICountryService
 {
-  public Task<List<CountryExcerptDto>> GetAllAsync()
-    => repository.GetAllAsync();
+  public Task<List<CountryExcerptDto>> GetAllAsync(string? name, string? id)
+    => repository.GetAllAsync(name, id);
 
   public async Task<ServiceResult<CountryExcerptDto>> GetByIdAsync(string id)
   {

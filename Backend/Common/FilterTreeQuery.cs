@@ -1,27 +1,80 @@
 using System.Data;
-using System.Data.Common;
 using System.Linq.Expressions;
 using System.Text.Json;
 using Backend.Common.Interfaces;
 using Backend.Common.Params;
 using Backend.Data;
+using Backend.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Backend.Common;
 
-internal sealed record FilterRule(string Predicate, Func<JsonElement, object?> ReadValue, string? Column = null);
+internal sealed record FilterRule(Func<JsonElement, object?> ReadValue, string? Column = null)
+{
+  public LambdaExpression? Selector { get; init; }
+  public LambdaExpression? Collection { get; init; }
+  public bool Numeric { get; init; }
+  public bool ContainsValue { get; init; }
+  public bool EqualityOnly { get; init; }
+
+  public bool IsValid(FilterCondition condition)
+    => EqualityOnly ? condition.Comparison == "eq" && ReadValue(condition.Value) is not null
+      : (condition.Comparison is "eq" or "ne" || Numeric && condition.Comparison is "gt" or "gte" or "lt" or "lte")
+        && ReadValue(condition.Value) is not null;
+}
 
 internal static class FilterTreeQuery
 {
-  public static FilterRule ById(string column) => new($"entry.{column} = {{value}}", ReadId, column);
+  public static FilterRule ById(string column) => new(ReadId, column);
 
-  public static FilterRule ByCountry() => new("entry.country_id = {value}",
-    value => value.ValueKind == JsonValueKind.String && value.GetString() is { Length: 2 } code && code.All(char.IsAsciiLetter)
+  public static FilterRule ByCountry() => new(value =>
+    value.ValueKind == JsonValueKind.String && value.GetString() is { Length: 2 } code && code.All(char.IsAsciiLetter)
       ? code : null, "country_id");
 
-  public static FilterRule ByGuitaristLink(string table, string column)
-    => new($"EXISTS (SELECT 1 FROM {table} AS link WHERE link.guitarist_id = entry.id AND link.{column} = {{value}})", ReadId);
+  public static FilterRule ByGuitaristLink(string table) => table switch
+  {
+    "guitarists_guitars" => Related<Guitarist, GuitaristGuitar, int>(g => g.Guitars, g => g.GuitarId, ReadId),
+    "guitarists_brands" => Related<Guitarist, GuitaristBrand, int>(g => g.Brands, b => b.BrandId, ReadId),
+    "guitarists_luthiers" => Related<Guitarist, GuitaristLuthier, int>(g => g.Luthiers, l => l.LuthierId, ReadId),
+    _ => throw new InvalidOperationException("Unsupported guitarist relationship.")
+  };
+
+  public static FilterRule Number(string column, bool integer = false) => new(value =>
+    value.ValueKind == JsonValueKind.Number
+      ? integer ? value.TryGetInt32(out var count) && count >= 0 ? count : null
+        : value.TryGetDecimal(out var number) && number >= 0 ? number : null
+      : null, column)
+  { Numeric = true };
+
+  public static FilterRule Boolean(string column) => new(value => value.ValueKind switch
+  {
+    JsonValueKind.True => true,
+    JsonValueKind.False => false,
+    _ => (object?)null
+  }, column);
+
+  public static FilterRule Enum<TEnum>(string column) where TEnum : struct, Enum
+    => new(ReadEnum<TEnum>, column);
+
+  public static FilterRule SensingTechnology<TEntity>(Expression<Func<TEntity, Enums.PickupSensingTechnology[]?>> selector)
+    => new(ReadEnum<Enums.PickupSensingTechnology>) { Selector = selector, ContainsValue = true };
+
+  public static FilterRule PickupId() => Related<Guitar, GuitarPickup, int?>(g => g.Pickups, p => p.PickupId, ReadId);
+  public static FilterRule PickupPosition() => Related<Guitar, GuitarPickup, Enums.PickupPosition?>(
+    g => g.Pickups, p => p.Position, ReadEnum<Enums.PickupPosition>);
+  public static FilterRule PickupBrand() => Related<Guitar, GuitarPickup, int?>(
+    g => g.Pickups, p => p.Pickup!.BrandId, ReadId);
+  public static FilterRule PickupCoil() => Related<Guitar, GuitarPickup, Enums.MagneticCoilConstruction?>(
+    g => g.Pickups, p => p.Pickup!.MagneticCoilConstruction, ReadEnum<Enums.MagneticCoilConstruction>);
+  public static FilterRule PickupPower() => Related<Guitar, GuitarPickup, Enums.PickupPowerRequirement?>(
+    g => g.Pickups, p => p.Pickup!.PowerRequirement, ReadEnum<Enums.PickupPowerRequirement>);
+  public static FilterRule PickupTechnology() => Related<Guitar, GuitarPickup, Enums.PickupSensingTechnology[]?>(
+    g => g.Pickups, p => p.Pickup!.SensingTechnologies, ReadEnum<Enums.PickupSensingTechnology>) with
+  { ContainsValue = true };
+
+  private static FilterRule Related<TEntity, TRelated, TValue>(Expression<Func<TEntity, IEnumerable<TRelated>>> collection,
+    Expression<Func<TRelated, TValue>> selector, Func<JsonElement, object?> read)
+    => new(read) { Collection = collection, Selector = selector };
 
   public static IQueryable<TEntity> ApplyScalarFilters<TEntity>(DataContext context,
     DirectorySearchParams<TEntity> parameters, string? normalizedName)
@@ -38,144 +91,91 @@ internal static class FilterTreeQuery
     return query;
 
     Expression? Build(FilterGroup filters)
+      => Combine(filters.Items.Select(BindNode).OfType<Expression>(), filters.Operator);
+
+    Expression? BindNode(FilterNode node) => node switch
     {
-      Expression? result = null;
-      foreach (var item in filters.Items)
-      {
-        var part = item switch
-        {
-          FilterGroup subgroup => Build(subgroup),
-          FilterCondition condition => Bind(condition),
-          _ => throw new InvalidOperationException("Unsupported entity filter node.")
-        };
-        if (part is null)
-          continue;
-        result = result is null ? part : filters.Operator == FilterOperator.Or
-          ? Expression.OrElse(result, part) : Expression.AndAlso(result, part);
-      }
-      return result;
-    }
+      FilterGroup subgroup => Build(subgroup),
+      FilterCondition condition => Bind(condition),
+      _ => throw new InvalidOperationException("Unsupported entity filter node.")
+    };
 
     Expression Bind(FilterCondition condition)
     {
-      if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || rule.ReadValue(condition.Value) is not { } value)
+      if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
         throw new InvalidOperationException("Entity filter must be validated before building its query.");
-      if (rule.Column is null)
-        throw new InvalidOperationException("The entity filter does not target a scalar property.");
-      var property = context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
-        .Single(property => property.GetColumnName() == rule.Column);
-      Expression<Func<object>> parameter = () => value;
-      return Expression.Equal(Expression.Property(entity, property.Name), Expression.Convert(parameter.Body, property.ClrType));
-    }
-  }
-
-  public static Task<PagedList<TResult>> PageAsync<TEntity, TResult>(DataContext context, DirectorySearchParams<TEntity> parameters,
-    string? normalizedName, Func<IQueryable<TEntity>, IQueryable<TResult>> project)
-    where TEntity : class, IHasId
-  {
-    if (parameters.Filters is { } group && group.Conditions().Any())
-      return FilteredPageAsync(context, parameters, normalizedName, project);
-
-    IQueryable<TEntity> query = context.Set<TEntity>();
-    if (parameters.Id is int id)
-      query = query.Where(entity => entity.Id == id);
-    if (normalizedName is not null)
-      query = query.Where(entity => EF.Property<string>(entity, "NormalizedName").Contains(normalizedName));
-    return PagedList<TResult>.CreateAsync(project(query.OrderByDescending(entity => entity.Id)), parameters.Page, parameters.PageSize);
-  }
-
-  private static async Task<PagedList<TResult>> FilteredPageAsync<TEntity, TResult>(DataContext context,
-    DirectorySearchParams<TEntity> parameters, string? normalizedName,
-    Func<IQueryable<TEntity>, IQueryable<TResult>> project)
-    where TEntity : class, IHasId
-  {
-    ArgumentOutOfRangeException.ThrowIfLessThan(parameters.Page, 1);
-    ArgumentOutOfRangeException.ThrowIfLessThan(parameters.PageSize, 1);
-
-    // Keep the count, page IDs, and projected rows on one database snapshot.
-    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
-    await using var command = context.Database.GetDbConnection().CreateCommand();
-    command.Transaction = transaction.GetDbTransaction();
-    if (context.Database.GetCommandTimeout() is int timeout)
-      command.CommandTimeout = timeout;
-
-    // Only rule-defined SQL and parameter positions are composed here. No user values become SQL text.
-    var predicate = Predicate(parameters, normalizedName, command);
-    var offset = AddParameter(command, ((long)parameters.Page - 1) * parameters.PageSize);
-    var limit = AddParameter(command, parameters.PageSize);
-    var table = parameters.DirectoryName;
-    command.CommandText = $"""
-      SELECT totals.total, page.id
-      FROM (SELECT count(*)::int AS total FROM {table} AS entry WHERE {predicate}) AS totals
-      LEFT JOIN LATERAL (
-        SELECT entry.id FROM {table} AS entry
-        WHERE {predicate} AND {offset} < totals.total
-        ORDER BY entry.id DESC LIMIT {limit} OFFSET {offset}
-      ) AS page ON true
-      """;
-
-    var ids = new List<int>();
-    int count;
-    await using (var reader = await command.ExecuteReaderAsync())
-    {
-      if (!await reader.ReadAsync())
-        throw new InvalidOperationException("The filtered count query did not return a row.");
-      count = reader.GetInt32(0);
-      do
+      if (rule.Collection is not null)
       {
-        if (!reader.IsDBNull(1))
-          ids.Add(reader.GetInt32(1));
+        var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");
+        var positive = condition.Comparison == "ne" ? "eq" : condition.Comparison;
+        var match = Any(rule, related, Compare(condition with { Comparison = positive }, rule, related));
+        return condition.Comparison == "ne" ? Expression.Not(match) : match;
       }
-      while (await reader.ReadAsync());
+      return Compare(condition, rule, entity);
     }
 
-    // EF only compiles the fixed projection by page IDs, never the dynamic filter.
-    var pageIds = ids.ToArray();
-    var items = pageIds.Length == 0 ? [] : await project(context.Set<TEntity>()
-      .Where(entity => pageIds.Contains(entity.Id)).OrderByDescending(entity => entity.Id)).ToListAsync();
+    Expression Compare(FilterCondition condition, FilterRule rule, ParameterExpression target)
+    {
+      var property = rule.Selector is { } selector
+        ? new ReplaceParameter(selector.Parameters[0], target).Visit(selector.Body)!
+        : Expression.Property(target, context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
+          .Single(property => property.GetColumnName() == rule.Column).Name);
+      var value = rule.ReadValue(condition.Value)!;
+      var type = rule.ContainsValue ? property.Type.GetElementType()! : Nullable.GetUnderlyingType(property.Type) ?? property.Type;
+      if (type.IsEnum) value = System.Enum.ToObject(type, value);
+      else value = Convert.ChangeType(value, type, System.Globalization.CultureInfo.InvariantCulture);
+      Expression<Func<object>> parameter = () => value;
+      var argument = Expression.Convert(parameter.Body, type);
+      if (rule.ContainsValue)
+      {
+        var contains = Expression.AndAlso(Expression.NotEqual(property, Expression.Constant(null, property.Type)),
+          Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), [type], property, argument));
+        return condition.Comparison == "ne" ? Expression.Not(contains) : contains;
+      }
+      var typed = Expression.Convert(argument, property.Type);
+      return condition.Comparison switch
+      {
+        "eq" => Expression.Equal(property, typed),
+        "ne" => Expression.NotEqual(property, typed),
+        "gt" => Expression.GreaterThan(property, typed),
+        "gte" => Expression.GreaterThanOrEqual(property, typed),
+        "lt" => Expression.LessThan(property, typed),
+        "lte" => Expression.LessThanOrEqual(property, typed),
+        _ => throw new InvalidOperationException("Unsupported entity filter comparison.")
+      };
+    }
+
+    Expression Any(FilterRule rule, ParameterExpression related, Expression predicate)
+      => Expression.Call(typeof(Enumerable), nameof(Enumerable.Any), [related.Type],
+        new ReplaceParameter(rule.Collection!.Parameters[0], entity).Visit(rule.Collection.Body)!,
+        Expression.Lambda(predicate, related));
+  }
+
+  private static Expression? Combine(IEnumerable<Expression> parts, FilterOperator operation)
+    => parts.Aggregate<Expression, Expression?>(null, (result, part) => result is null ? part
+      : operation == FilterOperator.Or ? Expression.OrElse(result, part) : Expression.AndAlso(result, part));
+
+  public static async Task<PagedList<TResult>> PageAsync<TEntity, TResult>(DataContext context,
+    DirectorySearchParams<TEntity> parameters, string? normalizedName,
+    Func<IQueryable<TEntity>, IQueryable<TResult>> project) where TEntity : class, IHasId
+  {
+    var query = ApplyScalarFilters(context, parameters, normalizedName);
+    if (parameters.Filters?.Conditions().Any() != true)
+      return await PagedList<TResult>.CreateAsync(project(query.OrderByDescending(entity => entity.Id)), parameters.Page, parameters.PageSize);
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+    var page = await PagedList<TResult>.CreateAsync(project(query.OrderByDescending(entity => entity.Id)), parameters.Page, parameters.PageSize);
     await transaction.CommitAsync();
-    return new PagedList<TResult>(items, count, parameters.Page, parameters.PageSize);
+    return page;
   }
 
-  private static string? Build(FilterGroup group, IReadOnlyDictionary<string, FilterRule> fields, DbCommand command)
+  private sealed class ReplaceParameter(ParameterExpression source, Expression target) : ExpressionVisitor
   {
-    var parts = group.Items.Select(item => item switch
-    {
-      FilterGroup subgroup => Build(subgroup, fields, command),
-      FilterCondition condition => Bind(condition, fields, command),
-      _ => throw new InvalidOperationException("Unsupported entity filter node.")
-    }).OfType<string>().ToArray();
-    return parts.Length == 0 ? null : $"({string.Join(group.Operator == FilterOperator.Or ? " OR " : " AND ", parts)})";
-  }
-
-  private static string Bind(FilterCondition condition, IReadOnlyDictionary<string, FilterRule> fields, DbCommand command)
-  {
-    if (!fields.TryGetValue(condition.Field, out var rule) || rule.ReadValue(condition.Value) is not { } value)
-      throw new InvalidOperationException("Entity filter must be validated before building its query.");
-    return rule.Predicate.Replace("{value}", AddParameter(command, value), StringComparison.Ordinal);
-  }
-
-  internal static string Predicate<TEntity>(DirectorySearchParams<TEntity> parameters, string? normalizedName, DbCommand command)
-  {
-    var predicate = parameters.Filters is { } group ? Build(group, parameters.FilterFields, command) ?? "true" : "true";
-    if (parameters.Id is int id)
-      predicate += $" AND entry.id = {AddParameter(command, id)}";
-    if (normalizedName is not null)
-    {
-      var pattern = "%" + normalizedName.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-      predicate += $" AND entry.normalized_name LIKE {AddParameter(command, pattern)} ESCAPE chr(92)";
-    }
-    return predicate;
-  }
-
-  internal static string AddParameter(DbCommand command, object value)
-  {
-    var parameter = command.CreateParameter();
-    parameter.Value = value;
-    command.Parameters.Add(parameter);
-    return $"${command.Parameters.Count}";
+    protected override Expression VisitParameter(ParameterExpression node) => node == source ? target : node;
   }
 
   private static object? ReadId(JsonElement value)
     => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var id) && id > 0 ? id : null;
+  private static object? ReadEnum<TEnum>(JsonElement value) where TEnum : struct, Enum
+    => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && System.Enum.IsDefined(typeof(TEnum), number)
+      ? number : null;
 }

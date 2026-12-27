@@ -9,6 +9,7 @@ import {
   guitar,
   guitarSpecificationInput,
   json,
+  page,
   requestBody,
   requestUrl,
   revision,
@@ -17,7 +18,15 @@ import {
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
 import { EntityEditor } from '@/components/entities/entity-editor';
+import type { PickupExcerpt } from '@/types/pickup';
 
+import {
+  BodyConstruction,
+  FingerboardRadiusType,
+  GuitarType,
+  PickupPosition,
+} from '../types/specifications';
+import type { GuitarRevision } from '../types/revisions';
 import { guitarDefinition } from './guitar-definition';
 import { GuitarForm } from './guitar-form';
 
@@ -25,13 +34,48 @@ describe('guitar submission', () => {
   beforeEach(() => {
     setCurrentUser(sessionUser());
     queryClient.setQueryData(['guitar-specifications'], specificationOptions);
-    queryClient.setQueryData(
-      ['countries', 'lookup'],
-      [
-        { id: 'CN', name: 'China' },
-        { id: 'US', name: 'United States' },
-      ],
+  });
+
+  it('clears the installed tuner without changing the guitar locking or ratio fields', async () => {
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          baseRevisionId: 10,
+          tunerMachineHead: {
+            id: 8,
+            name: '510',
+            brand: { id: 3, name: 'Gotoh' },
+          },
+          lockingTuners: true,
+          tunerGearRatio: 18.5,
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+      '/guitars/7/edit',
     );
+    expect(screen.getByText(/Gotoh 510/)).toBeVisible();
+    await user.click(
+      screen.getByRole('combobox', { name: 'Installed tuner machine head' }),
+    );
+    await user.keyboard('{Backspace}{Escape}');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Remove tuner relation',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      tunerMachineHeadId: null,
+      lockingTuners: true,
+      tunerGearRatio: 18.5,
+      baseRevisionId: 10,
+    });
   });
 
   it.each(['revoked', 'paused', 'locked'] as const)(
@@ -102,6 +146,10 @@ describe('guitar submission', () => {
           element: <p>Published revision destination</p>,
         },
       ],
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Guitar type' }),
+      String(GuitarType.Acoustic),
     );
     expect(screen.getByText('0/2000')).toBeVisible();
     expect(screen.getByText('16/300')).toBeVisible();
@@ -267,6 +315,10 @@ describe('guitar submission', () => {
         />,
       );
       if (mode === 'create') {
+        await user.selectOptions(
+          screen.getByRole('combobox', { name: 'Guitar type' }),
+          String(GuitarType.Acoustic),
+        );
         await user.type(
           screen.getByRole('textbox', { name: 'Name' }),
           'New guitar',
@@ -423,7 +475,19 @@ describe('guitar submission', () => {
   );
 
   it('detects country-only edits and clearing while retaining the existing luthier', async () => {
-    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((input, options) =>
+        Promise.resolve(
+          options?.method === 'POST'
+            ? json(revision)
+            : json(
+                new URL(requestUrl(input)).searchParams.get('name') === 'China'
+                  ? [{ id: 'CN', name: 'China' }]
+                  : [{ id: 'US', name: 'United States' }],
+              ),
+        ),
+      );
     const user = userEvent.setup();
     renderRoute(
       <GuitarForm
@@ -464,8 +528,14 @@ describe('guitar submission', () => {
       'Clear the unverified manufacturing country',
     );
     await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
-    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-    const [url, options] = fetch.mock.calls[0]!;
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.filter(([, options]) => options?.method === 'POST'),
+      ).toHaveLength(1),
+    );
+    const [url, options] = fetch.mock.calls.find(
+      ([, options]) => options?.method === 'POST',
+    )!;
     expect(new URL(requestUrl(url)).pathname).toBe('/api/guitars/7/revisions');
     expect(options?.method).toBe('POST');
     expect(requestBody(options)).toEqual({
@@ -545,5 +615,639 @@ describe('guitar submission', () => {
       'Invalid guitar or revision ID',
     );
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('requires a selected type and the hollow-body construction before publication', async () => {
+    const user = userEvent.setup();
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    renderRoute(
+      <GuitarForm
+        mode="create"
+        id={null}
+        initial={null}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    const type = screen.getByRole('combobox', { name: 'Guitar type' });
+    expect(type).toHaveValue('');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Name' }),
+      'Hollow guitar',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create guitar' }));
+    expect(
+      await screen.findByText('Please select a guitar type'),
+    ).toBeVisible();
+    expect(type).toHaveAccessibleDescription('Please select a guitar type');
+    expect(fetch).not.toHaveBeenCalled();
+    await user.selectOptions(
+      type,
+      String(GuitarType.HollowOrSemiHollowElectric),
+    );
+    await user.click(screen.getByRole('button', { name: 'Create guitar' }));
+    const construction = screen.getByRole('combobox', {
+      name: 'Body construction',
+    });
+    expect(
+      await screen.findByText('Please select a body construction'),
+    ).toBeVisible();
+    expect(construction).toHaveAccessibleDescription(
+      'Please select a body construction',
+    );
+    await user.selectOptions(construction, String(BodyConstruction.SemiHollow));
+    await user.click(screen.getByRole('button', { name: 'Create guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      guitarType: GuitarType.HollowOrSemiHollowElectric,
+      bodyConstruction: BodyConstruction.SemiHollow,
+    });
+  });
+
+  it.each([
+    [GuitarType.SolidBodyElectric, GuitarType.HollowOrSemiHollowElectric],
+    [GuitarType.HollowOrSemiHollowElectric, GuitarType.SolidBodyElectric],
+  ] as const)(
+    'round-trips loaded electric bridge and saddle materials through a private type change from %s to %s',
+    async (sourceType, targetType) => {
+      const user = userEvent.setup();
+      const shared = {
+        ...revision,
+        status: 'Draft' as const,
+        bridgeMaterial: { id: 4, name: 'Rosewood' },
+        bridgeMaterialConstructionGrade: { id: 5, name: 'Quarter-sawn' },
+        saddleMaterial: { id: 6, name: 'Bone' },
+        numberOfStrings: 6,
+        nutWidthMm: 43.5,
+        fingerboardRadiusType: FingerboardRadiusType.Constant,
+        fingerboardRadiusMm: 305,
+      };
+      const snapshot: GuitarRevision =
+        sourceType === GuitarType.SolidBodyElectric
+          ? { ...shared, guitarType: sourceType, bodyConstruction: null }
+          : {
+              ...shared,
+              guitarType: sourceType,
+              bodyConstruction: BodyConstruction.SemiHollow,
+              topMaterial: { id: 3, name: 'Spruce' },
+              guitarBracingType: { id: 8, name: 'Parallel' },
+            };
+      const fetch = vi
+        .mocked(globalThis.fetch)
+        .mockImplementation((_input, options) =>
+          Promise.resolve(
+            json(
+              options?.method === 'PATCH'
+                ? {
+                    ...snapshot,
+                    guitarType: targetType,
+                    bodyConstruction: null,
+                    topMaterial:
+                      targetType === GuitarType.SolidBodyElectric
+                        ? null
+                        : snapshot.topMaterial,
+                    guitarBracingType:
+                      targetType === GuitarType.SolidBodyElectric
+                        ? null
+                        : snapshot.guitarBracingType,
+                    hasVibrato: true,
+                    rowVersion: 43,
+                  }
+                : snapshot,
+            ),
+          ),
+        );
+      renderRoute(
+        <EntityEditor
+          entity={guitarDefinition}
+          form={GuitarForm}
+          mode="revision"
+        />,
+        '/guitars/7/revisions/11/edit',
+        '/guitars/:id/revisions/:revisionId/edit',
+      );
+      const type = await screen.findByRole('combobox', { name: 'Guitar type' });
+      expect(type).toHaveValue(String(sourceType));
+      for (const material of [
+        'Rosewood (#4)',
+        'Quarter-sawn (#5)',
+        'Bone (#6)',
+      ])
+        expect(screen.getByText(material)).toBeVisible();
+      await user.selectOptions(type, String(targetType));
+      if (targetType === GuitarType.SolidBodyElectric) {
+        expect(
+          screen.queryByRole('combobox', { name: 'Top material' }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('combobox', { name: 'Bracing' }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByRole('combobox', { name: 'Body material' }),
+        ).toBeVisible();
+      } else {
+        expect(
+          screen.getByRole('combobox', { name: 'Top material' }),
+        ).toBeVisible();
+        expect(
+          screen.getByRole('combobox', { name: 'Body construction' }),
+        ).toHaveValue('');
+      }
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Vibrato' }),
+        'true',
+      );
+      await user.click(screen.getByRole('button', { name: 'Save draft' }));
+      await screen.findByText('Draft saved at', { exact: false });
+      const writes = fetch.mock.calls.filter(
+        ([, options]) => options?.method === 'PATCH',
+      );
+      expect(writes).toHaveLength(1);
+      expect(requestUrl(writes[0]?.[0])).toContain('/api/guitars/revisions/11');
+      const content = requestBody(writes[0]?.[1]);
+      expect(content).toMatchObject({
+        guitarType: targetType,
+        rowVersion: 42,
+        hasVibrato: true,
+        bridgeMaterialId: 4,
+        bridgeMaterialConstructionGradeId: 5,
+        saddleMaterialId: 6,
+        numberOfStrings: 6,
+        nutWidthMm: 43.5,
+        fingerboardRadiusType: FingerboardRadiusType.Constant,
+        fingerboardRadiusMm: 305,
+      });
+      expect(content).not.toHaveProperty('bridgePinMaterialId');
+      if (targetType === GuitarType.SolidBodyElectric) {
+        expect(content).not.toHaveProperty('topMaterialId');
+        expect(content).not.toHaveProperty('guitarBracingTypeId');
+        expect(content).not.toHaveProperty('bodyConstruction');
+      } else {
+        expect(content).toMatchObject({
+          topMaterialId: null,
+          guitarBracingTypeId: null,
+          bodyConstruction: null,
+        });
+      }
+    },
+  );
+
+  it('submits committed text corrections with the snapshot type', async () => {
+    setCurrentUser(sessionUser(['Moderator']));
+    queryClient.setQueryData(['guitar-specifications'], specificationOptions);
+    const user = userEvent.setup();
+    const snapshot: GuitarRevision = {
+      ...revision,
+      status: 'Committed',
+      version: 2,
+      guitarType: GuitarType.SolidBodyElectric,
+    };
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(snapshot));
+    renderRoute(
+      <GuitarForm
+        mode="revision"
+        id={11}
+        initial={snapshot}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Guitar type' }),
+    ).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Guitar type' })).toHaveValue(
+      String(GuitarType.SolidBodyElectric),
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      ' corrected',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Edit guitar revision' }),
+    );
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      guitarType: GuitarType.SolidBodyElectric,
+      rowVersion: 42,
+      description: 'Original paragraph corrected',
+    });
+  });
+
+  it('submits repeated linked pickups and text installations in their edited order', async () => {
+    const pickup = {
+      id: 8,
+      name: 'Classic pickup',
+      brand: null,
+      sensingTechnologies: [1],
+      magneticCoilConstruction: 1,
+      powerRequirement: 1,
+    };
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((_input, options) =>
+        Promise.resolve(
+          options?.method === 'POST' ? json(revision) : page([pickup]),
+        ),
+      );
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={guitar}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    for (const position of [PickupPosition.Neck, PickupPosition.Bridge]) {
+      await user.click(screen.getByRole('button', { name: 'Add pickup' }));
+      const row = position === PickupPosition.Neck ? 1 : 2;
+      const product = screen.getByRole('combobox', {
+        name: `Pickup relation ${row}`,
+      });
+      await user.type(product, 'Classic');
+      await user.keyboard('{Enter}');
+      await user.click(
+        await screen.findByRole('option', {
+          name: 'Classic pickup (Magnetic) (#8)',
+        }),
+      );
+      expect(
+        screen.getAllByText('Classic pickup (Magnetic) (#8)'),
+      ).toHaveLength(row);
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: `Pickup position ${row}` }),
+        String(position),
+      );
+    }
+    await user.click(screen.getByRole('button', { name: 'Add pickup' }));
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 3' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Pickup text 3' }),
+      '  Custom contact pickup  ',
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Pickup position 3' }),
+      String(PickupPosition.Contact),
+    );
+    await user.click(screen.getByRole('button', { name: 'Move pickup 3 up' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Document the installed pickups',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(([, options]) => options?.method === 'POST'),
+      ).toBe(true),
+    );
+    const write = fetch.mock.calls.find(
+      ([, options]) => options?.method === 'POST',
+    );
+    expect(requestBody(write?.[1])).toMatchObject({
+      pickups: [
+        { pickupId: 8, pickupText: null, position: PickupPosition.Neck },
+        {
+          pickupId: null,
+          pickupText: 'Custom contact pickup',
+          position: PickupPosition.Contact,
+        },
+        { pickupId: 8, pickupText: null, position: PickupPosition.Bridge },
+      ],
+    });
+  });
+
+  it('switches loaded pickup modes, clears the alternative and preserves positions on submission', async () => {
+    const pickup: PickupExcerpt = {
+      id: 8,
+      name: 'Classic pickup',
+      brand: null,
+      sensingTechnologies: [1],
+      magneticCoilConstruction: 1,
+      powerRequirement: 1,
+    };
+    const fetch = vi
+      .mocked(globalThis.fetch)
+      .mockImplementation((_input, options) =>
+        Promise.resolve(
+          options?.method === 'POST' ? json(revision) : page([pickup]),
+        ),
+      );
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          pickups: [
+            {
+              ordinal: 0,
+              pickup,
+              pickupText: null,
+              position: PickupPosition.Neck,
+            },
+            {
+              ordinal: 1,
+              pickup: null,
+              pickupText: 'Factory bridge pickup',
+              position: PickupPosition.Bridge,
+            },
+          ],
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    expect(
+      screen.getByRole('radio', { name: 'Pickup relation 1' }),
+    ).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Pickup text 2' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Pickup text 2' })).toHaveValue(
+      'Factory bridge pickup',
+    );
+    expect(
+      screen.queryByRole('textbox', { name: 'Pickup text 1' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Pickup relation 2' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 1' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Pickup text 1' }),
+      'Custom neck sensor',
+    );
+    await user.click(screen.getByRole('radio', { name: 'Pickup relation 2' }));
+    await user.type(
+      screen.getByRole('combobox', { name: 'Pickup relation 2' }),
+      'Classic',
+    );
+    await user.keyboard('{Enter}');
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'Classic pickup (Magnetic) (#8)',
+      }),
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Describe the two installations',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(([, options]) => options?.method === 'POST'),
+      ).toBe(true),
+    );
+    const write = fetch.mock.calls.find(
+      ([, options]) => options?.method === 'POST',
+    );
+    expect(requestBody(write?.[1])).toMatchObject({
+      pickups: [
+        {
+          pickupId: null,
+          pickupText: 'Custom neck sensor',
+          position: PickupPosition.Neck,
+        },
+        { pickupId: 8, pickupText: null, position: PickupPosition.Bridge },
+      ],
+    });
+  });
+
+  it('keeps an empty text-mode installation with its position when reordering and removing other rows', async () => {
+    const user = userEvent.setup();
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          pickups: [
+            {
+              ordinal: 0,
+              pickup: null,
+              pickupText: 'Neck sensor',
+              position: PickupPosition.Neck,
+            },
+            {
+              ordinal: 1,
+              pickup: null,
+              pickupText: 'Bridge sensor',
+              position: PickupPosition.Bridge,
+            },
+          ],
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add pickup' }));
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 3' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Pickup position 3' }),
+      String(PickupPosition.Contact),
+    );
+    await user.click(screen.getByRole('button', { name: 'Move pickup 3 up' }));
+    expect(screen.getByRole('radio', { name: 'Pickup text 2' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Pickup text 2' })).toHaveValue(
+      '',
+    );
+    expect(screen.getByRole('textbox', { name: 'Pickup text 3' })).toHaveValue(
+      'Bridge sensor',
+    );
+    await user.click(screen.getByRole('button', { name: 'Remove pickup 1' }));
+    expect(screen.getByRole('radio', { name: 'Pickup text 1' })).toBeChecked();
+    expect(
+      screen.getByRole('combobox', { name: 'Pickup position 1' }),
+    ).toHaveValue(String(PickupPosition.Contact));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Pickup text 1' }),
+      'Contact sensor',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Reorder and remove installations',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      pickups: [
+        {
+          pickupId: null,
+          pickupText: 'Contact sensor',
+          position: PickupPosition.Contact,
+        },
+        {
+          pickupId: null,
+          pickupText: 'Bridge sensor',
+          position: PickupPosition.Bridge,
+        },
+      ],
+    });
+  });
+
+  it('validates the active pickup mode and clears its error when a product is selected', async () => {
+    const user = userEvent.setup();
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={guitar}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add pickup' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Add installation',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    expect(
+      await screen.findByText('Please select a pickup or enter pickup text'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('combobox', { name: 'Pickup relation 1' }),
+    ).toHaveAccessibleDescription(
+      /Please select a pickup or enter pickup text$/,
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('radio', { name: 'Pickup text 1' }));
+    expect(
+      screen.getByRole('textbox', { name: 'Pickup text 1' }),
+    ).toHaveAccessibleDescription(
+      'Please select a pickup or enter pickup text',
+    );
+    await user.click(screen.getByRole('radio', { name: 'Pickup relation 1' }));
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      page([
+        {
+          id: 8,
+          name: 'Classic pickup',
+          brand: null,
+          sensingTechnologies: [1],
+          magneticCoilConstruction: 1,
+          powerRequirement: 1,
+        },
+      ]),
+    );
+    await user.type(
+      screen.getByRole('combobox', { name: 'Pickup relation 1' }),
+      'Classic',
+    );
+    await user.keyboard('{Enter}');
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'Classic pickup (Magnetic) (#8)',
+      }),
+    );
+    expect(screen.getByText('Classic pickup (Magnetic) (#8)')).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Pickup relation 1' }),
+      ).toHaveAccessibleDescription(''),
+    );
+  });
+
+  it.each([
+    { radiusType: FingerboardRadiusType.Constant, startingRadius: null },
+    { radiusType: FingerboardRadiusType.Compound, startingRadius: null },
+    { radiusType: FingerboardRadiusType.Compound, startingRadius: 254.125 },
+  ])(
+    'submits known radius classifications with optional measurements ($radiusType, $startingRadius)',
+    async ({ radiusType, startingRadius }) => {
+      const user = userEvent.setup();
+      const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(
+        json({
+          ...revision,
+          fingerboardRadiusType: radiusType,
+          fingerboardRadiusMm: startingRadius,
+          fingerboardEndRadiusMm: null,
+        }),
+      );
+      renderRoute(
+        <GuitarForm
+          mode="edit"
+          id={7}
+          initial={guitar}
+          reload={vi.fn()}
+          reloading={false}
+        />,
+      );
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Fingerboard radius type' }),
+        String(radiusType),
+      );
+      await user.type(
+        screen.getByRole('textbox', { name: 'Edit summary' }),
+        'Document known fingerboard geometry',
+      );
+      if (startingRadius !== null)
+        await user.type(
+          screen.getByRole('spinbutton', { name: 'Fingerboard radius (mm)' }),
+          String(startingRadius),
+        );
+      await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+      await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+      expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+        fingerboardRadiusType: radiusType,
+        fingerboardRadiusMm: startingRadius,
+        fingerboardEndRadiusMm: null,
+      });
+    },
+  );
+
+  it('edits acoustic magnetic coil controls independently of pickup power and the onboard preamp', async () => {
+    const user = userEvent.setup();
+    const fetch = vi.mocked(globalThis.fetch).mockResolvedValue(json(revision));
+    renderRoute(
+      <GuitarForm
+        mode="edit"
+        id={7}
+        initial={{
+          ...guitar,
+          pickups: [
+            {
+              ordinal: 0,
+              pickup: {
+                id: 8,
+                name: 'Soundhole humbucker',
+                brand: null,
+                sensingTechnologies: [1],
+                magneticCoilConstruction: 2,
+                powerRequirement: 1,
+              },
+              pickupText: null,
+              position: PickupPosition.Soundhole,
+            },
+          ],
+        }}
+        reload={vi.fn()}
+        reloading={false}
+      />,
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Coil splitting' }),
+      'true',
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Coil tapping' }),
+      'true',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit summary' }),
+      'Document the acoustic pickup wiring',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit guitar' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(requestBody(fetch.mock.calls[0]?.[1])).toMatchObject({
+      guitarType: GuitarType.Acoustic,
+      supportsCoilSplitting: true,
+      supportsCoilTapping: true,
+      hasOnboardPreamp: null,
+      pickups: [
+        { pickupId: 8, pickupText: null, position: PickupPosition.Soundhole },
+      ],
+    });
   });
 });

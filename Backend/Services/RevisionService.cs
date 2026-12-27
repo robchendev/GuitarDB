@@ -104,6 +104,7 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       var isCurrentRevision = committed && entity != null && (await LatestAsync(content, entity.Id))?.Id == revisionId;
       var isHistoricalRevision = committed && !isCurrentRevision;
       var error = ValidateInput(input, !committed && !input.SubmitDraft)
+        ?? (committed ? await content.ValidateCommittedEditAsync(revision, input) : null)
         ?? (committed ? await content.ValidateAsync(input, entity, isHistoricalRevision)
           : input.SubmitDraft ? await content.ValidateAsync(input, entity) : await content.ValidateDraftAsync(input, entity));
       RevisionMetadata? parent = null;
@@ -124,13 +125,22 @@ public class RevisionService(DataContext context, IRevisionMetadataRepository me
       }
       if (error != null) return ServiceResult<int>.Failure(400, error);
       var before = new { metadata.RowVersion, metadata.UpdatedAt, metadata.UpdatedById };
-      content.UpdateSnapshot(revision, input);
+      var contentChanged = content.HasChanges(revision, input);
+      var effectiveRevision = content.MapSnapshot(revision, input);
+      if (!ReferenceEquals(effectiveRevision, revision))
+      {
+        context.Set<TRevision>().Remove(revision);
+        await context.SaveChangesAsync(ct);
+        effectiveRevision.RevisionMetadata = metadata;
+        context.Set<TRevision>().Add(effectiveRevision);
+        revision = effectiveRevision;
+      }
       metadata.Comment = input.Comment;
       StampUpdate(metadata, userId);
       context.Entry(metadata).Property(r => r.UpdatedAt).IsModified = true;
       if (committed)
       {
-        if (isCurrentRevision && entity != null)
+        if (contentChanged && isCurrentRevision && entity != null)
           content.Apply(revision, entity);
         ModerationService.Record(context, userId, "Revision edit", "Revision", revisionId, before,
           new { metadata.Comment, metadata.UpdatedAt, metadata.UpdatedById });

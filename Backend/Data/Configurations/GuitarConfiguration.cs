@@ -1,5 +1,6 @@
 using Backend.Data.Configurations.Property;
 using Backend.Entities;
+using Backend.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,6 +12,16 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
   {
     GuitarPropertyConfiguration.ApplyCommonProperties(builder);
     GuitarRelationshipConfiguration.ApplyCommonRelationships(builder, "guitars_pickups", "GuitarId");
+    foreach (var part in new[] { "Top", "Back", "Sides" })
+    {
+      builder.HasOne<Material>($"{part}Material").WithMany()
+        .HasForeignKey($"{part}MaterialId").OnDelete(DeleteBehavior.ClientSetNull);
+      builder.HasOne<MaterialConstructionGrade>($"{part}MaterialConstructionGrade").WithMany()
+        .HasForeignKey($"{part}MaterialConstructionGradeId").OnDelete(DeleteBehavior.ClientSetNull);
+    }
+    foreach (var part in new[] { "BridgePin", "Body" })
+      builder.HasOne<Material>($"{part}Material").WithMany()
+        .HasForeignKey($"{part}MaterialId").OnDelete(DeleteBehavior.ClientSetNull);
     builder.ToTable(table =>
     {
       foreach (var part in new[] { "fingerboard", "neck", "top", "back", "sides", "bridge" })
@@ -18,9 +29,12 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
         table.HasCheckConstraint($"ck_{part}_material",
           $"{part}_material_id IS NOT NULL OR {part}_material_construction_grade_id IS NULL");
       }
+      table.HasCheckConstraint("ck_required_hollow_construction", $"guitar_type <> {(int)GuitarType.HollowOrSemiHollowElectric} OR body_construction IS NOT NULL");
     });
     builder.HasOne(g => g.StringSet).WithMany(s => s.Guitars)
       .HasForeignKey(g => g.StringSetId).OnDelete(DeleteBehavior.ClientSetNull);
+    builder.HasOne(g => g.TunerMachineHead).WithMany(t => t.Guitars)
+      .HasForeignKey(g => g.TunerMachineHeadId).OnDelete(DeleteBehavior.ClientSetNull);
 
     builder.Property<string>("NormalizedName").HasComputedColumnSql("lower(name)", stored: true);
     builder.HasIndex("NormalizedName", nameof(Guitar.BrandId))
@@ -46,11 +60,6 @@ public class GuitarConfiguration : IEntityTypeConfiguration<Guitar>
     builder.HasOne(g => g.Country)
       .WithMany(c => c.Guitars)
       .HasForeignKey(g => g.CountryId)
-      .OnDelete(DeleteBehavior.ClientSetNull);
-
-    builder.HasOne(g => g.GuitarType)
-      .WithMany(t => t.Guitars)
-      .HasForeignKey(g => g.GuitarTypeId)
       .OnDelete(DeleteBehavior.ClientSetNull);
 
     builder.HasOne(g => g.GuitarBodyShape)

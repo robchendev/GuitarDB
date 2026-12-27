@@ -4,6 +4,7 @@ import { MdClose, MdExpandMore } from 'react-icons/md';
 import actions from '@/components/ui/actions.module.css';
 import {
   countFilterItems,
+  filterComparisons,
   maxFilterDepth,
   maxFilterItems,
   type FilterTreeState,
@@ -93,8 +94,31 @@ function FilterGroup({
     key: string | number,
   ) {
     const item = group.items[index];
+    const comparisons = filterComparisons(definition);
     return (
       <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
+        {item && 'field' in item && comparisons.length > 1 && (
+          <FilterSelect
+            aria-label={`${definition.label} comparison`}
+            value={item.comparison ?? 'eq'}
+            onChange={(event) => {
+              const comparison = comparisons.find(
+                ([key]) => key === event.currentTarget.value,
+              )?.[0];
+              if (!comparison) return;
+              changeItem(index, {
+                ...item,
+                comparison,
+              });
+            }}
+          >
+            {comparisons.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
         <FilterLookup
           definition={definition}
           value={item && 'field' in item ? item.value : null}
@@ -102,7 +126,15 @@ function FilterGroup({
             if (value === null && typeof key === 'number') focusGroupControl();
             changeItem(
               index,
-              value === null ? null : { field: definition.key, value },
+              value === null
+                ? null
+                : {
+                    field: definition.key,
+                    value,
+                    ...(item && 'field' in item && item.comparison
+                      ? { comparison: item.comparison }
+                      : {}),
+                  },
             );
           }}
         />

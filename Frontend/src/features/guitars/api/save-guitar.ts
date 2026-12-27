@@ -4,18 +4,9 @@ import { request } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
 
 import { guitarRevisionSchema } from '../types/revisions';
-import type { Values } from '../types/editor';
+import type { GuitarInput } from '../types/editor';
 
 import { invalidateGuitarQueries } from './query-keys';
-
-type GuitarInput = Omit<
-  Values,
-  'brandSearch' | 'luthierSearch' | 'pickups' | 'stringSet'
-> & {
-  baseRevisionId?: number | undefined;
-  pickupIds: number[];
-  stringSetId: number | null;
-};
 
 export function useSaveGuitar(
   mode: 'create' | 'edit' | 'revision',
@@ -23,7 +14,9 @@ export function useSaveGuitar(
   rowVersion: number | undefined,
 ) {
   return useMutation({
-    mutationFn: async (input: GuitarInput) => {
+    mutationFn: async (
+      input: GuitarInput & { baseRevisionId?: number | undefined },
+    ) => {
       const token = getSession().user?.token;
       const path =
         mode === 'create'

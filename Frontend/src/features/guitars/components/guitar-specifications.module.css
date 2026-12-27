@@ -9,10 +9,66 @@
   }
 }
 
+.sections {
+  display: grid;
+  gap: 24px;
+}
+
 .fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 16px;
+}
+
+.pairRow,
+.tripleRow {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.pairRow {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tripleRow {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pickupRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+
+@media (width <= 48rem) {
+  .pairRow,
+  .tripleRow,
+  .pickupRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pickupMode {
+  display: flex;
+  min-height: 34px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+
+  > label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.pickupList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 24px;
+  list-style: none;
 }
 
 .materials {

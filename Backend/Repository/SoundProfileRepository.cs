@@ -35,7 +35,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
     // The fixed 0..10 domain needs 88 counts, independent of the number of votes.
-    var frequencies = await context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && vote.User.CountVotes)
+    var frequencies = await context.SoundProfileVotes.EligibleForSoundProfiles().Where(vote => vote.GuitarId == guitarId && vote.User.CountVotes)
       .GroupBy(vote => 1).Select(frequencyProjection).SingleOrDefaultAsync(cancellationToken) ?? new int[88];
     return traits.Select((trait, index) =>
     {
@@ -84,7 +84,7 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
   public Task<GuitarReviewDto?> GetReviewAsync(int guitarId, int userId, bool includeHidden, CancellationToken cancellationToken)
     => (from review in context.GuitarReviews
         where review.GuitarId == guitarId && review.UserId == userId && (includeHidden || !review.IsHidden)
-        join vote in context.SoundProfileVotes on new { review.GuitarId, review.UserId } equals new { vote.GuitarId, vote.UserId } into ratings
+        join vote in context.SoundProfileVotes.EligibleForSoundProfiles() on new { review.GuitarId, review.UserId } equals new { vote.GuitarId, vote.UserId } into ratings
         from vote in ratings.DefaultIfEmpty()
         select new GuitarReviewDto
         {
@@ -118,8 +118,9 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
 
   private IQueryable<SoundProfileVoteDto> Project(int guitarId, bool includeHidden)
   {
-    var votes = context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId);
-    var reviews = context.GuitarReviews.VisibleReviews(includeHidden).Where(review => review.GuitarId == guitarId);
+    var votes = context.SoundProfileVotes.EligibleForSoundProfiles().Where(vote => vote.GuitarId == guitarId);
+    var reviews = context.GuitarReviews.VisibleReviews(includeHidden).Where(review => review.GuitarId == guitarId
+      && context.Guitars.EligibleForSoundProfiles().Any(guitar => guitar.Id == guitarId));
     var contributors = votes.Select(vote => vote.UserId).Union(reviews.Select(review => review.UserId));
     return from userId in contributors
            join user in context.Users on userId equals user.Id
@@ -146,28 +147,39 @@ public class SoundProfileRepository(DataContext context) : ISoundProfileReposito
            };
   }
 
-  public async Task SaveVoteAsync(int guitarId, int userId, SoundProfileInput input, CancellationToken cancellationToken)
+  public async Task SaveVoteAsync(int guitarId, int userId, SoundProfilePatchInput input, CancellationToken cancellationToken)
   {
+    var existing = await context.SoundProfileVotes.AsNoTracking()
+      .SingleOrDefaultAsync(vote => vote.GuitarId == guitarId && vote.UserId == userId, cancellationToken);
     var now = DateTime.UtcNow;
-    await EntityUpsert.SaveAsync(context, new SoundProfileVote
+    var vote = new SoundProfileVote
     {
       GuitarId = guitarId,
       UserId = userId,
       UpdatedAt = now,
-      Tone = input.Tone,
-      Sustain = input.Sustain,
-      Attack = input.Attack,
-      NoteSeparation = input.NoteSeparation,
-      Overtones = input.Overtones,
-      Fullness = input.Fullness,
-      DynamicRange = input.DynamicRange,
-      AcousticVolume = input.AcousticVolume
-    }, () => context.SoundProfileVotes.Where(vote => vote.GuitarId == guitarId && vote.UserId == userId)
-      .ExecuteUpdateAsync(setters => setters.SetProperty(vote => vote.UpdatedAt, now)
-        .SetProperty(vote => vote.Tone, input.Tone).SetProperty(vote => vote.Sustain, input.Sustain)
-        .SetProperty(vote => vote.Attack, input.Attack).SetProperty(vote => vote.NoteSeparation, input.NoteSeparation)
-        .SetProperty(vote => vote.Overtones, input.Overtones).SetProperty(vote => vote.Fullness, input.Fullness)
-        .SetProperty(vote => vote.DynamicRange, input.DynamicRange).SetProperty(vote => vote.AcousticVolume, input.AcousticVolume),
+      Tone = input.HasTrait(nameof(input.Tone)) ? input.Tone : existing?.Tone,
+      Sustain = input.HasTrait(nameof(input.Sustain)) ? input.Sustain : existing?.Sustain,
+      Attack = input.HasTrait(nameof(input.Attack)) ? input.Attack : existing?.Attack,
+      NoteSeparation = input.HasTrait(nameof(input.NoteSeparation)) ? input.NoteSeparation : existing?.NoteSeparation,
+      Overtones = input.HasTrait(nameof(input.Overtones)) ? input.Overtones : existing?.Overtones,
+      Fullness = input.HasTrait(nameof(input.Fullness)) ? input.Fullness : existing?.Fullness,
+      DynamicRange = input.HasTrait(nameof(input.DynamicRange)) ? input.DynamicRange : existing?.DynamicRange,
+      AcousticVolume = input.HasTrait(nameof(input.AcousticVolume)) ? input.AcousticVolume : existing?.AcousticVolume
+    };
+    short?[] ratings = [vote.Tone, vote.Sustain, vote.Attack, vote.NoteSeparation, vote.Overtones, vote.Fullness,
+      vote.DynamicRange, vote.AcousticVolume];
+    if (ratings.All(value => value is null))
+    {
+      await RemoveVoteAsync(guitarId, userId, cancellationToken);
+      return;
+    }
+    await EntityUpsert.SaveAsync(context, vote, () => context.SoundProfileVotes
+      .Where(stored => stored.GuitarId == guitarId && stored.UserId == userId)
+      .ExecuteUpdateAsync(setters => setters.SetProperty(stored => stored.UpdatedAt, now)
+        .SetProperty(stored => stored.Tone, vote.Tone).SetProperty(stored => stored.Sustain, vote.Sustain)
+        .SetProperty(stored => stored.Attack, vote.Attack).SetProperty(stored => stored.NoteSeparation, vote.NoteSeparation)
+        .SetProperty(stored => stored.Overtones, vote.Overtones).SetProperty(stored => stored.Fullness, vote.Fullness)
+        .SetProperty(stored => stored.DynamicRange, vote.DynamicRange).SetProperty(stored => stored.AcousticVolume, vote.AcousticVolume),
         cancellationToken), "ix_sound_profile_votes_guitar_id_user_id", cancellationToken);
   }
 

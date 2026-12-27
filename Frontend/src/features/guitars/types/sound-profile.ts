@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   soundProfileValuesSchema,
+  type SoundProfileTrait,
   type SoundProfileValues,
 } from '@/lib/sound-profile/values';
 
@@ -15,6 +16,11 @@ export const soundProfileSchema = soundProfileValuesSchema.extend({
 });
 
 export type SoundProfileVote = z.infer<typeof soundProfileSchema>;
+
+export const mySoundProfileSchema = z.object({
+  profile: soundProfileSchema.nullable(),
+  hasStoredVote: z.boolean(),
+});
 
 const aggregateSchema = z.object({
   count: z.number().int().nonnegative(),
@@ -34,4 +40,7 @@ export const soundProfileSummarySchema = z.object({
 });
 
 export type SoundProfileSummary = z.infer<typeof soundProfileSummarySchema>;
-export type SoundProfileDrafts = Map<string, SoundProfileValues>;
+export type SoundProfileDrafts = Map<
+  string,
+  { values: SoundProfileValues; editedTraits: SoundProfileTrait[] }
+>;

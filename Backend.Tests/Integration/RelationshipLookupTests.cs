@@ -1,5 +1,6 @@
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Enums;
 
 namespace Backend.Tests.Integration;
 
@@ -13,10 +14,10 @@ public sealed class RelationshipLookupTests : ApiTest
     var mini = new Brand { Name = "Mini" };
     Guitar[] guitars =
     [
-      new() { Name = "Mini", Brand = taylor },
-      new() { Name = "Mini Pro", Brand = other },
-      new() { Name = "Studio", Brand = mini },
-      new() { Name = "Mini Plus", Brand = other }
+      new() { GuitarType = GuitarType.Acoustic, Name = "Mini", Brand = taylor },
+      new() { GuitarType = GuitarType.Acoustic, Name = "Mini Pro", Brand = other },
+      new() { GuitarType = GuitarType.Acoustic, Name = "Studio", Brand = mini },
+      new() { GuitarType = GuitarType.Acoustic, Name = "Mini Plus", Brand = other }
     ];
     await InDatabase(async db =>
     {
@@ -39,8 +40,8 @@ public sealed class RelationshipLookupTests : ApiTest
   [Fact]
   public async Task Guitar_lookup_prioritizes_literal_names_with_standalone_hyphens()
   {
-    var exact = new Guitar { Name = "Les Paul Standard - 50s" };
-    var partial = new Guitar { Name = "Les Paul Standard - 50s Plus" };
+    var exact = new Guitar { GuitarType = GuitarType.Acoustic, Name = "Les Paul Standard - 50s" };
+    var partial = new Guitar { GuitarType = GuitarType.Acoustic, Name = "Les Paul Standard - 50s Plus" };
     await InDatabase(async db =>
     {
       // Save separately so the newer partial match wins any descending-ID tie.

@@ -1,19 +1,26 @@
 import { queryOptions } from '@tanstack/react-query';
-import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
 
-import { soundProfileSchema } from '../types/sound-profile';
+import { mySoundProfileSchema } from '../types/sound-profile';
+import type { Guitar } from '../types/guitar';
 
 import { soundProfileKeys } from './sound-profile-query-keys';
 
 export function getMySoundProfileQueryOptions(
   guitarId: number,
   userId: number | undefined,
+  eligibleView?: { revisionId: Guitar['baseRevisionId'] },
 ) {
   return queryOptions({
-    queryKey: soundProfileKeys.mine(guitarId, userId),
+    queryKey: eligibleView
+      ? [
+          ...soundProfileKeys.mine(guitarId, userId),
+          'eligible',
+          eligibleView.revisionId,
+        ]
+      : soundProfileKeys.mine(guitarId, userId),
     enabled: userId !== undefined,
     queryFn: async ({ signal }) => {
       const session = getSession();
@@ -21,7 +28,7 @@ export function getMySoundProfileQueryOptions(
         throw new Error('Sign in with the account you were using to edit.');
       const result = await request(
         `guitars/${guitarId}/sound-profiles/mine`,
-        z.object({ profile: soundProfileSchema.nullable() }),
+        mySoundProfileSchema,
         { signal },
       );
       assertCurrentSession(session.user.token);

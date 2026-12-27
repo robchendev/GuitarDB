@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { request } from '@/lib/api-client';
 import {
-  soundProfileInputSchema,
+  soundProfileValuesSchema,
   type SoundProfileValues,
 } from '@/lib/sound-profile/values';
 import { assertCurrentSession, getSession } from '@/stores/session';
@@ -17,16 +17,16 @@ export function useSaveSoundProfile(guitarId: number, userId: number) {
   return useMutation({
     mutationKey: soundProfileKeys.write(guitarId, userId),
     networkMode: 'always',
-    mutationFn: async (values: SoundProfileValues) => {
+    mutationFn: async (values: Partial<SoundProfileValues>) => {
       const session = getSession();
       if (session.user?.id !== userId)
         throw new Error('Sign in with the account you were using to edit.');
-      const input = soundProfileInputSchema.parse(values);
+      const input = soundProfileValuesSchema.partial().parse(values);
       await request(
         `guitars/${guitarId}/sound-profiles/mine/vote`,
         z.literal(true),
         {
-          method: 'PUT',
+          method: 'PATCH',
           body: JSON.stringify(input),
         },
       );

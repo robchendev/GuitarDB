@@ -29,6 +29,21 @@ export const guitarFieldLabels = {
   saddleMaterial: 'Saddle material',
   nutMaterial: 'Nut material',
   bridgePinMaterial: 'Bridge pin material',
+  bodyMaterial: 'Body material',
+  bodyConstruction: 'Body construction',
+  nutWidthMm: 'Nut width (mm)',
+  neckJoint: 'Neck joint',
+  fingerboardRadiusType: 'Fingerboard radius type',
+  fingerboardRadiusMm: 'Fingerboard radius (mm)',
+  fingerboardEndRadiusMm: 'Fingerboard end radius (mm)',
+  lockingTuners: 'Locking tuners',
+  tunerGearRatio: 'Tuner gear ratio',
+  hasVibrato: 'Vibrato',
+  bridgeStringLocking: 'Bridge string locking',
+  nutStringLocking: 'Nut string locking',
+  supportsCoilSplitting: 'Coil splitting',
+  supportsCoilTapping: 'Coil tapping',
+  hasOnboardPreamp: 'Onboard preamp',
 };
 
 export const guitarHandednessLabels = {

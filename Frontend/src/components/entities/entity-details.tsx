@@ -107,13 +107,15 @@ export function EntityDetails<
           record
             ? entity.detailSections?.map((section) => ({
                 title: section.title,
-                metadata: section.fields.map((field) => (
-                  <Field
-                    key={field.key}
-                    label={field.label}
-                    value={field.value(record)}
-                  />
-                )),
+                metadata: section.fields
+                  .filter((field) => field.visible?.(record) !== false)
+                  .map((field) => (
+                    <Field
+                      key={field.key}
+                      label={field.label}
+                      value={field.value(record)}
+                    />
+                  )),
               }))
             : undefined
         }

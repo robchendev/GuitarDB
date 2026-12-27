@@ -11,6 +11,7 @@ public record TutorialLinkDto(int Id, string Name);
 public class TutorialTagInput
 {
   [Required, StringLength(100)]
+  [SingleLineText]
   public required string Name { get; set; }
   [Range(1, int.MaxValue)]
   public int? ParentId { get; set; }

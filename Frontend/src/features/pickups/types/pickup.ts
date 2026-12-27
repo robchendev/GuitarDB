@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 import { relationshipOptionSchema } from '@/lib/entities/get-lookup-options';
 import type { EntityFormProps } from '@/types/entities';
-import { pickupExcerptSchema, pickupTypeSchema } from '@/types/pickup';
+import {
+  PickupSensingTechnology,
+  magneticCoilConstructionSchema,
+  pickupExcerptSchema,
+  pickupPowerRequirementSchema,
+  pickupSensingTechnologiesSchema,
+} from '@/types/pickup';
 import {
   createRevisionContentSchema,
   revisionSnapshotMetadataSchema,
@@ -13,7 +19,9 @@ export const pickupFieldLabels = {
   comment: 'Edit summary',
   description: 'Description',
   brand: 'Brand',
-  type: 'Pickup type',
+  sensingTechnologies: 'Sensing technologies',
+  magneticCoilConstruction: 'Magnetic coil construction',
+  powerRequirement: 'Power requirement',
 };
 
 export const pickupSchema = pickupExcerptSchema.extend({
@@ -47,17 +55,29 @@ export const pickupDiffSchema = z.object({
     name: change(z.string()).optional(),
     description: change(z.string()).optional(),
     brand: change(relationshipOptionSchema).optional(),
-    type: change(pickupTypeSchema).optional(),
+    sensingTechnologies: change(pickupSensingTechnologiesSchema).optional(),
+    magneticCoilConstruction: change(magneticCoilConstructionSchema).optional(),
+    powerRequirement: change(pickupPowerRequirementSchema).optional(),
   }),
 });
 export type PickupDiff = z.infer<typeof pickupDiffSchema>;
 
-export const pickupFormSchema = createRevisionContentSchema(
-  pickupFieldLabels,
-).extend({
-  brand: relationshipOptionSchema.nullable(),
-  type: z.union([pickupTypeSchema, z.literal('')]),
-});
+export const pickupFormSchema = createRevisionContentSchema(pickupFieldLabels)
+  .extend({
+    brand: relationshipOptionSchema.nullable(),
+    sensingTechnologies: pickupSensingTechnologiesSchema,
+    magneticCoilConstruction: magneticCoilConstructionSchema.nullable(),
+    powerRequirement: pickupPowerRequirementSchema.nullable(),
+  })
+  .refine(
+    ({ sensingTechnologies, magneticCoilConstruction }) =>
+      magneticCoilConstruction === null ||
+      sensingTechnologies?.includes(PickupSensingTechnology.Magnetic),
+    {
+      path: ['magneticCoilConstruction'],
+      message: 'Magnetic coil construction requires magnetic sensing.',
+    },
+  );
 
 export type PickupValues = z.infer<typeof pickupFormSchema>;
 export type PickupFormProps = EntityFormProps<Pickup, PickupRevision>;
@@ -68,6 +88,5 @@ export function pickupInput({ name, comment, brand, ...values }: PickupValues) {
     comment,
     ...values,
     brandId: brand?.id ?? null,
-    type: values.type === '' ? null : values.type,
   };
 }

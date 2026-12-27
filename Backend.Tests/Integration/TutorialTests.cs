@@ -4,6 +4,7 @@ using System.Text.Json;
 using Backend.Common;
 using Backend.DTOs;
 using Backend.Entities;
+using Backend.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Tests.Integration;
@@ -18,11 +19,48 @@ public sealed class TutorialTests : ApiTest
     => await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync("/api/tutorials", content ?? Content(), Ct));
 
   [Fact]
+  public async Task Tag_management_requires_admin_at_controller_and_service_boundaries()
+  {
+    using var author = await Member();
+    using var moderator = await Member("Moderator", "Moderator");
+    using var admin = await Member("Administrator", "Admin");
+    var tag = await Read<TutorialTagDto>(await admin.PostAsJsonAsync("/api/tutorialtags", new { name = "Managed tag" }, Ct),
+      HttpStatusCode.Created);
+    await Status(await Anonymous.PostAsJsonAsync("/api/tutorialtags", new { name = "Unauthorized tag" }, Ct), HttpStatusCode.Unauthorized);
+    foreach (var denied in new[] { author, moderator })
+    {
+      await Status(await denied.PostAsJsonAsync("/api/tutorialtags", new { name = "Unauthorized tag" }, Ct), HttpStatusCode.Forbidden);
+      await Status(await denied.PutAsJsonAsync($"/api/tutorialtags/{tag.Id}", new { name = "Unauthorized name", isGroupOnly = true }, Ct), HttpStatusCode.Forbidden);
+      await Status(await denied.DeleteAsync($"/api/tutorialtags/{tag.Id}", Ct), HttpStatusCode.Forbidden);
+    }
+    await InDatabase(async db =>
+    {
+      var service = new TutorialTagService(db);
+      foreach (var username in new[] { "Author", "Moderator" })
+      {
+        var actor = new RevisionActor((await db.Users.SingleAsync(user => user.UserName == username, Ct)).Id, true);
+        var input = new TutorialTagInput { Name = "Unauthorized tag", IsGroupOnly = true };
+        Assert.Equal((int)HttpStatusCode.Forbidden, (await service.SaveAsync(null, input, actor)).StatusCode);
+        Assert.Equal((int)HttpStatusCode.Forbidden, (await service.SaveAsync(tag.Id, input, actor)).StatusCode);
+        Assert.Equal((int)HttpStatusCode.Forbidden, (await service.DeleteAsync(tag.Id, actor)).StatusCode);
+      }
+    });
+    var updated = await Read<TutorialTagDto>(await admin.PutAsJsonAsync($"/api/tutorialtags/{tag.Id}",
+      new { name = "Admin group", isGroupOnly = true }, Ct));
+    Assert.Equal("Admin group", updated.Name);
+    Assert.True(updated.IsGroupOnly);
+    var available = await Read<TutorialTagDto[]>(await Anonymous.GetAsync("/api/tutorialtags", Ct));
+    Assert.Equal(updated, Assert.Single(available));
+    await Status(await admin.DeleteAsync($"/api/tutorialtags/{tag.Id}", Ct), HttpStatusCode.NoContent);
+  }
+
+  [Fact]
   public async Task Drafts_publish_through_shared_lifecycle_preserving_tags_history_author_and_concurrency()
   {
     using var author = await Member();
     using var moderator = await Member("Moderator", "Moderator");
-    var tag = await Read<TutorialTagDto>(await moderator.PostAsJsonAsync("/api/tutorialtags", new { name = "Fingerstyle" }, Ct),
+    using var admin = await Member("Administrator", "Admin");
+    var tag = await Read<TutorialTagDto>(await admin.PostAsJsonAsync("/api/tutorialtags", new { name = "Fingerstyle" }, Ct),
       HttpStatusCode.Created);
     var draft = await Read<TutorialRevisionSnapshotDto>(await author.PostAsJsonAsync("/api/tutorials?draft=true",
       Content(tags: [tag.Id]), Ct));
@@ -123,7 +161,7 @@ public sealed class TutorialTests : ApiTest
   public async Task Tag_groups_organize_exact_assignments_and_AND_OR_date_filters()
   {
     using var author = await Member();
-    using var moderator = await Member("Moderator", "Moderator");
+    using var admin = await Member("Administrator", "Admin");
     await Status(await author.PostAsJsonAsync("/api/tutorialtags", new { name = "Style" }, Ct), HttpStatusCode.Forbidden);
     var parent = await Tag("Style", group: true);
     var child = await Tag("Fingerstyle", parent.Id);
@@ -134,24 +172,24 @@ public sealed class TutorialTests : ApiTest
     var second = await Publish(author, Content("Chords", tags: [other.Id]));
     Assert.Equal(first.TutorialId, Assert.Single(await Read<TutorialDto[]>(
       await Anonymous.GetAsync($"/api/tutorials?name={title}", Ct))).Id);
-    await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
+    await Status(await admin.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
       new { name = parent.Name, parentId = child.Id }, Ct), HttpStatusCode.BadRequest);
-    await Status(await moderator.PostAsJsonAsync("/api/tutorialtags", new { name = "fingerstyle" }, Ct), HttpStatusCode.Conflict);
-    await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
+    await Status(await admin.PostAsJsonAsync("/api/tutorialtags", new { name = "fingerstyle" }, Ct), HttpStatusCode.Conflict);
+    await Status(await admin.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
       new { name = "Picking", parentId = other.Id }, Ct), HttpStatusCode.BadRequest);
-    var moved = await Read<TutorialTagDto>(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
+    var moved = await Read<TutorialTagDto>(await admin.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
       new { name = "Picking", parentId = technique.Id }, Ct));
     Assert.Equal(technique.Id, moved.ParentId);
     Assert.Equal("Picking", moved.Name);
-    await Read<TutorialTagDto>(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
+    await Read<TutorialTagDto>(await admin.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
       new { name = "Picking", parentId = parent.Id }, Ct));
-    await Status(await moderator.DeleteAsync($"/api/tutorialtags/{parent.Id}", Ct), HttpStatusCode.Conflict);
-    await Status(await moderator.DeleteAsync($"/api/tutorialtags/{child.Id}", Ct), HttpStatusCode.Conflict);
+    await Status(await admin.DeleteAsync($"/api/tutorialtags/{parent.Id}", Ct), HttpStatusCode.Conflict);
+    await Status(await admin.DeleteAsync($"/api/tutorialtags/{child.Id}", Ct), HttpStatusCode.Conflict);
     await Status(await author.PostAsJsonAsync("/api/tutorials", Content(tags: [parent.Id]), Ct), HttpStatusCode.BadRequest);
     await Status(await author.PostAsJsonAsync("/api/tutorials?draft=true", Content(tags: [technique.Id]), Ct), HttpStatusCode.BadRequest);
-    await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
+    await Status(await admin.PutAsJsonAsync($"/api/tutorialtags/{child.Id}",
       new { name = child.Name, parentId = parent.Id, isGroupOnly = true }, Ct), HttpStatusCode.Conflict);
-    await Status(await moderator.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
+    await Status(await admin.PutAsJsonAsync($"/api/tutorialtags/{parent.Id}",
       new { name = parent.Name, isGroupOnly = false }, Ct), HttpStatusCode.Conflict);
     await Status(await Anonymous.GetAsync("/api/tutorials?filters=" + Uri.EscapeDataString(JsonSerializer.Serialize(
       new { @operator = "and", items = new[] { new { @operator = "or", items = new[] { new { field = "tagId", value = parent.Id } } } } })), Ct),
@@ -172,11 +210,11 @@ public sealed class TutorialTests : ApiTest
     Assert.Equal(first.TutorialId, Assert.Single(dated).Id);
     Assert.Empty(await Filter("and", new { field = "createdBefore", value = "2000-01-01T00:00:00Z" }));
     var disposable = await Tag("Temporary");
-    await Status(await moderator.DeleteAsync($"/api/tutorialtags/{disposable.Id}", Ct), HttpStatusCode.NoContent);
+    await Status(await admin.DeleteAsync($"/api/tutorialtags/{disposable.Id}", Ct), HttpStatusCode.NoContent);
     Assert.DoesNotContain(await Read<TutorialTagDto[]>(await Anonymous.GetAsync("/api/tutorialtags", Ct)), t => t.Id == disposable.Id);
 
     async Task<TutorialTagDto> Tag(string name, int? parentId = null, bool group = false)
-      => await Read<TutorialTagDto>(await moderator.PostAsJsonAsync("/api/tutorialtags", new { name, parentId, isGroupOnly = group }, Ct), HttpStatusCode.Created);
+      => await Read<TutorialTagDto>(await admin.PostAsJsonAsync("/api/tutorialtags", new { name, parentId, isGroupOnly = group }, Ct), HttpStatusCode.Created);
     async Task<TutorialDto[]> Filter(string op, params object[] items)
       => await Read<TutorialDto[]>(await Anonymous.GetAsync("/api/tutorials?filters=" +
         Uri.EscapeDataString(JsonSerializer.Serialize(new { @operator = op, items })), Ct));

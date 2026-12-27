@@ -20,42 +20,18 @@ public class MaterialConstructionGradesController(MaterialConstructionGradeServi
   public async Task<IActionResult> GetById(int id)
     => (await materials.GetByIdAsync(id)).ToActionResult();
 
-  [Authorize]
+  [Authorize(Policy = "RequireAdminRole")]
   [HttpPost]
-  public async Task<IActionResult> Create(MaterialConstructionGradeCreateRevisionDto input, [FromQuery] bool draft = false)
-  {
-    input.SaveAsDraft = draft;
-    return (await materials.CreateRevisionAsync(null, input, Actor)).ToActionResult();
-  }
+  public async Task<IActionResult> Create(MaterialInput input)
+    => (await materials.SaveAsync(null, input, Actor)).ToActionResult();
 
-  [Authorize]
-  [HttpPost("{id:int}/revisions")]
-  public async Task<IActionResult> CreateRevision(int id, MaterialConstructionGradeCreateRevisionDto input, [FromQuery] bool draft = false)
-  {
-    input.SaveAsDraft = draft;
-    return (await materials.CreateRevisionAsync(id, input, Actor)).ToActionResult();
-  }
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpPut("{id:int}")]
+  public async Task<IActionResult> Update(int id, MaterialInput input)
+    => (await materials.SaveAsync(id, input, Actor)).ToActionResult();
 
-  [AllowAnonymous]
-  [HttpGet("{id:int}/revisions")]
-  public async Task<IActionResult> GetHistory(int id, [FromQuery] RevisionParams parameters)
-    => (await materials.GetRevisionHistoryAsync(id, parameters)).ToHistoryActionResult(Response, "Material-Construction-Grade", encodeName: true);
-
-  [AllowAnonymous]
-  [HttpGet("revisions/{revisionId:int}")]
-  public async Task<IActionResult> GetRevision(int revisionId)
-    => (await materials.GetRevisionSnapshotAsync(revisionId, Actor)).ToActionResult();
-
-  [Authorize]
-  [HttpPatch("revisions/{revisionId:int}")]
-  public async Task<IActionResult> UpdateRevision(int revisionId, MaterialConstructionGradeCreateRevisionDto input, [FromQuery] bool submit = false)
-  {
-    input.SubmitDraft = submit;
-    return (await materials.UpdateRevisionAsync(revisionId, input, Actor)).ToActionResult();
-  }
-
-  [AllowAnonymous]
-  [HttpGet("{id:int}/revisions/diff")]
-  public async Task<IActionResult> GetDiff(int id, [FromQuery] int revisionId1, [FromQuery] int revisionId2)
-    => (await materials.GetRevisionDiffAsync(id, revisionId1, revisionId2, Actor)).ToActionResult();
+  [Authorize(Policy = "RequireAdminRole")]
+  [HttpDelete("{id:int}")]
+  public async Task<IActionResult> Delete(int id)
+    => (await materials.DeleteAsync(id, Actor)).ToActionResult();
 }
