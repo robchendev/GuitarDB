@@ -20,7 +20,12 @@ export default function GuitarDetailsRoute() {
     >
       {(guitar) =>
         isAcousticGuitar(guitar.guitarType) ? (
-          <SoundProfiles key={guitar.id} guitarId={guitar.id} drafts={drafts} />
+          <SoundProfiles
+            key={guitar.id}
+            guitarId={guitar.id}
+            eligibleRevision={guitar.baseRevisionId}
+            drafts={drafts}
+          />
         ) : (
           <StoredSoundProfileVote key={guitar.id} guitarId={guitar.id} />
         )

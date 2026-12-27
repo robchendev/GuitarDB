@@ -4,15 +4,23 @@ import { request } from '@/lib/api-client';
 import { assertCurrentSession, getSession } from '@/stores/session';
 
 import { mySoundProfileSchema } from '../types/sound-profile';
+import type { Guitar } from '../types/guitar';
 
 import { soundProfileKeys } from './sound-profile-query-keys';
 
 export function getMySoundProfileQueryOptions(
   guitarId: number,
   userId: number | undefined,
+  eligibleView?: { revisionId: Guitar['baseRevisionId'] },
 ) {
   return queryOptions({
-    queryKey: soundProfileKeys.mine(guitarId, userId),
+    queryKey: eligibleView
+      ? [
+          ...soundProfileKeys.mine(guitarId, userId),
+          'eligible',
+          eligibleView.revisionId,
+        ]
+      : soundProfileKeys.mine(guitarId, userId),
     enabled: userId !== undefined,
     queryFn: async ({ signal }) => {
       const session = getSession();
