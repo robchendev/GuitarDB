@@ -113,22 +113,7 @@ internal static class FilterTreeQuery
       if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
         throw new InvalidOperationException("Entity filter must be validated before building its query.");
       if (rule.ReadValue(condition.Value) is SoundProfileFilter profile)
-      {
-        var traits = profile.Traits.Select(trait =>
-        {
-          var count = SoundProfileQuery.Bind(SoundProfileQuery.AnswerCount(trait.Trait), entity);
-          var median = SoundProfileQuery.Bind(SoundProfileQuery.Median(trait.Trait), entity);
-          var minimumAnswers = trait.MinimumAnswers;
-          double lower = (double)trait.Lower, upper = (double)trait.Upper;
-          Expression<Func<int>> minimumValue = () => minimumAnswers;
-          Expression<Func<double?>> lowerValue = () => lower, upperValue = () => upper;
-          return Expression.AndAlso(Expression.GreaterThan(count, Expression.Constant(0)),
-            Expression.AndAlso(Expression.GreaterThanOrEqual(count, minimumValue.Body),
-              Expression.AndAlso(Expression.GreaterThanOrEqual(median, lowerValue.Body), Expression.LessThanOrEqual(median, upperValue.Body))));
-        });
-        Expression<Func<Guitar, bool>> eligible = guitar => guitar.GuitarType == Enums.GuitarType.Acoustic || guitar.GuitarType == Enums.GuitarType.Classical;
-        return Expression.AndAlso(SoundProfileQuery.Bind(eligible, entity), Combine(traits, profile.Operator)!);
-      }
+        return SoundProfileQuery.Matches(context, profile, entity);
       if (rule.Collection is not null)
       {
         var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");

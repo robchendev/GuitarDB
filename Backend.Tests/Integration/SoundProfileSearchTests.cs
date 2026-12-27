@@ -84,12 +84,30 @@ public sealed class SoundProfileSearchTests : ApiTest
   }
 
   [Theory]
+  [InlineData(new short[] { 0 }, 0)]
+  [InlineData(new short[] { 0, 1 }, 0.5)]
+  [InlineData(new short[] { 0, 1, 10 }, 1)]
+  [InlineData(new short[] { 0, 0, 10, 10 }, 5)]
+  [InlineData(new short[] { 0, 0, 0, 10, 10 }, 0)]
+  public async Task Search_and_summary_share_exact_odd_even_and_duplicate_score_medians(short[] ratings, double median)
+  {
+    var guitar = await Guitar(ratings.Select(rating => (short?)rating).ToArray());
+    Assert.Equal([guitar.Id], await Matches(Group("and", Profile("and", Trait("tone", (decimal)median, (decimal)median, 0)))));
+    Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone", (decimal)median + 0.001m, 10, 0)))));
+    var summary = await Read<Dictionary<string, SoundProfileTraitDto>>(await Anonymous.GetAsync(
+      $"/api/guitars/{guitar.Id}/sound-profiles/summary", Ct));
+    Assert.Equal(new(ratings.Length, ratings.Average(rating => (double)rating), median), summary["tone"]);
+    Assert.Equal(new(0, null, null), summary["attack"]);
+  }
+
+  [Theory]
   [InlineData("""{"operator":"and","traits":[]}""")]
   [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":0,"upper":10,"minimumAnswers":3},{"trait":"tone","lower":0,"upper":10,"minimumAnswers":3}]}""")]
   [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":5,"upper":4,"minimumAnswers":3}]}""")]
   [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":0.0001,"upper":10,"minimumAnswers":3}]}""")]
   [InlineData("""{"operator":"and","traits":[{"trait":"tone","lower":0,"upper":10,"minimumAnswers":1.5}]}""")]
   [InlineData("""{"operator":"and","traits":[{"trait":"unknown","lower":0,"upper":10,"minimumAnswers":3}]}""")]
+  [InlineData("""{"operator":"and","traits":[{"trait":"\ud800","lower":0,"upper":10,"minimumAnswers":3}]}""")]
   public async Task Invalid_compound_filters_are_rejected(string value)
   {
     var filters = Uri.EscapeDataString($$"""{"operator":"and","items":[{"field":"soundProfile","value":{{value}}}]}""");

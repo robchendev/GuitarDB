@@ -11,27 +11,16 @@ namespace Backend.Repository;
 
 public class SoundProfileRepository(DataContext context) : ISoundProfileRepository
 {
-  private static readonly Expression<Func<Guitar, SoundProfileTraitDto[]>> summaryProjection = BuildSummaryProjection();
-
-  private static Expression<Func<Guitar, SoundProfileTraitDto[]>> BuildSummaryProjection()
-  {
-    var guitar = Expression.Parameter(typeof(Guitar), "guitar");
-    var constructor = typeof(SoundProfileTraitDto).GetConstructor([typeof(int), typeof(double?), typeof(double?)])!;
-    var summaries = SoundProfileQuery.Properties.Keys.Select(trait => Expression.New(constructor,
-      SoundProfileQuery.Bind(SoundProfileQuery.AnswerCount(trait), guitar),
-      SoundProfileQuery.Bind(SoundProfileQuery.Average(trait), guitar),
-      SoundProfileQuery.Bind(SoundProfileQuery.Median(trait), guitar)));
-    return Expression.Lambda<Func<Guitar, SoundProfileTraitDto[]>>(Expression.NewArrayInit(typeof(SoundProfileTraitDto), summaries), guitar);
-  }
+  private static readonly Expression<Func<SoundProfileQuery.SoundProfileAggregation, SoundProfileTraitDto[]>> summaryProjection = SoundProfileQuery.SummaryProjection();
 
   public Task<bool> GuitarExistsAsync(int guitarId, CancellationToken cancellationToken)
     => context.Guitars.AnyAsync(g => g.Id == guitarId, cancellationToken);
 
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
-    var summaries = await context.Guitars.EligibleForSoundProfiles().Where(guitar => guitar.Id == guitarId)
-      .Select(summaryProjection).SingleAsync(cancellationToken);
-    return SoundProfileQuery.Properties.Keys.Select((trait, index) => (trait, summary: summaries[index]))
+    var summaries = await SoundProfileQuery.Aggregate(SoundProfileQuery.PublicVotes(context).Where(vote => vote.GuitarId == guitarId),
+      SoundProfileQuery.Properties.Keys, includeAverage: true).Select(summaryProjection).SingleOrDefaultAsync(cancellationToken);
+    return SoundProfileQuery.Properties.Keys.Select((trait, index) => (trait, summary: summaries is null ? new SoundProfileTraitDto(0, null, null) : summaries[index]))
       .ToDictionary(item => item.trait, item => item.summary);
   }
 
