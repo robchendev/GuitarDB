@@ -32,6 +32,16 @@ const integerRanges = [
   { prefix: 63, start: 1090785969, digits: 6 },
 ] as const;
 const integerLimit = 69810262705;
+const singleSymbolIntegerLimit = 49;
+const extendedIntegerPrefixStart = 59;
+const integerRadix = 64;
+const bitsPerByte = 8;
+const bitsPerEncodedSymbol = 6;
+const encodedSymbolMask = integerRadix - 1;
+const byteMask = (1 << bitsPerByte) - 1;
+const twoSymbolIntegerLimit =
+  singleSymbolIntegerLimit +
+  (extendedIntegerPrefixStart - singleSymbolIntegerLimit) * integerRadix;
 const comparisonCodeRadix = 8;
 type FilterNode = FilterGroup['items'][number];
 const boundScale = 10 ** SOUND_PROFILE_BOUND_PRECISION;
@@ -46,23 +56,24 @@ function invalid(): never {
 
 function unsigned(value: number): string {
   if (!Number.isInteger(value) || value < 0 || value >= integerLimit) invalid();
-  if (value < 49) return alphabet.charAt(value);
-  if (value < 689) {
-    const offset = value - 49;
+  if (value < singleSymbolIntegerLimit) return alphabet.charAt(value);
+  if (value < twoSymbolIntegerLimit) {
+    const offset = value - singleSymbolIntegerLimit;
     return (
-      alphabet.charAt(49 + Math.floor(offset / 64)) +
-      alphabet.charAt(offset % 64)
+      alphabet.charAt(
+        singleSymbolIntegerLimit + Math.floor(offset / integerRadix),
+      ) + alphabet.charAt(offset % integerRadix)
     );
   }
   const range = integerRanges.find(
-    ({ start, digits }) => value < start + 64 ** digits,
+    ({ start, digits }) => value < start + integerRadix ** digits,
   );
   if (!range) return invalid();
   let offset = value - range.start;
   let result = '';
   for (let index = 0; index < range.digits; index++) {
-    result = alphabet.charAt(offset % 64) + result;
-    offset = Math.floor(offset / 64);
+    result = alphabet.charAt(offset % integerRadix) + result;
+    offset = Math.floor(offset / integerRadix);
   }
   return alphabet.charAt(range.prefix) + result;
 }
@@ -73,15 +84,16 @@ function text(value: string): string {
   let bits = 0;
   let remaining = 0;
   for (const byte of bytes) {
-    bits = (bits << 8) | byte;
-    remaining += 8;
-    while (remaining >= 6) {
-      remaining -= 6;
-      result += alphabet.charAt((bits >>> remaining) & 63);
+    bits = (bits << bitsPerByte) | byte;
+    remaining += bitsPerByte;
+    while (remaining >= bitsPerEncodedSymbol) {
+      remaining -= bitsPerEncodedSymbol;
+      result += alphabet.charAt((bits >>> remaining) & encodedSymbolMask);
     }
     bits &= (1 << remaining) - 1;
   }
-  if (remaining) result += alphabet.charAt(bits << (6 - remaining));
+  if (remaining)
+    result += alphabet.charAt(bits << (bitsPerEncodedSymbol - remaining));
   return result;
 }
 
@@ -152,34 +164,40 @@ export function decodeFilterTree(
   function integer(maximum = integerLimit - 1): number {
     const prefix = digit();
     let value: number;
-    if (prefix < 49) value = prefix;
-    else if (prefix < 59) value = 49 + (prefix - 49) * 64 + digit();
+    if (prefix < singleSymbolIntegerLimit) value = prefix;
+    else if (prefix < extendedIntegerPrefixStart)
+      value =
+        singleSymbolIntegerLimit +
+        (prefix - singleSymbolIntegerLimit) * integerRadix +
+        digit();
     else {
       const range = integerRanges.find((range) => range.prefix === prefix);
       if (!range) return invalid();
       let offset = 0;
       for (let index = 0; index < range.digits; index++)
-        offset = offset * 64 + digit();
+        offset = offset * integerRadix + digit();
       value = range.start + offset;
     }
     return value <= maximum ? value : invalid();
   }
   function readText(): string {
     const length = integer(
-      Math.floor(((encoded.length - position - 1) * 6) / 8),
+      Math.floor(
+        ((encoded.length - position - 1) * bitsPerEncodedSymbol) / bitsPerByte,
+      ),
     );
-    const symbols = Math.ceil((length * 8) / 6);
+    const symbols = Math.ceil((length * bitsPerByte) / bitsPerEncodedSymbol);
     if (symbols > encoded.length - position) return invalid();
     const bytes = new Uint8Array(length);
     let bits = 0;
     let remaining = 0;
     let index = 0;
     for (let symbol = 0; symbol < symbols; symbol++) {
-      bits = (bits << 6) | digit();
-      remaining += 6;
-      if (remaining >= 8) {
-        remaining -= 8;
-        bytes[index++] = (bits >>> remaining) & 255;
+      bits = (bits << bitsPerEncodedSymbol) | digit();
+      remaining += bitsPerEncodedSymbol;
+      if (remaining >= bitsPerByte) {
+        remaining -= bitsPerByte;
+        bytes[index++] = (bits >>> remaining) & byteMask;
       }
       bits &= (1 << remaining) - 1;
     }

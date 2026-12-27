@@ -6,6 +6,11 @@ namespace Backend.Common.Params;
 internal static class FilterTreeEncoding
 {
   private const long IntegerLimit = 69810262705;
+  private const int SingleSymbolIntegerLimit = 49;
+  private const int ExtendedIntegerPrefixStart = 59;
+  private const int IntegerRadix = 64;
+  private const int BitsPerByte = 8;
+  private const int BitsPerEncodedSymbol = 6;
   private const int ComparisonCodeRadix = 8;
   private static readonly (int Prefix, long Start, int Digits)[] IntegerRanges =
     [(59, 689, 2), (60, 4785, 3), (61, 266929, 4), (62, 17044145, 5), (63, 1090785969, 6)];
@@ -60,13 +65,14 @@ internal static class FilterTreeEncoding
     {
       var prefix = Digit();
       long value;
-      if (prefix < 49) value = prefix;
-      else if (prefix < 59) value = 49 + (prefix - 49) * 64 + Digit();
+      if (prefix < SingleSymbolIntegerLimit) value = prefix;
+      else if (prefix < ExtendedIntegerPrefixStart)
+        value = SingleSymbolIntegerLimit + (prefix - SingleSymbolIntegerLimit) * IntegerRadix + Digit();
       else
       {
-        var range = IntegerRanges[prefix - 59];
+        var range = IntegerRanges[prefix - ExtendedIntegerPrefixStart];
         long offset = 0;
-        for (var index = 0; index < range.Digits; index++) offset = offset * 64 + Digit();
+        for (var index = 0; index < range.Digits; index++) offset = offset * IntegerRadix + Digit();
         value = range.Start + offset;
       }
       return value <= maximum ? value : throw new FormatException();
@@ -74,8 +80,8 @@ internal static class FilterTreeEncoding
 
     private string Text()
     {
-      var length = (int)Integer(encoded.Length * 6 / 8);
-      var symbols = (length * 8 + 5) / 6;
+      var length = (int)Integer(encoded.Length * BitsPerEncodedSymbol / BitsPerByte);
+      var symbols = (length * BitsPerByte + (BitsPerEncodedSymbol - 1)) / BitsPerEncodedSymbol;
       if (symbols > encoded.Length - position) throw new FormatException();
       var bytes = new byte[length];
       var bits = 0;
@@ -83,11 +89,11 @@ internal static class FilterTreeEncoding
       var offset = 0;
       for (var index = 0; index < symbols; index++)
       {
-        bits = (bits << 6) | Digit();
-        bitCount += 6;
-        if (bitCount >= 8)
+        bits = (bits << BitsPerEncodedSymbol) | Digit();
+        bitCount += BitsPerEncodedSymbol;
+        if (bitCount >= BitsPerByte)
         {
-          bitCount -= 8;
+          bitCount -= BitsPerByte;
           bytes[offset++] = (byte)(bits >> bitCount);
         }
         bits &= (1 << bitCount) - 1;
