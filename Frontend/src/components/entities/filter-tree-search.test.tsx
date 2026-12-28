@@ -1532,16 +1532,38 @@ it('keeps Add open across outside clicks, Escape and repeated Add clicks until i
   ).toHaveFocus();
 });
 
-it.each(['and', 'or'] as const)(
-  'keeps a one-condition %s group editable',
-  async (operator) => {
+it.each([
+  { operator: 'and', field: 'guitarType' },
+  { operator: 'or', field: 'guitarType' },
+  { operator: 'and', field: 'brandId' },
+  { operator: 'or', field: 'brandId' },
+] as const)(
+  'keeps a one-condition $operator $field group editable',
+  async ({ operator, field }) => {
     const condition = {
-      field: 'guitarType',
+      field,
       value: 1,
       ...(operator === 'and' ? { comparison: 'ne' as const } : {}),
     };
     render(
       <Harness
+        definitions={[
+          ...fields,
+          {
+            key: 'brandId',
+            label: 'Brand',
+            valueType: 'id',
+            Options: ({ children, value }) =>
+              children({
+                results: undefined,
+                name: value === 1 ? 'Acme' : undefined,
+                pending: false,
+                error: null,
+                selectedError: null,
+                selectedResolved: true,
+              }),
+          },
+        ]}
         initial={{
           operator: 'and',
           items: [{ operator, items: [condition] }],
@@ -1564,16 +1586,14 @@ it.each(['and', 'or'] as const)(
       '648',
     );
     await user.click(screen.getByRole('button', { name: 'Add' }));
-    expect(readHarness()).toEqual({
-      group: {
-        operator: 'and',
-        items: [
-          {
-            operator: nextOperator,
-            items: [condition, { field: 'scaleLength', value: 648 }],
-          },
-        ],
-      },
+    expect(currentTree()).toEqual({
+      operator: 'and',
+      items: [
+        {
+          operator: nextOperator,
+          items: [condition, { field: 'scaleLength', value: 648 }],
+        },
+      ],
     });
   },
 );

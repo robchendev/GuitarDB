@@ -1,4 +1,4 @@
-import { MdClose, MdExpandMore } from 'react-icons/md';
+import { MdDeleteOutline, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { filterComparisonLabels } from '@/config/filter-match-labels';
@@ -125,7 +125,7 @@ export function FilterFieldControl({
             }
             onClick={onRemove}
           >
-            <MdClose aria-hidden="true" />
+            <MdDeleteOutline aria-hidden="true" />
           </button>
         )}
         {feedback && (
@@ -144,10 +144,14 @@ export function FilterFieldControl({
   )
     return button();
   return (
-    <Options open={false} query="" value={value}>
+    <Options
+      open={false}
+      query={definition.fixedChoices ? '' : null}
+      value={value}
+    >
       {({ name, results, selectedError, selectedResolved }) => {
         const missing =
-          selection && selectedResolved
+          definition.fixedChoices && selection && selectedResolved
             ? selection.values.filter(
                 (value) => !results?.some((result) => result.id === value),
               )

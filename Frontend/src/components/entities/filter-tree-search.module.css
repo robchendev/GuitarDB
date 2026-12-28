@@ -236,6 +236,7 @@
 .clear {
   --control-padding: 1px 0;
 
+  flex: none;
   justify-content: center;
   inline-size: var(--clear-width);
   block-size: var(--filter-height);
@@ -291,6 +292,37 @@
   align-items: flex-start;
   gap: 6px;
   margin-block-end: 6px;
+
+  > strong {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.headerActions {
+  display: flex;
+  align-items: flex-start;
+  flex: none;
+  gap: var(--filter-column-gap);
+  margin-inline-start: auto;
+}
+
+.selectedChoices {
+  display: grid;
+  gap: var(--filter-column-gap);
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+.selectedChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--filter-column-gap);
+
+  > div {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .valueInput {

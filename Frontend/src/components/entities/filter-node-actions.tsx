@@ -1,5 +1,5 @@
 import {
-  MdClose,
+  MdDeleteOutline,
   MdSubdirectoryArrowLeft,
   MdSubdirectoryArrowRight,
 } from 'react-icons/md';
@@ -51,7 +51,7 @@ export function FilterNodeActions({
         aria-label={`Remove ${label} filter`}
         onClick={() => onResult(operations.remove())}
       >
-        <MdClose aria-hidden="true" />
+        <MdDeleteOutline aria-hidden="true" />
       </button>
     </span>
   );

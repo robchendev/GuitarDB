@@ -1,5 +1,10 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { MdChevronRight, MdClose, MdExpandMore } from 'react-icons/md';
+import {
+  MdChevronRight,
+  MdClose,
+  MdDeleteOutline,
+  MdExpandMore,
+} from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
@@ -8,6 +13,7 @@ import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import {
   fixedChoiceCondition,
   readFixedChoices,
+  supportsChoiceSelection,
 } from '@/lib/entities/fixed-choice-filter';
 import { fieldsetContext } from '@/lib/entities/scoped-filter';
 import {
@@ -43,11 +49,11 @@ import {
   type FilterCreationFrame,
   type FilterNavigation,
 } from './filter-field-picker';
-import { FilterLookup } from './filter-lookup';
+import { FilterScalarEditor } from './filter-scalar-editor';
 import { FilterMatchChoices } from './filter-match-choices';
 import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 import { FilterSelect } from './filter-select';
-import { FixedChoiceFilter } from './fixed-choice-filter';
+import { FilterChoiceEditor } from './filter-choice-editor';
 import styles from './filter-tree-search.module.css';
 
 type Popup = {
@@ -542,7 +548,7 @@ function SearchEditor({
                   aria-label="Remove group"
                   onClick={() => remove(group)}
                 >
-                  <MdClose aria-hidden="true" />
+                  <MdDeleteOutline aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -561,7 +567,7 @@ function SearchEditor({
                     aria-label="Remove group"
                     onClick={() => remove(group)}
                   >
-                    <MdClose aria-hidden="true" />
+                    <MdDeleteOutline aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -667,7 +673,10 @@ function SearchEditor({
         />
       );
     }
-    if (definition.fixedChoices || definition.valueType === 'boolean') {
+    if (
+      supportsChoiceSelection(definition) ||
+      definition.valueType === 'boolean'
+    ) {
       const selection = node.condition
         ? readFixedChoices(node.condition, definition)
         : undefined;
@@ -683,8 +692,9 @@ function SearchEditor({
         excluded: false,
       };
       return (
-        <FixedChoiceFilter
+        <FilterChoiceEditor
           definition={definition}
+          labelledBy={popup?.creation ? `${titleId}-field` : titleId}
           matching={config.matching}
           selection={{
             ...current,
@@ -722,7 +732,7 @@ function SearchEditor({
         ? node.condition
         : null;
     return (
-      <FilterLookup
+      <FilterScalarEditor
         definition={definition}
         condition={condition}
         comparison={node.comparison ?? condition?.comparison ?? 'eq'}
@@ -734,7 +744,6 @@ function SearchEditor({
           })
         }
         matching={config.matching}
-        labelledBy={titleId}
         onChange={(condition) => changeField(node, condition)}
         onApply={() => {
           if (!popup?.creation) close();
@@ -769,27 +778,29 @@ function SearchEditor({
                   ? 'Add field'
                   : ownerLabel}
             </strong>
-            {popup.view === 'field' && active.parent && (
-              <FilterNodeActions
-                label={ownerLabel ?? label}
-                actions={operations(active.node)}
-                onResult={setActionError}
-              />
-            )}
-            <button
-              type="button"
-              className={`${actions.secondary} ${styles.clear}`}
-              aria-label={
-                profile
-                  ? 'Close'
-                  : popup.creation
-                    ? 'Close Add field'
-                    : `Close ${ownerLabel?.toLowerCase()} filter`
-              }
-              onClick={close}
-            >
-              <MdClose aria-hidden="true" />
-            </button>
+            <div className={styles.headerActions}>
+              {popup.view === 'field' && active.parent && (
+                <FilterNodeActions
+                  label={ownerLabel ?? label}
+                  actions={operations(active.node)}
+                  onResult={setActionError}
+                />
+              )}
+              <button
+                type="button"
+                className={`${actions.secondary} ${styles.clear}`}
+                aria-label={
+                  profile
+                    ? 'Close'
+                    : popup.creation
+                      ? 'Close Add field'
+                      : `Close ${ownerLabel?.toLowerCase()} filter`
+                }
+                onClick={close}
+              >
+                <MdClose aria-hidden="true" />
+              </button>
+            </div>
           </div>
           {popup.creation && popup.view === 'field' && navigation && (
             <nav className={styles.breadcrumbs} aria-label="Field picker path">
@@ -814,7 +825,7 @@ function SearchEditor({
                   {entry.label}
                 </span>
               ))}
-              <span aria-current="page">
+              <span id={`${titleId}-field`} aria-current="page">
                 <MdChevronRight aria-hidden="true" />
                 {ownerLabel}
               </span>

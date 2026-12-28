@@ -66,7 +66,7 @@ export function EntityLookup<T extends LookupReference>({
   hint?: string | undefined;
   plural: string;
   selected: T | null;
-  onSelect: (option: T | null) => void;
+  onSelect: (option: T | null) => void | boolean;
   query: string | null;
   onSearch: (name: string) => void;
   results: readonly T[] | undefined;
@@ -153,7 +153,7 @@ export function EntityLookup<T extends LookupReference>({
         instanceId={id}
         value={selected}
         onChange={(option) => {
-          onSelect(option);
+          if (onSelect(option) === false) return;
           setDraft('');
           setValidationError(null);
         }}

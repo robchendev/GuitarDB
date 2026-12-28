@@ -41,7 +41,7 @@ export function FilterMatchMenu<T extends string>({
           {current.label}
         </span>
       </button>
-      {choosing ? (
+      {choosing && (
         <FilterMatchChoices
           label={label}
           choices={choices}
@@ -55,9 +55,8 @@ export function FilterMatchMenu<T extends string>({
             }
           }}
         />
-      ) : (
-        children
       )}
+      <div hidden={choosing}>{children}</div>
       {error && (
         <p className={styles.error} role="alert">
           {error}

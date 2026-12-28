@@ -12,11 +12,15 @@ export type FixedChoiceSelection = {
   operator?: 'and' | 'or';
 };
 
+export function supportsChoiceSelection(definition: FilterField) {
+  return definition.fixedChoices || definition.valueType === 'id';
+}
+
 export function readFixedChoices(
   item: FilterItem,
   definition: FilterField,
 ): FixedChoiceSelection | undefined {
-  if (!definition.fixedChoices) return;
+  if (!supportsChoiceSelection(definition)) return;
   if ('operator' in item && (item.fieldset || item.items.length < 2)) return;
   const conditions = 'operator' in item ? item.items : [item];
   if (!conditions.length) return;
