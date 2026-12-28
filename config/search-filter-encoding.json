@@ -87,6 +87,13 @@
     "bridgePinMaterial": 20,
     "bodyMaterial": 17
   },
+  "categories": {
+    "body": 1,
+    "dimensions": 2,
+    "neck": 3,
+    "hardware": 4,
+    "electronics": 5
+  },
   "traits": {
     "tone": 0,
     "sustain": 1,

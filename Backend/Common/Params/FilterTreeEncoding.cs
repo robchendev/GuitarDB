@@ -20,7 +20,8 @@ internal static class FilterTreeEncoding
   private static readonly Dictionary<int, string> Fields = Config.Fields.ToDictionary(pair => pair.Value, pair => pair.Key);
   private static readonly Dictionary<int, string> Comparisons = Config.Comparisons.ToDictionary(pair => pair.Value, pair => pair.Key);
   private static readonly Dictionary<int, string> Traits = Config.Traits.ToDictionary(pair => pair.Value, pair => pair.Key);
-  private static readonly Dictionary<int, string> Fieldsets = Config.Fieldsets.ToDictionary(pair => pair.Value, pair => pair.Key);
+  private static readonly Dictionary<int, string> Fieldsets = Config.Fieldsets.Concat(Config.Categories)
+    .ToDictionary(pair => pair.Value, pair => pair.Key);
   private static readonly UTF8Encoding Utf8 = new(false, true);
 
   static FilterTreeEncoding()
@@ -31,7 +32,8 @@ internal static class FilterTreeEncoding
       throw new InvalidOperationException("Filter group markers must be distinct from group codes and field IDs.");
   }
 
-  internal static bool IsFieldset(string fieldset) => Config.Fieldsets.ContainsKey(fieldset);
+  internal static bool IsCategory(string fieldset) => Config.Categories.ContainsKey(fieldset);
+  internal static bool IsFieldset(string fieldset) => Config.Fieldsets.ContainsKey(fieldset) || IsCategory(fieldset);
 
   internal static FilterGroup? Decode(string encoded)
   {
@@ -205,5 +207,6 @@ internal static class FilterTreeEncoding
     Dictionary<string, int> ValueTypes,
     Dictionary<string, int> Fields,
     Dictionary<string, int> Fieldsets,
+    Dictionary<string, int> Categories,
     Dictionary<string, int> Traits);
 }

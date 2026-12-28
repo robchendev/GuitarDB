@@ -38,7 +38,7 @@ const soundProfileConditionSchema = z.strictObject({
   value: soundProfileFilterSchema,
 });
 
-export const maxFilterDepth = 3;
+export const maxFilterDepth = 4;
 export const maxFilterItems = 32;
 export const maxFilterLength = 4096;
 const invalidLink = 'The filters in this URL are invalid.';

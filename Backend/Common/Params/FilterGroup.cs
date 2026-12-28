@@ -18,7 +18,7 @@ public sealed record FilterScope(string Field, FilterGroup Value, string Compari
 public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNode> Items, string? Fieldset = null, bool Excluded = false)
   : FilterNode, IParsable<FilterGroup>
 {
-  internal const int MaxGroupDepth = 3;
+  internal const int MaxGroupDepth = 4;
   internal const int MaxItems = 32;
   internal const int MaxLength = 4096;
   internal bool HasPredicates => Items.Any(node => node is FilterCondition

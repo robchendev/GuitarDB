@@ -16,6 +16,8 @@ public sealed class StructuredTreeFilterTests : ApiTest
   private static object Condition(string field, object? value, string comparison = "eq")
     => new { field, value, comparison };
   private static object Group(string operation, params object[] items) => new { @operator = operation, items };
+  private static object Category(string key, string operation, bool excluded, params object[] items)
+    => new { @operator = operation, fieldset = key, excluded, items };
 
   private async Task<int[]> Matches(object group, string directory = "guitars", string sort = "newest")
   {
@@ -267,6 +269,50 @@ public sealed class StructuredTreeFilterTests : ApiTest
       await query.Select(guitar => guitar.Id).ToArrayAsync(Ct);
       TestContext.Current.TestOutputHelper!.WriteLine($"Flat EF end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
     });
+  }
+
+  [Fact]
+  public async Task Generic_categories_preserve_independent_and_same_mount_conditions_and_negate_the_whole_group()
+  {
+    var (first, second, guitars) = await PickupGuitars();
+    var sameMount = Condition("pickupId", Group("and",
+      Condition("pickupId", second.Id), Condition("pickupPosition", (int)PickupPosition.Bridge)));
+    var positive = Category("electronics", "and", false, sameMount);
+    Assert.Equal(new[] { guitars[0].Id, guitars[2].Id }.Order(), await Matches(Group("and", positive)));
+    Assert.Equal(await Matches(Group("and", sameMount)), await Matches(Group("and",
+      Category("body", "and", false, sameMount))));
+    Assert.Equal(new[] { guitars[1].Id, guitars[3].Id }.Order(), await Matches(Group("and",
+      Category("electronics", "and", true, sameMount))));
+    var independent = Category("electronics", "and", false,
+      Condition("pickupId", first.Id), Condition("pickupPosition", (int)PickupPosition.Bridge));
+    Assert.Equal([guitars[0].Id], await Matches(Group("and", independent)));
+    var repeated = Category("electronics", "or", false,
+      Condition("pickupId", first.Id), Condition("pickupId", first.Id));
+    Assert.Equal(new[] { guitars[0].Id, guitars[1].Id }.Order(), await Matches(Group("and", repeated)));
+    Assert.Equal(guitars.Select(guitar => guitar.Id).Order(), await Matches(Group("and",
+      Category("hardware", "or", true))));
+  }
+
+  [Fact]
+  public async Task Linked_guitar_category_and_nested_references_accept_four_levels_and_reject_five()
+  {
+    var brand = new Brand { Name = "Tuner brand" };
+    var guitar = new Guitar
+    {
+      Name = "Linked guitar",
+      GuitarType = GuitarType.Acoustic,
+      TunerMachineHead = new TunerMachineHead { Name = "Tuner", Brand = brand }
+    };
+    var guitarist = new Guitarist { Name = "Linked guitarist", Guitars = [new() { Guitar = guitar }] };
+    await InDatabase(async db => { db.Guitarists.Add(guitarist); await db.SaveChangesAsync(Ct); });
+    var brandScope = Condition("brandId", Group("and", Condition("brandId", brand.Id)));
+    var hardware = Category("hardware", "and", false,
+      Condition("tunerMachineHeadId", Group("and", brandScope)));
+    var four = Group("and", Condition("guitarId", Group("and", hardware)));
+    Assert.Equal([guitarist.Id], await Matches(four, "guitarists"));
+    var five = Group("and", four);
+    await Status(await Anonymous.GetAsync($"/api/guitarists?filters={CompactFilters.Encode(five)}", Ct),
+      HttpStatusCode.BadRequest);
   }
 
   [Fact]

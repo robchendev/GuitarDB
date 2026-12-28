@@ -6,6 +6,9 @@ import { ownPreferenceKey } from '@/features/users/api/get-sound-profile-prefere
 import { queryClient } from '@/lib/react-query';
 import { emptySoundProfile } from '@/lib/sound-profile/values';
 import { setCurrentUser } from '@/stores/session';
+import type { FilterGroup } from '@/types/entity-filters';
+import { FingerboardRadiusType } from '@/features/guitars/types/specifications';
+import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import {
   deferred,
   json,
@@ -18,6 +21,187 @@ import { renderRoute } from '@/testing/render';
 
 import GuitarDirectoryRoute from './guitars';
 import GuitaristDirectoryRoute from '../guitarists/guitarists';
+
+it('opens and edits a supported category predicate independently of the current picker offerings', async () => {
+  vi.mocked(globalThis.fetch).mockResolvedValue(page([]));
+  const tree: FilterGroup = {
+    operator: 'and',
+    fieldset: 'body',
+    items: [{ field: 'reviewCount', value: 0, comparison: 'gte' }],
+  };
+  const { router } = renderRoute(
+    <GuitarDirectoryRoute />,
+    `/guitars?${new URLSearchParams({ filters: serializeFilterTree(tree) })}`,
+    '/guitars',
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Review count: ≥ 0' }));
+  const input = screen.getByRole('spinbutton', { name: 'Review count' });
+  await user.clear(input);
+  await user.type(input, '2');
+  await user.click(screen.getByRole('button', { name: 'Apply' }));
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual({
+    operator: 'and',
+    fieldset: 'body',
+    items: [{ field: 'reviewCount', value: 2, comparison: 'gte' }],
+  });
+});
+
+it('applies described symbolic handedness choices and returns focus to the selected criterion', async () => {
+  vi.mocked(globalThis.fetch).mockResolvedValue(page([]));
+  const { router } = renderRoute(
+    <GuitarDirectoryRoute />,
+    '/guitars',
+    '/guitars',
+  );
+  const user = userEvent.setup();
+  const root = screen.getByRole('group', { name: 'Guitar filters' });
+  await user.click(
+    within(root)
+      .getAllByRole('button', { name: 'Add field' })
+      .find((button) => button.closest('[role=group]') === root)!,
+  );
+  await user.click(screen.getByRole('button', { name: 'Body' }));
+  await user.click(screen.getByRole('button', { name: 'Handedness' }));
+  expect(
+    screen
+      .getAllByRole('radio')
+      .map((choice) => choice.getAttribute('aria-label')),
+  ).toEqual(['= (Equal to)', '≠ (Not equal to)']);
+  await user.click(screen.getByRole('radio', { name: '= (Equal to)' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  const trigger = screen.getByRole('button', {
+    name: 'Left-handed: Left-handed',
+  });
+  expect(trigger).toHaveFocus();
+  await user.click(trigger);
+  await user.click(screen.getByRole('radio', { name: '≠ (Not equal to)' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual({
+    operator: 'and',
+    items: [
+      {
+        operator: 'and',
+        fieldset: 'body',
+        items: [{ field: 'isLeftHanded', value: false }],
+      },
+    ],
+  });
+});
+
+it.each([false, true])(
+  'persists independent Neck categories%s through search, exclusion and reload',
+  async (linked) => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(page([]));
+    const path = linked ? '/guitarists' : '/guitars';
+    const element = linked ? (
+      <GuitaristDirectoryRoute />
+    ) : (
+      <GuitarDirectoryRoute />
+    );
+    const { router, unmount } = renderRoute(element, path, path);
+    const user = userEvent.setup();
+    const root = screen.getByRole('group', {
+      name: linked ? 'Guitarist filters' : 'Guitar filters',
+    });
+    await user.click(
+      within(root)
+        .getAllByRole('button', { name: 'Add field' })
+        .find((button) => button.closest('[role=group]') === root)!,
+    );
+    if (linked)
+      await user.click(screen.getByRole('button', { name: 'Linked guitar' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Neck and fingerboard' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Fingerboard radius type' }),
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Flat' }));
+    await user.click(screen.getByRole('button', { name: 'Close Add field' }));
+    const parent = linked
+      ? screen.getByRole('group', { name: 'Linked guitar' })
+      : root;
+    await user.click(
+      within(parent)
+        .getAllByRole('button', { name: 'Add field' })
+        .find((button) => button.closest('[role=group]') === parent)!,
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Neck and fingerboard' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Fingerboard radius type' }),
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Constant' }));
+    await user.click(screen.getByRole('button', { name: 'Close Add field' }));
+    const necks = screen.getAllByRole('group', {
+      name: 'Neck and fingerboard',
+    });
+    await user.click(
+      within(necks[0]!).getByRole('button', {
+        name: 'Neck and fingerboard: Neck and fingerboard',
+      }),
+    );
+    await user.click(
+      screen.getByRole('radio', {
+        name: "Doesn't match these neck and fingerboard filters.",
+      }),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const categories: FilterGroup[] = [
+      {
+        operator: 'and',
+        fieldset: 'neck',
+        excluded: true,
+        items: [
+          { field: 'fingerboardRadiusType', value: FingerboardRadiusType.Flat },
+        ],
+      },
+      {
+        operator: 'and',
+        fieldset: 'neck',
+        items: [
+          {
+            field: 'fingerboardRadiusType',
+            value: FingerboardRadiusType.Constant,
+          },
+        ],
+      },
+    ];
+    const expected: FilterGroup = {
+      operator: 'and',
+      items: linked
+        ? [{ field: 'guitarId', value: { operator: 'and', items: categories } }]
+        : categories,
+    };
+    expect(router.state.location.search).toBe('');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(
+      requestFilters(new URLSearchParams(router.state.location.search)),
+    ).toEqual(expected);
+    const saved = `${path}?${new URLSearchParams({ filters: serializeFilterTree(expected) })}`;
+    unmount();
+    renderRoute(element, saved, path);
+    expect(
+      screen.getAllByRole('group', { name: 'Neck and fingerboard' }),
+    ).toHaveLength(2);
+    await user.click(
+      screen.getByRole('button', { name: 'Fingerboard radius type: Flat' }),
+    );
+    expect(screen.getByRole('checkbox', { name: 'Flat' })).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'Constant' }),
+    ).not.toBeChecked();
+  },
+);
 
 async function openPreferences(user: ReturnType<typeof userEvent.setup>) {
   const existing = screen.queryByRole('dialog', { name: 'Sound Profile' });

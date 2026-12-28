@@ -1,3 +1,4 @@
+import encoding from '../../../../config/search-filter-encoding.json';
 import type {
   FilterContext,
   FilterGroup,
@@ -19,14 +20,17 @@ export function fieldsetContext(
   if (!context) throw new Error('Missing filter fieldset context.');
   const fieldset = context.fieldsets[key];
   if (!fieldset) throw new Error('Unsupported filter fieldset.');
-  const fields = fieldset.fields.map((field) => ({
-    ...field,
-    label: field.pickerLabel ?? field.label,
-  }));
+  const fields = Object.hasOwn(encoding.categories, key)
+    ? context.fields
+    : fieldset.fields;
   return {
     label: fieldset.label,
     fields,
-    scopes: {},
+    scopes: Object.fromEntries(
+      Object.entries(context.scopes).filter(([key]) =>
+        fields.some((field) => field.key === key),
+      ),
+    ),
     fieldsets: Object.fromEntries(
       Object.entries(context.fieldsets).filter(([key]) =>
         fieldset.parts?.includes(key),
@@ -39,6 +43,6 @@ export function fieldsetContext(
           fieldset: key,
           items: [],
         }))
-      : fields,
+      : fieldset.fields,
   };
 }

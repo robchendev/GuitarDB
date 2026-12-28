@@ -89,11 +89,12 @@ internal sealed record FilterContext(
         || scopePayload && group.Fieldset is not null)
         return false;
       var fieldset = group.Fieldset ?? enclosingFieldset;
+      var category = fieldset is not null && FilterTreeEncoding.IsCategory(fieldset);
       if (group.Fieldset is { } declared)
       {
         if (context.EntityType != typeof(Guitar) || !FilterTreeEncoding.IsFieldset(declared))
           return false;
-        if (enclosingFieldset is not null && (enclosingFieldset != "materials" || declared == "materials"))
+        if (enclosingFieldset is not null && (enclosingFieldset != "materials" || declared == "materials" || category))
           return false;
       }
       foreach (var node in group.Items)
@@ -105,13 +106,13 @@ internal sealed record FilterContext(
             if (!Group(child, context, depth + 1, fieldset, false)) return false;
             break;
           case FilterScope scope:
-            if (fieldset is not null || scope.Comparison is not ("eq" or "ne")
+            if (fieldset is not null && !category || scope.Comparison is not ("eq" or "ne")
               || !context.Relationships.TryGetValue(scope.Field, out var relationship)
               || !Group(scope.Value, For(relationship.EntityType, nested: true), depth + 1, null, true))
               return false;
             break;
           case FilterCondition condition:
-            if (fieldset == "materials" || fieldset is not null && !PartFields(fieldset).Contains(condition.Field)
+            if (fieldset == "materials" || fieldset is not null && !category && !PartFields(fieldset).Contains(condition.Field)
               || !context.Fields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
               return false;
             break;

@@ -61,7 +61,7 @@ async function selectMatch(
   await user.click(screen.getByRole('button', { name: label }));
   await user.click(
     screen.getByRole('radio', {
-      name: `${choice.label}${choice.description ? `: ${choice.description}` : ''}`,
+      name: `${choice.label}${choice.description ? ` (${choice.description})` : ''}`,
     }),
   );
 }
@@ -706,14 +706,14 @@ it('keeps Material and Construction / Grade criteria attached to their selected 
         label: 'Top',
         matchLabels: { positive: 'Has', negative: "Doesn't have" },
         fields: [
-          { ...material, pickerLabel: 'Material' },
-          { ...grade, pickerLabel: 'Construction / Grade' },
+          { ...material, label: 'Material' },
+          { ...grade, label: 'Construction / Grade' },
         ],
       },
       backMaterial: {
         label: 'Back',
         matchLabels: { positive: 'Has', negative: "Doesn't have" },
-        fields: [{ ...back, pickerLabel: 'Material' }],
+        fields: [{ ...back, label: 'Material' }],
       },
     },
   };
@@ -1046,7 +1046,7 @@ it('selects a matching description with the keyboard and returns to the same val
   )!;
   expect(
     screen.getByRole('radio', {
-      name: `${positive.label}: ${positive.description}`,
+      name: `${positive.label} (${positive.description})`,
     }),
   ).toHaveFocus();
   await user.keyboard('{ArrowDown}{Enter}');
@@ -1061,7 +1061,7 @@ it('selects a matching description with the keyboard and returns to the same val
   await user.click(comparator);
   expect(
     screen.getByRole('radio', {
-      name: `${negative.label}: ${negative.description}`,
+      name: `${negative.label} (${negative.description})`,
     }),
   ).toBeChecked();
 });
@@ -1084,10 +1084,10 @@ it('offers only positive matching for equality-only tags and combines their sele
   const mode = within(screen.getByRole('radiogroup', { name: 'Tag mode' }));
   expect(mode.getAllByRole('radio')).toHaveLength(1);
   expect(
-    mode.getByRole('radio', { name: 'OR: Matches any selected value' }),
+    mode.getByRole('radio', { name: 'OR (Matches any selected value)' }),
   ).toBeChecked();
   await user.click(
-    mode.getByRole('radio', { name: 'OR: Matches any selected value' }),
+    mode.getByRole('radio', { name: 'OR (Matches any selected value)' }),
   );
   await user.click(screen.getByRole('checkbox', { name: 'Technique' }));
   await user.click(screen.getByRole('checkbox', { name: 'Rhythm' }));
@@ -1111,6 +1111,7 @@ it('restores and edits a date criterion without invoking lookup options', async 
     key: 'createdAfter',
     label: 'Created after',
     valueType: 'date',
+    comparisonDescriptions: { eq: 'On or after' },
     Options: options,
   };
   const user = userEvent.setup();
@@ -1125,6 +1126,16 @@ it('restores and edits a date criterion without invoking lookup options', async 
   );
   await user.click(
     screen.getByRole('button', { name: 'Created after: 2020-01-01' }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Created after comparison' }),
+  );
+  const comparison = screen.getByRole('radiogroup', {
+    name: 'Created after comparison',
+  });
+  expect(within(comparison).getAllByRole('radio')).toHaveLength(1);
+  await user.click(
+    within(comparison).getByRole('radio', { name: '= (On or after)' }),
   );
   const input = within(screen.getByRole('dialog')).getByLabelText(
     'Created after',

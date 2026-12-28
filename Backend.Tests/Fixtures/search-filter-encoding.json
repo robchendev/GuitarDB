@@ -1,5 +1,67 @@
 [
   {
+    "encoded": "01tE01Nc401NaE012E01207",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "guitarId",
+          "value": {
+            "operator": "and",
+            "items": [
+              {
+                "operator": "and",
+                "fieldset": "hardware",
+                "items": [
+                  {
+                    "field": "tunerMachineHeadId",
+                    "value": {
+                      "operator": "and",
+                      "items": [
+                        {
+                          "field": "brandId",
+                          "value": {
+                            "operator": "and",
+                            "items": [{ "field": "brandId", "value": 7 }]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "12Nd112cM1401Nc302q01q02",
+    "tree": {
+      "operator": "or",
+      "items": [
+        {
+          "operator": "or",
+          "fieldset": "body",
+          "excluded": true,
+          "items": [
+            { "field": "isLeftHanded", "value": true },
+            { "field": "guitarType", "value": 1 }
+          ]
+        },
+        {
+          "operator": "and",
+          "fieldset": "neck",
+          "items": [
+            { "field": "fingerboardRadiusType", "value": 1 },
+            { "field": "fingerboardRadiusType", "value": 2 }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "encoded": "01NdN801N803",
     "tree": {
       "operator": "and",

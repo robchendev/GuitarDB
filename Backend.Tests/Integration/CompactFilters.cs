@@ -13,12 +13,16 @@ internal static class CompactFilters
 
   private static int Id(string section, string key) => Configuration.GetProperty(section).GetProperty(key).GetInt32();
 
+  private static int FieldsetId(string key)
+    => Configuration.GetProperty("fieldsets").TryGetProperty(key, out var id)
+      ? id.GetInt32() : Id("categories", key);
+
   private static string Node(JsonElement node)
   {
     if (node.TryGetProperty("operator", out var operation))
       return (node.TryGetProperty("fieldset", out var fieldset)
         ? Integer(Id("groupMarkers", node.TryGetProperty("excluded", out var excluded) && excluded.GetBoolean()
-          ? "excludedFieldset" : "fieldset")) + Integer(Id("fieldsets", fieldset.GetString()!)) : "")
+          ? "excludedFieldset" : "fieldset")) + Integer(FieldsetId(fieldset.GetString()!)) : "")
         + Integer(Id("groups", operation.GetString()!)) + Integer(node.GetProperty("items").GetArrayLength())
         + string.Concat(node.GetProperty("items").EnumerateArray().Select(Node));
     var field = node.GetProperty("field").GetString()!;

@@ -8,10 +8,13 @@ import {
 import type { SoundProfileTrait } from '@/lib/sound-profile/values';
 
 const { alphabet, groups, comparisons, valueTypes } = config;
-const fieldsetIds = new Map(Object.entries(config.fieldsets));
-const fieldsetNames = new Map(
-  Object.entries(config.fieldsets).map(([key, id]) => [id, key]),
-);
+const fieldsetIds = new Map([
+  ...Object.entries(config.fieldsets),
+  ...Object.entries(config.categories),
+]);
+const fieldsetNames = new Map([...fieldsetIds].map(([key, id]) => [id, key]));
+if (fieldsetIds.size !== fieldsetNames.size)
+  throw new Error('Named filter container IDs must be unique.');
 const fieldsetMarker = config.groupMarkers.fieldset;
 const excludedFieldsetMarker = config.groupMarkers.excludedFieldset;
 const groupMarkers = Object.values(config.groupMarkers);

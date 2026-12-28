@@ -54,7 +54,7 @@ export function FilterMatchChoices<T extends string | boolean>({
           type="button"
           key={String(choice.value)}
           role="radio"
-          aria-label={`${choice.label}${choice.description ? `: ${choice.description}` : ''}`}
+          aria-label={`${choice.label}${choice.description ? ` (${choice.description})` : ''}`}
           aria-checked={selected === choice.value}
           onClick={() => onChange(choice.value)}
         >
@@ -65,7 +65,7 @@ export function FilterMatchChoices<T extends string | boolean>({
             <span className={choice.negated ? styles.negatedMatch : undefined}>
               {choice.label}
             </span>
-            {choice.description && `: ${choice.description}`}
+            {choice.description && ` (${choice.description})`}
           </span>
         </button>
       ))}

@@ -68,7 +68,13 @@ export type FilterField = {
   showIds?: boolean;
   fixedChoices?: boolean;
   searchableChoices?: boolean;
-  matchLabels?: { positive: string; negative: string };
+  matchLabels?: {
+    positive: string;
+    negative: string;
+    positiveDescription?: string;
+    negativeDescription?: string;
+  };
+  comparisonDescriptions?: Partial<Record<FilterComparison, string>>;
   Options: ComponentType<FilterOptionsProps>;
 };
 
@@ -76,7 +82,7 @@ export type FilterCategory = {
   key: string;
   label: string;
   items: readonly (FilterCategory | FilterField)[];
-  fieldset?: string;
+  fieldset: string;
 };
 
 export type FilterScope = {

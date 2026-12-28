@@ -6,12 +6,21 @@ import type {
 } from '@/types/entity-filters';
 
 export const filterComparisonLabels: Record<FilterComparison, string> = {
-  eq: 'Is',
-  ne: 'Is not',
+  eq: '=',
+  ne: '≠',
   gt: '>',
   gte: '≥',
   lt: '<',
   lte: '≤',
+};
+
+export const filterComparisonDescriptions: Record<FilterComparison, string> = {
+  eq: 'Equal to',
+  ne: 'Not equal to',
+  gt: 'Greater than',
+  gte: 'Greater than or equal to',
+  lt: 'Less than',
+  lte: 'Less than or equal to',
 };
 
 export const booleanFilterMatchLabels: NonNullable<FilterField['matchLabels']> =
@@ -41,18 +50,11 @@ export const filterMatching = {
       description: 'Does not match any selected value',
     },
   ],
-  comparisons: [
-    { value: 'eq', label: filterComparisonLabels.eq, description: '' },
-    {
-      value: 'ne',
-      label: filterComparisonLabels.ne,
-      description: '',
-      negated: true,
-    },
-    ...(['gt', 'gte', 'lt', 'lte'] as const).map((value) => ({
+  comparisons: (['eq', 'ne', 'gt', 'gte', 'lt', 'lte'] as const).map(
+    (value) => ({
       value,
       label: filterComparisonLabels[value],
-      description: '',
-    })),
-  ],
+      description: filterComparisonDescriptions[value],
+    }),
+  ),
 } satisfies FilterMatchConfiguration;

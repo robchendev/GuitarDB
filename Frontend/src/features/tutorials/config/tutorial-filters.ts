@@ -10,6 +10,9 @@ const dateFields: FilterField[] = ['createdAfter', 'createdBefore'].map(
     key,
     label: key === 'createdAfter' ? 'Created after' : 'Created before',
     valueType: 'date',
+    comparisonDescriptions: {
+      eq: key === 'createdAfter' ? 'On or after' : 'On or before',
+    },
     Options: () => null,
   }),
 );

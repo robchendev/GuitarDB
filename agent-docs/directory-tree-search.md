@@ -33,6 +33,6 @@ The URL stores the tree in the compact `filters` parameter, so you can share a s
 
 ## Maintain the search contract
 
-Keep field keys and stored values stable so saved links keep working. Numeric IDs must be positive 32-bit integers. Country filters use the catalog's two-letter ID, preserving its case. When you add a value type or change the tree limits, update both [`filter-tree.ts`](../Frontend/src/lib/entities/filter-tree.ts) and the backend validation. The current limits are 32 nodes below the root, three levels of subgroups, and 4,096 characters in the encoded filter value.
+Keep field keys and stored values stable so saved links keep working. Numeric IDs must be positive 32-bit integers. Country filters use the catalog's two-letter ID, preserving its case. When you add a value type or change the tree limits, update both [`filter-tree.ts`](../Frontend/src/lib/entities/filter-tree.ts) and the backend validation. The current limits are 32 nodes below the root, four levels of subgroups, and 4,096 characters in the encoded filter value.
 
 When changing URL handling, check a shared link, Back, an unsupported field, and a name search combined with the tree. If a query is slow, measure both the page and count queries on representative data before adding an index. See [#51](https://github.com/robchendev/GuitarDB/issues/51).

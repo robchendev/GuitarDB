@@ -164,7 +164,7 @@ export function createFilterEditorState() {
         }
         return { kind: 'field', field: node.field, condition: node };
       });
-      if (root) {
+      if (root && !group.fieldset) {
         defaults.forEach(({ field, identity }) => {
           if (!identity) {
             if (!current.fields.some((definition) => definition.key === field))

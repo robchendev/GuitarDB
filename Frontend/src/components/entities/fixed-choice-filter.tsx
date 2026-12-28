@@ -65,8 +65,20 @@ export function FixedChoiceFilter({
         <FilterMatchChoices
           label={`${label} condition`}
           choices={[
-            { value: true, label: matchLabels.positive },
-            { value: false, label: matchLabels.negative },
+            {
+              value: true,
+              label: matchLabels.positive,
+              ...(matchLabels.positiveDescription
+                ? { description: matchLabels.positiveDescription }
+                : {}),
+            },
+            {
+              value: false,
+              label: matchLabels.negative,
+              ...(matchLabels.negativeDescription
+                ? { description: matchLabels.negativeDescription }
+                : {}),
+            },
           ]}
           selected={selection.values[0] === true}
           onChange={(value) => change({ values: [value], excluded: false })}

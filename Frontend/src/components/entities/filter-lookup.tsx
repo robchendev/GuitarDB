@@ -57,11 +57,12 @@ export function FilterLookup({
     .map((choice) => ({
       ...choice,
       description:
-        choice.value === 'eq'
+        definition.comparisonDescriptions?.[choice.value] ??
+        (choice.value === 'eq'
           ? (definition.matchLabels?.positive ?? choice.description)
           : choice.value === 'ne'
             ? (definition.matchLabels?.negative ?? choice.description)
-            : choice.description,
+            : choice.description),
     }));
   function change(value: FilterValue | null, operation = comparison) {
     const error = onChange(

@@ -2,12 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type {
-  FilterCategory,
-  FilterField,
-  FilterGroup,
-  FilterTreeConfig,
-} from '@/types/entity-filters';
+import type { FilterGroup, FilterTreeConfig } from '@/types/entity-filters';
 import { queryClient } from '@/lib/react-query';
 import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import {
@@ -31,33 +26,20 @@ import { guitarDefinition } from './guitar-definition';
 import {
   guitarFilterCategories,
   guitarFilterFields,
+  guitarFilterFieldsets,
 } from '../config/guitar-filters';
 import { guitarMaterialFields } from '../constants/material-fields';
 import { guitarFieldLabels } from '../constants/field-labels';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
 import { useSaveReview } from '../api/save-review';
 
-function navigationCategories(
-  entries: readonly (FilterCategory | FilterField)[],
-): (FilterCategory | FilterField)[] {
-  return entries.map((entry) =>
-    'items' in entry
-      ? {
-          key: entry.key,
-          label: entry.label,
-          items: navigationCategories(entry.items),
-        }
-      : entry,
-  );
-}
-
 const guitarFilterConfig: FilterTreeConfig = {
   root: {
     label: 'guitars',
     fields: guitarFilterFields,
-    categories: navigationCategories(guitarFilterCategories),
+    categories: guitarFilterCategories,
     scopes: {},
-    fieldsets: {},
+    fieldsets: guitarFilterFieldsets,
   },
   contexts: {},
   matching: filterMatching,
@@ -67,7 +49,14 @@ const guitarFilterConfig: FilterTreeConfig = {
 const exclusionChoice = filterMatching.choices.find(
   ({ value }) => value === 'ne',
 )!;
-const exclusionChoiceName = `${exclusionChoice.label}: ${exclusionChoice.description}`;
+const exclusionChoiceName = `${exclusionChoice.label} (${exclusionChoice.description})`;
+
+function rootAdd() {
+  const root = screen.getByRole('group', { name: 'Guitar filters' });
+  return within(root)
+    .getAllByRole('button', { name: 'Add field' })
+    .find((button) => button.closest('[role=group]') === root)!;
+}
 
 function ContributionControl({ kind }: { kind: 'vote' | 'review' }) {
   const vote = useSaveSoundProfile(guitar.id, 1);
@@ -176,7 +165,7 @@ describe('fixed-choice classification filters', () => {
     for (const name of ['Materials', 'Fingerboard', 'Material'])
       await user.click(picker.getByRole('button', { name }));
     const search = picker.getByRole('searchbox', {
-      name: 'Fingerboard material search',
+      name: 'Material search',
     });
     await user.type(search, 'Rosewood');
     await user.click(await picker.findByRole('checkbox', { name: 'Rosewood' }));
@@ -187,9 +176,7 @@ describe('fixed-choice classification filters', () => {
     await user.type(search, 'Rosewood');
     expect(picker.getByRole('checkbox', { name: 'Rosewood' })).toBeChecked();
     expect(picker.queryByText(/was not found/)).not.toBeInTheDocument();
-    await user.click(
-      picker.getByRole('button', { name: 'Fingerboard material mode' }),
-    );
+    await user.click(picker.getByRole('button', { name: 'Material mode' }));
     await user.click(picker.getByRole('radio', { name: exclusionChoiceName }));
     await user.click(screen.getByRole('button', { name: 'Search' }));
     const filters: FilterGroup = {
@@ -197,11 +184,23 @@ describe('fixed-choice classification filters', () => {
       items: [
         {
           operator: 'and',
-          items: [101, 102].map((value) => ({
-            field: 'fingerboardMaterialId',
-            value,
-            comparison: 'ne',
-          })),
+          fieldset: 'materials',
+          items: [
+            {
+              operator: 'and',
+              fieldset: 'fingerboardMaterial',
+              items: [
+                {
+                  operator: 'and',
+                  items: [101, 102].map((value) => ({
+                    field: 'fingerboardMaterialId',
+                    value,
+                    comparison: 'ne',
+                  })),
+                },
+              ],
+            },
+          ],
         },
       ],
     };
@@ -211,7 +210,7 @@ describe('fixed-choice classification filters', () => {
     await user.click(picker.getByRole('button', { name: 'Close Add field' }));
     await user.click(
       screen.getByRole('button', {
-        name: 'Fingerboard material: ≠ Fingerboard material (2)',
+        name: 'Material: ≠ Material (2)',
       }),
     );
     expect(screen.getByRole('checkbox', { name: 'Rosewood' })).toBeChecked();
@@ -338,7 +337,7 @@ describe('fixed-choice classification filters', () => {
     await user.click(picker.getByRole('radio', { name: exclusionChoiceName }));
     await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
     await user.click(picker.getByRole('button', { name: 'Close Add field' }));
-    await user.click(screen.getByRole('button', { name: 'Add field' }));
+    await user.click(rootAdd());
     const secondPicker = within(
       screen.getByRole('dialog', { name: 'Add field' }),
     );
@@ -380,12 +379,22 @@ describe('fixed-choice classification filters', () => {
       items: [
         {
           operator: 'and',
+          fieldset: 'body',
           items: [
-            { field: 'guitarType', value: 1, comparison: 'ne' },
-            { field: 'guitarType', value: 2, comparison: 'ne' },
+            {
+              operator: 'and',
+              items: [
+                { field: 'guitarType', value: 1, comparison: 'ne' },
+                { field: 'guitarType', value: 2, comparison: 'ne' },
+              ],
+            },
           ],
         },
-        { field: 'bodyConstruction', value: 2 },
+        {
+          operator: 'and',
+          fieldset: 'body',
+          items: [{ field: 'bodyConstruction', value: 2 }],
+        },
       ],
     });
   });
@@ -406,6 +415,11 @@ describe('fixed-choice classification filters', () => {
     async (key, category) => {
       const field = guitarFilterFields.find((field) => field.key === key);
       if (!field) throw new Error('Missing classification field.');
+      const container = guitarFilterCategories.find(
+        (entry) => 'items' in entry && entry.label === category,
+      );
+      if (!container || !('items' in container))
+        throw new Error('Missing classification category.');
       const choices =
         field.values ??
         (key === 'guitarBodyShapeId'
@@ -472,10 +486,16 @@ describe('fixed-choice classification filters', () => {
         operator: 'and',
         items: [
           {
-            operator: 'or',
-            items: choices
-              .slice(0, 2)
-              .map(({ id }) => ({ field: key, value: id })),
+            operator: 'and',
+            fieldset: container.fieldset,
+            items: [
+              {
+                operator: 'or',
+                items: choices
+                  .slice(0, 2)
+                  .map(({ id }) => ({ field: key, value: id })),
+              },
+            ],
           },
         ],
       };
@@ -504,9 +524,17 @@ describe('fixed-choice classification filters', () => {
         items: [
           {
             operator: 'and',
-            items: choices
-              .slice(0, 2)
-              .map(({ id }) => ({ field: key, value: id, comparison: 'ne' })),
+            fieldset: container.fieldset,
+            items: [
+              {
+                operator: 'and',
+                items: choices.slice(0, 2).map(({ id }) => ({
+                  field: key,
+                  value: id,
+                  comparison: 'ne',
+                })),
+              },
+            ],
           },
         ],
       };
@@ -597,11 +625,30 @@ describe('fixed-choice classification filters', () => {
 describe('material filter picker', () => {
   it.each(guitarMaterialFields)(
     'selects and parses $key through its cached option source and directory request',
-    async ({ key, options }) => {
+    async (definition) => {
+      const { key, options } = definition;
       const selected = filterCatalog[options][0];
       if (!selected) throw new Error('Missing material option fixture.');
       const condition = { field: `${key}Id`, value: selected.id };
-      const filters = { operator: 'and', items: [condition] };
+      const filters = {
+        operator: 'and',
+        items: [
+          {
+            operator: 'and',
+            fieldset: 'materials',
+            items: [
+              {
+                operator: 'and',
+                fieldset:
+                  'requires' in definition
+                    ? definition.requires.replace(/Id$/, '')
+                    : key,
+                items: [condition],
+              },
+            ],
+          },
+        ],
+      };
       const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
         const url = new URL(requestUrl(input));
         if (url.pathname === '/api/guitars/specifications')
@@ -655,7 +702,7 @@ describe('material filter picker', () => {
       );
       await user.click(within(dialog).getByRole('button', { name: category }));
       const input = within(dialog).getByRole('searchbox', {
-        name: `${guitarFieldLabels[key]} search`,
+        name: `${category} search`,
       });
       expect(input).toHaveFocus();
       expect(
@@ -672,7 +719,7 @@ describe('material filter picker', () => {
       );
       expect(
         screen.getByRole('button', {
-          name: `${guitarFieldLabels[key]}: ${selected.name}`,
+          name: `${category}: ${selected.name}`,
         }),
       ).toHaveFocus();
       expect(router.state.location.search).toBe('?n=model&p=2');
@@ -742,110 +789,76 @@ describe('material filter picker', () => {
     },
   );
 
-  it.each([0, 24])(
-    'navigates a %i-level configuration and saves only one condition',
-    async (depth) => {
-      const field = guitarFilterFields.find(
-        ({ key }) => key === 'backMaterialConstructionGradeId',
-      );
-      if (!field) throw new Error('Missing back construction / grade filter.');
-      let entries: (FilterCategory | FilterField)[] = [field];
-      for (let index = depth; index > 0; index--)
-        entries = [
-          {
-            key: `category-${index}`,
-            label: `Category ${index}`,
-            items: entries,
-          },
-        ];
-      vi.mocked(fetch).mockImplementation((input) =>
-        Promise.resolve(
-          new URL(requestUrl(input)).pathname === '/api/guitars/specifications'
-            ? json(filterCatalog)
-            : page([guitar]),
-        ),
-      );
-      const { router } = renderRoute(
-        <EntityDirectoryPage
-          entity={guitarDefinition}
-          filterConfig={{
-            ...guitarFilterConfig,
-            root: {
-              ...guitarFilterConfig.root,
-              fields: [field],
-              categories: entries,
+  it('navigates persistent categories with the keyboard and saves one part criterion', async () => {
+    vi.mocked(fetch).mockImplementation((input) =>
+      Promise.resolve(
+        new URL(requestUrl(input)).pathname === '/api/guitars/specifications'
+          ? json(filterCatalog)
+          : page([guitar]),
+      ),
+    );
+    const { router } = renderRoute(
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
+      '/guitars',
+      '/guitars',
+    );
+    const user = userEvent.setup();
+    const trigger = screen.getByRole('button', { name: 'Add field' });
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Materials' }));
+    const part = screen.getByRole('button', { name: 'Back' });
+    part.focus();
+    await user.keyboard('{Enter}');
+    await user.click(
+      screen.getByRole('button', { name: 'Back to previous field level' }),
+    );
+    expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    const grade = screen.getByRole('button', { name: 'Construction / Grade' });
+    grade.focus();
+    await user.keyboard('{Enter}');
+    expect(
+      screen.getByRole('searchbox', {
+        name: 'Construction / Grade search',
+      }),
+    ).toHaveFocus();
+    await user.keyboard('AAA');
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Solid AAA' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Close Add field' }));
+    expect(
+      screen.getByRole('button', {
+        name: 'Construction / Grade: Solid AAA',
+      }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(
+      requestFilters(new URLSearchParams(router.state.location.search)),
+    ).toEqual({
+      operator: 'and',
+      items: [
+        {
+          operator: 'and',
+          fieldset: 'materials',
+          items: [
+            {
+              operator: 'and',
+              fieldset: 'backMaterial',
+              items: [{ field: 'backMaterialConstructionGradeId', value: 103 }],
             },
-            defaults: [],
-          }}
-        />,
-        '/guitars',
-        '/guitars',
-      );
-      const user = userEvent.setup();
-      const trigger = screen.getByRole('button', { name: 'Add field' });
-      await user.click(trigger);
-      for (let index = 1; index <= depth; index++) {
-        const choice = within(screen.getByRole('dialog')).getByRole('button', {
-          name: `Category ${index}`,
-        });
-        expect(choice).toHaveFocus();
-        await user.keyboard('{Enter}');
-        await user.keyboard('{ArrowDown}');
-      }
-      if (depth > 0) {
-        expect(
-          within(screen.getByRole('navigation', { name: 'Field picker path' }))
-            .getAllByRole('button')
-            .map((button) => button.textContent),
-        ).toEqual([
-          'Back',
-          ...Array.from({ length: depth - 1 }, (_, i) => `Category ${i + 1}`),
-        ]);
-        await user.click(
-          within(screen.getByRole('dialog')).getByRole('button', {
-            name: 'Back to previous field level',
-          }),
-        );
-        const category = within(screen.getByRole('dialog')).getByRole(
-          'button',
-          { name: `Category ${depth}` },
-        );
-        expect(category).toHaveFocus();
-        await user.keyboard('{Enter}{ArrowDown}');
-      }
-      await user.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
-          name: 'Back',
-        }),
-      );
-      expect(
-        screen.getByRole('searchbox', {
-          name: 'Back construction / grade search',
-        }),
-      ).toHaveFocus();
-      await user.keyboard('AAA');
-      await user.click(
-        await screen.findByRole('checkbox', { name: 'Solid AAA' }),
-      );
-      await user.click(screen.getByRole('button', { name: 'Close Add field' }));
-      expect(
-        screen.getByRole('button', {
-          name: 'Back construction / grade: Solid AAA',
-        }),
-      ).toHaveFocus();
-      await user.click(screen.getByRole('button', { name: 'Search' }));
-      expect(
-        requestFilters(new URLSearchParams(router.state.location.search)),
-      ).toEqual({
-        operator: 'and',
-        items: [{ field: 'backMaterialConstructionGradeId', value: 103 }],
-      });
-      await user.click(trigger);
-      await user.click(screen.getByRole('button', { name: 'Close Add field' }));
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(trigger).toHaveFocus();
-    },
-  );
+          ],
+        },
+      ],
+    });
+    await user.click(rootAdd());
+    await user.click(screen.getByRole('button', { name: 'Close Add field' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(rootAdd()).toHaveFocus();
+  });
 });
 
 describe('entity directory navigation', () => {

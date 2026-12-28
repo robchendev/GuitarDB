@@ -16,7 +16,7 @@ type Entry = FilterCategory | FilterField;
 export type FilterNavigation = {
   entry: Entry;
   context: FilterContext;
-  frame?: FilterCreationFrame;
+  frame: FilterCreationFrame;
 };
 
 export function FilterFieldPicker({
@@ -44,11 +44,8 @@ export function FilterFieldPicker({
   const returnKey = useRef<string | null>(null);
   const current = path.at(-1);
   const activeContext = current?.context ?? context;
-  const entries =
-    current && 'items' in current.entry && !current.frame
-      ? current.entry.items
-      : (activeContext.categories ?? activeContext.fields);
-  const frames = path.flatMap((item) => (item.frame ? [item.frame] : []));
+  const entries = activeContext.categories ?? activeContext.fields;
+  const frames = path.map(({ frame }) => frame);
   useLayoutEffect(() => {
     const buttons = [
       ...(choices.current?.querySelectorAll<HTMLButtonElement>('button') ?? []),
@@ -145,18 +142,15 @@ export function FilterFieldPicker({
             data-key={entry.key}
             onKeyDown={moveChoice}
             onClick={() => {
-              const fieldset = 'items' in entry ? entry.fieldset : undefined;
-              if (fieldset) {
+              if ('items' in entry) {
                 setPath([
                   ...path,
                   {
                     entry,
-                    context: fieldsetContext(activeContext, fieldset),
-                    frame: { kind: 'fieldset', key: fieldset },
+                    context: fieldsetContext(activeContext, entry.fieldset),
+                    frame: { kind: 'fieldset', key: entry.fieldset },
                   },
                 ]);
-              } else if ('items' in entry) {
-                setPath([...path, { entry, context: activeContext }]);
               } else {
                 const scope = activeContext.scopes[entry.key];
                 if (scope) {

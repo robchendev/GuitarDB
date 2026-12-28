@@ -8,6 +8,10 @@ import {
 } from '@/components/entities/filter-options';
 import { countryFilter } from '@/config/country-filter';
 import {
+  filterComparisonDescriptions,
+  filterComparisonLabels,
+} from '@/config/filter-match-labels';
+import {
   pickupLabel,
   PICKUP_SENSING_TECHNOLOGY_LABELS,
   MAGNETIC_COIL_CONSTRUCTION_LABELS,
@@ -37,7 +41,12 @@ import type {
 } from '@/types/entity-filters';
 
 export const guitarFilterMatchLabels = {
-  isLeftHanded: { positive: 'Is', negative: 'Is not' },
+  isLeftHanded: {
+    positive: filterComparisonLabels.eq,
+    negative: filterComparisonLabels.ne,
+    positiveDescription: filterComparisonDescriptions.eq,
+    negativeDescription: filterComparisonDescriptions.ne,
+  },
   lockingTuners: { positive: 'Has', negative: "Doesn't have" },
   hasVibrato: { positive: 'Has', negative: "Doesn't have" },
   bridgeStringLocking: { positive: 'Has', negative: "Doesn't have" },
@@ -185,13 +194,36 @@ const electronicsFilters = [
   ),
 ];
 
-const specificationFilters = [
-  ...bodyFilters,
-  ...dimensionFilters,
-  ...neckFilters,
-  ...hardwareFilters,
-  ...electronicsFilters,
-];
+const specificationCategories = [
+  { key: 'body', label: 'Body', fieldset: 'body', items: bodyFilters },
+  {
+    key: 'dimensions',
+    label: 'Dimensions',
+    fieldset: 'dimensions',
+    items: dimensionFilters,
+  },
+  {
+    key: 'neck',
+    label: 'Neck and fingerboard',
+    fieldset: 'neck',
+    items: neckFilters,
+  },
+  {
+    key: 'hardware',
+    label: 'Hardware',
+    fieldset: 'hardware',
+    items: hardwareFilters,
+  },
+  {
+    key: 'electronics',
+    label: 'Electronics',
+    fieldset: 'electronics',
+    items: electronicsFilters,
+  },
+] satisfies FilterCategory[];
+const specificationFilters = specificationCategories.flatMap(
+  ({ items }) => items,
+);
 
 const materialCategories = guitarMaterialFields
   .filter(({ options }) => options === 'materials')
@@ -211,11 +243,11 @@ const materialCategories = guitarMaterialFields
       label: guitarFieldLabels[key].replace(/ material$/, ''),
       items: materialFilters
         .filter((field) => keys.has(field.key))
-        .map((field) => ({
-          ...field,
-          pickerLabel:
-            field.key === `${key}Id` ? 'Material' : 'Construction / Grade',
-        })),
+        .map((field) => {
+          const label =
+            field.key === `${key}Id` ? 'Material' : 'Construction / Grade';
+          return { ...field, label, pickerLabel: label };
+        }),
     };
   }) satisfies FilterCategory[];
 
@@ -223,6 +255,26 @@ export const guitarFieldsetMatchLabels: Record<
   string,
   NonNullable<FilterField['matchLabels']>
 > = {
+  body: {
+    positive: 'Matches these body filters.',
+    negative: "Doesn't match these body filters.",
+  },
+  dimensions: {
+    positive: 'Matches these dimension filters.',
+    negative: "Doesn't match these dimension filters.",
+  },
+  neck: {
+    positive: 'Matches these neck and fingerboard filters.',
+    negative: "Doesn't match these neck and fingerboard filters.",
+  },
+  hardware: {
+    positive: 'Matches these hardware filters.',
+    negative: "Doesn't match these hardware filters.",
+  },
+  electronics: {
+    positive: 'Matches these electronics filters.',
+    negative: "Doesn't match these electronics filters.",
+  },
   materials: {
     positive: 'Has materials that match these filters.',
     negative: "Doesn't have materials that match these filters.",
@@ -274,6 +326,14 @@ export const guitarFieldsetMatchLabels: Record<
 };
 
 export const guitarFilterFieldsets: Record<string, FilterFieldset> = {
+  ...Object.fromEntries(
+    specificationCategories.map(({ key, label, items }) => {
+      const matchLabels = guitarFieldsetMatchLabels[key];
+      if (!matchLabels)
+        throw new Error('Missing category filter match labels.');
+      return [key, { label, fields: items, matchLabels }];
+    }),
+  ),
   materials: {
     label: 'Materials',
     matchLabels: guitarFieldsetMatchLabels.materials!,
@@ -347,11 +407,7 @@ export const guitarFilterFields: FilterField[] = [
 
 export const guitarFilterCategories: (FilterCategory | FilterField)[] = [
   ...originFilters,
-  { key: 'body', label: 'Body', items: bodyFilters },
-  { key: 'dimensions', label: 'Dimensions', items: dimensionFilters },
-  { key: 'neck', label: 'Neck and fingerboard', items: neckFilters },
-  { key: 'hardware', label: 'Hardware', items: hardwareFilters },
-  { key: 'electronics', label: 'Electronics', items: electronicsFilters },
+  ...specificationCategories,
   {
     key: 'allMaterials',
     label: 'Materials',
