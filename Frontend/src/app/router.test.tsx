@@ -150,7 +150,7 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     }),
   );
 
-  await user.click(screen.getByRole('button', { name: 'Luthier' }));
+  await user.click(screen.getByRole('button', { name: 'Luthier: Luthier' }));
   const lookup = screen.getByRole('combobox', { name: 'Luthier' });
   expect(lookup).toHaveFocus();
   await user.keyboard('Independent{Enter}');
@@ -187,7 +187,9 @@ it('opens guitars by maker and combines searchable maker filters without losing 
   await user.click(
     screen.getByRole('button', { name: 'Clear luthier filter' }),
   );
-  expect(screen.getByRole('button', { name: 'Luthier' })).toHaveFocus();
+  expect(
+    screen.getByRole('button', { name: 'Luthier: Luthier' }),
+  ).toHaveFocus();
   expect(screen.getByRole('link', { name: 'Matching model' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Search' }));
   expect(

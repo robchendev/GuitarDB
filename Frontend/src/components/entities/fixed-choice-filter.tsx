@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { MdClose, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
@@ -21,6 +14,7 @@ import styles from './filter-tree-search.module.css';
 import { FilterSelect } from './filter-select';
 import { FilterMatchChoices } from './filter-match-choices';
 import { FilterNodeActions, type FilterActions } from './filter-node-actions';
+import { useFilterPanelPosition } from './use-filter-panel-position';
 
 export function FixedChoiceFilter({
   definition,
@@ -92,27 +86,7 @@ export function FixedChoiceFilter({
       document.removeEventListener('keydown', escape);
     };
   }, [close, open]);
-  useLayoutEffect(() => {
-    if (!open) return;
-    const position = () => {
-      const bounds = trigger.current?.getBoundingClientRect();
-      if (!bounds || !panel.current) return;
-      const above = bounds.top;
-      const below = window.innerHeight - bounds.bottom;
-      panel.current.dataset.placement = above > below ? 'above' : 'below';
-      panel.current.style.setProperty(
-        '--choice-panel-space',
-        `${Math.max(above, below)}px`,
-      );
-    };
-    position();
-    window.addEventListener('resize', position);
-    window.addEventListener('scroll', position, true);
-    return () => {
-      window.removeEventListener('resize', position);
-      window.removeEventListener('scroll', position, true);
-    };
-  }, [open]);
+  useFilterPanelPosition(open, trigger, panel);
 
   return (
     <Options open={open || inline} query="" value={selection.values[0] ?? null}>
@@ -146,16 +120,19 @@ export function FixedChoiceFilter({
           selection.values.length === 0
             ? label
             : selection.values.length === 1
-              ? selectedName
+              ? valueType === 'country'
+                ? `${label}: ${selectedName}`
+                : selectedName
               : `${label} (${selection.values.length})`;
         const caption = negated ? `≠ ${summary}` : summary;
-        const nameSummary =
-          selection.values.length === 1 ? selectedName : label;
+        const nameSummary = selection.values.length === 1 ? summary : label;
         return (
           <div
             ref={container}
             className={`${styles.filter} ${styles.fixedChoice}`}
-            data-selected={selection.values.length > 0 || undefined}
+            data-selected={
+              (!inline && clearable && selection.values.length > 0) || undefined
+            }
             role="group"
             aria-label={`${label} filter`}
             onKeyDownCapture={(event) => {
@@ -171,7 +148,11 @@ export function FixedChoiceFilter({
                 ref={trigger}
                 type="button"
                 className={`${actions.secondary} ${styles.trigger}`}
-                aria-label={`${label}: ${caption}`}
+                aria-label={
+                  valueType === 'country' && selection.values.length === 1
+                    ? caption
+                    : `${label}: ${caption}`
+                }
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}

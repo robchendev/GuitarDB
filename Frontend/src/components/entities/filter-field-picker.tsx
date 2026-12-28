@@ -11,6 +11,7 @@ import { MdChevronRight, MdClose } from 'react-icons/md';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
 import actions from '@/components/ui/actions.module.css';
+import fieldStyles from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import { filterComparisons } from '@/lib/entities/filter-tree';
 import {
@@ -66,6 +67,7 @@ function FieldValues({
         {label}
         <input
           type="number"
+          className={`${fieldStyles.input} ${styles.valueInput}`}
           min="0"
           step={valueType === 'integer' ? '1' : 'any'}
           value={number}
@@ -93,6 +95,7 @@ function FieldValues({
         {label}
         <input
           type="date"
+          className={`${fieldStyles.input} ${styles.valueInput}`}
           onChange={(event) => {
             if (event.currentTarget.value)
               onSelect(`${event.currentTarget.value}T00:00:00Z`);
@@ -204,7 +207,7 @@ type PickerProps = {
       editing?: never;
       entries: readonly Entry[];
       allowGroup: boolean;
-      onGroup: () => void;
+      onGroup: () => string | null;
       choiceItems: readonly FilterGroup['items'][number][];
       onChoiceChange: (
         key: string,
@@ -392,23 +395,6 @@ export function FilterFieldPicker(props: PickerProps) {
     returnKey.current = null;
   }, [path, field, profile]);
 
-  useEffect(() => {
-    const outside = (event: MouseEvent) => {
-      if (
-        !event
-          .composedPath()
-          .some(
-            (target) => target === panel.current || target === trigger.current,
-          )
-      ) {
-        trigger.current?.focus();
-        onClose();
-      }
-    };
-    document.addEventListener('click', outside, true);
-    return () => document.removeEventListener('click', outside, true);
-  }, [onClose, trigger]);
-
   function navigate(depth: number) {
     returnKey.current = path[depth]?.key ?? null;
     setExcluded(false);
@@ -453,24 +439,6 @@ export function FilterFieldPicker(props: PickerProps) {
       role="dialog"
       aria-labelledby={titleId}
       tabIndex={-1}
-      onBlur={(event) => {
-        if (
-          !field?.fixedChoices &&
-          !profile &&
-          event.relatedTarget instanceof Node &&
-          !event.currentTarget.contains(event.relatedTarget) &&
-          !trigger.current?.contains(event.relatedTarget)
-        )
-          onClose();
-      }}
-      onKeyDownCapture={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          trigger.current?.focus();
-          onClose();
-        }
-      }}
     >
       <div className={styles.pickerHeader}>
         <strong id={titleId}>{profile ? 'Sound Profile' : 'Add field'}</strong>
@@ -545,13 +513,26 @@ export function FilterFieldPicker(props: PickerProps) {
             return error;
           }}
         />
-      ) : !props.editing && field?.fixedChoices ? (
+      ) : !props.editing &&
+        field &&
+        (field.fixedChoices || field.valueType === 'boolean') ? (
         <FixedChoiceFilter
           key={field.key}
           definition={field}
           inline
           selection={
-            choiceSelection ?? {
+            (field.valueType === 'boolean'
+              ? {
+                  values: currentItems.flatMap((item) =>
+                    'field' in item &&
+                    item.field === field.key &&
+                    typeof item.value === 'boolean'
+                      ? [item.value]
+                      : [],
+                  ),
+                  excluded: false,
+                }
+              : choiceSelection) ?? {
               values: [],
               excluded,
             }
@@ -576,7 +557,7 @@ export function FilterFieldPicker(props: PickerProps) {
             <button
               type="button"
               onKeyDown={moveChoice}
-              onClick={props.onGroup}
+              onClick={() => setValidationError(props.onGroup())}
             >
               And/Or
             </button>
@@ -629,8 +610,11 @@ export function FilterFieldPicker(props: PickerProps) {
                   return;
                 }
                 if (!('items' in entry) && entry.valueType === 'boolean') {
-                  setValidationError(select({ field: entry.key, value: true }));
-                  return;
+                  const error = select({ field: entry.key, value: true });
+                  if (error) {
+                    setValidationError(error);
+                    return;
+                  }
                 }
                 setExcluded(false);
                 setValidationError(null);

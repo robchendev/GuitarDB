@@ -1,7 +1,7 @@
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import {
   readFilterTree,
@@ -38,6 +38,9 @@ const fields = [
 ];
 
 async function addSoundProfile(user: ReturnType<typeof userEvent.setup>) {
+  const existing = screen.queryByRole('dialog', { name: 'Sound Profile' });
+  if (existing)
+    await user.click(within(existing).getByRole('button', { name: 'Close' }));
   await user.click(screen.getAllByRole('button', { name: 'Add field' })[0]!);
   await user.click(screen.getByRole('button', { name: 'Sound Profile' }));
   return within(screen.getByRole('dialog', { name: 'Sound Profile' }));
@@ -154,6 +157,7 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
   await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Sustain' }));
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
+  await user.click(dialog.getByRole('button', { name: 'Close' }));
   await user.click(
     screen.getAllByRole('button', { name: /Sound Profile \(AND\):/ })[0]!,
   );
@@ -179,6 +183,7 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
   await user.click(dialog.getByRole('checkbox', { name: 'Check all' }));
   await user.click(dialog.getByRole('checkbox', { name: 'Filter Sustain' }));
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
+  await user.click(dialog.getByRole('button', { name: 'Close' }));
   await user.click(
     screen.getAllByRole('button', { name: /Sound Profile \(AND\):/ })[1]!,
   );
@@ -716,7 +721,7 @@ it('combines genuine set values with AND and restores the checked values and mod
     screen.getByRole('combobox', { name: 'Sensing technology mode' }),
   ).toHaveValue('and');
   await user.click(screen.getByRole('checkbox', { name: 'Piezo' }));
-  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
   const tree = currentTree();
   expect(tree).toEqual({
     operator: 'and',
@@ -768,6 +773,36 @@ it('adds a numeric condition after opening an existing choice popup', async () =
       ],
     },
   });
+});
+
+it('restores and edits a date criterion without invoking lookup options', async () => {
+  const options = vi.fn(() => null);
+  const date: FilterField = {
+    key: 'createdAfter',
+    label: 'Created after',
+    valueType: 'date',
+    Options: options,
+  };
+  const user = userEvent.setup();
+  render(
+    <Harness
+      initial={{
+        operator: 'and',
+        items: [{ field: date.key, value: '2020-01-01T00:00:00Z' }],
+      }}
+      definitions={[date]}
+    />,
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Created after: 2020-01-01' }),
+  );
+  const input = screen.getByLabelText('Created after');
+  fireEvent.change(input, { target: { value: '2021-02-03' } });
+  expect(currentTree()).toEqual({
+    operator: 'and',
+    items: [{ field: date.key, value: '2021-02-03T00:00:00Z' }],
+  });
+  expect(options).not.toHaveBeenCalled();
 });
 
 it('keeps the picker usable when a choice reaches the filter limit', async () => {
@@ -844,14 +879,15 @@ it('edits decimal thresholds and boolean values without losing nested conditions
       }}
     />,
   );
+  await user.click(
+    screen.getByRole('button', { name: 'Scale length (mm): ≥ 648.125' }),
+  );
   const input = screen.getByRole('spinbutton', { name: 'Scale length (mm)' });
   await user.clear(input);
   await user.type(input, '650.375');
   await user.tab();
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Scale length (mm) comparison' }),
-    'lt',
-  );
+  await user.click(screen.getByRole('radio', { name: '<' }));
+  await user.keyboard('{Escape}');
   await user.click(
     screen.getByRole('button', { name: 'Locking tuners: ≠ Locking tuners' }),
   );
@@ -953,6 +989,7 @@ it('resets a numeric comparison when switching to a boolean field before adding 
     screen.getByRole('button', { name: 'Back to previous field level' }),
   );
   await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
+  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(readHarness()).toEqual({
     group: {
@@ -1141,13 +1178,20 @@ it('preserves a raw Sound Profile draft through wrapping and lifting', async () 
   expect(currentTree()).toEqual({ operator: 'and', items: [condition] });
 });
 
-it('dismisses an inline checklist immediately with Escape and restores Add field focus', async () => {
+it('keeps Add open across outside clicks, Escape and repeated Add clicks until its X is used', async () => {
   render(<Harness initial={{ operator: 'and', items: [] }} />);
   const user = userEvent.setup();
   const add = screen.getByRole('button', { name: 'Add field' });
   await user.click(add);
   await user.click(screen.getByRole('button', { name: 'Guitar type' }));
+  const dialog = screen.getByRole('dialog');
+  await user.click(screen.getByLabelText('Filter URL'));
   await user.keyboard('{Escape}');
+  expect(screen.getByRole('dialog')).toBe(dialog);
+  await user.click(add);
+  expect(screen.getByRole('dialog')).toBe(dialog);
+  expect(dialog).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(add).toHaveFocus();
 });
@@ -1215,6 +1259,7 @@ it('uses definition-owned match phrases and restores the current boolean choice 
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
+  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
   await user.click(
     screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
   );

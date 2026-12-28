@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { MdClose, MdExpandMore } from 'react-icons/md';
+import { MdClose } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { filterGroupLabels } from '@/config/filter-match-labels';
@@ -7,7 +7,6 @@ import { booleanFilter } from './filter-options';
 import { fieldsetContext, isScopedFilter } from '@/lib/entities/scoped-filter';
 import {
   countFilterItems,
-  filterComparisons,
   maxFilterDepth,
   maxFilterItems,
   readFilterTree,
@@ -181,7 +180,6 @@ function FilterGroup({
       !isScopedFilter(item)
         ? item
         : undefined;
-    const comparisons = profile ? [] : filterComparisons(definition);
     const operations = item ? actionsFor(index) : undefined;
     const actionProps = operations ? { actions: operations } : {};
     const control = choices ? (
@@ -227,7 +225,7 @@ function FilterGroup({
         onChange={(value, comparison) => {
           if (value === null && !quick) focusGroupControl();
           const operation = comparison ?? scalar?.comparison;
-          changeItem(
+          return changeItem(
             index,
             value === null
               ? null
@@ -236,6 +234,7 @@ function FilterGroup({
                   value,
                   ...(operation ? { comparison: operation } : {}),
                 },
+            true,
           );
         }}
       />
@@ -246,52 +245,7 @@ function FilterGroup({
         className={`${styles.branch} ${styles.conditionRow}`}
         ref={(branch) => focusNode(branch, index)}
       >
-        <div className={styles.group} data-selected={!!item || undefined}>
-          <strong className={styles.contextLabel} hidden={!item}>
-            {definition.label}
-          </strong>
-          <div className={styles.branches}>
-            <div className={`${styles.branch} ${styles.conditionRow}`}>
-              {!choices &&
-                scalar &&
-                comparisons.length > 1 &&
-                (definition.valueType === 'number' ||
-                  definition.valueType === 'integer') && (
-                  <FilterSelect
-                    aria-label={`${definition.label} comparison`}
-                    value={scalar.comparison ?? 'eq'}
-                    onChange={(event) => {
-                      const comparison = comparisons.find(
-                        ([key]) => key === event.currentTarget.value,
-                      )?.[0];
-                      if (!comparison) return;
-                      changeItem(index, {
-                        ...scalar,
-                        comparison,
-                      });
-                    }}
-                  >
-                    {comparisons.map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </FilterSelect>
-                )}
-              {control}
-              {operations &&
-                (definition.valueType === 'number' ||
-                  definition.valueType === 'integer' ||
-                  definition.valueType === 'date') && (
-                  <FilterNodeActions
-                    label={definition.label}
-                    actions={operations}
-                    onResult={setActionError}
-                  />
-                )}
-            </div>
-          </div>
-        </div>
+        {control}
       </div>
     );
   }
@@ -380,7 +334,7 @@ function FilterGroup({
     >
       {header ??
         (group.fieldset ? (
-          <div className={styles.pickerHeader}>
+          <div className={styles.contextHeader}>
             {fieldsetField && (
               <FixedChoiceFilter
                 definition={fieldsetField}
@@ -529,18 +483,23 @@ function FilterGroup({
             className={`${actions.secondary} ${styles.add} ${styles.trigger}`}
             aria-label="Add field"
             aria-haspopup="dialog"
-            aria-expanded={adding && remaining > 0}
+            aria-expanded={adding}
             title={remaining === 0 ? 'Filter limit reached' : 'Add field'}
-            disabled={remaining === 0}
+            disabled={remaining === 0 && !adding}
             onClick={() => {
+              if (adding) {
+                add.current?.parentElement
+                  ?.querySelector<HTMLElement>('[role="dialog"]')
+                  ?.focus();
+                return;
+              }
               setChoiceIds(new Map());
-              setAdding(!adding);
+              setAdding(true);
             }}
           >
-            <span>+</span>
-            <MdExpandMore className={styles.chevron} aria-hidden="true" />
+            +
           </button>
-          {adding && (remaining > 0 || choiceIds.size > 0) && (
+          {adding && (
             <FilterFieldPicker
               entries={categories ?? fields}
               allowGroup={depth < maxFilterDepth}
@@ -576,15 +535,14 @@ function FilterGroup({
                 );
                 const error = changeItem(index, condition, true);
                 if (!error) {
-                  closePicker();
-                  queueMicrotask(() => focusGroupControl(true));
+                  const nextIds = new Map(choiceIds);
+                  if (key) nextIds.set(key, editor.id(condition));
+                  setChoiceIds(nextIds);
                 }
                 return error;
               }}
               onGroup={() => {
-                focusGroupControl(true);
-                closePicker();
-                changeItem(-1, { operator: 'and', items: [] });
+                return changeItem(-1, { operator: 'and', items: [] }, true);
               }}
             />
           )}

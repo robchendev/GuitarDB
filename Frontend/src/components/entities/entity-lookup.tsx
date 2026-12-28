@@ -36,6 +36,7 @@ function LookupInput<T extends LookupReference>(props: InputProps<T, false>) {
 
 export function EntityLookup<T extends LookupReference>({
   label,
+  labelledBy,
   staticLabel = false,
   hint,
   plural,
@@ -60,6 +61,7 @@ export function EntityLookup<T extends LookupReference>({
   showIds = true,
 }: {
   label: string;
+  labelledBy?: string;
   staticLabel?: boolean;
   hint?: string | undefined;
   plural: string;
@@ -126,13 +128,14 @@ export function EntityLookup<T extends LookupReference>({
     : 'Press Enter to search.';
   return (
     <div className={styles.picker}>
-      {staticLabel ? (
-        <span id={`${id}-label`} className={styles.staticLabel}>
-          {label}
-        </span>
-      ) : (
-        <label htmlFor={id}>{label}</label>
-      )}
+      {!labelledBy &&
+        (staticLabel ? (
+          <span id={`${id}-label`} className={styles.staticLabel}>
+            {label}
+          </span>
+        ) : (
+          <label htmlFor={id}>{label}</label>
+        ))}
       {hint && (
         <p id={`${id}-hint`} className={field.hint}>
           {hint}
@@ -144,7 +147,9 @@ export function EntityLookup<T extends LookupReference>({
         ref={assignRef}
         {...(onBlur ? { onBlur } : {})}
         inputId={id}
-        aria-labelledby={staticLabel ? `${id}-label` : undefined}
+        aria-labelledby={
+          labelledBy ?? (staticLabel ? `${id}-label` : undefined)
+        }
         instanceId={id}
         value={selected}
         onChange={(option) => {

@@ -6,7 +6,6 @@
 
 .group {
   --operator-width: 4.5rem;
-  --filter-width: 12rem;
   --clear-width: 28px;
   --filter-column-gap: 4px;
   --chevron-size: 1rem;
@@ -34,8 +33,7 @@
   flex-wrap: wrap;
   align-items: start;
 
-  > .conditionRow,
-  > .branchActions {
+  > .conditionRow {
     &::before,
     &::after {
       display: none;
@@ -91,23 +89,10 @@
   flex-basis: 100%;
 }
 
-.contextLabel {
-  line-height: var(--filter-height);
-}
-
-.group > .fixedChoice,
-.group > .pickerHeader > .fixedChoice {
-  inline-size: auto;
-}
-
-.conditionRow > .group:not([data-selected]) > .branches {
-  padding-inline-start: 0;
-  margin-inline-start: 0;
-
-  &::before,
-  > .branch::before {
-    display: none;
-  }
+.contextHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--filter-column-gap);
 }
 
 .branchActions {
@@ -136,7 +121,8 @@
 }
 
 .add {
-  inline-size: 3rem;
+  inline-size: var(--clear-width);
+  justify-content: center;
 }
 
 .select,
@@ -177,15 +163,12 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--filter-column-gap);
-  inline-size: var(--filter-width);
+  inline-size: fit-content;
   min-inline-size: 0;
-  max-inline-size: 100%;
+  max-inline-size: min(18rem, 100%);
 
   &[data-selected] {
     grid-template-columns: minmax(0, 1fr) auto;
-    inline-size: calc(
-      var(--filter-width) + var(--clear-width) + var(--filter-column-gap)
-    );
   }
 }
 
@@ -218,7 +201,9 @@
 
   justify-content: center;
   inline-size: var(--clear-width);
-  align-self: stretch;
+  block-size: var(--filter-height);
+  min-block-size: var(--filter-height);
+  align-self: start;
 }
 
 .error {
@@ -241,6 +226,12 @@
   border: 1px solid var(--color-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-floating-medium);
+}
+
+.filter > .panel:not(.addPanel) {
+  inset-inline-start: var(--choice-inline-offset, 0px);
+  max-block-size: calc(var(--choice-panel-space, 100dvh) - 1rem);
+  overflow: auto;
 }
 
 .addPanel {
@@ -275,18 +266,12 @@
 .pickerHeader {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   margin-block-end: 6px;
 }
 
-.fixedChoice,
-.fixedChoice[data-selected] {
-  inline-size: calc(
-    var(--filter-width) + var(--clear-width) + var(--filter-column-gap)
-  );
-  grid-template-columns: minmax(0, 1fr) var(--clear-width);
-
+.fixedChoice {
   > .panel {
     display: flex;
     flex-direction: column;
@@ -296,6 +281,10 @@
 
     > .choiceList {
       min-block-size: 0;
+    }
+
+    .valueInput {
+      margin-top: 0;
     }
   }
 }
@@ -392,7 +381,7 @@
 }
 
 @media (width > 48rem) {
-  .fixedChoice > .panel[data-placement="above"],
+  .filter > .panel:not(.addPanel)[data-placement="above"],
   .addPanel:not(.widePanel)[data-placement="above"] {
     inset-block-start: auto;
     inset-block-end: calc(100% + 4px);
@@ -428,7 +417,7 @@
   }
 
   .addPanel,
-  .fixedChoice > .panel {
+  .filter > .panel:not(.addPanel) {
     position: fixed;
     inset-block-start: calc(var(--picker-viewport-top, 0px) + 1rem);
     inset-inline: 1rem;

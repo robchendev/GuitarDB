@@ -164,6 +164,7 @@ describe('fixed-choice classification filters', () => {
     expect(
       requestFilters(new URLSearchParams(router.state.location.search)),
     ).toEqual(filters);
+    await user.click(picker.getByRole('button', { name: 'Close Add field' }));
     await user.click(
       screen.getByRole('button', {
         name: 'Fingerboard material: ≠ Fingerboard material (2)',
@@ -393,7 +394,7 @@ describe('fixed-choice classification filters', () => {
       await user.click(picker.getByRole('checkbox', { name: second.name }));
       expect(picker.getByRole('checkbox', { name: first.name })).toBeChecked();
       expect(router.state.location.search).toBe('?n=model&p=2');
-      await user.keyboard('{Escape}');
+      await user.click(picker.getByRole('button', { name: 'Close Add field' }));
       expect(add).toHaveFocus();
       const included: FilterGroup = {
         operator: 'and',
@@ -503,7 +504,7 @@ describe('fixed-choice classification filters', () => {
       await picker.findByRole('checkbox', { name: 'Dreadnought' }),
     ).not.toBeChecked();
     await user.click(picker.getByRole('checkbox', { name: 'Dreadnought' }));
-    await user.keyboard('{Escape}');
+    await user.click(picker.getByRole('button', { name: 'Close Add field' }));
     await user.click(
       screen.getByRole('button', { name: 'Body shape: Dreadnought' }),
     );
@@ -584,7 +585,9 @@ describe('material filter picker', () => {
           name: selected.name,
         }),
       );
-      await user.keyboard('{Escape}');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Close Add field' }),
+      );
       expect(trigger).toHaveFocus();
       expect(router.state.location.search).toBe('?n=model&p=2');
       expect(
@@ -728,7 +731,7 @@ describe('material filter picker', () => {
       await user.click(
         await screen.findByRole('checkbox', { name: 'Solid AAA' }),
       );
-      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: 'Close Add field' }));
       expect(trigger).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(
@@ -738,7 +741,7 @@ describe('material filter picker', () => {
         items: [{ field: 'backMaterialConstructionGradeId', value: 103 }],
       });
       await user.click(trigger);
-      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: 'Close Add field' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(trigger).toHaveFocus();
     },
