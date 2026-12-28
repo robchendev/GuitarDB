@@ -411,6 +411,10 @@
     margin-inline-start: var(--branch-arm);
   }
 
+  .branches > .branch:first-child::before {
+    inline-size: var(--branch-arm);
+  }
+
   .group > .groupHeader::after {
     content: "";
     position: absolute;
