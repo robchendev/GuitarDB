@@ -211,10 +211,18 @@ public sealed class StructuredTreeFilterTests : ApiTest
   [Fact]
   public async Task Scoped_pickup_criteria_match_one_mount_and_support_hybrid_technologies_and_whole_scope_exclusion()
   {
-    var hybrid = new Pickup { Name = "Hybrid", PowerRequirement = PickupPowerRequirement.Passive,
-      SensingTechnologies = [PickupSensingTechnology.Magnetic, PickupSensingTechnology.Piezo] };
-    var magnetic = new Pickup { Name = "Magnetic", PowerRequirement = PickupPowerRequirement.Passive,
-      SensingTechnologies = [PickupSensingTechnology.Magnetic] };
+    var hybrid = new Pickup
+    {
+      Name = "Hybrid",
+      PowerRequirement = PickupPowerRequirement.Passive,
+      SensingTechnologies = [PickupSensingTechnology.Magnetic, PickupSensingTechnology.Piezo]
+    };
+    var magnetic = new Pickup
+    {
+      Name = "Magnetic",
+      PowerRequirement = PickupPowerRequirement.Passive,
+      SensingTechnologies = [PickupSensingTechnology.Magnetic]
+    };
     var piezo = new Pickup { Name = "Piezo", SensingTechnologies = [PickupSensingTechnology.Piezo] };
     Guitar[] guitars =
     [
@@ -306,9 +314,14 @@ public sealed class StructuredTreeFilterTests : ApiTest
     var guitarist = new Guitarist { Name = "Matching guitarist", Guitars = [new() { Guitar = guitars[0] }] };
     var unknown = new Guitarist { Name = "No guitars" };
     await InDatabase(async db => { db.Guitars.AddRange(guitars); db.Guitarists.AddRange(guitarist, unknown); await db.SaveChangesAsync(Ct); });
-    var materials = new { @operator = "and", fieldset = "materials", items = new object[] {
+    var materials = new
+    {
+      @operator = "and",
+      fieldset = "materials",
+      items = new object[] {
       new { @operator = "and", fieldset = "topMaterial", items = new[] {
-        Condition("topMaterialId", material.Id), Condition("topMaterialConstructionGradeId", grade.Id) } } } };
+        Condition("topMaterialId", material.Id), Condition("topMaterialConstructionGradeId", grade.Id) } } }
+    };
     var brandScope = Condition("brandId", Group("and", Condition("brandId", brand.Id), Condition("countryId", "US")));
     Assert.Equal([guitars[0].Id], await Matches(Group("and", brandScope, materials)));
     Assert.Equal([guitarist.Id], await Matches(Group("and",
