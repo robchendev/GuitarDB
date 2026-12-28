@@ -1,5 +1,6 @@
 import type { SoundProfileFilterDraft } from '@/components/sound-profile/sound-profile-filter-draft';
 import type { FilterGroup, FilterCondition } from '@/types/entity-filters';
+import { isScopedFilter } from '@/lib/entities/scoped-filter';
 
 type Node = FilterGroup | FilterCondition;
 
@@ -21,6 +22,7 @@ export function createFilterEditorState() {
     drafts.delete(id(node));
     drafts.delete(`${id(node)}:add`);
     if ('operator' in node) node.items.forEach(remove);
+    else if (isScopedFilter(node)) remove(node.value);
   }
   function restore(previous: FilterGroup, next: FilterGroup) {
     inherit(previous, next);
@@ -29,6 +31,8 @@ export function createFilterEditorState() {
       if (!nextItem) return;
       inherit(item, nextItem);
       if ('operator' in item && 'operator' in nextItem) restore(item, nextItem);
+      else if (isScopedFilter(item) && isScopedFilter(nextItem))
+        restore(item.value, nextItem.value);
     });
   }
   return { id, inherit, remove, restore, drafts };

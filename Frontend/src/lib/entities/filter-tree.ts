@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { filterComparisonLabels } from '@/config/filter-match-labels';
 import { soundProfileFilterSchema } from '@/lib/sound-profile/filter';
+import { fieldsetContext, isScopedFilter } from './scoped-filter';
 import {
   decodeFilterTree,
   encodeFilterTree,
@@ -12,6 +13,8 @@ import type {
   FilterField,
   FilterGroup,
   FilterComparison,
+  FilterContext,
+  FilterContexts,
 } from '@/types/entity-filters';
 
 const conditionSchema = z.strictObject({
@@ -22,6 +25,12 @@ const conditionSchema = z.strictObject({
 const groupSchema = z.strictObject({
   operator: z.enum(['and', 'or']),
   items: z.array(z.unknown()),
+  fieldset: z.string().min(1).optional(),
+});
+const scopeSchema = z.strictObject({
+  field: z.string().min(1),
+  comparison: z.enum(['eq', 'ne']).optional(),
+  value: groupSchema,
 });
 const soundProfileConditionSchema = z.strictObject({
   field: z.literal('soundProfile'),
@@ -40,6 +49,8 @@ function readGroup(
   directory: string,
   depth: number,
   budget: { remaining: number },
+  context?: FilterContext,
+  contexts?: FilterContexts,
 ): FilterTreeState {
   const parsed = groupSchema.safeParse(input);
   if (
@@ -49,6 +60,12 @@ function readGroup(
   )
     return { error: invalidLink };
 
+  if (parsed.data.fieldset) {
+    if (!context?.fieldsets[parsed.data.fieldset])
+      return { error: invalidLink };
+    context = fieldsetContext(context, parsed.data.fieldset);
+    fields = new Map(context.fields.map((field) => [field.key, field]));
+  }
   const items: FilterGroup['items'] = [];
   for (const raw of parsed.data.items) {
     if (--budget.remaining < 0) return { error: invalidLink };
@@ -59,9 +76,40 @@ function readGroup(
       items.push(profile.data);
       continue;
     }
+    const scope = scopeSchema.safeParse(raw);
+    if (scope.success) {
+      const relation = context?.scopes[scope.data.field];
+      const target = relation && contexts?.[relation.context];
+      if (!fields.has(scope.data.field) || !target || scope.data.value.fieldset)
+        return { error: invalidLink };
+      const child = readGroup(
+        scope.data.value,
+        new Map(target.fields.map((field) => [field.key, field])),
+        target.label,
+        depth + 1,
+        budget,
+        target,
+        contexts,
+      );
+      if ('error' in child) return child;
+      items.push({
+        field: scope.data.field,
+        value: child.group,
+        ...(scope.data.comparison ? { comparison: scope.data.comparison } : {}),
+      });
+      continue;
+    }
     const condition = conditionSchema.safeParse(raw);
     if (!condition.success) {
-      const subgroup = readGroup(raw, fields, directory, depth + 1, budget);
+      const subgroup = readGroup(
+        raw,
+        fields,
+        directory,
+        depth + 1,
+        budget,
+        context,
+        contexts,
+      );
       if ('error' in subgroup) return subgroup;
       items.push(subgroup.group);
       continue;
@@ -101,6 +149,7 @@ function readGroup(
       items.push(item);
     } else if (
       definition.valueType === 'enum' ||
+      definition.valueType === 'enumSet' ||
       definition.valueType === 'boolean'
     ) {
       if (!definition.values?.some((option) => option.id === value))
@@ -130,7 +179,13 @@ function readGroup(
       items.push(item);
     }
   }
-  return { group: { operator: parsed.data.operator, items } };
+  return {
+    group: {
+      operator: parsed.data.operator,
+      items,
+      ...(parsed.data.fieldset ? { fieldset: parsed.data.fieldset } : {}),
+    },
+  };
 }
 
 export function filterComparisons(
@@ -160,6 +215,8 @@ export function readFilterTree(
   search: URLSearchParams,
   fields: readonly FilterField[],
   directory: string,
+  context?: FilterContext,
+  contexts?: FilterContexts,
 ): FilterTreeState {
   const values = search.getAll('filters');
   if (values.length === 0) return { group: { operator: 'and', items: [] } };
@@ -178,6 +235,8 @@ export function readFilterTree(
       directory,
       0,
       { remaining: maxFilterItems },
+      context,
+      contexts,
     );
   } catch (error) {
     if (error instanceof FilterEncodingError) return { error: invalidLink };
@@ -186,7 +245,7 @@ export function readFilterTree(
 }
 
 export function serializeFilterTree(group: FilterGroup): string {
-  return group.items.length || group.operator === 'or'
+  return group.items.length || group.operator === 'or' || group.fieldset
     ? encodeFilterTree(group)
     : '';
 }
@@ -205,7 +264,13 @@ export function directorySearchQuery(params: DirectorySearchParams) {
 export function countFilterItems(group: FilterGroup): number {
   return group.items.reduce(
     (count, item) =>
-      count + 1 + ('operator' in item ? countFilterItems(item) : 0),
+      count +
+      1 +
+      ('operator' in item
+        ? countFilterItems(item)
+        : isScopedFilter(item)
+          ? countFilterItems(item.value)
+          : 0),
     0,
   );
 }

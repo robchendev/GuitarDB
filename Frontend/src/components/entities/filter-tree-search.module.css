@@ -19,7 +19,7 @@
   column-gap: var(--branch-arm);
   align-items: start;
   min-inline-size: 0;
-  max-inline-size: 38rem;
+  max-inline-size: 100%;
 }
 
 .branches {
@@ -27,6 +27,24 @@
   display: grid;
   gap: var(--branch-gap);
   padding-inline-start: var(--branch-arm);
+}
+
+.inlineBranches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+
+  > .conditionRow,
+  > .branchActions {
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  > .conditionRow:first-child::before {
+    display: block;
+  }
 }
 
 .branch {
@@ -62,6 +80,14 @@
 .conditionRow {
   display: flex;
   gap: var(--filter-column-gap);
+}
+
+.nestedBranch {
+  flex-basis: 100%;
+}
+
+.contextLabel {
+  line-height: var(--filter-height);
 }
 
 .branchActions {

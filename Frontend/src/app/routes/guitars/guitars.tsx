@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import { filterContexts } from '@/app/config/filter-contexts';
 
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 import { useGuitars } from '@/features/guitars/api/get-guitars';
@@ -35,6 +36,8 @@ export default function GuitarDirectoryRoute() {
   const directory = (
     <EntityDirectoryPage
       entity={directoryDefinition}
+      context={filterContexts.guitars}
+      contexts={filterContexts}
       toolbar={
         <label className={styles.sort}>
           Sort

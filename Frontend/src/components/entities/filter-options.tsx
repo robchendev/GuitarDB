@@ -99,12 +99,13 @@ export function choiceFilter(
   key: string,
   label: string,
   labels: Readonly<Record<number, string>>,
+  valueType: 'enum' | 'enumSet' = 'enum',
 ): FilterField {
   return {
     ...staticFilter(
       key,
       label,
-      'enum',
+      valueType,
       Object.entries(labels).map(([id, name]) => ({ id: Number(id), name })),
     ),
     fixedChoices: true,

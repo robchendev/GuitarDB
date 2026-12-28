@@ -9,6 +9,11 @@ import {
 } from '@/types/pickup';
 import { pickupFieldLabels } from '../types/pickup';
 import type { FilterField } from '@/types/entity-filters';
+import { booleanFilterMatchLabels } from '@/config/filter-match-labels';
+
+export const pickupFilterScopes = {
+  brandId: { context: 'brands', matchLabels: booleanFilterMatchLabels },
+};
 
 export const pickupFilterFields: FilterField[] = [
   relationshipFilter('brandId', pickupFieldLabels.brand, 'brands', true),
@@ -16,6 +21,7 @@ export const pickupFilterFields: FilterField[] = [
     'sensingTechnology',
     pickupFieldLabels.sensingTechnologies,
     PICKUP_SENSING_TECHNOLOGY_LABELS,
+    'enumSet',
   ),
   choiceFilter(
     'magneticCoilConstruction',

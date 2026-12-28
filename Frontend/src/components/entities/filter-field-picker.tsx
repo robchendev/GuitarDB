@@ -25,6 +25,7 @@ import type {
   FilterGroup,
   FilterOption,
   FilterValue,
+  FilterContext,
 } from '@/types/entity-filters';
 import { canRefetchAfterRateLimit } from '@/utils/errors';
 import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
@@ -182,7 +183,7 @@ function FieldConditionPicker({
 
 type PickerProps = {
   trigger: RefObject<HTMLButtonElement | null>;
-  onSelect: (condition: FilterCondition) => string | null;
+  onSelect: (condition: FilterGroup['items'][number]) => string | null;
   onClose: () => void;
   editor: FilterEditorState;
   draftKey: string;
@@ -200,6 +201,8 @@ type PickerProps = {
         field: FilterField,
         condition: FilterGroup['items'][number] | null,
       ) => string | null;
+      scopes?: FilterContext['scopes'];
+      fieldsets?: FilterContext['fieldsets'];
     }
 );
 
@@ -477,6 +480,34 @@ export function FilterFieldPicker(props: PickerProps) {
               type="button"
               onKeyDown={moveChoice}
               onClick={() => {
+                if (
+                  !props.editing &&
+                  'items' in entry &&
+                  entry.fieldset &&
+                  props.fieldsets?.[entry.fieldset]
+                ) {
+                  setValidationError(
+                    onSelect({
+                      operator: 'and',
+                      items: [],
+                      fieldset: entry.fieldset,
+                    }),
+                  );
+                  return;
+                }
+                if (
+                  !props.editing &&
+                  !('items' in entry) &&
+                  props.scopes?.[entry.key]
+                ) {
+                  setValidationError(
+                    onSelect({
+                      field: entry.key,
+                      value: { operator: 'and', items: [] },
+                    }),
+                  );
+                  return;
+                }
                 if (!('items' in entry) && entry.valueType === 'boolean') {
                   setValidationError(
                     onSelect({ field: entry.key, value: true }),

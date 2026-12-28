@@ -1,8 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { MdClose, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { filterGroupLabels } from '@/config/filter-match-labels';
+import { booleanFilter } from './filter-options';
+import { fieldsetContext, isScopedFilter } from '@/lib/entities/scoped-filter';
 import {
   countFilterItems,
   filterComparisons,
@@ -21,6 +23,8 @@ import type {
   FilterField,
   FilterCategory,
   FilterGroup as Group,
+  FilterContext,
+  FilterContexts,
 } from '@/types/entity-filters';
 
 import { FilterLookup } from './filter-lookup';
@@ -36,14 +40,18 @@ import { FilterSelect } from './filter-select';
 
 function FilterGroup({
   group,
-  fields,
-  categories,
-  label,
+  fields: parentFields,
+  categories: parentCategories,
+  label: parentLabel,
   remaining,
   depth = 0,
   onChange,
   onRemove,
   editor,
+  context: parentContext,
+  contexts,
+  header,
+  implicit: named = false,
 }: {
   group: Group;
   fields: readonly FilterField[];
@@ -54,7 +62,19 @@ function FilterGroup({
   onChange: (group: Group, popup?: boolean) => string | null;
   onRemove?: () => void;
   editor: FilterEditorState;
+  context?: FilterContext;
+  contexts?: FilterContexts;
+  header?: ReactNode;
+  implicit?: boolean;
 }) {
+  const fieldset = group.fieldset
+    ? fieldsetContext(parentContext, group.fieldset)
+    : undefined;
+  const context = fieldset ?? parentContext;
+  const fields = fieldset?.fields ?? parentFields;
+  const categories = fieldset ? fieldset.categories : parentCategories;
+  const label = fieldset?.label ?? parentLabel;
+  const implicit = named || !!fieldset;
   const add = useRef<HTMLButtonElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
   const subgroupToFocus = useRef<number | null>(null);
@@ -82,7 +102,9 @@ function FilterGroup({
             index: group.items.findIndex(
               (item) =>
                 readFixedChoices(item, definition) ||
-                ('field' in item && item.field === definition.key),
+                ('field' in item &&
+                  !isScopedFilter(item) &&
+                  item.field === definition.key),
             ),
           }))
       : [];
@@ -136,7 +158,10 @@ function FilterGroup({
         ? item
         : undefined;
     const scalar =
-      item && 'field' in item && !isSoundProfileCondition(item)
+      item &&
+      'field' in item &&
+      !isSoundProfileCondition(item) &&
+      !isScopedFilter(item)
         ? item
         : undefined;
     const comparisons = profile ? [] : filterComparisons(definition);
@@ -248,75 +273,155 @@ function FilterGroup({
     );
   }
 
+  const operatorSelect = (
+    <FilterSelect
+      ref={operatorControl}
+      className={styles.operator}
+      aria-label="Group operator"
+      value={group.operator}
+      onChange={(event) => {
+        const operator = event.currentTarget.value;
+        if (operator === 'and' || operator === 'or') {
+          const next: Group = { ...group, operator };
+          editor.inherit(group, next);
+          onChange(next);
+        }
+      }}
+    >
+      <option value="and">{filterGroupLabels.and}</option>
+      <option value="or">{filterGroupLabels.or}</option>
+    </FilterSelect>
+  );
   return (
     <div
       className={styles.group}
       data-empty-subgroup={(depth > 0 && group.items.length === 0) || undefined}
       role="group"
-      aria-label={depth === 0 ? label : 'Filter subgroup'}
+      aria-label={depth === 0 || implicit ? label : 'Filter subgroup'}
     >
-      <FilterSelect
-        ref={operatorControl}
-        className={styles.operator}
-        aria-label="Group operator"
-        value={group.operator}
-        onChange={(event) => {
-          const operator = event.currentTarget.value;
-          if (operator === 'and' || operator === 'or') {
-            const next: Group = { ...group, operator };
-            editor.inherit(group, next);
-            onChange(next);
-          }
-        }}
+      {header ??
+        (group.fieldset ? (
+          <strong className={styles.contextLabel}>{label}</strong>
+        ) : null)}
+      {!implicit && operatorSelect}
+      <div
+        className={`${styles.branches} ${implicit ? styles.inlineBranches : ''}`}
       >
-        <option value="and">{filterGroupLabels.and}</option>
-        <option value="or">{filterGroupLabels.or}</option>
-      </FilterSelect>
-      <div className={styles.branches}>
         {quickFilters.map(({ definition, index }) =>
           index >= 0 || remaining > 0
             ? lookup(definition, index, definition.key, true)
             : null,
         )}
-        {group.items.map((item, index) => {
-          if (quickIndices.has(index)) return null;
-          if ('operator' in item) {
-            const definition = fields.find((field) =>
-              readFixedChoices(item, field),
-            );
-            if (definition) return lookup(definition, index, editor.id(item));
-            return (
-              <div
-                key={editor.id(item)}
-                className={styles.branch}
-                ref={(branch) => {
-                  if (branch && subgroupToFocus.current === index) {
-                    branch.querySelector('select')?.focus();
-                    subgroupToFocus.current = null;
-                  }
-                }}
-              >
-                <FilterGroup
-                  group={item}
-                  fields={fields}
-                  {...(categories ? { categories } : {})}
-                  label={label}
-                  remaining={remaining}
-                  depth={depth + 1}
-                  editor={editor}
-                  onChange={(nested, popup) => changeItem(index, nested, popup)}
-                  onRemove={() => {
-                    focusGroupControl();
-                    changeItem(index, null);
+        {group.items
+          .map((item, index) => {
+            if (quickIndices.has(index)) return null;
+            if (isScopedFilter(item)) {
+              const definition = fields.find(({ key }) => key === item.field);
+              const scope = context?.scopes[item.field];
+              const target = scope && contexts?.[scope.context];
+              if (!definition || !scope || !target)
+                throw new Error('Unsupported related filter context.');
+              return (
+                <div
+                  key={editor.id(item)}
+                  className={`${styles.branch} ${styles.nestedBranch}`}
+                >
+                  <FilterGroup
+                    group={item.value}
+                    fields={target.fields}
+                    {...(target.categories
+                      ? { categories: target.categories }
+                      : {})}
+                    label={definition.label}
+                    remaining={remaining}
+                    depth={depth + 1}
+                    editor={editor}
+                    context={target}
+                    {...(contexts ? { contexts } : {})}
+                    implicit
+                    header={
+                      <FixedChoiceFilter
+                        definition={booleanFilter(
+                          definition.key,
+                          definition.label,
+                          scope.matchLabels,
+                        )}
+                        selection={{
+                          values: [item.comparison !== 'ne'],
+                          excluded: false,
+                        }}
+                        onChange={(selection) => {
+                          const value = selection.values[0];
+                          return changeItem(
+                            index,
+                            value === undefined
+                              ? null
+                              : { ...item, comparison: value ? 'eq' : 'ne' },
+                            true,
+                          );
+                        }}
+                      />
+                    }
+                    onChange={(value, popup) =>
+                      changeItem(index, { ...item, value }, popup)
+                    }
+                  />
+                </div>
+              );
+            }
+            if ('operator' in item) {
+              const definition = fields.find((field) =>
+                readFixedChoices(item, field),
+              );
+              if (definition) return lookup(definition, index, editor.id(item));
+              return (
+                <div
+                  key={editor.id(item)}
+                  className={`${styles.branch} ${styles.nestedBranch}`}
+                  ref={(branch) => {
+                    if (branch && subgroupToFocus.current === index) {
+                      branch.querySelector('select')?.focus();
+                      subgroupToFocus.current = null;
+                    }
                   }}
-                />
-              </div>
-            );
-          }
-          const definition = fields.find(({ key }) => key === item.field);
-          if (!definition) throw new Error('Unsupported entity filter.');
-          return lookup(definition, index, editor.id(item));
-        })}
+                >
+                  <FilterGroup
+                    group={item}
+                    fields={fields}
+                    {...(categories ? { categories } : {})}
+                    label={label}
+                    remaining={remaining}
+                    depth={depth + 1}
+                    editor={editor}
+                    {...(context ? { context } : {})}
+                    {...(contexts ? { contexts } : {})}
+                    onChange={(nested, popup) =>
+                      changeItem(index, nested, popup)
+                    }
+                    onRemove={() => {
+                      focusGroupControl();
+                      changeItem(index, null);
+                    }}
+                  />
+                </div>
+              );
+            }
+            const definition = fields.find(({ key }) => key === item.field);
+            if (!definition) throw new Error('Unsupported entity filter.');
+            return lookup(definition, index, editor.id(item));
+          })
+          .flatMap((branch, index) =>
+            implicit && index < group.items.length - 1
+              ? [
+                  branch,
+                  <span key={`operator:${index}`}>
+                    {index === 0
+                      ? operatorSelect
+                      : filterGroupLabels[group.operator]}
+                  </span>,
+                ]
+              : [branch],
+          )}
         <div className={`${styles.branch} ${styles.branchActions}`}>
           <button
             ref={add}
@@ -342,6 +447,9 @@ function FilterGroup({
               trigger={add}
               onClose={closePicker}
               editor={editor}
+              {...(context
+                ? { scopes: context.scopes, fieldsets: context.fieldsets }
+                : {})}
               draftKey={`${editor.id(group)}:add`}
               choiceItems={group.items.filter((item) =>
                 Array.from(choiceIds.values()).includes(editor.id(item)),
@@ -396,12 +504,16 @@ export function FilterTreeSearch({
   categories,
   label,
   onChange,
+  context,
+  contexts,
 }: {
   state: FilterTreeState;
   fields: readonly FilterField[];
   categories?: readonly (FilterCategory | FilterField)[];
   label: string;
   onChange: (group: Group) => void;
+  context?: FilterContext;
+  contexts?: FilterContexts;
 }) {
   const [editor] = useState(createFilterEditorState);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -446,12 +558,16 @@ export function FilterTreeSearch({
         label={label}
         remaining={maxFilterItems - countFilterItems(group)}
         editor={editor}
+        {...(context ? { context } : {})}
+        {...(contexts ? { contexts } : {})}
         onChange={(next, popup) => {
           const encoded = serializeFilterTree(next);
           const validation = readFilterTree(
             new URLSearchParams(encoded ? { filters: encoded } : {}),
             fields,
             label,
+            context,
+            contexts,
           );
           const error =
             countFilterItems(next) > maxFilterItems

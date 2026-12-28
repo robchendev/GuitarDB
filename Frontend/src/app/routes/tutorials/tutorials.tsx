@@ -1,4 +1,5 @@
 import { useSearchParams, Link } from 'react-router';
+import { filterContexts } from '@/app/config/filter-contexts';
 
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 import { useTutorials } from '@/features/tutorials/api/get-tutorials';
@@ -30,6 +31,8 @@ export default function TutorialsRoute() {
     <div className={styles.directory}>
       <EntityDirectoryPage
         entity={directoryDefinition}
+        context={filterContexts.tutorials}
+        contexts={filterContexts}
         toolbar={
           <div className={styles.toolbar}>
             {roles.includes('Admin') && (

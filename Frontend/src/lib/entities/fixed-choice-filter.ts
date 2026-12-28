@@ -9,6 +9,7 @@ type FilterItem = FilterGroup['items'][number];
 export type FixedChoiceSelection = {
   values: FilterValue[];
   excluded: boolean;
+  operator?: 'and' | 'or';
 };
 
 export function readFixedChoices(
@@ -25,7 +26,8 @@ export function readFixedChoices(
   if (comparison !== 'eq' && comparison !== 'ne') return;
   if (
     'operator' in item &&
-    item.operator !== (comparison === 'ne' ? 'and' : 'or')
+    item.operator !== (comparison === 'ne' ? 'and' : 'or') &&
+    !(definition.valueType === 'enumSet' && comparison === 'eq')
   )
     return;
   const values: FilterValue[] = [];
@@ -40,12 +42,20 @@ export function readFixedChoices(
       return;
     if (!values.includes(condition.value)) values.push(condition.value);
   }
-  return { values, excluded: comparison === 'ne' };
+  return {
+    values,
+    excluded: comparison === 'ne',
+    ...(definition.valueType === 'enumSet' &&
+    'operator' in item &&
+    comparison === 'eq'
+      ? { operator: item.operator }
+      : {}),
+  };
 }
 
 export function fixedChoiceCondition(
   definition: FilterField,
-  { values, excluded }: FixedChoiceSelection,
+  { values, excluded, operator }: FixedChoiceSelection,
 ): FilterItem | null {
   const items: ScalarFilterCondition[] = values.map((value) => ({
     field: definition.key,
@@ -56,5 +66,12 @@ export function fixedChoiceCondition(
   if (!first) return null;
   return items.length === 1
     ? first
-    : { operator: excluded ? 'and' : 'or', items };
+    : {
+        operator: excluded
+          ? 'and'
+          : definition.valueType === 'enumSet'
+            ? (operator ?? 'or')
+            : 'or',
+        items,
+      };
 }

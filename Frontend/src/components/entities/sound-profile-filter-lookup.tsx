@@ -65,7 +65,7 @@ export function SoundProfileFilterLookup({
           draftKey={editor.id(condition)}
           onClose={close}
           onSelect={(next) => {
-            if (!isSoundProfileCondition(next))
+            if (!('field' in next) || !isSoundProfileCondition(next))
               throw new Error('Unsupported Sound Profile filter.');
             const error = onChange(next);
             if (!error) {

@@ -9,7 +9,11 @@ import {
   readFilterTree,
   serializeFilterTree,
 } from '@/lib/entities/filter-tree';
-import type { FilterGroup } from '@/types/entity-filters';
+import type {
+  FilterGroup,
+  FilterContext,
+  FilterContexts,
+} from '@/types/entity-filters';
 import type {
   EntityDefinition,
   EntityDiff,
@@ -32,10 +36,14 @@ export function EntityDirectoryPage<
   entity,
   management,
   toolbar,
+  context,
+  contexts,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
   management?: EntityManagement;
   toolbar?: ReactNode;
+  context?: FilterContext;
+  contexts?: FilterContexts;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
@@ -55,7 +63,13 @@ export function EntityDirectoryPage<
   const draftGroup = draft.source === filterSource ? draft.group : undefined;
   const filterState =
     fields &&
-    readFilterTree(pagination.search, fields, entity.plural.toLowerCase());
+    readFilterTree(
+      pagination.search,
+      fields,
+      entity.plural.toLowerCase(),
+      context,
+      contexts,
+    );
   const filterGroup =
     filterState && 'group' in filterState ? filterState.group : undefined;
   const params = {
@@ -117,6 +131,8 @@ export function EntityDirectoryPage<
               <FilterTreeSearch
                 state={draftGroup ? { group: draftGroup } : filterState}
                 fields={fields}
+                {...(context ? { context } : {})}
+                {...(contexts ? { contexts } : {})}
                 {...(entity.filterCategories
                   ? { categories: entity.filterCategories }
                   : {})}

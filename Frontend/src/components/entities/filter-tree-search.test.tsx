@@ -8,8 +8,15 @@ import {
   serializeFilterTree,
   maxFilterItems,
   maxFilterDepth,
+  maxFilterLength,
 } from '@/lib/entities/filter-tree';
-import type { FilterField, FilterGroup } from '@/types/entity-filters';
+import type {
+  FilterField,
+  FilterGroup,
+  FilterContext,
+  FilterContexts,
+} from '@/types/entity-filters';
+import { decodeFilterTree } from '@/lib/entities/filter-tree-encoding';
 import { soundProfileTraits } from '@/lib/sound-profile/traits';
 
 import { booleanFilter, choiceFilter, numberFilter } from './filter-options';
@@ -318,9 +325,13 @@ it('moves the nearest bound on track presses without changing the other precise 
 function Harness({
   initial,
   definitions = fields,
+  context,
+  contexts,
 }: {
   initial: FilterGroup;
   definitions?: readonly FilterField[];
+  context?: FilterContext;
+  contexts?: FilterContexts;
 }) {
   const [group, setGroup] = useState(initial);
   return (
@@ -330,6 +341,9 @@ function Harness({
         fields={definitions}
         label="Guitar filters"
         onChange={setGroup}
+        {...(context ? { context } : {})}
+        {...(context?.categories ? { categories: context.categories } : {})}
+        {...(contexts ? { contexts } : {})}
       />
       <output aria-label="Filter URL">{serializeFilterTree(group)}</output>
     </>
@@ -358,6 +372,7 @@ it.each(['count', 'depth'])(
     const trigger = screen.getByRole('button', {
       name: 'Guitar type: Acoustic',
     });
+
     await user.click(trigger);
     await user.click(screen.getByRole('checkbox', { name: 'Classical' }));
     expect(
@@ -371,6 +386,253 @@ it.each(['count', 'depth'])(
   },
 );
 
+function currentTree() {
+  return decodeFilterTree(screen.getByLabelText('Filter URL').textContent, {
+    length: maxFilterLength,
+    items: maxFilterItems,
+    depth: maxFilterDepth,
+  });
+}
+
+async function addInGroup(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  const group = screen.getByRole('group', { name });
+  const button = within(group)
+    .getAllByRole('button', { name: 'Add field' })
+    .find((button) => button.closest('[role=group]') === group)!;
+  await user.click(button);
+}
+
+it('creates a related scope beside quick fields and negates its complete child query', async () => {
+  const brand = {
+    ...choiceFilter('brandId', 'Brand', { 1: 'Acme' }),
+    quick: true,
+  };
+  const country: FilterField = {
+    key: 'countryId',
+    label: 'Country',
+    valueType: 'country',
+    fixedChoices: true,
+    Options: ({ children, value }) =>
+      children({
+        results: [{ id: 'us', name: 'United States' }],
+        name: value === 'us' ? 'United States' : undefined,
+        pending: false,
+        error: null,
+        selectedError: null,
+        selectedResolved: true,
+      }),
+  };
+  const target: FilterContext = {
+    label: 'brands',
+    fields: [country],
+    scopes: {},
+    fieldsets: {},
+  };
+  const context: FilterContext = {
+    label: 'guitars',
+    fields: [brand],
+    scopes: {
+      brandId: {
+        context: 'brands',
+        matchLabels: { positive: 'Has', negative: "Doesn't have" },
+      },
+    },
+    fieldsets: {},
+  };
+  const user = userEvent.setup();
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [] }}
+      definitions={[brand]}
+      context={context}
+      contexts={{ brands: target }}
+    />,
+  );
+  await addInGroup(user, 'Guitar filters');
+  await user.click(screen.getByRole('button', { name: 'Brand' }));
+  await addInGroup(user, 'Brand');
+  await user.click(screen.getByRole('button', { name: 'Country' }));
+  await user.click(screen.getByRole('checkbox', { name: 'United States' }));
+  await user.keyboard('{Escape}');
+  await user.click(
+    within(screen.getByRole('group', { name: 'Brand' })).getByRole('button', {
+      name: 'Brand: Brand',
+    }),
+  );
+  await user.click(screen.getByRole('radio', { name: "Doesn't have" }));
+  await user.keyboard('{Escape}');
+  const expected: FilterGroup = {
+    operator: 'and',
+    items: [
+      {
+        field: 'brandId',
+        comparison: 'ne',
+        value: {
+          operator: 'and',
+          items: [{ field: 'countryId', value: 'us' }],
+        },
+      },
+    ],
+  };
+  expect(currentTree()).toEqual(expected);
+  expect(
+    readFilterTree(
+      new URLSearchParams({ filters: serializeFilterTree(expected) }),
+      [brand],
+      'guitars',
+      context,
+      { brands: target },
+    ),
+  ).toEqual({ group: expected });
+});
+
+it('keeps Material and Construction / Grade criteria attached to their selected part', async () => {
+  const material = choiceFilter('topMaterialId', 'Top material', {
+    1: 'Spruce',
+  });
+  const grade = choiceFilter(
+    'topMaterialConstructionGradeId',
+    'Top construction',
+    { 1: 'Solid' },
+  );
+  const back = choiceFilter('backMaterialId', 'Back material', { 2: 'Maple' });
+  const context: FilterContext = {
+    label: 'guitars',
+    fields: [material, grade, back],
+    scopes: {},
+    categories: [
+      {
+        key: 'materials',
+        label: 'Materials',
+        fieldset: 'materials',
+        items: [],
+      },
+    ],
+    fieldsets: {
+      materials: {
+        label: 'Materials',
+        fields: [],
+        parts: ['topMaterial', 'backMaterial'],
+      },
+      topMaterial: {
+        label: 'Top',
+        fields: [
+          { ...material, pickerLabel: 'Material' },
+          { ...grade, pickerLabel: 'Construction / Grade' },
+        ],
+      },
+      backMaterial: {
+        label: 'Back',
+        fields: [{ ...back, pickerLabel: 'Material' }],
+      },
+    },
+  };
+  const user = userEvent.setup();
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [] }}
+      definitions={context.fields}
+      context={context}
+    />,
+  );
+  await addInGroup(user, 'Guitar filters');
+  await user.click(screen.getByRole('button', { name: 'Materials' }));
+  await addInGroup(user, 'Materials');
+  await user.click(screen.getByRole('button', { name: 'Top' }));
+  for (const [field, value] of [
+    ['Material', 'Spruce'],
+    ['Construction / Grade', 'Solid'],
+  ] as const) {
+    await addInGroup(user, 'Top');
+    await user.click(screen.getByRole('button', { name: field }));
+    await user.click(screen.getByRole('checkbox', { name: value }));
+    await user.keyboard('{Escape}');
+  }
+  await addInGroup(user, 'Materials');
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  await addInGroup(user, 'Back');
+  await user.click(screen.getByRole('button', { name: 'Material' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Maple' }));
+  await user.keyboard('{Escape}');
+  expect(currentTree()).toEqual({
+    operator: 'and',
+    items: [
+      {
+        operator: 'and',
+        fieldset: 'materials',
+        items: [
+          {
+            operator: 'and',
+            fieldset: 'topMaterial',
+            items: [
+              { field: material.key, value: 1 },
+              { field: grade.key, value: 1 },
+            ],
+          },
+          {
+            operator: 'and',
+            fieldset: 'backMaterial',
+            items: [{ field: back.key, value: 2 }],
+          },
+        ],
+      },
+    ],
+  });
+});
+
+it('combines genuine set values with AND and restores the checked values and mode', async () => {
+  const definition = choiceFilter(
+    'pickupSensingTechnology',
+    'Sensing technology',
+    { 0: 'Magnetic', 1: 'Piezo' },
+    'enumSet',
+  );
+  const user = userEvent.setup();
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [] }}
+      definitions={[definition]}
+    />,
+  );
+  await addInGroup(user, 'Guitar filters');
+  await user.click(screen.getByRole('button', { name: 'Sensing technology' }));
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Sensing technology mode' }),
+    'and',
+  );
+  await user.click(screen.getByRole('checkbox', { name: 'Magnetic' }));
+  expect(
+    screen.getByRole('combobox', { name: 'Sensing technology mode' }),
+  ).toHaveValue('and');
+  await user.click(screen.getByRole('checkbox', { name: 'Piezo' }));
+  await user.keyboard('{Escape}');
+  const tree = currentTree();
+  expect(tree).toEqual({
+    operator: 'and',
+    items: [
+      {
+        operator: 'and',
+        items: [
+          { field: definition.key, value: 0 },
+          { field: definition.key, value: 1 },
+        ],
+      },
+    ],
+  });
+  await user.click(
+    screen.getByRole('button', {
+      name: 'Sensing technology: Sensing technology (2)',
+    }),
+  );
+  expect(screen.getByRole('checkbox', { name: 'Magnetic' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Piezo' })).toBeChecked();
+  expect(
+    screen.getByRole('combobox', { name: 'Sensing technology mode' }),
+  ).toHaveValue('and');
+});
 it('adds a numeric condition after opening an existing choice popup', async () => {
   render(
     <Harness
