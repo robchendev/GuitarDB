@@ -243,6 +243,7 @@
 
 .trigger .choiceCaption {
   display: flex;
+  gap: var(--filter-column-gap);
 
   > .choiceCount {
     flex: none;
