@@ -120,11 +120,6 @@
   inline-size: var(--operator-width);
 }
 
-.add {
-  inline-size: var(--clear-width);
-  justify-content: center;
-}
-
 .select,
 .trigger,
 .clear,
@@ -194,6 +189,11 @@
   &[aria-expanded="true"] {
     background: var(--color-page);
   }
+}
+
+.add {
+  inline-size: var(--clear-width);
+  justify-content: center;
 }
 
 .clear {
