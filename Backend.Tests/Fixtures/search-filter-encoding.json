@@ -1,0 +1,133 @@
+[
+  {
+    "encoded": "0120Oa",
+    "tree": {
+      "operator": "and",
+      "items": [{ "field": "brandId", "value": 123 }]
+    }
+  },
+  {
+    "encoded": "0158010XC2Y1fz",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "soundProfile",
+          "value": {
+            "operator": "and",
+            "traits": [
+              {
+                "trait": "tone",
+                "lower": 3.123,
+                "upper": 9.876
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "01aqddzgUbz4OcPgRdzsUeg",
+    "tree": {
+      "operator": "and",
+      "items": [
+        { "field": "scaleLength", "value": 648.123456789, "comparison": "gte" }
+      ]
+    }
+  },
+  {
+    "encoded": "018wkcz0OdyQNcyQOdRgMc3EMc3EMc5E",
+    "tree": {
+      "operator": "and",
+      "items": [{ "field": "createdAfter", "value": "2026-12-27T00:00:00Z" }]
+    }
+  },
+  {
+    "encoded": "018wxcz0OdyQNcyQOdRgMcjEMczEMcOUNczcQdjoTaP0Oez0M",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "createdAfter",
+          "value": "2026-12-27T01:02:03.1234567+02:00"
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "01aquc2UNczcQdjoTe3AMcj8Pd3kSdPwVc34OcPgRdzsU",
+    "apiOnly": true,
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "scaleLength",
+          "value": 0.1234567890123456789012345678,
+          "comparison": "gte"
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "04123gUS401cM162058080XPLY0i-1XPLY0i-2XPLY0i-3XPLY0i-4XPLY0i-5XPLY0i-6XPLY0i-7XPLY0i-",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "operator": "or",
+          "items": [
+            { "field": "countryId", "value": "US" },
+            { "field": "guitarType", "value": 1 }
+          ]
+        },
+        { "field": "isLeftHanded", "value": true },
+        { "field": "reviewCount", "value": 0, "comparison": "gte" },
+        {
+          "field": "soundProfile",
+          "value": {
+            "operator": "and",
+            "traits": [
+              { "trait": "tone", "lower": 4, "upper": 6 },
+              {
+                "trait": "sustain",
+                "lower": 4,
+                "upper": 6
+              },
+              {
+                "trait": "attack",
+                "lower": 4,
+                "upper": 6
+              },
+              {
+                "trait": "noteSeparation",
+                "lower": 4,
+                "upper": 6
+              },
+              {
+                "trait": "overtones",
+                "lower": 4,
+                "upper": 6
+              },
+              {
+                "trait": "fullness",
+                "lower": 4,
+                "upper": 6
+              },
+              {
+                "trait": "dynamicRange",
+                "lower": 4,
+                "upper": 6
+              },
+              {
+                "trait": "acousticVolume",
+                "lower": 4,
+                "upper": 6
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

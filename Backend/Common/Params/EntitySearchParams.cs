@@ -56,6 +56,8 @@ public class GuitarSearchParams : DirectorySearchParams<Guitar>
   private static readonly IReadOnlyDictionary<string, FilterRule> Fields =
     new Dictionary<string, FilterRule>(StringComparer.Ordinal)
     {
+      ["soundProfile"] = FilterTreeQuery.SoundProfile(),
+      ["reviewCount"] = FilterTreeQuery.ReviewCount(),
       ["brandId"] = FilterTreeQuery.ById("brand_id"),
       ["luthierId"] = FilterTreeQuery.ById("luthier_id"),
       ["countryId"] = FilterTreeQuery.ByCountry(),

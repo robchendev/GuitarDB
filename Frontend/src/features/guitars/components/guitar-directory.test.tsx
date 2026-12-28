@@ -2,8 +2,13 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { FilterCategory, FilterField } from '@/types/entity-filters';
+import type {
+  FilterCategory,
+  FilterField,
+  FilterGroup,
+} from '@/types/entity-filters';
 import { queryClient } from '@/lib/react-query';
+import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import {
   abortableResponse,
   deferred,
@@ -11,8 +16,11 @@ import {
   json,
   page,
   requestUrl,
+  requestFilters,
   specificationOptions,
+  sessionUser,
 } from '@/testing/fixtures';
+import { setCurrentUser } from '@/stores/session';
 import { renderRoute } from '@/testing/render';
 import { EntityDetails } from '@/components/entities/entity-details';
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
@@ -20,6 +28,76 @@ import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 import { guitarDefinition } from './guitar-definition';
 import { guitarMaterialFields } from '../constants/material-fields';
 import { guitarFieldLabels } from '../constants/field-labels';
+import { useSaveSoundProfile } from '../api/save-sound-profile';
+import { useSaveReview } from '../api/save-review';
+
+function ContributionControl({ kind }: { kind: 'vote' | 'review' }) {
+  const vote = useSaveSoundProfile(guitar.id, 1);
+  const review = useSaveReview(guitar.id, 1);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (kind === 'vote') vote.mutate({ tone: 6 });
+        else review.mutate({ review: 'A useful guitar.' });
+      }}
+    >
+      Save contribution
+    </button>
+  );
+}
+
+it.each(['vote', 'review'] as const)(
+  'refreshes active aggregate search membership after saving a %s',
+  async (kind) => {
+    setCurrentUser(sessionUser());
+    let saved = false;
+    const filters: FilterGroup = {
+      operator: 'and',
+      items:
+        kind === 'vote'
+          ? [
+              {
+                field: 'soundProfile',
+                value: {
+                  operator: 'and',
+                  traits: [{ trait: 'tone', lower: 6, upper: 6 }],
+                },
+              },
+            ]
+          : [{ field: 'reviewCount', value: 1, comparison: 'gte' }],
+    };
+    vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
+      const url = new URL(requestUrl(input));
+      if (url.pathname.replace(/\/$/, '') === '/api/guitars')
+        return Promise.resolve(page(saved ? [guitar] : []));
+      if (
+        url.pathname ===
+          `/api/guitars/${guitar.id}/sound-profiles/mine/${kind}` &&
+        options?.method === (kind === 'vote' ? 'PATCH' : 'PUT')
+      ) {
+        saved = true;
+        return Promise.resolve(json(true));
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderRoute(
+      <>
+        <EntityDirectoryPage entity={guitarDefinition} />
+        <ContributionControl kind={kind} />
+      </>,
+      `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
+      '/guitars',
+    );
+    await screen.findByText('No guitars found.');
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Save contribution' }));
+    expect(
+      await screen.findByRole('link', { name: guitar.name }),
+    ).toBeInTheDocument();
+  },
+);
 
 const filterCatalog = {
   ...specificationOptions,
@@ -41,9 +119,7 @@ describe('material filter picker', () => {
           return Promise.resolve(json(filterCatalog));
         if (url.pathname.replace(/\/$/, '') === '/api/guitars') {
           if (url.searchParams.has('filters'))
-            expect(JSON.parse(url.searchParams.get('filters') ?? '')).toEqual(
-              filters,
-            );
+            expect(requestFilters(url.searchParams)).toEqual(filters);
           return Promise.resolve(
             page(
               [
@@ -117,7 +193,7 @@ describe('material filter picker', () => {
         await screen.findByRole('link', { name: 'Matching guitar' }),
       ).toBeVisible();
       const search = new URLSearchParams(router.state.location.search);
-      expect(JSON.parse(search.get('filters') ?? '')).toEqual(filters);
+      expect(requestFilters(search)).toEqual(filters);
       expect(search.get('n')).toBe('updated');
       expect(search.get('p')).toBe('1');
       expect(
@@ -134,19 +210,20 @@ describe('material filter picker', () => {
     'opens %s filter links',
     async (field) => {
       const value = field === 'topMaterialId' ? 101 : 103;
-      const filters = { operator: 'and', items: [{ field, value }] };
+      const filters: FilterGroup = {
+        operator: 'and',
+        items: [{ field, value }],
+      };
       vi.mocked(fetch).mockImplementation((input) => {
         const url = new URL(requestUrl(input));
         if (url.pathname === '/api/guitars/specifications')
           return Promise.resolve(json(filterCatalog));
-        expect(JSON.parse(url.searchParams.get('filters') ?? '')).toEqual(
-          filters,
-        );
+        expect(requestFilters(url.searchParams)).toEqual(filters);
         return Promise.resolve(page([guitar]));
       });
       renderRoute(
         <EntityDirectoryPage entity={guitarDefinition} />,
-        `/guitars?${new URLSearchParams({ filters: JSON.stringify(filters) })}`,
+        `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
         '/guitars',
       );
       expect(
@@ -240,10 +317,7 @@ describe('material filter picker', () => {
       expect(trigger).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(
-        JSON.parse(
-          new URLSearchParams(router.state.location.search).get('filters') ??
-            '',
-        ),
+        requestFilters(new URLSearchParams(router.state.location.search)),
       ).toEqual({
         operator: 'and',
         items: [{ field: 'backMaterialConstructionGradeId', value: 103 }],

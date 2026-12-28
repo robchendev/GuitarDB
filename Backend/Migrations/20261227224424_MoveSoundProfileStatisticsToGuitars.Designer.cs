@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261227052609_AddBrandAndLuthierWebsites")]
-    partial class AddBrandAndLuthierWebsites
+    [Migration("20261227224424_MoveSoundProfileStatisticsToGuitars")]
+    partial class MoveSoundProfileStatisticsToGuitars
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -520,6 +520,140 @@ namespace Backend.Migrations
                     b.Property<int?>("SidesMaterialId")
                         .HasColumnType("integer")
                         .HasColumnName("sides_material_id");
+
+                    b.Property<double?>("SoundProfileAcousticVolumeAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_acoustic_volume_average");
+
+                    b.Property<int>("SoundProfileAcousticVolumeCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_acoustic_volume_count");
+
+                    b.Property<double?>("SoundProfileAcousticVolumeMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_acoustic_volume_median");
+
+                    b.Property<double?>("SoundProfileAttackAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_attack_average");
+
+                    b.Property<int>("SoundProfileAttackCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_attack_count");
+
+                    b.Property<double?>("SoundProfileAttackMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_attack_median");
+
+                    b.Property<double?>("SoundProfileDynamicRangeAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_dynamic_range_average");
+
+                    b.Property<int>("SoundProfileDynamicRangeCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_dynamic_range_count");
+
+                    b.Property<double?>("SoundProfileDynamicRangeMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_dynamic_range_median");
+
+                    b.Property<double?>("SoundProfileFullnessAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_fullness_average");
+
+                    b.Property<int>("SoundProfileFullnessCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_fullness_count");
+
+                    b.Property<double?>("SoundProfileFullnessMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_fullness_median");
+
+                    b.Property<double?>("SoundProfileNoteSeparationAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_note_separation_average");
+
+                    b.Property<int>("SoundProfileNoteSeparationCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_note_separation_count");
+
+                    b.Property<double?>("SoundProfileNoteSeparationMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_note_separation_median");
+
+                    b.Property<double?>("SoundProfileOvertonesAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_overtones_average");
+
+                    b.Property<int>("SoundProfileOvertonesCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_overtones_count");
+
+                    b.Property<double?>("SoundProfileOvertonesMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_overtones_median");
+
+                    b.Property<double?>("SoundProfileSustainAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_sustain_average");
+
+                    b.Property<int>("SoundProfileSustainCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_sustain_count");
+
+                    b.Property<double?>("SoundProfileSustainMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_sustain_median");
+
+                    b.Property<double?>("SoundProfileToneAverage")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_tone_average");
+
+                    b.Property<int>("SoundProfileToneCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_tone_count");
+
+                    b.Property<double?>("SoundProfileToneMedian")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("double precision")
+                        .HasColumnName("sound_profile_tone_median");
+
+                    b.Property<int>("SoundProfileVoteCount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sound_profile_vote_count");
 
                     b.Property<int?>("StringSetId")
                         .HasColumnType("integer")

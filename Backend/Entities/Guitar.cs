@@ -38,4 +38,29 @@ public class Guitar : BaseGuitarEntity, IRevisableEntity, IResonantGuitarSpecifi
   public uint RowVersion { get; set; }
   public ICollection<GuitarRevision> Revisions { get; set; } = [];
   public ICollection<SoundProfileVote> SoundProfileVotes { get; set; } = [];
+  public int SoundProfileVoteCount { get; set; }
+  public int SoundProfileToneCount { get; set; }
+  public double? SoundProfileToneAverage { get; set; }
+  public double? SoundProfileToneMedian { get; set; }
+  public int SoundProfileSustainCount { get; set; }
+  public double? SoundProfileSustainAverage { get; set; }
+  public double? SoundProfileSustainMedian { get; set; }
+  public int SoundProfileAttackCount { get; set; }
+  public double? SoundProfileAttackAverage { get; set; }
+  public double? SoundProfileAttackMedian { get; set; }
+  public int SoundProfileNoteSeparationCount { get; set; }
+  public double? SoundProfileNoteSeparationAverage { get; set; }
+  public double? SoundProfileNoteSeparationMedian { get; set; }
+  public int SoundProfileOvertonesCount { get; set; }
+  public double? SoundProfileOvertonesAverage { get; set; }
+  public double? SoundProfileOvertonesMedian { get; set; }
+  public int SoundProfileFullnessCount { get; set; }
+  public double? SoundProfileFullnessAverage { get; set; }
+  public double? SoundProfileFullnessMedian { get; set; }
+  public int SoundProfileDynamicRangeCount { get; set; }
+  public double? SoundProfileDynamicRangeAverage { get; set; }
+  public double? SoundProfileDynamicRangeMedian { get; set; }
+  public int SoundProfileAcousticVolumeCount { get; set; }
+  public double? SoundProfileAcousticVolumeAverage { get; set; }
+  public double? SoundProfileAcousticVolumeMedian { get; set; }
 }

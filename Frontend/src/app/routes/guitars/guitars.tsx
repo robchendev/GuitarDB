@@ -6,6 +6,11 @@ import { guitarDefinition } from '@/features/guitars/components/guitar-definitio
 import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import styles from './guitars.module.css';
+import {
+  SoundProfilePreferenceActionContext,
+  type SoundProfilePreferenceActionProps,
+} from '@/components/sound-profile/sound-profile-filter-preferences';
+import { UseSoundProfilePreferences } from '@/features/users/components/use-sound-profile-preferences';
 
 function useSortedGuitars(
   params: DirectorySearchParams,
@@ -21,9 +26,13 @@ const directoryDefinition = {
   useDirectory: useSortedGuitars,
 };
 
+function renderPreferenceAction(props: SoundProfilePreferenceActionProps) {
+  return <UseSoundProfilePreferences {...props} />;
+}
+
 export default function GuitarDirectoryRoute() {
   const [search, setSearch] = useSearchParams();
-  return (
+  const directory = (
     <EntityDirectoryPage
       entity={directoryDefinition}
       toolbar={
@@ -44,5 +53,10 @@ export default function GuitarDirectoryRoute() {
         </label>
       }
     />
+  );
+  return (
+    <SoundProfilePreferenceActionContext value={renderPreferenceAction}>
+      {directory}
+    </SoundProfilePreferenceActionContext>
   );
 }

@@ -47,17 +47,17 @@ public sealed class GuitarSpecificationTests : ApiTest
       name = "Electric model",
       comment = "Document model"
     });
-    var filter = Uri.EscapeDataString(JsonSerializer.Serialize(new
+    var filter = CompactFilters.Encode(new
     {
       @operator = "and",
       items = new[] { new { field = "guitarType", value = (int)GuitarType.SolidBodyElectric } }
-    }));
+    });
     foreach (var sort in new[] { "newest", "popularity" })
     {
       var records = await Read<JsonElement[]>(await Anonymous.GetAsync($"/api/guitars?sort={sort}&filters={filter}", Ct));
       Assert.Equal(electric.GetProperty("guitarId").GetInt32(), Assert.Single(records).GetProperty("id").GetInt32());
     }
-    var invalid = Uri.EscapeDataString("""{"operator":"and","items":[{"field":"guitarType","value":0}]}""");
+    var invalid = CompactFilters.Encode(new { @operator = "and", items = new[] { new { field = "guitarType", value = 0 } } });
     await Status(await Anonymous.GetAsync($"/api/guitars?filters={invalid}", Ct), HttpStatusCode.BadRequest);
   }
 

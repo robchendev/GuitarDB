@@ -51,9 +51,8 @@
 }
 
 .hintToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: inline-block;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -64,9 +63,15 @@
   min-height: 28px;
 
   svg {
-    flex-shrink: 0;
+    display: inline-block;
+    margin-inline-start: 0.25em;
+    vertical-align: -0.125em;
     color: var(--fgColor-muted);
   }
+}
+
+.labelEnd {
+  white-space: nowrap;
 }
 
 .traitHint {

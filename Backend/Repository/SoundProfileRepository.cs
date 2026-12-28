@@ -1,64 +1,32 @@
-using System.Linq.Expressions;
 using Backend.Common;
 using Backend.Common.Params;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Entities;
 using Backend.Interfaces.Repository;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Repository;
 
 public class SoundProfileRepository(DataContext context) : ISoundProfileRepository
 {
-  private static readonly string[] traits =
-    ["tone", "sustain", "attack", "noteSeparation", "overtones", "fullness", "dynamicRange", "acousticVolume"];
-  private static readonly Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> frequencyProjection = BuildFrequencyProjection();
-
-  private static Expression<Func<IGrouping<int, SoundProfileVote>, int[]>> BuildFrequencyProjection()
-  {
-    var group = Expression.Parameter(typeof(IGrouping<int, SoundProfileVote>), "group");
-    var vote = Expression.Parameter(typeof(SoundProfileVote), "vote");
-    string[] properties = [nameof(SoundProfileVote.Tone), nameof(SoundProfileVote.Sustain), nameof(SoundProfileVote.Attack),
-      nameof(SoundProfileVote.NoteSeparation), nameof(SoundProfileVote.Overtones), nameof(SoundProfileVote.Fullness),
-      nameof(SoundProfileVote.DynamicRange), nameof(SoundProfileVote.AcousticVolume)];
-    var counts = properties.SelectMany(property => Enumerable.Range(0, 11).Select(value =>
-      Expression.Call(typeof(Enumerable), nameof(Enumerable.Count), [typeof(SoundProfileVote)], group,
-        Expression.Lambda<Func<SoundProfileVote, bool>>(Expression.Equal(Expression.Property(vote, property),
-          Expression.Convert(Expression.Constant((short)value), typeof(short?))), vote))));
-    return Expression.Lambda<Func<IGrouping<int, SoundProfileVote>, int[]>>(Expression.NewArrayInit(typeof(int), counts), group);
-  }
-
   public Task<bool> GuitarExistsAsync(int guitarId, CancellationToken cancellationToken)
     => context.Guitars.AnyAsync(g => g.Id == guitarId, cancellationToken);
 
   public async Task<Dictionary<string, SoundProfileTraitDto>> GetSummaryAsync(int guitarId, CancellationToken cancellationToken)
   {
-    // The fixed 0..10 domain needs 88 counts, independent of the number of votes.
-    var frequencies = await context.SoundProfileVotes.EligibleForSoundProfiles().Where(vote => vote.GuitarId == guitarId && vote.User.CountVotes)
-      .GroupBy(vote => 1).Select(frequencyProjection).SingleOrDefaultAsync(cancellationToken) ?? new int[88];
-    return traits.Select((trait, index) =>
-    {
-      var bins = Enumerable.Range(0, 11).Select(value => new
-      {
-        Value = (short)value,
-        Count = frequencies[index * 11 + value]
-      }).ToArray();
-      var count = bins.Sum(bin => bin.Count);
-      if (count == 0) return (trait, Summary: new SoundProfileTraitDto(0, null, null));
-      var lower = (count - 1) / 2;
-      var upper = count / 2;
-      var seen = 0;
-      short lowerValue = 0, upperValue = 0;
-      foreach (var bin in bins)
-      {
-        if (seen <= lower && seen + bin.Count > lower) lowerValue = bin.Value;
-        if (seen <= upper && seen + bin.Count > upper) upperValue = bin.Value;
-        seen += bin.Count;
-      }
-      return (trait, Summary: new SoundProfileTraitDto(count,
-        bins.Sum(bin => (long)bin.Value * bin.Count) / (double)count, (lowerValue + upperValue) / 2.0));
-    }).ToDictionary(item => item.trait, item => item.Summary);
+    return await context.Guitars.EligibleForSoundProfiles().AsNoTracking()
+      .Where(guitar => guitar.Id == guitarId).Select(SoundProfileQuery.TraitProjection)
+      .SingleOrDefaultAsync(cancellationToken) ?? SoundProfileQuery.EmptyTraits();
+  }
+
+  public async Task RebuildStatisticsAsync(CancellationToken cancellationToken)
+  {
+    await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+    await context.Database.ExecuteSqlRawAsync(
+      "SELECT public.refresh_guitar_sound_profile_statistics(ARRAY(SELECT id FROM public.guitars ORDER BY id))", cancellationToken);
+    await transaction.CommitAsync(cancellationToken);
   }
 
   public Task<PagedList<SoundProfileVoteDto>> GetAllAsync(int guitarId, SoundProfileParams parameters, bool moderator = false)

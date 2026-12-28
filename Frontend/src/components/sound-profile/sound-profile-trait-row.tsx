@@ -20,6 +20,7 @@ export function SoundProfileTraitRow({
   const [expanded, setExpanded] = useState(false);
   const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
+  const lastWordStart = trait.label.lastIndexOf(' ') + 1;
   return (
     <div className={styles.traitRow}>
       <div className={styles.traitLabel}>
@@ -31,8 +32,11 @@ export function SoundProfileTraitRow({
           aria-controls={hintId}
           onClick={() => setExpanded((value) => !value)}
         >
-          {trait.label}
-          <MdInfoOutline aria-hidden="true" />
+          {trait.label.slice(0, lastWordStart)}
+          <span className={styles.labelEnd}>
+            {trait.label.slice(lastWordStart)}
+            <MdInfoOutline aria-hidden="true" />
+          </span>
         </button>
         {detail}
       </div>

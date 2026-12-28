@@ -9,6 +9,7 @@ using Backend.Extensions;
 using Backend.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -222,6 +223,7 @@ public sealed class InitializationTests
         var snapshotProperties = context.Entry(snapshot).Properties.ToDictionary(property => property.Metadata.Name);
         foreach (var property in context.Entry(entity).Properties
           .Where(property => !property.Metadata.IsShadowProperty()
+            && property.Metadata.GetBeforeSaveBehavior() != PropertySaveBehavior.Ignore
             && property.Metadata.Name is not ("Id" or "IsLocked" or "RowVersion")))
           if (snapshotProperties.TryGetValue(property.Metadata.Name, out var snapshotProperty))
             Assert.Equal(property.CurrentValue, snapshotProperty.CurrentValue);

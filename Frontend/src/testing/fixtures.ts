@@ -1,4 +1,18 @@
 import type { User } from '@/types/auth';
+import { decodeFilterTree } from '@/lib/entities/filter-tree-encoding';
+import {
+  maxFilterDepth,
+  maxFilterItems,
+  maxFilterLength,
+} from '@/lib/entities/filter-tree';
+
+export function requestFilters(search: URLSearchParams) {
+  return decodeFilterTree(search.get('filters') ?? '', {
+    length: maxFilterLength,
+    items: maxFilterItems,
+    depth: maxFilterDepth,
+  });
+}
 
 export function sessionUser(
   roles: string[] = [],

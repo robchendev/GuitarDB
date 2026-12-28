@@ -435,7 +435,16 @@ export const guitarDefinition: EntityDefinition<
   diff: getGuitarDiffQueryOptions,
   history: getGuitarHistoryQueryOptions,
   useDirectory: useGuitars,
-  filterFields: [...originFilters, ...specificationFilters, ...materialFilters],
+  filterFields: [
+    ...originFilters,
+    ...specificationFilters,
+    ...materialFilters,
+    {
+      ...numberFilter('soundProfile', 'Sound Profile'),
+      valueType: 'soundProfile',
+    },
+    numberFilter('reviewCount', 'Review count', true),
+  ],
   filterCategories: [
     ...originFilters,
     { key: 'body', label: 'Body', items: bodyFilters },
@@ -444,6 +453,11 @@ export const guitarDefinition: EntityDefinition<
     { key: 'hardware', label: 'Hardware', items: hardwareFilters },
     { key: 'electronics', label: 'Electronics', items: electronicsFilters },
     { key: 'allMaterials', label: 'Materials', items: materialCategories },
+    {
+      ...numberFilter('soundProfile', 'Sound Profile'),
+      valueType: 'soundProfile',
+    },
+    numberFilter('reviewCount', 'Review count', true),
   ],
   entityId: (revision) => revision.guitarId,
   revisionContent: (revision) => guitarSchema.parse(revision),

@@ -26,6 +26,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="../config/search-filter-encoding.json" Link="config/search-filter-encoding.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="config/search.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Data/Seed/SeedData/TutorialNotation/*.alphatex" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

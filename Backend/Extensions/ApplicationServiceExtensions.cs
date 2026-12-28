@@ -75,6 +75,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<IAdminService, AdminService>();
     services.AddScoped<IGuitarService, GuitarService>();
     services.AddScoped<ISoundProfileService, SoundProfileService>();
+    services.AddHostedService<SoundProfileStatisticsRefreshService>();
     services.AddScoped<ILuthierService, LuthierService>();
     services.AddScoped<IPickupService, PickupService>();
     services.AddScoped<IStringSetService, StringSetService>();

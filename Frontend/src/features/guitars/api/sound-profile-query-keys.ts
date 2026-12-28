@@ -1,4 +1,5 @@
 import { queryClient } from '@/lib/react-query';
+import { guitarKeys } from './query-keys';
 
 export const soundProfileKeys = {
   all: (guitarId: number) => ['sound-profiles', guitarId] as const,
@@ -19,7 +20,8 @@ export const soundProfileKeys = {
 };
 
 export function invalidateSoundProfiles(guitarId: number) {
-  return queryClient.invalidateQueries({
-    queryKey: soundProfileKeys.all(guitarId),
-  });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: soundProfileKeys.all(guitarId) }),
+    queryClient.invalidateQueries({ queryKey: [...guitarKeys.all, 'list'] }),
+  ]);
 }

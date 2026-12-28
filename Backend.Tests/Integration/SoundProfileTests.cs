@@ -676,7 +676,7 @@ public sealed class SoundProfileTests : ApiTest
   }
 
   [Fact]
-  public async Task Vote_exclusion_retains_votes_allows_voting_and_reversibly_updates_every_aggregate()
+  public async Task Vote_exclusion_retains_votes_and_refreshes_aggregates_on_vote_changes_and_full_rebuild()
   {
     var guitar = await Guitar();
     using var first = await Member("First");
@@ -706,6 +706,8 @@ public sealed class SoundProfileTests : ApiTest
       (await db.Users.SingleAsync(u => u.UserName == "First", TestContext.Current.CancellationToken)).CountVotes = true;
       await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     });
+    Assert.Equal(new(1, 10, 10), (await Summary(guitar))["tone"]);
+    await InDatabase(db => new Backend.Repository.SoundProfileRepository(db).RebuildStatisticsAsync(TestContext.Current.CancellationToken));
     var restored = (await Summary(guitar))["tone"];
     Assert.Equal(2, restored.Count);
     Assert.Equal(7, restored.Average);

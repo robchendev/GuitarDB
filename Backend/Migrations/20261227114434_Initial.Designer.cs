@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261226123036_Initial")]
+    [Migration("20261227114434_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -744,6 +744,118 @@ namespace Backend.Migrations
                         {
                             t.HasCheckConstraint("ck_guitar_reviews_nonempty", "review ~ '[^[:space:]]'");
                         });
+                });
+
+            modelBuilder.Entity("Backend.Entities.GuitarSoundProfileSummary", b =>
+                {
+                    b.Property<int>("GuitarId")
+                        .HasColumnType("integer")
+                        .HasColumnName("guitar_id");
+
+                    b.Property<double?>("AcousticVolumeAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("acoustic_volume_average");
+
+                    b.Property<int>("AcousticVolumeCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("acoustic_volume_count");
+
+                    b.Property<double?>("AcousticVolumeMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("acoustic_volume_median");
+
+                    b.Property<double?>("AttackAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("attack_average");
+
+                    b.Property<int>("AttackCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attack_count");
+
+                    b.Property<double?>("AttackMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("attack_median");
+
+                    b.Property<double?>("DynamicRangeAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dynamic_range_average");
+
+                    b.Property<int>("DynamicRangeCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("dynamic_range_count");
+
+                    b.Property<double?>("DynamicRangeMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dynamic_range_median");
+
+                    b.Property<double?>("FullnessAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fullness_average");
+
+                    b.Property<int>("FullnessCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("fullness_count");
+
+                    b.Property<double?>("FullnessMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fullness_median");
+
+                    b.Property<double?>("NoteSeparationAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("note_separation_average");
+
+                    b.Property<int>("NoteSeparationCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("note_separation_count");
+
+                    b.Property<double?>("NoteSeparationMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("note_separation_median");
+
+                    b.Property<double?>("OvertonesAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("overtones_average");
+
+                    b.Property<int>("OvertonesCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("overtones_count");
+
+                    b.Property<double?>("OvertonesMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("overtones_median");
+
+                    b.Property<int>("PublicVoteCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("public_vote_count");
+
+                    b.Property<double?>("SustainAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("sustain_average");
+
+                    b.Property<int>("SustainCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("sustain_count");
+
+                    b.Property<double?>("SustainMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("sustain_median");
+
+                    b.Property<double?>("ToneAverage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("tone_average");
+
+                    b.Property<int>("ToneCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("tone_count");
+
+                    b.Property<double?>("ToneMedian")
+                        .HasColumnType("double precision")
+                        .HasColumnName("tone_median");
+
+                    b.HasKey("GuitarId")
+                        .HasName("pk_guitar_sound_profile_summaries");
+
+                    b.ToTable("guitar_sound_profile_summaries", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Entities.Guitarist", b =>
@@ -3030,7 +3142,37 @@ namespace Backend.Migrations
                         .HasForeignKey("CountryId")
                         .HasConstraintName("fk_brands_countries_country_id");
 
+                    b.OwnsMany("Backend.Entities.BrandWebsite", "Websites", b1 =>
+                        {
+                            b1.Property<int>("BrandId")
+                                .HasColumnType("integer")
+                                .HasColumnName("brand_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("BrandId", "Position");
+
+                            b1.ToTable("brands_websites", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_brands_websites_position", "position >= 0 AND position < 10");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("BrandId")
+                                .HasConstraintName("fk_brands_websites_brands_brand_id");
+                        });
+
                     b.Navigation("Country");
+
+                    b.Navigation("Websites");
                 });
 
             modelBuilder.Entity("Backend.Entities.DiscussionFollow", b =>
@@ -3350,6 +3492,18 @@ namespace Backend.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Backend.Entities.GuitarSoundProfileSummary", b =>
+                {
+                    b.HasOne("Backend.Entities.Guitar", "Guitar")
+                        .WithOne("SoundProfileSummary")
+                        .HasForeignKey("Backend.Entities.GuitarSoundProfileSummary", "GuitarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guitar_sound_profile_summaries_guitars_guitar_id");
+
+                    b.Navigation("Guitar");
+                });
+
             modelBuilder.Entity("Backend.Entities.Guitarist", b =>
                 {
                     b.HasOne("Backend.Entities.Catalog.Country", "Country")
@@ -3634,7 +3788,37 @@ namespace Backend.Migrations
                         .HasForeignKey("CountryId")
                         .HasConstraintName("fk_luthiers_countries_country_id");
 
+                    b.OwnsMany("Backend.Entities.LuthierWebsite", "Websites", b1 =>
+                        {
+                            b1.Property<int>("LuthierId")
+                                .HasColumnType("integer")
+                                .HasColumnName("luthier_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("LuthierId", "Position");
+
+                            b1.ToTable("luthiers_websites", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_luthiers_websites_position", "position >= 0 AND position < 10");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("LuthierId")
+                                .HasConstraintName("fk_luthiers_websites_luthiers_luthier_id");
+                        });
+
                     b.Navigation("Country");
+
+                    b.Navigation("Websites");
                 });
 
             modelBuilder.Entity("Backend.Entities.ModerationAudit", b =>
@@ -3704,11 +3888,42 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_brand_revisions_revision_metadatas_id");
 
+                    b.OwnsMany("Backend.Entities.BrandWebsite", "Websites", b1 =>
+                        {
+                            b1.Property<int>("BrandRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("brand_revision_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("BrandRevisionId", "Position")
+                                .HasName("pk_brand_revisions_websites");
+
+                            b1.ToTable("brand_revisions_websites", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_brand_revisions_websites_position", "position >= 0 AND position < 10");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("BrandRevisionId")
+                                .HasConstraintName("fk_brand_revisions_websites_brand_revisions_brand_revision_id");
+                        });
+
                     b.Navigation("Brand");
 
                     b.Navigation("Country");
 
                     b.Navigation("RevisionMetadata");
+
+                    b.Navigation("Websites");
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.GuitarRevision", b =>
@@ -4150,11 +4365,42 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_luthier_revisions_luthiers_luthier_id");
 
+                    b.OwnsMany("Backend.Entities.LuthierWebsite", "Websites", b1 =>
+                        {
+                            b1.Property<int>("LuthierRevisionId")
+                                .HasColumnType("integer")
+                                .HasColumnName("luthier_revision_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("LuthierRevisionId", "Position")
+                                .HasName("pk_luthier_revisions_websites");
+
+                            b1.ToTable("luthier_revisions_websites", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_luthier_revisions_websites_position", "position >= 0 AND position < 10");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("LuthierRevisionId")
+                                .HasConstraintName("fk_luthier_revisions_websites_luthier_revisions_luthier_revisi");
+                        });
+
                     b.Navigation("Country");
 
                     b.Navigation("Luthier");
 
                     b.Navigation("RevisionMetadata");
+
+                    b.Navigation("Websites");
                 });
 
             modelBuilder.Entity("Backend.Entities.Revision.PickupRevision", b =>
@@ -4735,6 +4981,8 @@ namespace Backend.Migrations
             modelBuilder.Entity("Backend.Entities.Guitar", b =>
                 {
                     b.Navigation("Revisions");
+
+                    b.Navigation("SoundProfileSummary");
 
                     b.Navigation("SoundProfileVotes");
                 });

@@ -1,14 +1,16 @@
 import type { ComponentType, ReactNode } from 'react';
 
 import type { PageParams } from './pagination';
+import type { SoundProfileCondition } from '@/lib/sound-profile/filter';
 
 export type FilterValue = number | string | boolean;
 export type FilterComparison = 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte';
-export type FilterCondition = {
+export type ScalarFilterCondition = {
   field: string;
   value: FilterValue;
   comparison?: FilterComparison;
 };
+export type FilterCondition = ScalarFilterCondition | SoundProfileCondition;
 export type FilterGroup = {
   operator: 'and' | 'or';
   items: (FilterCondition | FilterGroup)[];
@@ -47,7 +49,8 @@ export type FilterField = {
     | 'number'
     | 'integer'
     | 'enum'
-    | 'boolean';
+    | 'boolean'
+    | 'soundProfile';
   values?: readonly { id: FilterValue; name: string }[];
   equalityOnly?: boolean;
   pickerLabel?: string;
