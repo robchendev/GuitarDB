@@ -295,12 +295,22 @@ const originFilters = [
   { ...countryFilter, label: guitarFieldLabels.country, quick: false },
 ];
 const bodyFilters = [
-  choiceFilter('guitarType', guitarFieldLabels.guitarType, guitarTypeLabels),
-  choiceFilter(
-    'bodyConstruction',
-    guitarFieldLabels.bodyConstruction,
-    bodyConstructionLabels,
-  ),
+  {
+    ...choiceFilter(
+      'guitarType',
+      guitarFieldLabels.guitarType,
+      guitarTypeLabels,
+    ),
+    fixedChoices: true,
+  },
+  {
+    ...choiceFilter(
+      'bodyConstruction',
+      guitarFieldLabels.bodyConstruction,
+      bodyConstructionLabels,
+    ),
+    fixedChoices: true,
+  },
   {
     ...booleanFilter('isLeftHanded', guitarFieldLabels.isLeftHanded),
     values: [
@@ -308,20 +318,26 @@ const bodyFilters = [
       { id: false, name: guitarHandednessLabels.right },
     ],
   },
-  cachedFilter(
-    'guitarBodyShapeId',
-    guitarFieldLabels.guitarBodyShape,
-    'id',
-    getSpecificationOptionsQueryOptions,
-    (catalog) => catalog.bodyShapes,
-  ),
-  cachedFilter(
-    'guitarBracingTypeId',
-    guitarFieldLabels.guitarBracingType,
-    'id',
-    getSpecificationOptionsQueryOptions,
-    (catalog) => catalog.bracingTypes,
-  ),
+  {
+    ...cachedFilter(
+      'guitarBodyShapeId',
+      guitarFieldLabels.guitarBodyShape,
+      'id',
+      getSpecificationOptionsQueryOptions,
+      (catalog) => catalog.bodyShapes,
+    ),
+    fixedChoices: true,
+  },
+  {
+    ...cachedFilter(
+      'guitarBracingTypeId',
+      guitarFieldLabels.guitarBracingType,
+      'id',
+      getSpecificationOptionsQueryOptions,
+      (catalog) => catalog.bracingTypes,
+    ),
+    fixedChoices: true,
+  },
 ];
 const dimensionFilters = [
   numberFilter('numberOfStrings', guitarFieldLabels.numberOfStrings, true),
@@ -331,7 +347,10 @@ const dimensionFilters = [
   numberFilter('nutWidthMm', guitarFieldLabels.nutWidthMm),
 ];
 const neckFilters = [
-  choiceFilter('neckJoint', guitarFieldLabels.neckJoint, neckJointLabels),
+  {
+    ...choiceFilter('neckJoint', guitarFieldLabels.neckJoint, neckJointLabels),
+    fixedChoices: true,
+  },
   choiceFilter(
     'fingerboardRadiusType',
     guitarFieldLabels.fingerboardRadiusType,

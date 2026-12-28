@@ -56,6 +56,7 @@ export type FilterField = {
   pickerLabel?: string;
   showIds?: boolean;
   quick?: boolean;
+  fixedChoices?: boolean;
   Options: ComponentType<FilterOptionsProps>;
 };
 

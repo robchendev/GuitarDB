@@ -75,7 +75,10 @@ function readGroup(
       error: `Invalid value for the ${definition.label} filter.`,
     };
     if (definition.valueType === 'soundProfile') return invalid;
-    if (!filterComparisons(definition).some(([key]) => key === operation))
+    if (
+      !(definition.fixedChoices && operation === 'ne') &&
+      !filterComparisons(definition).some(([key]) => key === operation)
+    )
       return invalid;
     const item = { field, value, ...(comparison ? { comparison } : {}) };
     if (

@@ -14,11 +14,16 @@ import actions from '@/components/ui/actions.module.css';
 import fieldStyles from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import { filterComparisons } from '@/lib/entities/filter-tree';
+import {
+  fixedChoiceCondition,
+  readFixedChoices,
+} from '@/lib/entities/fixed-choice-filter';
 import type {
   FilterCategory,
   FilterCondition,
   FilterComparison,
   FilterField,
+  FilterGroup,
   FilterOption,
   FilterValue,
 } from '@/types/entity-filters';
@@ -27,6 +32,7 @@ import { SoundProfileFilterDialog } from '@/components/sound-profile/sound-profi
 
 import styles from './filter-tree-search.module.css';
 import type { FilterEditorState } from './filter-editor-state';
+import { FixedChoiceFilter } from './fixed-choice-filter';
 
 type Entry = FilterCategory | FilterField;
 
@@ -182,6 +188,8 @@ export function FilterFieldPicker({
   onClose,
   editor,
   draftKey,
+  choiceItems,
+  onChoiceChange,
 }: {
   entries: readonly Entry[];
   allowGroup: boolean;
@@ -191,14 +199,26 @@ export function FilterFieldPicker({
   onClose: () => void;
   editor: FilterEditorState;
   draftKey: string;
+  choiceItems: readonly FilterGroup['items'][number][];
+  onChoiceChange: (
+    field: FilterField,
+    condition: FilterGroup['items'][number] | null,
+  ) => void;
 }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const choices = useRef<HTMLDivElement>(null);
   const returnKey = useRef<string | null>(null);
   const [path, setPath] = useState<Entry[]>([]);
+  const [excluded, setExcluded] = useState(false);
   const current = path.at(-1);
   const field = current && !('items' in current) ? current : null;
+  const choiceSelection =
+    field &&
+    choiceItems.flatMap((item) => {
+      const selection = readFixedChoices(item, field);
+      return selection ? [selection] : [];
+    })[0];
   const level = current && 'items' in current ? current.items : entries;
 
   useLayoutEffect(() => {
@@ -236,20 +256,30 @@ export function FilterFieldPicker({
 
   useEffect(() => {
     if (field?.valueType === 'soundProfile') return;
-    const outside = (event: PointerEvent) => {
+    const outside = (event: MouseEvent) => {
       if (
-        event.target instanceof Node &&
-        !panel.current?.contains(event.target) &&
-        !trigger.current?.contains(event.target)
-      )
+        !event
+          .composedPath()
+          .some(
+            (target) => target === panel.current || target === trigger.current,
+          )
+      ) {
+        if (field?.fixedChoices) {
+          event.preventDefault();
+          trigger.current?.focus();
+        }
         onClose();
+      }
     };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    const eventName = field?.fixedChoices ? 'click' : 'pointerdown';
+    const capture = field?.fixedChoices === true;
+    document.addEventListener(eventName, outside, capture);
+    return () => document.removeEventListener(eventName, outside, capture);
   }, [onClose, trigger, field]);
 
   function navigate(depth: number) {
     returnKey.current = path[depth]?.key ?? null;
+    setExcluded(false);
     setPath(path.slice(0, depth));
   }
 
@@ -309,6 +339,7 @@ export function FilterFieldPicker({
       tabIndex={-1}
       onBlur={(event) => {
         if (
+          !field?.fixedChoices &&
           event.relatedTarget instanceof Node &&
           !event.currentTarget.contains(event.relatedTarget) &&
           !trigger.current?.contains(event.relatedTarget)
@@ -366,7 +397,23 @@ export function FilterFieldPicker({
           ))}
         </nav>
       )}
-      {field ? (
+      {field?.fixedChoices ? (
+        <FixedChoiceFilter
+          key={field.key}
+          definition={field}
+          inline
+          selection={
+            choiceSelection ?? {
+              values: [],
+              excluded,
+            }
+          }
+          onChange={(selection) => {
+            setExcluded(selection.excluded);
+            onChoiceChange(field, fixedChoiceCondition(field, selection));
+          }}
+        />
+      ) : field ? (
         <FieldConditionPicker
           key={field.key}
           field={field}
@@ -385,7 +432,10 @@ export function FilterFieldPicker({
               data-key={entry.key}
               type="button"
               onKeyDown={moveChoice}
-              onClick={() => setPath([...path, entry])}
+              onClick={() => {
+                setExcluded(false);
+                setPath([...path, entry]);
+              }}
             >
               <span>
                 {'items' in entry

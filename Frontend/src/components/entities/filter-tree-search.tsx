@@ -7,9 +7,14 @@ import {
   filterComparisons,
   maxFilterDepth,
   maxFilterItems,
+  readFilterTree,
   type FilterTreeState,
   serializeFilterTree,
 } from '@/lib/entities/filter-tree';
+import {
+  fixedChoiceCondition,
+  readFixedChoices,
+} from '@/lib/entities/fixed-choice-filter';
 import { isSoundProfileCondition } from '@/lib/sound-profile/filter';
 import type {
   FilterField,
@@ -25,6 +30,7 @@ import {
   type FilterEditorState,
 } from './filter-editor-state';
 import { SoundProfileFilterLookup } from './sound-profile-filter-lookup';
+import { FixedChoiceFilter } from './fixed-choice-filter';
 
 function FilterSelect({ className, ...props }: ComponentProps<'select'>) {
   return (
@@ -52,7 +58,7 @@ function FilterGroup({
   label: string;
   remaining: number;
   depth?: number;
-  onChange: (group: Group) => void;
+  onChange: (group: Group) => boolean;
   onRemove?: () => void;
   editor: FilterEditorState;
 }) {
@@ -60,6 +66,7 @@ function FilterGroup({
   const operatorControl = useRef<HTMLSelectElement>(null);
   const subgroupToFocus = useRef<number | null>(null);
   const [adding, setAdding] = useState(false);
+  const [choiceIds, setChoiceIds] = useState(new Map<string, string>());
   const canAddGroup = depth < maxFilterDepth && remaining > 0;
   const focusGroupControl = useCallback(
     (adding = false) => {
@@ -68,7 +75,10 @@ function FilterGroup({
     },
     [remaining],
   );
-  const closePicker = useCallback(() => setAdding(false), [setAdding]);
+  const closePicker = useCallback(() => {
+    setAdding(false);
+    setChoiceIds(new Map());
+  }, []);
 
   const quickFilters =
     depth === 0
@@ -86,8 +96,12 @@ function FilterGroup({
   function changeItem(index: number, item: Group['items'][number] | null) {
     const items = [...group.items];
     if (index < 0) {
-      if (item === null || remaining === 0) return;
-      if (remaining === 1) focusGroupControl(true);
+      if (item === null) return false;
+      if (
+        remaining === 1 &&
+        !fields.some((field) => readFixedChoices(item, field))
+      )
+        focusGroupControl(true);
       items.push(item);
     } else if (item === null) {
       const previous = items[index];
@@ -103,7 +117,7 @@ function FilterGroup({
     }
     const next = { ...group, items };
     editor.inherit(group, next);
-    onChange(next);
+    return onChange(next);
   }
 
   function lookup(
@@ -113,6 +127,7 @@ function FilterGroup({
     quick = false,
   ) {
     const item = group.items[index];
+    const choices = item && readFixedChoices(item, definition);
     const profile =
       item && 'field' in item && isSoundProfileCondition(item)
         ? item
@@ -122,7 +137,17 @@ function FilterGroup({
         ? item
         : undefined;
     const comparisons = profile ? [] : filterComparisons(definition);
-    const control = profile ? (
+    const control = choices ? (
+      <FixedChoiceFilter
+        definition={definition}
+        selection={choices}
+        onChange={(selection) => {
+          const next = fixedChoiceCondition(definition, selection);
+          if (!next) focusGroupControl();
+          changeItem(index, next);
+        }}
+      />
+    ) : profile ? (
       <SoundProfileFilterLookup
         condition={profile}
         editor={editor}
@@ -151,7 +176,7 @@ function FilterGroup({
     );
     return (
       <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
-        {scalar && comparisons.length > 1 && (
+        {!choices && scalar && comparisons.length > 1 && (
           <FilterSelect
             aria-label={`${definition.label} comparison`}
             value={scalar.comparison ?? 'eq'}
@@ -174,7 +199,7 @@ function FilterGroup({
           </FilterSelect>
         )}
         {control}
-        {!quick && item && 'field' in item && (
+        {!quick && item && (choices || 'field' in item) && (
           <button
             type="button"
             className={`${actions.secondary} ${styles.clear} ${styles.wrap}`}
@@ -234,6 +259,10 @@ function FilterGroup({
         {group.items.map((item, index) => {
           if (quickIndices.has(index)) return null;
           if ('operator' in item) {
+            const definition = fields.find((field) =>
+              readFixedChoices(item, field),
+            );
+            if (definition) return lookup(definition, index, editor.id(item));
             return (
               <div
                 key={editor.id(item)}
@@ -276,12 +305,15 @@ function FilterGroup({
             aria-expanded={adding && remaining > 0}
             title={remaining === 0 ? 'Filter limit reached' : 'Add field'}
             disabled={remaining === 0}
-            onClick={() => setAdding(!adding)}
+            onClick={() => {
+              setChoiceIds(new Map());
+              setAdding(!adding);
+            }}
           >
             <span>+</span>
             <MdExpandMore className={styles.chevron} aria-hidden="true" />
           </button>
-          {adding && remaining > 0 && (
+          {adding && (remaining > 0 || choiceIds.size > 0) && (
             <FilterFieldPicker
               entries={categories ?? fields}
               allowGroup={depth < maxFilterDepth}
@@ -289,6 +321,20 @@ function FilterGroup({
               onClose={closePicker}
               editor={editor}
               draftKey={`${editor.id(group)}:add`}
+              choiceItems={group.items.filter((item) =>
+                Array.from(choiceIds.values()).includes(editor.id(item)),
+              )}
+              onChoiceChange={(field, condition) => {
+                const index = group.items.findIndex(
+                  (item) => editor.id(item) === choiceIds.get(field.key),
+                );
+                if (changeItem(index, condition)) {
+                  const nextIds = new Map(choiceIds);
+                  if (condition) nextIds.set(field.key, editor.id(condition));
+                  else nextIds.delete(field.key);
+                  setChoiceIds(nextIds);
+                }
+              }}
               onSelect={(condition) => {
                 closePicker();
                 changeItem(-1, condition);
@@ -331,8 +377,10 @@ export function FilterTreeSearch({
   onChange: (group: Group) => void;
 }) {
   const [editor] = useState(createFilterEditorState);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [previous, setPrevious] = useState<Group | undefined>();
   if ('group' in state && previous !== state.group) {
+    setValidationError(null);
     if (
       previous &&
       serializeFilterTree(previous) === serializeFilterTree(state.group)
@@ -358,14 +406,38 @@ export function FilterTreeSearch({
   }
   const { group } = state;
   return (
-    <FilterGroup
-      group={group}
-      fields={fields}
-      {...(categories ? { categories } : {})}
-      label={label}
-      remaining={maxFilterItems - countFilterItems(group)}
-      editor={editor}
-      onChange={onChange}
-    />
+    <>
+      {validationError && (
+        <p className={styles.error} role="alert">
+          {validationError}
+        </p>
+      )}
+      <FilterGroup
+        group={group}
+        fields={fields}
+        {...(categories ? { categories } : {})}
+        label={label}
+        remaining={maxFilterItems - countFilterItems(group)}
+        editor={editor}
+        onChange={(next) => {
+          const encoded = serializeFilterTree(next);
+          const validation = readFilterTree(
+            new URLSearchParams(encoded ? { filters: encoded } : {}),
+            fields,
+            label,
+          );
+          const error =
+            countFilterItems(next) > maxFilterItems
+              ? 'Filter limit reached'
+              : 'error' in validation
+                ? validation.error
+                : null;
+          setValidationError(error);
+          if (error) return false;
+          onChange(next);
+          return true;
+        }}
+      />
+    </>
   );
 }
