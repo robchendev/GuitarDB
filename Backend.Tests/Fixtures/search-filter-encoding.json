@@ -1,5 +1,44 @@
 [
   {
+    "encoded": "022E01207Nc001NcN801N808",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "brandId",
+          "value": {
+            "operator": "and",
+            "items": [{ "field": "brandId", "value": 7 }]
+          }
+        },
+        {
+          "operator": "and",
+          "fieldset": "materials",
+          "items": [
+            {
+              "operator": "and",
+              "fieldset": "topMaterial",
+              "items": [{ "field": "topMaterialId", "value": 8 }]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "012F00",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "brandId",
+          "comparison": "ne",
+          "value": { "operator": "and", "items": [] }
+        }
+      ]
+    }
+  },
+  {
     "encoded": "0120Oa",
     "tree": {
       "operator": "and",

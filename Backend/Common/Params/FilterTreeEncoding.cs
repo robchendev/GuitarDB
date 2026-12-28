@@ -20,7 +20,20 @@ internal static class FilterTreeEncoding
   private static readonly Dictionary<int, string> Fields = Config.Fields.ToDictionary(pair => pair.Value, pair => pair.Key);
   private static readonly Dictionary<int, string> Comparisons = Config.Comparisons.ToDictionary(pair => pair.Value, pair => pair.Key);
   private static readonly Dictionary<int, string> Traits = Config.Traits.ToDictionary(pair => pair.Value, pair => pair.Key);
+  private static readonly Dictionary<int, string> Fieldsets = Config.Fieldsets.ToDictionary(pair => pair.Value, pair => pair.Key);
   private static readonly UTF8Encoding Utf8 = new(false, true);
+
+  static FilterTreeEncoding()
+  {
+    if (Config.GroupMarkers.Values.Distinct().Count() != Config.GroupMarkers.Count
+      || Config.GroupMarkers.Values.Intersect(Config.Groups.Values).Any()
+      || Config.GroupMarkers.Values.Intersect(Config.Fields.Values).Any())
+      throw new InvalidOperationException("Filter group markers must be distinct from group codes and field IDs.");
+  }
+
+  internal static bool IsField(string field) => Config.Fields.ContainsKey(field);
+  internal static bool IsFieldset(string fieldset) => Config.Fieldsets.ContainsKey(fieldset);
+  internal static bool IsComparison(string comparison) => Config.Comparisons.ContainsKey(comparison);
 
   internal static FilterGroup? Decode(string encoded)
   {
@@ -49,7 +62,7 @@ internal static class FilterTreeEncoding
 
     internal FilterGroup Read()
     {
-      var group = Group(Integer(), 0);
+      var group = GroupNode(Integer(), 0);
       if (position != encoded.Length) throw new FormatException();
       return group;
     }
@@ -102,6 +115,15 @@ internal static class FilterTreeEncoding
       return Utf8.GetString(bytes);
     }
 
+    private FilterGroup GroupNode(long marker, int depth)
+    {
+      if (marker != Config.GroupMarkers["fieldset"])
+        return Group(marker, depth);
+      var id = Integer(int.MaxValue);
+      if (!Fieldsets.TryGetValue((int)id, out var fieldset)) throw new FormatException();
+      return Group(Integer(), depth) with { Fieldset = fieldset };
+    }
+
     private FilterGroup Group(long operation, int depth)
     {
       if (depth > FilterGroup.MaxGroupDepth) throw new FormatException();
@@ -112,15 +134,21 @@ internal static class FilterTreeEncoding
       {
         if (--remaining < 0) throw new FormatException();
         var id = Integer();
-        if (id == Config.Groups["and"] || id == Config.Groups["or"])
+        if (id == Config.Groups["and"] || id == Config.Groups["or"] || id == Config.GroupMarkers["fieldset"])
         {
-          nodes.Add(Group(id, depth + 1));
+          nodes.Add(GroupNode(id, depth + 1));
           continue;
         }
         if (id > int.MaxValue || !Fields.TryGetValue((int)id, out var field)) throw new FormatException();
         var header = Integer();
         if (!Comparisons.TryGetValue((int)(header % ComparisonCodeRadix), out var comparison)) throw new FormatException();
         var type = header / ComparisonCodeRadix;
+        if (type == Config.ValueTypes["scope"])
+        {
+          if (comparison is not ("eq" or "ne")) throw new FormatException();
+          nodes.Add(new FilterScope(field, Group(Integer(), depth + 1), comparison));
+          continue;
+        }
         JsonElement value;
         if (type == Config.ValueTypes["soundProfile"])
         {
@@ -173,8 +201,10 @@ internal static class FilterTreeEncoding
   private sealed record Configuration(
     string Alphabet,
     Dictionary<string, int> Groups,
+    Dictionary<string, int> GroupMarkers,
     Dictionary<string, int> Comparisons,
     Dictionary<string, int> ValueTypes,
     Dictionary<string, int> Fields,
+    Dictionary<string, int> Fieldsets,
     Dictionary<string, int> Traits);
 }

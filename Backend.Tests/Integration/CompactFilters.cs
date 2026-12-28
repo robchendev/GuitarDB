@@ -16,7 +16,9 @@ internal static class CompactFilters
   private static string Node(JsonElement node)
   {
     if (node.TryGetProperty("operator", out var operation))
-      return Integer(Id("groups", operation.GetString()!)) + Integer(node.GetProperty("items").GetArrayLength())
+      return (node.TryGetProperty("fieldset", out var fieldset)
+        ? Integer(Id("groupMarkers", "fieldset")) + Integer(Id("fieldsets", fieldset.GetString()!)) : "")
+        + Integer(Id("groups", operation.GetString()!)) + Integer(node.GetProperty("items").GetArrayLength())
         + string.Concat(node.GetProperty("items").EnumerateArray().Select(Node));
     var field = node.GetProperty("field").GetString()!;
     var value = node.GetProperty("value");
@@ -30,6 +32,11 @@ internal static class CompactFilters
         payload += Integer(Id("traits", trait.GetProperty("trait").GetString()!))
           + Integer((long)(trait.GetProperty("lower").GetDecimal() * 1000))
           + Integer((long)(trait.GetProperty("upper").GetDecimal() * 1000));
+    }
+    else if (value.ValueKind == JsonValueKind.Object)
+    {
+      type = "scope";
+      payload = Node(value);
     }
     else if (value.ValueKind is JsonValueKind.True or JsonValueKind.False)
     {

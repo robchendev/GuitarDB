@@ -1,8 +1,12 @@
 using System.Net;
+using System.Diagnostics;
 using System.Text.Json;
+using Backend.Common;
+using Backend.Common.Params;
 using Backend.Entities;
 using Backend.Entities.Catalog;
 using Backend.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Tests.Integration;
 
@@ -202,6 +206,98 @@ public sealed class StructuredTreeFilterTests : ApiTest
     Assert.Equal([complete.Id], await Matches(Group("and", Condition("guitarId", first.Id), Condition("guitarId", second.Id),
       Group("or", Condition("brandId", brand.Id), Condition("luthierId", luthier.Id))), "guitarists"));
     Assert.Equal(new[] { partial.Id, unknown.Id }.Order(), await Matches(Group("and", Condition("guitarId", second.Id, "ne")), "guitarists"));
+  }
+
+  [Fact]
+  public async Task Scoped_pickup_criteria_match_one_mount_and_support_hybrid_technologies_and_whole_scope_exclusion()
+  {
+    var hybrid = new Pickup { Name = "Hybrid", SensingTechnologies = [PickupSensingTechnology.Magnetic, PickupSensingTechnology.Piezo] };
+    var magnetic = new Pickup { Name = "Magnetic", SensingTechnologies = [PickupSensingTechnology.Magnetic] };
+    var piezo = new Pickup { Name = "Piezo", SensingTechnologies = [PickupSensingTechnology.Piezo] };
+    Guitar[] guitars =
+    [
+      new() { Name = "Same mount", GuitarType = GuitarType.SolidBodyElectric, Pickups = [
+        new() { Ordinal = 0, Pickup = hybrid, Position = PickupPosition.Bridge }] },
+      new() { Name = "Split mounts", GuitarType = GuitarType.SolidBodyElectric, Pickups = [
+        new() { Ordinal = 0, Pickup = magnetic, Position = PickupPosition.Bridge },
+        new() { Ordinal = 1, Pickup = piezo, Position = PickupPosition.Neck }] },
+      new() { Name = "Unknown product", GuitarType = GuitarType.Acoustic, Pickups = [
+        new() { Ordinal = 0, PickupText = "Unidentified", Position = PickupPosition.Bridge }] },
+      new() { Name = "Empty", GuitarType = GuitarType.Acoustic }
+    ];
+    await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
+    var criteria = Group("and", Condition("pickupPosition", (int)PickupPosition.Bridge),
+      Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Magnetic),
+      Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Piezo));
+    var scoped = Group("and", Condition("pickupId", criteria));
+    var clock = Stopwatch.StartNew();
+    Assert.Equal([guitars[0].Id], await Matches(scoped));
+    TestContext.Current.TestOutputHelper!.WriteLine($"Scoped API end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
+    clock.Restart();
+    Assert.Equal(new[] { guitars[0].Id, guitars[1].Id }.Order(), await Matches(criteria));
+    TestContext.Current.TestOutputHelper!.WriteLine($"Flat API end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
+    Assert.Equal(new[] { guitars[1].Id, guitars[2].Id, guitars[3].Id }.Order(),
+      await Matches(Group("and", Condition("pickupId", criteria, "ne"))));
+    Assert.Equal(new[] { guitars[0].Id, guitars[1].Id, guitars[2].Id }.Order(),
+      await Matches(Group("and", Condition("pickupId", Group("and")))));
+    Assert.Equal([guitars[3].Id], await Matches(Group("and", Condition("pickupId", Group("and"), "ne"))));
+    var nullablePosition = Group("and", Condition("pickupId", Group("and",
+      Condition("pickupPosition", (int)PickupPosition.Bridge), Condition("pickupId", hybrid.Id, "ne"))));
+    Assert.Equal(new[] { guitars[1].Id, guitars[2].Id }.Order(), await Matches(nullablePosition));
+    await InDatabase(async db =>
+    {
+      var parameters = new GuitarSearchParams { Filters = FilterGroup.Parse(CompactFilters.Encode(scoped), null) };
+      var query = FilterTreeQuery.ApplyScalarFilters(db, parameters, null);
+      TestContext.Current.TestOutputHelper!.WriteLine($"Scoped SQL:\n{query.ToQueryString()}");
+      clock.Restart();
+      await query.Select(guitar => guitar.Id).ToArrayAsync(Ct);
+      TestContext.Current.TestOutputHelper!.WriteLine($"Scoped EF end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
+      parameters.Filters = FilterGroup.Parse(CompactFilters.Encode(criteria), null);
+      query = FilterTreeQuery.ApplyScalarFilters(db, parameters, null);
+      TestContext.Current.TestOutputHelper!.WriteLine($"Flat SQL:\n{query.ToQueryString()}");
+      clock.Restart();
+      await query.Select(guitar => guitar.Id).ToArrayAsync(Ct);
+      TestContext.Current.TestOutputHelper!.WriteLine($"Flat EF end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
+    });
+  }
+
+  [Fact]
+  public async Task Nested_reference_scopes_and_material_fieldsets_filter_the_related_guitar_and_product()
+  {
+    var brand = new Brand { Name = "US brand", Country = new Country { Id = "US", Name = "United States" } };
+    var other = new Brand { Name = "Other brand" };
+    var material = new Material { Name = "Spruce" };
+    var grade = new MaterialConstructionGrade { Name = "Solid" };
+    var tuner = new TunerMachineHead { Name = "Matching tuner", Brand = brand };
+    var pickup = new Pickup { Name = "Matching pickup", Brand = brand };
+    Guitar[] guitars =
+    [
+      new() { Name = "Match", GuitarType = GuitarType.Acoustic, Brand = brand, TunerMachineHead = tuner,
+        TopMaterial = material, TopMaterialConstructionGrade = grade, Pickups = [new() { Ordinal = 0, Pickup = pickup }] },
+      new() { Name = "Missing grade", GuitarType = GuitarType.Acoustic, Brand = other, TopMaterial = material,
+        Pickups = [new() { Ordinal = 0, Pickup = new Pickup { Name = "Other", Brand = other } }] },
+      new() { Name = "Unknown", GuitarType = GuitarType.Acoustic }
+    ];
+    var guitarist = new Guitarist { Name = "Matching guitarist", Guitars = [new() { Guitar = guitars[0] }] };
+    var unknown = new Guitarist { Name = "No guitars" };
+    await InDatabase(async db => { db.Guitars.AddRange(guitars); db.Guitarists.AddRange(guitarist, unknown); await db.SaveChangesAsync(Ct); });
+    var materials = new { @operator = "and", fieldset = "materials", items = new object[] {
+      new { @operator = "and", fieldset = "topMaterial", items = new[] {
+        Condition("topMaterialId", material.Id), Condition("topMaterialConstructionGradeId", grade.Id) } } } };
+    var brandScope = Condition("brandId", Group("and", Condition("brandId", brand.Id), Condition("countryId", "US")));
+    Assert.Equal([guitars[0].Id], await Matches(Group("and", brandScope, materials)));
+    Assert.Equal([guitarist.Id], await Matches(Group("and",
+      Condition("guitarId", Group("and", Condition("guitarId", guitars[0].Id), brandScope, materials))), "guitarists"));
+    Assert.Equal([guitars[0].Id], await Matches(Group("and",
+      Condition("tunerMachineHeadId", Group("and", Condition("tunerMachineHeadId", tuner.Id), brandScope)))));
+    Assert.Equal([guitars[0].Id], await Matches(Group("and",
+      Condition("pickupBrandId", Group("and", Condition("countryId", "US"))))));
+    Assert.Equal([guitars[0].Id], await Matches(Group("and",
+      Condition("pickupId", Group("and", Condition("pickupBrandId", Group("and", Condition("brandId", brand.Id))))))));
+    Assert.Equal([pickup.Id], await Matches(Group("and", brandScope), "pickups"));
+    Assert.Equal([tuner.Id], await Matches(Group("and", brandScope), "tuner-machine-heads"));
+    Assert.Equal(new[] { guitars[1].Id, guitars[2].Id }.Order(), await Matches(Group("and",
+      Condition("brandId", Group("and", Condition("countryId", "US")), "ne"))));
   }
 
   [Theory]

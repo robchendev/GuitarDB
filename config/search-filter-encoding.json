@@ -1,6 +1,7 @@
 {
   "alphabet": "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-",
   "groups": { "and": 0, "or": 1 },
+  "groupMarkers": { "fieldset": 61 },
   "comparisons": { "eq": 0, "ne": 1, "gte": 2, "gt": 3, "lte": 4, "lt": 5 },
   "valueTypes": {
     "unsignedInteger": 0,
@@ -8,6 +9,7 @@
     "country": 2,
     "decimal": 3,
     "text": 4,
+    "scope": 5,
     "boolean": 6
   },
   "fields": {
@@ -70,6 +72,20 @@
     "tunerGearRatio": 58,
     "tunerMachineHeadId": 59,
     "weightGrams": 60
+  },
+  "fieldsets": {
+    "materials": 0,
+    "fingerboardMaterial": 24,
+    "neckMaterial": 36,
+    "topMaterial": 57,
+    "backMaterial": 14,
+    "sidesMaterial": 52,
+    "bridgeMaterial": 19,
+    "bindingMaterial": 15,
+    "saddleMaterial": 49,
+    "nutMaterial": 39,
+    "bridgePinMaterial": 20,
+    "bodyMaterial": 17
   },
   "traits": {
     "tone": 0,
