@@ -191,7 +191,7 @@ function SearchEditor({
     if (popup)
       (
         panel.current?.querySelector<HTMLElement>(
-          'input[type=search],input:not([type=hidden]),button[data-key]',
+          'input[type=search],input:not([type=hidden]),button[data-key],button[aria-checked="true"]',
         ) ?? panel.current
       )?.focus();
   }, [popup]);
@@ -206,6 +206,10 @@ function SearchEditor({
     if (popup) anchors.get(`${popup.view}:${popup.owner}`)?.focus();
     setPopup(null);
     setActionError(null);
+  }
+  function finishSelection(error: string | null) {
+    if (!error) close();
+    return error;
   }
   function open(
     owner: FilterEditorNode,
@@ -607,7 +611,9 @@ function SearchEditor({
           ]}
           selected={!node.excluded}
           onChange={(positive) =>
-            setActionError(update(node, { ...node, excluded: !positive }))
+            setActionError(
+              finishSelection(update(node, { ...node, excluded: !positive })),
+            )
           }
         />
       );
@@ -625,7 +631,9 @@ function SearchEditor({
           selected={node.comparison !== 'ne'}
           onChange={(positive) =>
             setActionError(
-              update(node, { ...node, comparison: positive ? 'eq' : 'ne' }),
+              finishSelection(
+                update(node, { ...node, comparison: positive ? 'eq' : 'ne' }),
+              ),
             )
           }
         />
@@ -682,8 +690,8 @@ function SearchEditor({
                 }
               : {}),
           }}
-          onChange={(selection) =>
-            update(node, {
+          onChange={(selection) => {
+            const error = update(node, {
               ...node,
               match: selection.excluded
                 ? 'ne'
@@ -694,8 +702,11 @@ function SearchEditor({
                 definition.valueType === 'boolean'
                   ? { field: node.field, value: selection.values[0] === true }
                   : fixedChoiceCondition(definition, selection),
-            })
-          }
+            });
+            return definition.valueType === 'boolean'
+              ? finishSelection(error)
+              : error;
+          }}
         />
       );
     }

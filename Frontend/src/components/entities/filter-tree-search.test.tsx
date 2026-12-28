@@ -495,13 +495,17 @@ it('creates a related scope beside quick fields and negates its complete child q
   await user.click(screen.getByRole('button', { name: 'Country' }));
   await user.click(screen.getByRole('checkbox', { name: 'United States' }));
   await user.keyboard('{Escape}');
-  await user.click(
-    within(screen.getByRole('group', { name: 'Brand' })).getByRole('button', {
-      name: 'Brand: Brand',
-    }),
-  );
+  const trigger = within(
+    screen.getByRole('group', { name: 'Brand' }),
+  ).getByRole('button', { name: 'Brand: Brand' });
+  await user.click(trigger);
   await user.click(screen.getByRole('radio', { name: "Doesn't have" }));
-  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
+  await user.click(trigger);
+  expect(screen.getByRole('radio', { name: "Doesn't have" })).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: "Doesn't have" }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   const expected: FilterGroup = {
     operator: 'and',
     items: [
@@ -626,6 +630,28 @@ it('keeps Material and Construction / Grade criteria attached to their selected 
       },
     ],
   });
+  for (const name of ['Materials', 'Top']) {
+    const trigger = within(screen.getByRole('group', { name })).getByRole(
+      'button',
+      { name: `${name}: ${name}` },
+    );
+    await user.click(trigger);
+    expect(screen.getByRole('radio', { name: 'Has' })).toHaveFocus();
+    await user.keyboard('{End}{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    expect(screen.getByRole('radio', { name: "Doesn't have" })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: "Doesn't have" }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }
+  const materials = currentTree().items[0] as FilterGroup;
+  expect(materials.excluded).toBe(true);
+  expect((materials.items[0] as FilterGroup).excluded).toBe(true);
+  expect((materials.items[0] as FilterGroup).items).toEqual([
+    { field: material.key, value: 1 },
+    { field: grade.key, value: 1 },
+  ]);
 });
 
 it('changes whole-part matching without changing leaf comparisons and restores the excluded branch', async () => {
@@ -1416,17 +1442,22 @@ it('uses definition-owned match phrases and restores the current boolean choice 
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
-  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
-  await user.click(
-    screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
-  );
+  await user.click(screen.getByRole('radio', { name: positive }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  const positiveTrigger = screen.getByRole('button', {
+    name: 'Locking tuners: Locking tuners',
+  });
+  expect(positiveTrigger).toHaveFocus();
+  await user.click(positiveTrigger);
   expect(screen.getByRole('radio', { name: positive })).toBeChecked();
-  await user.click(screen.getByRole('radio', { name: negative }));
-  await user.keyboard('{Escape}');
+  expect(screen.getByRole('radio', { name: positive })).toHaveFocus();
+  await user.keyboard('{ArrowDown}{Enter}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   const trigger = screen.getByRole('button', {
     name: 'Locking tuners: ≠ Locking tuners',
   });
   expect(trigger).toHaveTextContent('≠ Locking tuners');
+  expect(trigger).toHaveFocus();
   await user.click(trigger);
   expect(screen.getByRole('radio', { name: negative })).toBeChecked();
   expect(readHarness()).toEqual({

@@ -328,10 +328,6 @@
     background: transparent;
     text-align: start;
 
-    > strong {
-      flex: none;
-    }
-
     > span:last-child {
       min-inline-size: 0;
     }
