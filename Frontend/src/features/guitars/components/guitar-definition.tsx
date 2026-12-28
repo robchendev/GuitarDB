@@ -1,7 +1,3 @@
-import {
-  guitarFilterFields,
-  guitarFilterCategories,
-} from '../config/guitar-filters';
 import { Link } from 'react-router';
 
 import type { EntityDefinition, EntityField } from '@/types/entities';
@@ -285,8 +281,6 @@ export const guitarDefinition: EntityDefinition<
   diff: getGuitarDiffQueryOptions,
   history: getGuitarHistoryQueryOptions,
   useDirectory: useGuitars,
-  filterFields: guitarFilterFields,
-  filterCategories: guitarFilterCategories,
   entityId: (revision) => revision.guitarId,
   revisionContent: (revision) => guitarSchema.parse(revision),
   directoryFields: [

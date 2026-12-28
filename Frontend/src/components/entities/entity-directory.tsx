@@ -9,11 +9,7 @@ import {
   readFilterTree,
   serializeFilterTree,
 } from '@/lib/entities/filter-tree';
-import type {
-  FilterGroup,
-  FilterContext,
-  FilterContexts,
-} from '@/types/entity-filters';
+import type { FilterGroup, FilterTreeConfig } from '@/types/entity-filters';
 import type {
   EntityDefinition,
   EntityDiff,
@@ -36,21 +32,19 @@ export function EntityDirectoryPage<
   entity,
   management,
   toolbar,
-  context,
-  contexts,
+  filterConfig,
 }: {
   entity: EntityDefinition<T, R, D, DirectoryRecord>;
   management?: EntityManagement;
   toolbar?: ReactNode;
-  context?: FilterContext;
-  contexts?: FilterContexts;
+  filterConfig?: FilterTreeConfig;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
   const pagination = usePagination();
   const location = useLocation();
-  const fields = !management ? entity.filterFields : undefined;
+  const fields = !management ? filterConfig?.root.fields : undefined;
   const filterSource = JSON.stringify([
     entity.path,
     pagination.search.getAll('filters'),
@@ -67,8 +61,8 @@ export function EntityDirectoryPage<
       pagination.search,
       fields,
       entity.plural.toLowerCase(),
-      context,
-      contexts,
+      filterConfig?.root,
+      filterConfig?.contexts,
     );
   const filterGroup =
     filterState && 'group' in filterState ? filterState.group : undefined;
@@ -127,15 +121,10 @@ export function EntityDirectoryPage<
                 ? { onReset: () => pagination.update({ n: '' }, true) }
                 : {})}
             />
-            {fields && filterState && (
+            {filterConfig && filterState && (
               <FilterTreeSearch
                 state={draftGroup ? { group: draftGroup } : filterState}
-                fields={fields}
-                {...(context ? { context } : {})}
-                {...(contexts ? { contexts } : {})}
-                {...(entity.filterCategories
-                  ? { categories: entity.filterCategories }
-                  : {})}
+                config={filterConfig}
                 label={`${entity.label} filters`}
                 onChange={(group) => setDraft({ source: filterSource, group })}
               />

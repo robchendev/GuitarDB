@@ -6,6 +6,7 @@ import type {
   FilterCategory,
   FilterField,
   FilterGroup,
+  FilterTreeConfig,
 } from '@/types/entity-filters';
 import { queryClient } from '@/lib/react-query';
 import { serializeFilterTree } from '@/lib/entities/filter-tree';
@@ -22,15 +23,50 @@ import {
 } from '@/testing/fixtures';
 import { setCurrentUser } from '@/stores/session';
 import { renderRoute } from '@/testing/render';
-import { filterChoiceMatchLabels } from '@/config/filter-match-labels';
+import { filterMatching } from '@/config/filter-match-labels';
 import { EntityDetails } from '@/components/entities/entity-details';
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 
 import { guitarDefinition } from './guitar-definition';
+import {
+  guitarFilterCategories,
+  guitarFilterFields,
+} from '../config/guitar-filters';
 import { guitarMaterialFields } from '../constants/material-fields';
 import { guitarFieldLabels } from '../constants/field-labels';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
 import { useSaveReview } from '../api/save-review';
+
+function navigationCategories(
+  entries: readonly (FilterCategory | FilterField)[],
+): (FilterCategory | FilterField)[] {
+  return entries.map((entry) =>
+    'items' in entry
+      ? {
+          key: entry.key,
+          label: entry.label,
+          items: navigationCategories(entry.items),
+        }
+      : entry,
+  );
+}
+
+const guitarFilterConfig: FilterTreeConfig = {
+  root: {
+    label: 'guitars',
+    fields: guitarFilterFields,
+    categories: navigationCategories(guitarFilterCategories),
+    scopes: {},
+    fieldsets: {},
+  },
+  contexts: {},
+  matching: filterMatching,
+};
+
+const exclusionChoice = filterMatching.choices.find(
+  ({ value }) => value === 'ne',
+)!;
+const exclusionChoiceName = `${exclusionChoice.label}: ${exclusionChoice.description}`;
 
 function ContributionControl({ kind }: { kind: 'vote' | 'review' }) {
   const vote = useSaveSoundProfile(guitar.id, 1);
@@ -84,7 +120,10 @@ it.each(['vote', 'review'] as const)(
     });
     renderRoute(
       <>
-        <EntityDirectoryPage entity={guitarDefinition} />
+        <EntityDirectoryPage
+          entity={guitarDefinition}
+          filterConfig={guitarFilterConfig}
+        />
         <ContributionControl kind={kind} />
       </>,
       `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
@@ -123,7 +162,10 @@ describe('fixed-choice classification filters', () => {
       ),
     );
     const { router } = renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       '/guitars',
       '/guitars',
     );
@@ -145,8 +187,9 @@ describe('fixed-choice classification filters', () => {
     expect(picker.getByRole('checkbox', { name: 'Rosewood' })).toBeChecked();
     expect(picker.queryByText(/was not found/)).not.toBeInTheDocument();
     await user.click(
-      picker.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
+      picker.getByRole('button', { name: 'Fingerboard material mode' }),
     );
+    await user.click(picker.getByRole('radio', { name: exclusionChoiceName }));
     await user.click(screen.getByRole('button', { name: 'Search' }));
     const filters: FilterGroup = {
       operator: 'and',
@@ -175,8 +218,6 @@ describe('fixed-choice classification filters', () => {
   });
 
   it('restores and edits multiple country IDs without creating a duplicate quick filter', async () => {
-    const fields = guitarDefinition.filterFields;
-    if (!fields) throw new Error('Missing guitar filter fields.');
     const filters: FilterGroup = {
       operator: 'and',
       items: [
@@ -201,11 +242,15 @@ describe('fixed-choice classification filters', () => {
     );
     const { router } = renderRoute(
       <EntityDirectoryPage
-        entity={{
-          ...guitarDefinition,
-          filterFields: fields.map((field) =>
-            field.key === 'countryId' ? { ...field, quick: true } : field,
-          ),
+        entity={guitarDefinition}
+        filterConfig={{
+          ...guitarFilterConfig,
+          root: {
+            ...guitarFilterConfig.root,
+            fields: guitarFilterFields.map((field) =>
+              field.key === 'countryId' ? { ...field, quick: true } : field,
+            ),
+          },
         }}
       />,
       `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
@@ -249,7 +294,10 @@ describe('fixed-choice classification filters', () => {
       ),
     );
     const { router } = renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
       '/guitars',
     );
@@ -258,9 +306,11 @@ describe('fixed-choice classification filters', () => {
     ).toBeVisible();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Body shape: #999' }));
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Body shape #999 was not found.',
-    );
+    expect(
+      within(screen.getByRole('dialog', { name: 'Body shape' })).getByRole(
+        'status',
+      ),
+    ).toHaveTextContent('Body shape #999 was not found.');
     expect(
       requestFilters(new URLSearchParams(router.state.location.search)),
     ).toEqual(filters);
@@ -273,10 +323,13 @@ describe('fixed-choice classification filters', () => {
     ).toBe(false);
   });
 
-  it('keeps different fields independently editable within Add field', async () => {
+  it('keeps different fields independently editable across their panels', async () => {
     vi.mocked(fetch).mockResolvedValue(page([guitar]));
     const { router } = renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       '/guitars',
       '/guitars',
     );
@@ -285,24 +338,43 @@ describe('fixed-choice classification filters', () => {
     const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
     await user.click(picker.getByRole('button', { name: 'Body' }));
     await user.click(picker.getByRole('button', { name: 'Guitar type' }));
-    await user.click(
-      picker.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
-    );
+    await user.click(picker.getByRole('button', { name: 'Guitar type mode' }));
+    await user.click(picker.getByRole('radio', { name: exclusionChoiceName }));
     await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
-    await user.click(
-      picker.getByRole('button', { name: 'Back to previous field level' }),
+    await user.click(picker.getByRole('button', { name: 'Close Add field' }));
+    await user.click(screen.getByRole('button', { name: 'Add field' }));
+    const secondPicker = within(
+      screen.getByRole('dialog', { name: 'Add field' }),
     );
-    await user.click(picker.getByRole('button', { name: 'Body construction' }));
-    await user.click(picker.getByRole('checkbox', { name: 'Semi-hollow' }));
+    await user.click(secondPicker.getByRole('button', { name: 'Body' }));
     await user.click(
-      picker.getByRole('button', { name: 'Back to previous field level' }),
+      secondPicker.getByRole('button', { name: 'Body construction' }),
     );
-    await user.click(picker.getByRole('button', { name: 'Guitar type' }));
-    expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
+    await user.click(
+      secondPicker.getByRole('checkbox', { name: 'Semi-hollow' }),
+    );
+    await user.click(
+      secondPicker.getByRole('button', { name: 'Close Add field' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Guitar type: ≠ Acoustic' }),
+    );
+    const firstPicker = within(
+      screen.getByRole('dialog', { name: 'Guitar type' }),
+    );
     expect(
-      picker.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
+      firstPicker.getByRole('checkbox', { name: 'Acoustic' }),
     ).toBeChecked();
-    await user.click(picker.getByRole('checkbox', { name: 'Classical' }));
+    await user.click(
+      firstPicker.getByRole('button', { name: 'Guitar type mode' }),
+    );
+    expect(
+      firstPicker.getByRole('radio', { name: exclusionChoiceName }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await user.click(
+      firstPicker.getByRole('radio', { name: exclusionChoiceName }),
+    );
+    await user.click(firstPicker.getByRole('checkbox', { name: 'Classical' }));
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(
@@ -336,9 +408,7 @@ describe('fixed-choice classification filters', () => {
   ])(
     'edits and restores multiple %s choices and exclusion through search URLs',
     async (key, category) => {
-      const field = guitarDefinition.filterFields?.find(
-        (field) => field.key === key,
-      );
+      const field = guitarFilterFields.find((field) => field.key === key);
       if (!field) throw new Error('Missing classification field.');
       const choices =
         field.values ??
@@ -376,7 +446,10 @@ describe('fixed-choice classification filters', () => {
         );
       });
       const { router } = renderRoute(
-        <EntityDirectoryPage entity={guitarDefinition} />,
+        <EntityDirectoryPage
+          entity={guitarDefinition}
+          filterConfig={guitarFilterConfig}
+        />,
         '/guitars?n=model&p=2',
         '/guitars',
       );
@@ -394,7 +467,11 @@ describe('fixed-choice classification filters', () => {
       expect(picker.getByRole('checkbox', { name: first.name })).toBeChecked();
       expect(router.state.location.search).toBe('?n=model&p=2');
       await user.click(picker.getByRole('button', { name: 'Close Add field' }));
-      expect(add).toHaveFocus();
+      expect(
+        screen.getByRole('button', {
+          name: `${field.label}: ${field.label} (2)`,
+        }),
+      ).toHaveFocus();
       const included: FilterGroup = {
         operator: 'and',
         items: [
@@ -415,14 +492,13 @@ describe('fixed-choice classification filters', () => {
         name: `${field.label}: ${field.label} (2)`,
       });
       await user.click(trigger);
-      const popup = within(
-        screen.getByRole('dialog', { name: `${field.label} choices` }),
-      );
+      const popup = within(screen.getByRole('dialog', { name: field.label }));
       expect(popup.getByRole('checkbox', { name: first.name })).toBeChecked();
       expect(popup.getByRole('checkbox', { name: second.name })).toBeChecked();
       await user.click(
-        popup.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
+        popup.getByRole('button', { name: `${field.label} mode` }),
       );
+      await user.click(popup.getByRole('radio', { name: exclusionChoiceName }));
       expect(trigger).toHaveTextContent(`≠ ${field.label} (2)`);
       await user.keyboard('{Escape}');
       expect(trigger).toHaveFocus();
@@ -441,11 +517,17 @@ describe('fixed-choice classification filters', () => {
       await waitFor(() => expect(requests).toContainEqual(excluded));
       await user.click(trigger);
       const restored = within(
-        screen.getByRole('dialog', { name: `${field.label} choices` }),
+        screen.getByRole('dialog', { name: field.label }),
+      );
+      await user.click(
+        restored.getByRole('button', { name: `${field.label} mode` }),
       );
       expect(
-        restored.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
-      ).toBeChecked();
+        restored.getByRole('radio', { name: exclusionChoiceName }),
+      ).toHaveAttribute('aria-checked', 'true');
+      await user.click(
+        restored.getByRole('radio', { name: exclusionChoiceName }),
+      );
       await user.click(restored.getByRole('checkbox', { name: second.name }));
       expect(trigger).toHaveTextContent(`≠ ${first.name}`);
       await user.click(restored.getByRole('checkbox', { name: first.name }));
@@ -483,7 +565,10 @@ describe('fixed-choice classification filters', () => {
       return Promise.resolve(page([guitar]));
     });
     renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       '/guitars',
       '/guitars',
     );
@@ -547,7 +632,10 @@ describe('material filter picker', () => {
         throw new Error(`Unexpected request: ${url}`);
       });
       const { router } = renderRoute(
-        <EntityDirectoryPage entity={guitarDefinition} />,
+        <EntityDirectoryPage
+          entity={guitarDefinition}
+          filterConfig={guitarFilterConfig}
+        />,
         '/guitars?n=model&p=2',
         '/guitars',
       );
@@ -586,7 +674,11 @@ describe('material filter picker', () => {
       await user.click(
         within(dialog).getByRole('button', { name: 'Close Add field' }),
       );
-      expect(trigger).toHaveFocus();
+      expect(
+        screen.getByRole('button', {
+          name: `${guitarFieldLabels[key]}: ${selected.name}`,
+        }),
+      ).toHaveFocus();
       expect(router.state.location.search).toBe('?n=model&p=2');
       expect(
         screen.getByRole('link', { name: 'Initial guitar' }),
@@ -633,7 +725,10 @@ describe('material filter picker', () => {
         return Promise.resolve(page([guitar]));
       });
       renderRoute(
-        <EntityDirectoryPage entity={guitarDefinition} />,
+        <EntityDirectoryPage
+          entity={guitarDefinition}
+          filterConfig={guitarFilterConfig}
+        />,
         `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
         '/guitars',
       );
@@ -654,7 +749,7 @@ describe('material filter picker', () => {
   it.each([0, 24])(
     'navigates a %i-level configuration and saves only one condition',
     async (depth) => {
-      const field = guitarDefinition.filterFields?.find(
+      const field = guitarFilterFields.find(
         ({ key }) => key === 'backMaterialConstructionGradeId',
       );
       if (!field) throw new Error('Missing back construction / grade filter.');
@@ -676,10 +771,14 @@ describe('material filter picker', () => {
       );
       const { router } = renderRoute(
         <EntityDirectoryPage
-          entity={{
-            ...guitarDefinition,
-            filterFields: [field],
-            filterCategories: entries,
+          entity={guitarDefinition}
+          filterConfig={{
+            ...guitarFilterConfig,
+            root: {
+              ...guitarFilterConfig.root,
+              fields: [field],
+              categories: entries,
+            },
           }}
         />,
         '/guitars',
@@ -688,13 +787,34 @@ describe('material filter picker', () => {
       const user = userEvent.setup();
       const trigger = screen.getByRole('button', { name: 'Add field' });
       await user.click(trigger);
-      await user.keyboard('{ArrowDown}');
       for (let index = 1; index <= depth; index++) {
         const choice = within(screen.getByRole('dialog')).getByRole('button', {
           name: `Category ${index}`,
         });
         expect(choice).toHaveFocus();
         await user.keyboard('{Enter}');
+        await user.keyboard('{ArrowDown}');
+      }
+      if (depth > 0) {
+        expect(
+          within(screen.getByRole('navigation', { name: 'Field picker path' }))
+            .getAllByRole('button')
+            .map((button) => button.textContent),
+        ).toEqual([
+          'Back',
+          ...Array.from({ length: depth - 1 }, (_, i) => `Category ${i + 1}`),
+        ]);
+        await user.click(
+          within(screen.getByRole('dialog')).getByRole('button', {
+            name: 'Back to previous field level',
+          }),
+        );
+        const category = within(screen.getByRole('dialog')).getByRole(
+          'button',
+          { name: `Category ${depth}` },
+        );
+        expect(category).toHaveFocus();
+        await user.keyboard('{Enter}{ArrowDown}');
       }
       await user.click(
         within(screen.getByRole('dialog')).getByRole('button', {
@@ -706,31 +826,16 @@ describe('material filter picker', () => {
           name: 'Back construction / grade search',
         }),
       ).toHaveFocus();
-      expect(
-        within(screen.getByRole('navigation', { name: 'Field picker path' }))
-          .getAllByRole('button')
-          .map((button) => button.textContent),
-      ).toEqual([
-        'Back',
-        ...Array.from({ length: depth }, (_, i) => `Category ${i + 1}`),
-      ]);
-      await user.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
-          name: 'Back to previous field level',
-        }),
-      );
-      const leaf = within(screen.getByRole('dialog'))
-        .getAllByRole('button', {
-          name: 'Back',
-        })
-        .at(-1)!;
-      expect(leaf).toHaveFocus();
-      await user.keyboard('{Enter}AAA');
+      await user.keyboard('AAA');
       await user.click(
         await screen.findByRole('checkbox', { name: 'Solid AAA' }),
       );
       await user.click(screen.getByRole('button', { name: 'Close Add field' }));
-      expect(trigger).toHaveFocus();
+      expect(
+        screen.getByRole('button', {
+          name: 'Back construction / grade: Solid AAA',
+        }),
+      ).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(
         requestFilters(new URLSearchParams(router.state.location.search)),
@@ -772,7 +877,10 @@ describe('entity directory navigation', () => {
       );
     const user = userEvent.setup();
     const { router } = renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       '/guitars?p=1',
       '/guitars',
     );
@@ -834,7 +942,10 @@ describe('entity directory navigation', () => {
       });
       const user = userEvent.setup();
       const { router } = renderRoute(
-        <EntityDirectoryPage entity={guitarDefinition} />,
+        <EntityDirectoryPage
+          entity={guitarDefinition}
+          filterConfig={guitarFilterConfig}
+        />,
         '/guitars?p=1&s=5',
         '/guitars',
       );
@@ -913,7 +1024,10 @@ describe('entity directory navigation', () => {
     });
     const user = userEvent.setup();
     const { router } = renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       '/guitars?s=5&n=Stage',
       '/guitars',
       [
@@ -970,7 +1084,12 @@ describe('entity directory navigation', () => {
         { ...guitar, id: 8, name: 'Unassigned model' },
       ]),
     );
-    renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
+    renderRoute(
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
+    );
     const assigned = await screen.findByRole('row', {
       name: 'Assigned model Workshop Brand, Independent Builder 3',
     });
@@ -1013,7 +1132,12 @@ describe('entity directory navigation', () => {
     const withoutBrand: Partial<typeof guitar> = { ...guitar };
     delete withoutBrand.brand;
     vi.mocked(fetch).mockResolvedValue(page([withoutBrand]));
-    renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
+    renderRoute(
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'GuitarDB returned an unexpected response.',
     );
@@ -1053,7 +1177,10 @@ describe('entity directory navigation', () => {
     });
     const user = userEvent.setup();
     const { router } = renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       '/guitars?p=2&s=5&n=Original',
       '/guitars',
       [
@@ -1128,7 +1255,12 @@ describe('entity directory navigation', () => {
       .mocked(globalThis.fetch)
       .mockReturnValueOnce(pending.promise);
     const user = userEvent.setup();
-    renderRoute(<EntityDirectoryPage entity={guitarDefinition} />);
+    renderRoute(
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
+    );
     expect(screen.getByRole('status')).toHaveTextContent('Loading pages');
     pending.resolve(json('Search service unavailable', 503));
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -1144,7 +1276,10 @@ describe('entity directory navigation', () => {
 
   it('refuses oversized URL filters before requesting data', () => {
     renderRoute(
-      <EntityDirectoryPage entity={guitarDefinition} />,
+      <EntityDirectoryPage
+        entity={guitarDefinition}
+        filterConfig={guitarFilterConfig}
+      />,
       `/guitars?n=${'n'.repeat(101)}`,
     );
     expect(screen.getByRole('alert')).toHaveTextContent(

@@ -1,655 +1,871 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { MdClose } from 'react-icons/md';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { MdChevronRight, MdClose, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
+import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
 import { filterGroupLabels } from '@/config/filter-match-labels';
-import { booleanFilter } from './filter-options';
-import { fieldsetContext, isScopedFilter } from '@/lib/entities/scoped-filter';
-import {
-  countFilterItems,
-  maxFilterDepth,
-  maxFilterItems,
-  readFilterTree,
-  type FilterTreeState,
-  serializeFilterTree,
-} from '@/lib/entities/filter-tree';
+import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import {
   fixedChoiceCondition,
   readFixedChoices,
 } from '@/lib/entities/fixed-choice-filter';
+import { fieldsetContext } from '@/lib/entities/scoped-filter';
+import {
+  maxFilterDepth,
+  maxFilterItems,
+  readFilterTree,
+  serializeFilterTree,
+  type FilterTreeState,
+} from '@/lib/entities/filter-tree';
 import { isSoundProfileCondition } from '@/lib/sound-profile/filter';
 import type {
-  FilterField,
-  FilterCategory,
-  FilterGroup as Group,
   FilterContext,
-  FilterContexts,
+  FilterField,
+  FilterGroup,
+  FilterTreeConfig,
+  ScalarFilterCondition,
 } from '@/types/entity-filters';
 
-import { FilterLookup } from './filter-lookup';
-import { FilterFieldPicker } from './filter-field-picker';
-import styles from './filter-tree-search.module.css';
 import {
+  countEditorItems,
   createFilterEditorState,
-  type FilterEditorState,
+  editorDepth,
+  projectFilterGroup,
+  isScalarCondition,
+  type FilterEditorField,
+  type FilterEditorGroup,
+  type FilterEditorNode,
+  type FilterEditorScope,
 } from './filter-editor-state';
-import { SoundProfileFilterLookup } from './sound-profile-filter-lookup';
-import { FixedChoiceFilter } from './fixed-choice-filter';
-import { FilterSelect } from './filter-select';
+import { FilterFieldControl } from './filter-field-control';
+import {
+  FilterFieldPicker,
+  type FilterCreationFrame,
+  type FilterNavigation,
+} from './filter-field-picker';
+import { FilterLookup } from './filter-lookup';
+import { FilterMatchChoices } from './filter-match-choices';
 import { FilterNodeActions, type FilterActions } from './filter-node-actions';
+import { FilterSelect } from './filter-select';
+import { FixedChoiceFilter } from './fixed-choice-filter';
+import styles from './filter-tree-search.module.css';
 
-function FilterGroup({
-  group,
-  fields: parentFields,
-  categories: parentCategories,
-  label: parentLabel,
-  remaining,
-  depth = 0,
+type Popup = {
+  owner: string;
+  view: 'add' | 'field';
+  creation: boolean;
+  navigation?: { owner: string; path: readonly FilterNavigation[] };
+};
+type Location = {
+  node: FilterEditorNode;
+  parent: FilterEditorGroup | null;
+  context: FilterContext;
+  depth: number;
+  definition?: FilterField;
+};
+
+function SearchEditor({
+  group: source,
+  config,
+  label,
   onChange,
-  onRemove,
-  editor,
-  context: parentContext,
-  contexts,
-  header,
-  implicit: named = false,
-  onLift,
-  nodeActions,
 }: {
-  group: Group;
-  fields: readonly FilterField[];
-  categories?: readonly (FilterCategory | FilterField)[];
+  group: FilterGroup;
+  config: FilterTreeConfig;
   label: string;
-  remaining: number;
-  depth?: number;
-  onChange: (group: Group, popup?: boolean) => string | null;
-  onRemove?: () => void;
-  editor: FilterEditorState;
-  context?: FilterContext;
-  contexts?: FilterContexts;
-  header?: ReactNode;
-  implicit?: boolean;
-  onLift?: (index: number) => string | null;
-  nodeActions?: FilterActions;
+  onChange: (group: FilterGroup) => void;
 }) {
-  const fieldset = group.fieldset
-    ? fieldsetContext(parentContext, group.fieldset)
-    : undefined;
-  const fieldsetDefinition = group.fieldset
-    ? parentContext?.fieldsets[group.fieldset]
-    : undefined;
-  const context = fieldset ?? parentContext;
-  const fields = fieldset?.fields ?? parentFields;
-  const categories = fieldset ? fieldset.categories : parentCategories;
-  const label = fieldset?.label ?? parentLabel;
-  const fieldsetField = useMemo(
-    () =>
-      group.fieldset && fieldsetDefinition
-        ? booleanFilter(group.fieldset, label, fieldsetDefinition.matchLabels)
-        : undefined,
-    [group.fieldset, label, fieldsetDefinition],
+  const [editor] = useState(createFilterEditorState);
+  const [root, setRoot] = useState(() =>
+    editor.read(source, config.root, config.contexts),
   );
-  const implicit = named || !!fieldset;
-  const add = useRef<HTMLButtonElement>(null);
-  const operatorControl = useRef<HTMLSelectElement>(null);
-  const subgroupToFocus = useRef<number | null>(null);
-  const nodeToFocus = useRef<number | null>(null);
+  const [previous, setPrevious] = useState(source);
+  const [popup, setPopup] = useState<Popup | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [choiceIds, setChoiceIds] = useState(new Map<string, string>());
-  const canAddGroup = depth < maxFilterDepth && remaining > 0;
-  const focusGroupControl = useCallback(
-    (adding = false) => {
-      const enabledAdd = remaining > (adding ? 1 : 0);
-      (enabledAdd ? add.current : operatorControl.current)?.focus();
-    },
-    [remaining],
-  );
-  const closePicker = useCallback(() => {
-    setAdding(false);
-    setChoiceIds(new Map());
-  }, [setAdding, setChoiceIds]);
-
-  const quickFilters =
-    depth === 0
-      ? fields
-          .filter(({ quick }) => quick)
-          .map((definition) => ({
-            definition,
-            index: group.items.findIndex(
-              (item) =>
-                readFixedChoices(item, definition) ||
-                ('field' in item &&
-                  !isScopedFilter(item) &&
-                  item.field === definition.key),
-            ),
-          }))
-      : [];
-  const quickIndices = new Set(quickFilters.map(({ index }) => index));
-
-  function changeItem(
-    index: number,
-    item: Group['items'][number] | null,
-    popup = false,
+  const { anchors } = editor;
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  if (previous !== source) {
+    setPrevious(source);
+    if (
+      serializeFilterTree(projectFilterGroup(root)) !==
+      serializeFilterTree(source)
+    ) {
+      setRoot(editor.read(source, config.root, config.contexts));
+      setPopup(null);
+    }
+  }
+  const locations = new Map<string, Location>();
+  function index(
+    node: FilterEditorNode,
+    parent: FilterEditorGroup | null,
+    context: FilterContext,
+    depth: number,
   ) {
-    const items = [...group.items];
-    if (index < 0) {
-      if (item === null) return null;
-      if (
-        remaining === 1 &&
-        !fields.some((field) => readFixedChoices(item, field))
-      )
-        focusGroupControl(true);
-      items.push(item);
-    } else if (item === null) {
-      const previous = items[index];
-      if (previous) editor.remove(previous);
-      items.splice(index, 1);
-    } else {
-      const previous = items[index];
-      if (previous) {
-        if (!('operator' in item && item.items.includes(previous)))
-          editor.inherit(previous, item);
-      }
-      items[index] = item;
+    const definition =
+      node.kind !== 'group'
+        ? context.fields.find((field) => field.key === node.field)
+        : undefined;
+    locations.set(editor.id(node), {
+      node,
+      parent,
+      context,
+      depth,
+      ...(definition ? { definition } : {}),
+    });
+    if (node.kind === 'scope') {
+      const scope = context.scopes[node.field];
+      const target = scope && config.contexts[scope.context];
+      if (!target) throw new Error('Unsupported related filter context.');
+      index(node.value, null, target, depth);
+    } else if (node.kind === 'group') {
+      const current = node.fieldset
+        ? fieldsetContext(context, node.fieldset)
+        : context;
+      node.items.forEach((child) => index(child, node, current, depth + 1));
     }
-    const next = { ...group, items };
-    editor.inherit(group, next);
-    return onChange(next, popup);
   }
+  index(root, null, config.root, 0);
+  const active = popup ? locations.get(popup.owner) : undefined;
+  const activeGroup = active?.node.kind === 'group' ? active.node : undefined;
+  const navigation = popup?.navigation;
+  const ownerLabel =
+    active?.node.kind === 'group' && active.node.fieldset
+      ? active.context.fieldsets[active.node.fieldset]?.label
+      : active?.definition?.label;
+  const profile = active?.definition?.valueType === 'soundProfile';
+  useLayoutEffect(() => {
+    if (!popup || !panel.current) return;
+    const viewport = window.visualViewport;
+    const position = () => {
+      const anchor = anchors.get(`${popup.view}:${popup.owner}`);
+      const element = panel.current;
+      if (!anchor || !element) return;
+      const rect = anchor.getBoundingClientRect();
+      const top = viewport?.offsetTop ?? 0;
+      const height = viewport?.height ?? window.innerHeight;
+      const inset = Number.parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      );
+      element.style.setProperty('--picker-viewport-top', `${top}px`);
+      element.style.setProperty('--picker-viewport-height', `${height}px`);
+      const above = rect.top - top,
+        below = top + height - rect.bottom;
+      const useAbove = above > below;
+      const space = Math.max(above, below) - inset;
+      element.style.setProperty(
+        '--picker-panel-space',
+        `${Math.max(0, space)}px`,
+      );
+      element.style.setProperty(
+        '--popup-left',
+        `${Math.max(inset, Math.min(rect.left, window.innerWidth - element.offsetWidth - inset))}px`,
+      );
+      element.style.setProperty(
+        '--popup-top',
+        `${Math.max(
+          top + inset,
+          Math.min(
+            useAbove ? rect.top - element.offsetHeight - 4 : rect.bottom + 4,
+            top + height - element.offsetHeight - inset,
+          ),
+        )}px`,
+      );
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(panel.current);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+    };
+  }, [popup, root, profile, anchors]);
+  useLayoutEffect(() => {
+    if (popup)
+      (
+        panel.current?.querySelector<HTMLElement>(
+          'input[type=search],input:not([type=hidden]),button[data-key]',
+        ) ?? panel.current
+      )?.focus();
+  }, [popup]);
 
-  function lookup(
-    definition: FilterField,
-    index: number,
-    key: string | number,
-    quick = false,
+  function anchor(id: string) {
+    return (element: HTMLElement | null) => {
+      if (element) anchors.set(id, element);
+      else anchors.delete(id);
+    };
+  }
+  function close() {
+    if (popup) anchors.get(`${popup.view}:${popup.owner}`)?.focus();
+    setPopup(null);
+    setActionError(null);
+  }
+  function open(
+    owner: FilterEditorNode,
+    view: Popup['view'],
+    creation = false,
   ) {
-    const item = group.items[index];
-    const choices = item
-      ? readFixedChoices(item, definition)
-      : definition.fixedChoices
-        ? { values: [], excluded: false }
-        : undefined;
-    const profile =
-      item && 'field' in item && isSoundProfileCondition(item)
-        ? item
-        : undefined;
-    const scalar =
-      item &&
-      'field' in item &&
-      !isSoundProfileCondition(item) &&
-      !isScopedFilter(item)
-        ? item
-        : undefined;
-    const operations = item ? actionsFor(index) : undefined;
-    const actionProps = operations ? { actions: operations } : {};
-    const control = choices ? (
-      <FixedChoiceFilter
-        definition={definition}
-        selection={choices}
-        {...actionProps}
-        onChange={(selection) => {
-          const next = fixedChoiceCondition(definition, selection);
-          if (!next) focusGroupControl();
-          return changeItem(index, next, true);
-        }}
-      />
-    ) : definition.valueType === 'boolean' ? (
-      <FixedChoiceFilter
-        definition={definition}
-        {...actionProps}
-        selection={{ values: scalar ? [scalar.value] : [], excluded: false }}
-        onChange={(selection) => {
-          const value = selection.values[0];
-          if (value === undefined && !quick) focusGroupControl();
-          return changeItem(
-            index,
-            value === undefined ? null : { field: definition.key, value },
-            true,
-          );
-        }}
-      />
-    ) : profile ? (
-      <SoundProfileFilterLookup
-        definition={definition}
-        condition={profile}
-        editor={editor}
-        {...actionProps}
-        onChange={(next) => changeItem(index, next, true)}
-      />
-    ) : (
-      <FilterLookup
-        definition={definition}
-        {...actionProps}
-        value={scalar?.value ?? null}
-        comparison={scalar?.comparison ?? 'eq'}
-        onChange={(value, comparison) => {
-          if (value === null && !quick) focusGroupControl();
-          const operation = comparison ?? scalar?.comparison;
-          return changeItem(
-            index,
-            value === null
-              ? null
-              : {
-                  field: definition.key,
-                  value,
-                  ...(operation ? { comparison: operation } : {}),
-                },
-            true,
-          );
-        }}
-      />
+    const id = editor.id(owner);
+    if (
+      popup &&
+      ((popup.owner === id && popup.view === view) ||
+        (popup.navigation?.owner === id && view === 'add'))
+    ) {
+      panel.current?.focus();
+      return;
+    }
+    setActionError(null);
+    setPopup({ owner: id, view, creation });
+  }
+  function replace(
+    group: FilterEditorGroup,
+    target: FilterEditorNode,
+    next: FilterEditorNode | null,
+  ): FilterEditorGroup {
+    const result = {
+      ...group,
+      items: group.items.flatMap<FilterEditorNode>((node) => {
+        if (node === target) return next ? [next] : [];
+        if (node.kind === 'group') return [replace(node, target, next)];
+        if (node.kind === 'scope') {
+          const result = { ...node, value: replace(node.value, target, next) };
+          editor.inherit(node, result);
+          return [result];
+        }
+        return [node];
+      }),
+    };
+    editor.inherit(group, result);
+    return result;
+  }
+  function commit(next: FilterEditorGroup) {
+    const projected = projectFilterGroup(next);
+    if (countEditorItems(next) > maxFilterItems) return 'Filter limit reached';
+    if (editorDepth(next) > maxFilterDepth)
+      return 'The filters in this URL are invalid.';
+    const encoded = serializeFilterTree(projected);
+    const validation = readFilterTree(
+      new URLSearchParams(encoded ? { filters: encoded } : {}),
+      config.root.fields,
+      label,
+      config.root,
+      config.contexts,
     );
-    return (
-      <div
-        key={key}
-        className={`${styles.branch} ${styles.conditionRow}`}
-        ref={(branch) => focusNode(branch, index)}
-      >
-        {control}
-      </div>
+    if ('error' in validation) return validation.error;
+    setRoot(next);
+    if (
+      serializeFilterTree(projected) !==
+      serializeFilterTree(projectFilterGroup(root))
+    )
+      onChange(projected);
+    return null;
+  }
+  function update(node: FilterEditorNode, next: FilterEditorNode) {
+    editor.inherit(node, next);
+    return commit(
+      node === root && next.kind === 'group' ? next : replace(root, node, next),
     );
   }
-
-  function focusNode(branch: HTMLDivElement | null, index: number) {
-    if (branch && nodeToFocus.current === index) {
-      branch.querySelector<HTMLElement>('button,input,select')?.focus();
-      nodeToFocus.current = null;
-    }
+  function changeField(
+    node: FilterEditorField,
+    condition: FilterGroup['items'][number] | null,
+  ) {
+    return update(node, { ...node, condition });
   }
-
-  function liftItem(wrapperIndex: number, childIndex: number) {
-    const wrapper = group.items[wrapperIndex];
-    if (!wrapper || !('operator' in wrapper) || wrapper.fieldset)
-      throw new Error('Unsupported filter wrapper.');
-    const child = wrapper.items[childIndex];
-    if (!child) throw new Error('Missing wrapped filter.');
-    const items = [...group.items];
-    if (wrapper.items.length === 1) items.splice(wrapperIndex, 1, child);
-    else {
-      const nextWrapper = {
-        ...wrapper,
-        items: wrapper.items.filter((_, index) => index !== childIndex),
-      };
-      editor.inherit(wrapper, nextWrapper);
-      items.splice(wrapperIndex, 1, nextWrapper, child);
-    }
-    const next = { ...group, items };
-    editor.inherit(group, next);
-    const error = onChange(next, true);
+  function remove(node: FilterEditorNode) {
+    const location = locations.get(editor.id(node));
+    const parent = location?.parent;
+    if (!parent) return null;
+    const error =
+      node.kind === 'field' && node.quick
+        ? changeField(node, null)
+        : commit(replace(root, node, null));
     if (!error) {
-      if (wrapper.items.length === 1) editor.forget(wrapper);
-      nodeToFocus.current = wrapperIndex + (wrapper.items.length === 1 ? 0 : 1);
+      if (!(node.kind === 'field' && node.quick)) editor.remove(node);
+      setPopup(null);
+      queueMicrotask(() =>
+        anchors
+          .get(
+            node.kind === 'field' && node.quick
+              ? `field:${editor.id(node)}`
+              : `add:${editor.id(parent)}`,
+          )
+          ?.focus(),
+      );
     }
     return error;
   }
-
-  function actionsFor(index: number): FilterActions {
+  function operations(node: FilterEditorNode): FilterActions {
+    const location = locations.get(editor.id(node));
+    const parent = location?.parent;
+    const wrapperLocation = parent && locations.get(editor.id(parent));
+    const outer = wrapperLocation?.parent;
     return {
-      canWrap: canAddGroup,
-      remove: () => {
-        const error = changeItem(index, null, true);
-        if (!error) queueMicrotask(() => add.current?.focus());
-        return error;
-      },
+      canWrap: !!parent && countEditorItems(root) < maxFilterItems,
+      remove: () => remove(node),
       wrap: () => {
-        const item = group.items[index];
-        if (!item) throw new Error('Missing filter to group.');
-        const error = changeItem(
-          index,
-          { operator: group.operator === 'and' ? 'or' : 'and', items: [item] },
-          true,
-        );
-        if (!error) subgroupToFocus.current = index;
+        if (!parent) return null;
+        const wrapper: FilterEditorGroup = {
+          kind: 'group',
+          operator: parent.operator === 'and' ? 'or' : 'and',
+          items: [node],
+        };
+        const error = commit(replace(root, node, wrapper));
+        if (!error) {
+          close();
+          queueMicrotask(() =>
+            anchors.get(`operator:${editor.id(wrapper)}`)?.focus(),
+          );
+        }
         return error;
       },
-      ...(onLift ? { unwrap: () => onLift(index) } : {}),
+      ...(parent && parent !== root && !parent.fieldset && outer
+        ? {
+            unwrap: () => {
+              const index = outer.items.indexOf(parent);
+              const items = [...outer.items];
+              if (parent.items.length === 1) items.splice(index, 1, node);
+              else {
+                const remaining = {
+                  ...parent,
+                  items: parent.items.filter((child) => child !== node),
+                };
+                editor.inherit(parent, remaining);
+                items.splice(index, 1, remaining, node);
+              }
+              const error = update(outer, { ...outer, items });
+              if (!error) {
+                if (parent.items.length === 1) editor.forget(parent);
+                close();
+                queueMicrotask(() =>
+                  anchors.get(`field:${editor.id(node)}`)?.focus(),
+                );
+              }
+              return error;
+            },
+          }
+        : {}),
     };
   }
-
-  const operatorSelect = (
-    <FilterSelect
-      ref={operatorControl}
-      className={styles.operator}
-      aria-label="Group operator"
-      value={group.operator}
-      onChange={(event) => {
-        const operator = event.currentTarget.value;
-        if (operator === 'and' || operator === 'or') {
-          const next: Group = { ...group, operator };
-          editor.inherit(group, next);
-          onChange(next);
+  function create(
+    group: FilterEditorGroup,
+    frames: readonly FilterCreationFrame[],
+    field?: FilterField,
+    path: readonly FilterNavigation[] = [],
+  ) {
+    const leaf: FilterEditorNode = field
+      ? {
+          kind: 'field',
+          field: field.key,
+          condition:
+            field.valueType === 'boolean'
+              ? { field: field.key, value: true }
+              : null,
         }
-      }}
-    >
-      <option value="and">{filterGroupLabels.and}</option>
-      <option value="or">{filterGroupLabels.or}</option>
-    </FilterSelect>
-  );
+      : { kind: 'group', operator: 'and', items: [] };
+    let node: FilterEditorNode = leaf;
+    for (const frame of [...frames].reverse()) {
+      node =
+        frame.kind === 'fieldset'
+          ? {
+              kind: 'group',
+              operator: 'and',
+              fieldset: frame.key,
+              items: [node],
+            }
+          : {
+              kind: 'scope',
+              field: frame.key,
+              value: { kind: 'group', operator: 'and', items: [node] },
+            };
+    }
+    const error = update(group, { ...group, items: [...group.items, node] });
+    if (!error) {
+      if (field)
+        setPopup({
+          owner: editor.id(leaf),
+          view: 'field',
+          creation: true,
+          navigation: { owner: editor.id(group), path },
+        });
+      else setPopup({ owner: editor.id(leaf), view: 'add', creation: true });
+    }
+    return error;
+  }
+  function contextButton(
+    node: FilterEditorGroup | FilterEditorScope,
+    caption: string,
+    negated: boolean,
+  ) {
+    return (
+      <button
+        ref={anchor(`field:${editor.id(node)}`)}
+        type="button"
+        className={`${actions.secondary} ${styles.trigger}`}
+        aria-label={`${caption}: ${negated ? '≠ ' : ''}${caption}`}
+        aria-haspopup="dialog"
+        aria-expanded={popup?.owner === editor.id(node)}
+        onClick={() => open(node, 'field')}
+      >
+        <span>{negated ? `≠ ${caption}` : caption}</span>
+        <MdExpandMore className={styles.chevron} aria-hidden="true" />
+      </button>
+    );
+  }
+  function renderGroup(
+    group: FilterEditorGroup,
+    context: FilterContext,
+    header?: React.ReactNode,
+    named?: string,
+  ): React.ReactNode {
+    const id = editor.id(group);
+    const fieldset = group.fieldset && context.fieldsets[group.fieldset];
+    const current = group.fieldset
+      ? fieldsetContext(context, group.fieldset)
+      : context;
+    const nested = group.items.some((node) => node.kind !== 'field');
+    const implicit = !!fieldset || named;
+    const operator = (!implicit || group.items.length > 1) && (
+      <FilterSelect
+        ref={anchor(`operator:${id}`)}
+        className={styles.operator}
+        aria-label="Group operator"
+        value={group.operator}
+        onChange={(event) => {
+          const operator = event.currentTarget.value;
+          if (operator === 'and' || operator === 'or')
+            setActionError(update(group, { ...group, operator }));
+        }}
+      >
+        <option value="and">{filterGroupLabels.and}</option>
+        <option value="or">{filterGroupLabels.or}</option>
+      </FilterSelect>
+    );
+    const activeAdd =
+      (popup?.view === 'add' && popup.owner === id) ||
+      popup?.navigation?.owner === id;
+    const add = (
+      <button
+        ref={anchor(`add:${id}`)}
+        type="button"
+        className={`${actions.secondary} ${styles.add} ${styles.trigger}`}
+        aria-label="Add field"
+        aria-haspopup="dialog"
+        aria-expanded={activeAdd}
+        disabled={countEditorItems(root) >= maxFilterItems && !activeAdd}
+        title={
+          countEditorItems(root) >= maxFilterItems
+            ? 'Filter limit reached'
+            : 'Add field'
+        }
+        onClick={() => open(group, 'add', true)}
+      >
+        +
+      </button>
+    );
+    const displayItems =
+      group === root
+        ? [
+            ...group.items.filter(
+              (node) => node.kind === 'field' && node.quick,
+            ),
+            ...group.items.filter(
+              (node) => node.kind !== 'field' || !node.quick,
+            ),
+          ]
+        : group.items;
+    const children = displayItems.map((node) => (
+      <div key={editor.id(node)} className={styles.criterion}>
+        {renderNode(node, current)}
+      </div>
+    ));
+    return (
+      <div
+        className={`${styles.group}${nested ? '' : ` ${styles.inlineGroup}`}`}
+        role="group"
+        aria-label={
+          group === root
+            ? label
+            : fieldset
+              ? fieldset.label
+              : (named ?? 'Filter subgroup')
+        }
+      >
+        <div className={styles.groupHeader}>
+          {header ??
+            (fieldset && (
+              <div className={styles.contextHeader}>
+                {contextButton(group, fieldset.label, !!group.excluded)}
+                <FilterNodeActions
+                  label={fieldset.label}
+                  actions={operations(group)}
+                  onResult={setActionError}
+                />
+              </div>
+            ))}
+          {operator}
+        </div>
+        {nested ? (
+          <div className={styles.branches}>
+            {children.map((child, index) => (
+              <div
+                className={styles.branch}
+                key={editor.id(displayItems[index]!)}
+              >
+                {child}
+              </div>
+            ))}
+            <div className={`${styles.branch} ${styles.branchActions}`}>
+              {add}
+              {group !== root && !fieldset && !named && (
+                <button
+                  type="button"
+                  className={`${actions.secondary} ${styles.clear}`}
+                  aria-label="Remove group"
+                  onClick={() => remove(group)}
+                >
+                  <MdClose aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className={styles.inlineCriteria}>
+            {children.slice(0, -1)}
+            <div className={styles.inlineTail}>
+              {children.at(-1)}
+              <div className={styles.trailingAdd}>
+                {add}
+                {group !== root && !fieldset && !named && (
+                  <button
+                    type="button"
+                    className={`${actions.secondary} ${styles.clear}`}
+                    aria-label="Remove group"
+                    onClick={() => remove(group)}
+                  >
+                    <MdClose aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+  function renderNode(
+    node: FilterEditorNode,
+    context: FilterContext,
+  ): React.ReactNode {
+    if (node.kind === 'group') return renderGroup(node, context);
+    const field = context.fields.find((field) => field.key === node.field);
+    if (!field) throw new Error('Unsupported filter field.');
+    if (node.kind === 'scope') {
+      const scope = context.scopes[node.field];
+      const target = scope && config.contexts[scope.context];
+      if (!target) throw new Error('Unsupported related filter context.');
+      return renderGroup(
+        node.value,
+        target,
+        contextButton(node, field.label, node.comparison === 'ne'),
+        field.label,
+      );
+    }
+    return (
+      <FilterFieldControl
+        definition={field}
+        condition={node.condition}
+        comparison={node.comparison ?? 'eq'}
+        excluded={node.match === 'ne'}
+        removable={!node.quick || node.condition !== null}
+        open={popup?.owner === editor.id(node)}
+        anchor={anchor(`field:${editor.id(node)}`)}
+        onOpen={() => open(node, 'field')}
+        onRemove={() => remove(node)}
+      />
+    );
+  }
+  function renderField(location: Location) {
+    const { node, definition } = location;
+    if (node.kind === 'group') {
+      const labels =
+        node.fieldset && location.context.fieldsets[node.fieldset]?.matchLabels;
+      if (!labels) throw new Error('Missing fieldset match labels.');
+      return (
+        <FilterMatchChoices
+          label={`${ownerLabel} condition`}
+          choices={[
+            { value: true, label: labels.positive },
+            { value: false, label: labels.negative },
+          ]}
+          selected={!node.excluded}
+          onChange={(positive) =>
+            setActionError(update(node, { ...node, excluded: !positive }))
+          }
+        />
+      );
+    }
+    if (node.kind === 'scope') {
+      const labels = location.context.scopes[node.field]?.matchLabels;
+      if (!labels) throw new Error('Missing related match labels.');
+      return (
+        <FilterMatchChoices
+          label={`${ownerLabel} condition`}
+          choices={[
+            { value: true, label: labels.positive },
+            { value: false, label: labels.negative },
+          ]}
+          selected={node.comparison !== 'ne'}
+          onChange={(positive) =>
+            setActionError(
+              update(node, { ...node, comparison: positive ? 'eq' : 'ne' }),
+            )
+          }
+        />
+      );
+    }
+    if (!definition) throw new Error('Missing field definition.');
+    if (definition.valueType === 'soundProfile') {
+      const filter =
+        node.condition &&
+        'field' in node.condition &&
+        isSoundProfileCondition(node.condition)
+          ? node.condition.value
+          : undefined;
+      return (
+        <SoundProfileFilterEditor
+          drafts={editor.drafts}
+          draftKey={editor.id(node)}
+          {...(filter ? { filter } : {})}
+          onApply={(value) => {
+            const error = changeField(node, { field: 'soundProfile', value });
+            if (!error && !popup?.creation) close();
+            return error;
+          }}
+        />
+      );
+    }
+    if (definition.fixedChoices || definition.valueType === 'boolean') {
+      const selection = node.condition
+        ? readFixedChoices(node.condition, definition)
+        : undefined;
+      const boolean =
+        definition.valueType === 'boolean' &&
+        node.condition &&
+        'field' in node.condition &&
+        typeof node.condition.value === 'boolean'
+          ? node.condition.value
+          : undefined;
+      const current = selection ?? {
+        values: boolean === undefined ? [] : [boolean],
+        excluded: false,
+      };
+      return (
+        <FixedChoiceFilter
+          definition={definition}
+          matching={config.matching}
+          selection={{
+            ...current,
+            ...(node.match
+              ? {
+                  excluded: node.match === 'ne',
+                  ...(definition.valueType === 'enumSet'
+                    ? { operator: node.match === 'and' ? 'and' : 'or' }
+                    : {}),
+                }
+              : {}),
+          }}
+          onChange={(selection) =>
+            update(node, {
+              ...node,
+              match: selection.excluded
+                ? 'ne'
+                : selection.operator === 'and'
+                  ? 'and'
+                  : 'eq',
+              condition:
+                definition.valueType === 'boolean'
+                  ? { field: node.field, value: selection.values[0] === true }
+                  : fixedChoiceCondition(definition, selection),
+            })
+          }
+        />
+      );
+    }
+    const condition: ScalarFilterCondition | null =
+      node.condition && isScalarCondition(node.condition)
+        ? node.condition
+        : null;
+    return (
+      <FilterLookup
+        definition={definition}
+        condition={condition}
+        comparison={node.comparison ?? condition?.comparison ?? 'eq'}
+        onComparison={(comparison) =>
+          update(node, {
+            ...node,
+            comparison,
+            condition: condition ? { ...condition, comparison } : null,
+          })
+        }
+        matching={config.matching}
+        labelledBy={titleId}
+        onChange={(condition) => changeField(node, condition)}
+        onApply={() => {
+          if (!popup?.creation) close();
+        }}
+      />
+    );
+  }
   return (
-    <div
-      className={styles.group}
-      data-empty-subgroup={(depth > 0 && group.items.length === 0) || undefined}
-      role="group"
-      aria-label={depth === 0 || implicit ? label : 'Filter subgroup'}
-    >
-      {header ??
-        (group.fieldset ? (
-          <div className={styles.contextHeader}>
-            {fieldsetField && (
-              <FixedChoiceFilter
-                definition={fieldsetField}
-                selection={{ values: [!group.excluded], excluded: false }}
-                clearable={false}
-                onChange={(selection) => {
-                  const next = { ...group };
-                  if (selection.values[0]) delete next.excluded;
-                  else next.excluded = true;
-                  editor.inherit(group, next);
-                  return onChange(next, true);
-                }}
-              />
-            )}
-            {nodeActions && (
+    <>
+      {renderGroup(root, config.root)}
+      {popup && active && (
+        <div
+          ref={panel}
+          className={`${styles.panel}${profile ? ` ${styles.widePanel}` : ''}`}
+          role="dialog"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          style={{ zIndex: Z_INDEX_RECORD.feedback }}
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Escape' && !popup.creation) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            }
+          }}
+        >
+          <div className={styles.pickerHeader}>
+            <strong id={titleId}>
+              {profile
+                ? 'Sound Profile'
+                : popup.view === 'add' || popup.creation
+                  ? 'Add field'
+                  : ownerLabel}
+            </strong>
+            {popup.view === 'field' && active.parent && (
               <FilterNodeActions
-                label={label}
-                actions={nodeActions}
+                label={ownerLabel ?? label}
+                actions={operations(active.node)}
                 onResult={setActionError}
               />
             )}
-          </div>
-        ) : null)}
-      {!implicit && operatorSelect}
-      <div
-        className={`${styles.branches} ${implicit ? styles.inlineBranches : ''}`}
-      >
-        {implicit && group.items.length > 1 && (
-          <span className={`${styles.branch} ${styles.branchActions}`}>
-            {operatorSelect}
-          </span>
-        )}
-        {quickFilters.map(({ definition, index }) =>
-          index >= 0 || remaining > 0
-            ? lookup(definition, index, definition.key, true)
-            : null,
-        )}
-        {group.items.map((item, index) => {
-          if (quickIndices.has(index)) return null;
-          if (isScopedFilter(item)) {
-            const definition = fields.find(({ key }) => key === item.field);
-            const scope = context?.scopes[item.field];
-            const target = scope && contexts?.[scope.context];
-            if (!definition || !scope || !target)
-              throw new Error('Unsupported related filter context.');
-            return (
-              <div
-                key={editor.id(item)}
-                className={`${styles.branch} ${styles.nestedBranch}`}
-                ref={(branch) => focusNode(branch, index)}
-              >
-                <FilterGroup
-                  group={item.value}
-                  fields={target.fields}
-                  {...(target.categories
-                    ? { categories: target.categories }
-                    : {})}
-                  label={definition.label}
-                  remaining={remaining}
-                  depth={depth + 1}
-                  editor={editor}
-                  context={target}
-                  {...(contexts ? { contexts } : {})}
-                  implicit
-                  header={
-                    <FixedChoiceFilter
-                      definition={booleanFilter(
-                        definition.key,
-                        definition.label,
-                        scope.matchLabels,
-                      )}
-                      selection={{
-                        values: [item.comparison !== 'ne'],
-                        excluded: false,
-                      }}
-                      actions={actionsFor(index)}
-                      onChange={(selection) => {
-                        const value = selection.values[0];
-                        return value === undefined
-                          ? actionsFor(index).remove()
-                          : changeItem(
-                              index,
-                              { ...item, comparison: value ? 'eq' : 'ne' },
-                              true,
-                            );
-                      }}
-                    />
-                  }
-                  onChange={(value, popup) =>
-                    changeItem(index, { ...item, value }, popup)
-                  }
-                />
-              </div>
-            );
-          }
-          if ('operator' in item) {
-            const definition = fields.find((field) =>
-              readFixedChoices(item, field),
-            );
-            if (definition) return lookup(definition, index, editor.id(item));
-            return (
-              <div
-                key={editor.id(item)}
-                className={`${styles.branch} ${styles.nestedBranch}`}
-                ref={(branch) => {
-                  focusNode(branch, index);
-                  if (branch && subgroupToFocus.current === index) {
-                    branch.querySelector('select')?.focus();
-                    subgroupToFocus.current = null;
-                  }
-                }}
-              >
-                <FilterGroup
-                  group={item}
-                  fields={fields}
-                  {...(categories ? { categories } : {})}
-                  label={label}
-                  remaining={remaining}
-                  depth={depth + 1}
-                  editor={editor}
-                  {...(context ? { context } : {})}
-                  {...(contexts ? { contexts } : {})}
-                  {...(item.fieldset
-                    ? { nodeActions: actionsFor(index) }
-                    : {
-                        onLift: (childIndex: number) =>
-                          liftItem(index, childIndex),
-                      })}
-                  onChange={(nested, popup) => changeItem(index, nested, popup)}
-                  onRemove={() => {
-                    focusGroupControl();
-                    changeItem(index, null);
-                  }}
-                />
-              </div>
-            );
-          }
-          const definition = fields.find(({ key }) => key === item.field);
-          if (!definition) throw new Error('Unsupported entity filter.');
-          return lookup(definition, index, editor.id(item));
-        })}
-        <div className={`${styles.branch} ${styles.branchActions}`}>
-          <button
-            ref={add}
-            type="button"
-            className={`${actions.secondary} ${styles.add} ${styles.trigger}`}
-            aria-label="Add field"
-            aria-haspopup="dialog"
-            aria-expanded={adding}
-            title={remaining === 0 ? 'Filter limit reached' : 'Add field'}
-            disabled={remaining === 0 && !adding}
-            onClick={() => {
-              if (adding) {
-                add.current?.parentElement
-                  ?.querySelector<HTMLElement>('[role="dialog"]')
-                  ?.focus();
-                return;
-              }
-              setChoiceIds(new Map());
-              setAdding(true);
-            }}
-          >
-            +
-          </button>
-          {adding && (
-            <FilterFieldPicker
-              entries={categories ?? fields}
-              allowGroup={depth < maxFilterDepth}
-              trigger={add}
-              onClose={closePicker}
-              editor={editor}
-              {...(context ? { context } : {})}
-              {...(contexts ? { contexts } : {})}
-              draftKey={`${editor.id(group)}:add`}
-              choiceItems={group.items.filter((item) =>
-                Array.from(choiceIds.values()).includes(editor.id(item)),
-              )}
-              onChoiceChange={(key, condition) => {
-                const index = group.items.findIndex(
-                  (item) => editor.id(item) === choiceIds.get(key),
-                );
-                const error = changeItem(index, condition, true);
-                if (!error) {
-                  const nextIds = new Map(choiceIds);
-                  if (condition) nextIds.set(key, editor.id(condition));
-                  else nextIds.delete(key);
-                  setChoiceIds(nextIds);
-                }
-                return error;
-              }}
-              onSelect={(condition) => {
-                const key =
-                  'operator' in condition
-                    ? condition.fieldset
-                    : condition.field;
-                const index = group.items.findIndex(
-                  (item) => !!key && editor.id(item) === choiceIds.get(key),
-                );
-                const error = changeItem(index, condition, true);
-                if (!error) {
-                  const nextIds = new Map(choiceIds);
-                  if (key) nextIds.set(key, editor.id(condition));
-                  setChoiceIds(nextIds);
-                }
-                return error;
-              }}
-              onGroup={() => {
-                return changeItem(-1, { operator: 'and', items: [] }, true);
-              }}
-            />
-          )}
-          {onRemove && !nodeActions && (
             <button
               type="button"
               className={`${actions.secondary} ${styles.clear}`}
-              aria-label="Remove group"
-              onClick={onRemove}
+              aria-label={
+                profile
+                  ? 'Close'
+                  : popup.creation
+                    ? 'Close Add field'
+                    : `Close ${ownerLabel?.toLowerCase()} filter`
+              }
+              onClick={close}
             >
               <MdClose aria-hidden="true" />
             </button>
+          </div>
+          {popup.creation && popup.view === 'field' && navigation && (
+            <nav className={styles.breadcrumbs} aria-label="Field picker path">
+              <button
+                type="button"
+                className={styles.pickerLink}
+                aria-label="Back to previous field level"
+                onClick={() =>
+                  setPopup({
+                    owner: navigation.owner,
+                    view: 'add',
+                    creation: true,
+                    navigation,
+                  })
+                }
+              >
+                Back
+              </button>
+              {navigation.path.map(({ entry }, index) => (
+                <span key={index}>
+                  {index > 0 && <MdChevronRight aria-hidden="true" />}
+                  {entry.label}
+                </span>
+              ))}
+              <span aria-current="page">
+                <MdChevronRight aria-hidden="true" />
+                {ownerLabel}
+              </span>
+            </nav>
+          )}
+          {actionError && (
+            <p className={styles.error} role="alert">
+              {actionError}
+            </p>
+          )}
+          {popup.view === 'add' && activeGroup ? (
+            <FilterFieldPicker
+              initialPath={popup.navigation?.path ?? []}
+              context={
+                activeGroup.fieldset
+                  ? fieldsetContext(active.context, activeGroup.fieldset)
+                  : active.context
+              }
+              contexts={config.contexts}
+              allowGroup={active.depth < maxFilterDepth}
+              onCreate={(field, frames, path) =>
+                create(activeGroup, frames, field, path)
+              }
+              onGroup={(frames) => create(activeGroup, frames)}
+            />
+          ) : (
+            <div
+              className={profile ? styles.profileBody : undefined}
+              key={popup.owner}
+            >
+              {renderField(active)}
+            </div>
           )}
         </div>
-        {actionError && (
-          <p className={styles.error} role="alert">
-            {actionError}
-          </p>
-        )}
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
 export function FilterTreeSearch({
   state,
-  fields,
-  categories,
+  config,
   label,
   onChange,
-  context,
-  contexts,
 }: {
   state: FilterTreeState;
-  fields: readonly FilterField[];
-  categories?: readonly (FilterCategory | FilterField)[];
+  config: FilterTreeConfig;
   label: string;
-  onChange: (group: Group) => void;
-  context?: FilterContext;
-  contexts?: FilterContexts;
+  onChange: (group: FilterGroup) => void;
 }) {
-  const [editor] = useState(createFilterEditorState);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [previous, setPrevious] = useState<Group | undefined>();
-  if ('group' in state && previous !== state.group) {
-    setValidationError(null);
-    if (
-      previous &&
-      serializeFilterTree(previous) === serializeFilterTree(state.group)
-    )
-      editor.restore(previous, state.group);
-    setPrevious(state.group);
-  }
-  if ('error' in state) {
-    return (
-      <div>
-        <p className={styles.error} role="alert">
-          {state.error}
-        </p>
-        <button
-          type="button"
-          className={`${actions.secondary} ${styles.reset}`}
-          onClick={() => onChange({ operator: 'and', items: [] })}
-        >
-          Clear filters
-        </button>
-      </div>
-    );
-  }
-  const { group } = state;
-  return (
-    <>
-      {validationError && (
-        <p className={styles.error} role="alert">
-          {validationError}
-        </p>
-      )}
-      <FilterGroup
-        group={group}
-        fields={fields}
-        {...(categories ? { categories } : {})}
-        label={label}
-        remaining={maxFilterItems - countFilterItems(group)}
-        editor={editor}
-        {...(context ? { context } : {})}
-        {...(contexts ? { contexts } : {})}
-        onChange={(next, popup) => {
-          const encoded = serializeFilterTree(next);
-          const validation = readFilterTree(
-            new URLSearchParams(encoded ? { filters: encoded } : {}),
-            fields,
-            label,
-            context,
-            contexts,
-          );
-          const error =
-            countFilterItems(next) > maxFilterItems
-              ? 'Filter limit reached'
-              : 'error' in validation
-                ? validation.error
-                : null;
-          setValidationError(popup ? null : error);
-          if (error) return error;
-          onChange(next);
-          return null;
-        }}
-      />
-    </>
+  return 'error' in state ? (
+    <div>
+      <p className={styles.error} role="alert">
+        {state.error}
+      </p>
+      <button
+        type="button"
+        className={`${actions.secondary} ${styles.reset}`}
+        onClick={() => onChange({ operator: 'and', items: [] })}
+      >
+        Clear filters
+      </button>
+    </div>
+  ) : (
+    <SearchEditor
+      group={state.group}
+      config={config}
+      label={label}
+      onChange={onChange}
+    />
   );
 }

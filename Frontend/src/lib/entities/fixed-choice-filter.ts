@@ -17,7 +17,7 @@ export function readFixedChoices(
   definition: FilterField,
 ): FixedChoiceSelection | undefined {
   if (!definition.fixedChoices) return;
-  if ('operator' in item && item.items.length < 2) return;
+  if ('operator' in item && (item.fieldset || item.items.length < 2)) return;
   const conditions = 'operator' in item ? item.items : [item];
   if (!conditions.length) return;
   const first = conditions[0];

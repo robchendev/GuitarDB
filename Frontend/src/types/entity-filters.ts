@@ -99,6 +99,23 @@ export type FilterContext = {
 };
 export type FilterContexts = Readonly<Record<string, FilterContext>>;
 
+export type FilterTreeConfig = {
+  root: FilterContext;
+  contexts: FilterContexts;
+  matching: FilterMatchConfiguration;
+};
+
+export type FilterMatchOption<T extends string = string> = {
+  value: T;
+  label: string;
+  description: string;
+  negated?: boolean;
+};
+export type FilterMatchConfiguration = {
+  choices: readonly FilterMatchOption<'eq' | 'and' | 'ne'>[];
+  comparisons: readonly FilterMatchOption<FilterComparison>[];
+};
+
 export type DirectorySearchParams = PageParams & {
   name: string;
   filters?: FilterGroup;

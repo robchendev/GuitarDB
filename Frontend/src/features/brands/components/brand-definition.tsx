@@ -1,4 +1,3 @@
-import { brandFilterFields } from '../config/brand-filters';
 import { Link } from 'react-router';
 
 import { websitesField } from '@/components/entities/websites-field';
@@ -37,7 +36,6 @@ export const brandDefinition: EntityDefinition<
   diff: getBrandDiffQueryOptions,
   history: getBrandHistoryQueryOptions,
   useDirectory: useBrands,
-  filterFields: brandFilterFields,
   entityId: (revision) => revision.brandId,
   revisionContent: (revision) => brandSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],

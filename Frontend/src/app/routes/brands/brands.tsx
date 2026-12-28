@@ -1,13 +1,12 @@
 import { SearchDirectoryPage } from '@/app/search-directory';
-import { filterContexts } from '@/app/config/filter-contexts';
+import { searchFilters } from '@/app/config/search-filters';
 import { brandDefinition } from '@/features/brands/components/brand-definition';
 
 export default function BrandDirectoryRoute() {
   return (
     <SearchDirectoryPage
       entity={brandDefinition}
-      context={filterContexts.brands}
-      contexts={filterContexts}
+      filterConfig={searchFilters.brands}
     />
   );
 }

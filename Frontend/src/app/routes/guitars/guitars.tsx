@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { filterContexts } from '@/app/config/filter-contexts';
+import { searchFilters } from '@/app/config/search-filters';
 
 import { SearchDirectoryPage } from '@/app/search-directory';
 import { useGuitars } from '@/features/guitars/api/get-guitars';
@@ -27,8 +27,7 @@ export default function GuitarDirectoryRoute() {
   return (
     <SearchDirectoryPage
       entity={directoryDefinition}
-      context={filterContexts.guitars}
-      contexts={filterContexts}
+      filterConfig={searchFilters.guitars}
       toolbar={
         <label className={styles.sort}>
           Sort

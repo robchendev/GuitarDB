@@ -1,34 +1,28 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { MdClose, MdExpandMore } from 'react-icons/md';
+import { useState } from 'react';
 
 import actions from '@/components/ui/actions.module.css';
 import fieldStyles from '@/components/ui/form/field.module.css';
-import { Z_INDEX_RECORD } from '@/config/z-index-record';
-import { filterChoiceMatchLabels } from '@/config/filter-match-labels';
-import { filterGroupLabels } from '@/config/filter-match-labels';
 import type { FixedChoiceSelection } from '@/lib/entities/fixed-choice-filter';
-import type { FilterField } from '@/types/entity-filters';
+import type {
+  FilterField,
+  FilterMatchConfiguration,
+} from '@/types/entity-filters';
 import { matchesLookup } from '@/utils/lookup';
 
-import styles from './filter-tree-search.module.css';
+import { FilterMatchMenu } from './filter-match-menu';
 import { FilterMatchChoices } from './filter-match-choices';
-import { FilterNodeActions, type FilterActions } from './filter-node-actions';
-import { useFilterPanelPosition } from './use-filter-panel-position';
+import styles from './filter-tree-search.module.css';
 
 export function FixedChoiceFilter({
   definition,
   selection,
+  matching,
   onChange,
-  inline = false,
-  actions: operations,
-  clearable = true,
 }: {
   definition: FilterField;
   selection: FixedChoiceSelection;
+  matching: FilterMatchConfiguration;
   onChange: (selection: FixedChoiceSelection) => string | null;
-  inline?: boolean;
-  actions?: FilterActions;
-  clearable?: boolean;
 }) {
   const {
     label,
@@ -36,316 +30,159 @@ export function FixedChoiceFilter({
     searchableChoices,
     valueType,
     matchLabels,
-    showIds = true,
     equalityOnly,
+    showIds = true,
   } = definition;
-  const panelId = useId();
-  const container = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [draftOperator, setDraftOperator] = useState(
-    selection.operator ?? 'or',
+  const [error, setError] = useState<string | null>(null);
+  const [draftMode, setDraftMode] = useState<'eq' | 'and' | 'ne'>(
+    selection.excluded ? 'ne' : selection.operator === 'and' ? 'and' : 'eq',
   );
-  const operator =
-    selection.values.length > 1 ? (selection.operator ?? 'or') : draftOperator;
+  const mode =
+    selection.values.length > 1
+      ? selection.excluded
+        ? 'ne'
+        : selection.operator === 'and'
+          ? 'and'
+          : 'eq'
+      : draftMode;
   const boolean = valueType === 'boolean';
-  if (boolean && !matchLabels)
-    throw new Error('Boolean filter match labels are required.');
-  const negated = boolean ? selection.values[0] === false : selection.excluded;
-  function change(selection: FixedChoiceSelection) {
-    setValidationError(onChange(selection));
+  const choices = matching.choices.filter(
+    (choice) =>
+      (!equalityOnly || choice.value === 'eq') &&
+      (valueType === 'enumSet' || choice.value !== 'and'),
+  );
+  function change(next: FixedChoiceSelection) {
+    const error = onChange(next);
+    setError(error);
+    return error;
   }
-  const close = useCallback(() => {
-    setOpen(false);
-    setQuery('');
-    trigger.current?.focus();
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: MouseEvent) => {
-      if (
-        event.target instanceof Node &&
-        !container.current?.contains(event.target)
-      ) {
-        close();
-      }
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      close();
-    };
-    document.addEventListener('click', outside, true);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('click', outside, true);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [close, open]);
-  useFilterPanelPosition(open, trigger, panel);
-
+  if (boolean) {
+    if (!matchLabels)
+      throw new Error('Boolean filter match labels are required.');
+    return (
+      <>
+        <FilterMatchChoices
+          label={`${label} condition`}
+          choices={[
+            { value: true, label: matchLabels.positive },
+            { value: false, label: matchLabels.negative },
+          ]}
+          selected={selection.values[0] === true}
+          onChange={(value) => change({ values: [value], excluded: false })}
+        />
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+      </>
+    );
+  }
   return (
-    <Options open={open || inline} query="" value={selection.values[0] ?? null}>
+    <Options open query="" value={selection.values[0] ?? null}>
       {({
         results,
-        name,
         pending,
-        error,
+        error: requestError,
         selectedError,
         selectedResolved,
         retry,
       }) => {
-        const missing =
-          selectedResolved && !boolean
-            ? selection.values.filter(
-                (value) => !results?.some(({ id }) => id === value),
-              )
-            : [];
-        const feedback =
-          selectedError?.message ??
-          (missing.length
-            ? `${label}${showIds ? ` #${missing.join(', #')}` : ''} was not found.`
-            : null);
-        const selectedName = boolean
-          ? label
-          : (name ??
-            (showIds && selection.values.length === 1
-              ? `#${selection.values[0]}`
-              : label));
-        const summary =
-          selection.values.length === 0
-            ? label
-            : selection.values.length === 1
-              ? valueType === 'country'
-                ? `${label}: ${selectedName}`
-                : selectedName
-              : `${label} (${selection.values.length})`;
-        const caption = negated ? `≠ ${summary}` : summary;
-        const nameSummary = selection.values.length === 1 ? summary : label;
+        const missing = selectedResolved
+          ? selection.values.filter(
+              (value) => !results?.some((result) => result.id === value),
+            )
+          : [];
         return (
-          <div
-            ref={container}
-            className={`${styles.filter} ${styles.fixedChoice}`}
-            data-selected={
-              (!inline && clearable && selection.values.length > 0) || undefined
-            }
-            role="group"
-            aria-label={`${label} filter`}
-            onKeyDownCapture={(event) => {
-              if (open && event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                close();
+          <FilterMatchMenu
+            label={`${label} mode`}
+            choices={choices}
+            selected={mode}
+            onChange={(mode) => {
+              const error = onChange({
+                ...selection,
+                excluded: mode === 'ne',
+                ...(valueType === 'enumSet'
+                  ? { operator: mode === 'and' ? 'and' : 'or' }
+                  : {}),
+              });
+              if (!error) {
+                setDraftMode(mode);
+                setError(null);
               }
+              return error;
             }}
           >
-            {!inline && (
-              <button
-                ref={trigger}
-                type="button"
-                className={`${actions.secondary} ${styles.trigger}`}
-                aria-label={
-                  valueType === 'country' && selection.values.length === 1
-                    ? caption
-                    : `${label}: ${caption}`
-                }
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                aria-controls={open ? panelId : undefined}
-                onClick={() => (open ? close() : setOpen(true))}
-              >
-                <span className={styles.choiceCaption} title={caption}>
-                  <span>{negated ? `≠ ${nameSummary}` : nameSummary}</span>
-                  {selection.values.length > 1 && (
-                    <span className={styles.choiceCount}>
-                      {` (${selection.values.length})`}
-                    </span>
-                  )}
-                </span>
-                <MdExpandMore className={styles.chevron} aria-hidden="true" />
-              </button>
+            {searchableChoices && (
+              <label>
+                Search
+                <input
+                  type="search"
+                  className={fieldStyles.input}
+                  aria-label={`${label} search`}
+                  value={query}
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                />
+              </label>
             )}
-            {!inline && clearable && selection.values.length > 0 && (
-              <button
-                type="button"
-                className={`${actions.secondary} ${styles.clear}`}
-                aria-label={`Clear ${label.toLowerCase()} filter`}
-                onClick={() => {
-                  close();
-                  change({ ...selection, values: [] });
-                }}
-              >
-                <MdClose aria-hidden="true" />
-              </button>
-            )}
-            {!open && !inline && feedback && (
-              <span className={styles.error} role="status">
-                {feedback}
-              </span>
-            )}
-            {!open && !inline && selectedError && retry && (
-              <button
-                type="button"
-                className={actions.secondary}
-                onClick={retry}
-              >
-                Try again
-              </button>
-            )}
-            {(open || inline) && (
-              <div
-                id={panelId}
-                ref={panel}
-                className={inline ? styles.inlineChoices : styles.panel}
-                style={{ zIndex: Z_INDEX_RECORD.feedback }}
-                role={inline ? 'group' : 'dialog'}
-                aria-label={`${label} choices`}
-              >
-                <div className={styles.pickerHeader}>
-                  <strong>{label}</strong>
-                  {operations && (
-                    <FilterNodeActions
-                      label={label}
-                      actions={operations}
-                      onResult={(error) => {
-                        setValidationError(error);
-                        if (!error) close();
-                      }}
-                    />
-                  )}
-                </div>
-                {!boolean && (
-                  <div className={styles.choiceMode}>
-                    <FilterMatchChoices
-                      label={`${label} mode`}
-                      choices={[
-                        {
-                          value: 'eq',
-                          label:
-                            matchLabels?.positive ??
-                            filterChoiceMatchLabels.positive,
-                        },
-                        ...(valueType === 'enumSet' && !equalityOnly
-                          ? [{ value: 'and', label: filterGroupLabels.and }]
-                          : []),
-                        ...(!equalityOnly
-                          ? [
-                              {
-                                value: 'ne',
-                                label:
-                                  matchLabels?.negative ??
-                                  filterChoiceMatchLabels.negative,
-                              },
-                            ]
-                          : []),
-                      ]}
-                      selected={
-                        selection.excluded
-                          ? 'ne'
-                          : valueType === 'enumSet' && operator === 'and'
-                            ? 'and'
-                            : 'eq'
-                      }
-                      onChange={(mode) => {
-                        const nextOperator = mode === 'and' ? 'and' : 'or';
-                        const next: FixedChoiceSelection = {
-                          ...selection,
-                          excluded: mode === 'ne',
-                          ...(valueType === 'enumSet'
-                            ? { operator: nextOperator }
-                            : {}),
-                        };
-                        const error = onChange(next);
-                        setValidationError(error);
-                        if (!error) setDraftOperator(nextOperator);
-                      }}
-                    />
-                  </div>
-                )}
-                {searchableChoices && (
-                  <label>
-                    Search
-                    <input
-                      type="search"
-                      className={fieldStyles.input}
-                      aria-label={`${label} search`}
-                      value={query}
-                      onChange={(event) => setQuery(event.currentTarget.value)}
-                    />
-                  </label>
-                )}
-                {validationError && (
-                  <p className={styles.error} role="alert">
-                    {validationError}
-                  </p>
-                )}
-                {feedback && !error && (
-                  <p className={styles.error} role="status">
-                    {feedback}
-                  </p>
-                )}
-                {pending && <p role="status">Loading options...</p>}
-                {error && (
-                  <div role="alert">
-                    <p>{error.message}</p>
-                    {retry && (
-                      <button
-                        type="button"
-                        className={actions.secondary}
-                        disabled={pending}
-                        onClick={retry}
-                      >
-                        Try again
-                      </button>
-                    )}
-                  </div>
-                )}
-                {boolean && matchLabels ? (
-                  <FilterMatchChoices
-                    label={`${label} condition`}
-                    choices={[
-                      { value: true, label: matchLabels.positive },
-                      { value: false, label: matchLabels.negative },
-                    ]}
-                    selected={selection.values[0] === true}
-                    onChange={(value) =>
-                      change({ values: [value], excluded: false })
-                    }
-                  />
-                ) : (
-                  <div className={styles.choiceList}>
-                    {results
-                      ?.filter((option) => matchesLookup(option, query))
-                      .map(({ id, name }) => (
-                        <label key={id}>
-                          <input
-                            type="checkbox"
-                            checked={selection.values.includes(id)}
-                            onChange={(event) =>
-                              change({
-                                ...selection,
-                                ...(valueType === 'enumSet'
-                                  ? { operator }
-                                  : {}),
-                                values: event.currentTarget.checked
-                                  ? [...selection.values, id]
-                                  : selection.values.filter(
-                                      (value) => value !== id,
-                                    ),
-                              })
-                            }
-                          />
-                          <span>{name}</span>
-                        </label>
-                      ))}
-                  </div>
+            {pending && <p role="status">Loading options...</p>}
+            {requestError ? (
+              <div role="alert">
+                <p>{requestError.message}</p>
+                {retry && (
+                  <button
+                    type="button"
+                    className={actions.secondary}
+                    onClick={retry}
+                  >
+                    Try again
+                  </button>
                 )}
               </div>
+            ) : (
+              <>
+                {(selectedError || missing.length > 0) && (
+                  <p className={styles.error} role="status">
+                    {selectedError?.message ??
+                      `${label}${showIds ? ` #${missing.join(', #')}` : ''} was not found.`}
+                  </p>
+                )}
+                <div className={styles.choiceList}>
+                  {results
+                    ?.filter((option) => matchesLookup(option, query))
+                    .map((option) => (
+                      <label key={option.id}>
+                        <input
+                          type="checkbox"
+                          checked={selection.values.includes(option.id)}
+                          onChange={(event) =>
+                            change({
+                              ...selection,
+                              excluded: mode === 'ne',
+                              ...(valueType === 'enumSet'
+                                ? { operator: mode === 'and' ? 'and' : 'or' }
+                                : {}),
+                              values: event.currentTarget.checked
+                                ? [...selection.values, option.id]
+                                : selection.values.filter(
+                                    (value) => value !== option.id,
+                                  ),
+                            })
+                          }
+                        />
+                        <span>{option.name}</span>
+                      </label>
+                    ))}
+                </div>
+              </>
             )}
-          </div>
+            {error && (
+              <p className={styles.error} role="alert">
+                {error}
+              </p>
+            )}
+          </FilterMatchMenu>
         );
       }}
     </Options>

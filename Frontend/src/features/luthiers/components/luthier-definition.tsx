@@ -1,4 +1,3 @@
-import { luthierFilterFields } from '../config/luthier-filters';
 import { Link } from 'react-router';
 
 import { websitesField } from '@/components/entities/websites-field';
@@ -37,7 +36,6 @@ export const luthierDefinition: EntityDefinition<
   diff: getLuthierDiffQueryOptions,
   history: getLuthierHistoryQueryOptions,
   useDirectory: useLuthiers,
-  filterFields: luthierFilterFields,
   entityId: (revision) => revision.luthierId,
   revisionContent: (revision) => luthierSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],

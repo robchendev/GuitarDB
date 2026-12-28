@@ -31,6 +31,7 @@ import {
 import { renderRoute } from '@/testing/render';
 
 import { AppProvider } from './provider';
+import { searchFilters } from './config/search-filters';
 import { AppRouter } from './router';
 import BrandRoute from './routes/brands/brand';
 import GuitarDirectoryRoute from './routes/guitars/guitars';
@@ -315,7 +316,12 @@ it('switching directory entities cancels the pending page and does not show anot
         { path: '/users', element: <UserDirectory /> },
         {
           path: '/guitars',
-          element: <EntityDirectoryPage entity={guitarDefinition} />,
+          element: (
+            <EntityDirectoryPage
+              entity={guitarDefinition}
+              filterConfig={searchFilters.guitars}
+            />
+          ),
         },
       ],
     },
@@ -391,7 +397,10 @@ it('submitting an edit refreshes active revision history without publishing the 
       );
     });
   const directory = renderRoute(
-    <EntityDirectoryPage entity={guitarDefinition} />,
+    <EntityDirectoryPage
+      entity={guitarDefinition}
+      filterConfig={searchFilters.guitars}
+    />,
     '/guitars',
     '/guitars',
   );

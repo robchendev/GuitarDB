@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, type ComponentProps } from 'react';
 
+import { filterMatching } from '@/config/filter-match-labels';
 import type {
   FilterField,
   FilterGroup,
   FilterOption,
   FilterOptionsProps,
+  FilterTreeConfig,
 } from '@/types/entity-filters';
 import { matchesLookup } from '@/utils/lookup';
 
@@ -51,6 +53,17 @@ const fields = [
   ]),
 ];
 
+const config: FilterTreeConfig = {
+  root: {
+    label: 'guitars',
+    fields,
+    scopes: {},
+    fieldsets: {},
+  },
+  contexts: {},
+  matching: filterMatching,
+};
+
 const group: FilterGroup = {
   operator: 'or',
   items: [
@@ -81,7 +94,7 @@ const meta = {
   component: FilterTreeSearch,
   parameters: { controls: { disable: true } },
   args: {
-    fields,
+    config,
     label: 'Guitar filters',
     state: { group },
     onChange: () => undefined,

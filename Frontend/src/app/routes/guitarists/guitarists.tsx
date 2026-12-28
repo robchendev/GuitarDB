@@ -1,13 +1,12 @@
 import { SearchDirectoryPage } from '@/app/search-directory';
-import { filterContexts } from '@/app/config/filter-contexts';
+import { searchFilters } from '@/app/config/search-filters';
 import { guitaristDefinition } from '@/features/guitarists/components/guitarist-definition';
 
 export default function GuitaristDirectoryRoute() {
   return (
     <SearchDirectoryPage
       entity={guitaristDefinition}
-      context={filterContexts.guitarists}
-      contexts={filterContexts}
+      filterConfig={searchFilters.guitarists}
     />
   );
 }

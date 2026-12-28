@@ -158,7 +158,10 @@ it('uses owner-private preferences only on request and preserves the operator an
   expect(dialog.getByRole('button', { name: 'OR' })).toBeInTheDocument();
   expect(directoryReads).toBe(1);
   await user.click(dialog.getByRole('button', { name: 'Close' }));
-  dialog = await openPreferences(user);
+  await user.click(
+    screen.getByRole('button', { name: 'Sound Profile: Sound Profile' }),
+  );
+  dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
   expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('-4');
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(router.state.location.search).toBe('');

@@ -1,4 +1,3 @@
-import { tunerMachineHeadFilterFields } from '../config/tuner-machine-head-filters';
 import { Link } from 'react-router';
 
 import type { EntityDefinition, EntityField } from '@/types/entities';
@@ -39,7 +38,6 @@ export const tunerMachineHeadDefinition: EntityDefinition<
   diff: getTunerMachineHeadDiffQueryOptions,
   history: getTunerMachineHeadHistoryQueryOptions,
   useDirectory: useTunerMachineHeads,
-  filterFields: tunerMachineHeadFilterFields,
   entityId: (revision) => revision.tunerMachineHeadId,
   revisionContent: (revision) => tunerMachineHeadSchema.parse(revision),
   directoryFields: fields,

@@ -1,5 +1,3 @@
-import { tutorialFilterFields } from '../config/tutorial-filters';
-
 import { MarkdownBody } from '@/components/markdown/markdown-body';
 import { MarkdownViewer } from '@/components/markdown/markdown-viewer';
 import type { EntityDefinition } from '@/types/entities';
@@ -60,7 +58,6 @@ export const tutorialDefinition: EntityDefinition<
   diff: getTutorialDiffQueryOptions,
   history: getTutorialHistoryQueryOptions,
   useDirectory: useTutorials,
-  filterFields: tutorialFilterFields,
   entityId: (revision) => revision.tutorialId,
   revisionContent: (revision) => ({
     ...revision,

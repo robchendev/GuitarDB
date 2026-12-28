@@ -1,4 +1,3 @@
-import { pickupFilterFields } from '../config/pickup-filters';
 import { Link } from 'react-router';
 
 import type { EntityDefinition, EntityField } from '@/types/entities';
@@ -68,7 +67,6 @@ export const pickupDefinition: EntityDefinition<
   diff: getPickupDiffQueryOptions,
   history: getPickupHistoryQueryOptions,
   useDirectory: usePickups,
-  filterFields: pickupFilterFields,
   entityId: (revision) => revision.pickupId,
   revisionContent: (revision) => pickupSchema.parse(revision),
   directoryFields: fields,

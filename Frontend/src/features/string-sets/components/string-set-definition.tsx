@@ -1,4 +1,3 @@
-import { stringSetFilterFields } from '../config/string-set-filters';
 import { Link } from 'react-router';
 
 import type { EntityDefinition, EntityField } from '@/types/entities';
@@ -49,7 +48,6 @@ export const stringSetDefinition: EntityDefinition<
   diff: getStringSetDiffQueryOptions,
   history: getStringSetHistoryQueryOptions,
   useDirectory: useStringSets,
-  filterFields: stringSetFilterFields,
   entityId: (revision) => revision.stringSetId,
   revisionContent: (revision) => stringSetSchema.parse(revision),
   directoryFields: fields,
