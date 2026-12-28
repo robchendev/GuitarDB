@@ -76,9 +76,7 @@ function SearchEditor({
   onChange: (group: FilterGroup) => void;
 }) {
   const [editor] = useState(createFilterEditorState);
-  const [root, setRoot] = useState(() =>
-    editor.read(source, config.root, config.contexts),
-  );
+  const [root, setRoot] = useState(() => editor.read(source, config));
   const [previous, setPrevious] = useState(source);
   const [popup, setPopup] = useState<Popup | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -91,7 +89,7 @@ function SearchEditor({
       serializeFilterTree(projectFilterGroup(root)) !==
       serializeFilterTree(source)
     ) {
-      setRoot(editor.read(source, config.root, config.contexts));
+      setRoot(editor.read(source, config));
       setPopup(null);
     }
   }
@@ -233,6 +231,7 @@ function SearchEditor({
     target: FilterEditorNode,
     next: FilterEditorNode | null,
   ): FilterEditorGroup {
+    if (group === target && next?.kind === 'group') return next;
     const result = {
       ...group,
       items: group.items.flatMap<FilterEditorNode>((node) => {
@@ -474,15 +473,23 @@ function SearchEditor({
         +
       </button>
     );
+    const isDefault = (node: FilterEditorNode) =>
+      (node.kind === 'field' && node.quick) ||
+      (node.kind === 'scope' && node.automatic);
     const displayItems =
       group === root
         ? [
-            ...group.items.filter(
-              (node) => node.kind === 'field' && node.quick,
+            ...(config.defaults ?? []).flatMap(({ field, identity }) =>
+              group.items.filter(
+                (node) =>
+                  node.kind !== 'group' &&
+                  node.field === field &&
+                  (identity
+                    ? node.kind === 'scope' && node.automatic
+                    : node.kind === 'field' && node.quick),
+              ),
             ),
-            ...group.items.filter(
-              (node) => node.kind !== 'field' || !node.quick,
-            ),
+            ...group.items.filter((node) => !isDefault(node)),
           ]
         : group.items;
     const children = displayItems.map((node) => (

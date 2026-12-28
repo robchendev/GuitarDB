@@ -55,7 +55,13 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     operator: 'and',
     items: [
       { field: 'brandId', value: brand.id },
-      { field: 'luthierId', value: luthier.id },
+      {
+        field: 'luthierId',
+        value: {
+          operator: 'and',
+          items: [{ field: 'luthierId', value: luthier.id }],
+        },
+      },
     ],
   });
   const fetch = vi
@@ -151,8 +157,11 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     }),
   );
 
-  await user.click(screen.getByRole('button', { name: 'Luthier: Luthier' }));
-  const lookup = screen.getByRole('combobox', { name: 'Luthier' });
+  const luthierScope = screen.getByRole('group', { name: 'Luthier' });
+  await user.click(
+    within(luthierScope).getByRole('button', { name: 'Name: Name' }),
+  );
+  const lookup = screen.getByRole('combobox', { name: 'Name' });
   expect(lookup).toHaveFocus();
   await user.keyboard('Independent{Enter}');
   const option = await screen.findByRole('option', {
@@ -186,10 +195,10 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     }),
   ).toBe(true);
   await user.click(
-    screen.getByRole('button', { name: 'Clear luthier filter' }),
+    within(luthierScope).getByRole('button', { name: 'Clear name filter' }),
   );
   expect(
-    screen.getByRole('button', { name: 'Luthier: Luthier' }),
+    within(luthierScope).getByRole('button', { name: 'Add field' }),
   ).toHaveFocus();
   expect(screen.getByRole('link', { name: 'Matching model' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -204,7 +213,7 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     await screen.findByRole('link', { name: 'Matching model' }),
   ).toBeVisible();
   expect(
-    await screen.findByRole('button', { name: 'Luthier: Independent Builder' }),
+    await screen.findByRole('button', { name: 'Name: Independent Builder' }),
   ).toBeVisible();
 });
 

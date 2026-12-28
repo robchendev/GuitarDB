@@ -13,5 +13,5 @@ export const stringSetFilterScopes = {
 };
 
 export const stringSetFilterFields: FilterField[] = [
-  relationshipFilter('brandId', stringSetFieldLabels.brand, 'brands', true),
+  relationshipFilter('brandId', stringSetFieldLabels.brand, 'brands'),
 ];

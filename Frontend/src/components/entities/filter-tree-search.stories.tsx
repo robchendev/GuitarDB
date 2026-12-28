@@ -17,7 +17,6 @@ function field(
   key: string,
   label: string,
   options: FilterOption[],
-  quick = false,
 ): FilterField {
   function StoryOptions({ query, value, children }: FilterOptionsProps) {
     return children({
@@ -33,20 +32,15 @@ function field(
     });
   }
 
-  return { key, label, valueType: 'id', quick, Options: StoryOptions };
+  return { key, label, valueType: 'id', Options: StoryOptions };
 }
 
 const fields = [
-  field(
-    'brandId',
-    'Brand',
-    [
-      { id: 1, name: 'Taylor Guitars' },
-      { id: 2, name: 'Natasha Guitars' },
-    ],
-    true,
-  ),
-  field('luthierId', 'Luthier', [{ id: 1, name: 'Andreas Cuntz' }], true),
+  field('brandId', 'Brand', [
+    { id: 1, name: 'Taylor Guitars' },
+    { id: 2, name: 'Natasha Guitars' },
+  ]),
+  field('luthierId', 'Luthier', [{ id: 1, name: 'Andreas Cuntz' }]),
   field('topMaterialId', 'Top material', [{ id: 1, name: 'Indian Rosewood' }]),
   field('topMaterialConstructionGradeId', 'Top construction / grade', [
     { id: 1, name: 'Solid AAA' },
@@ -62,6 +56,7 @@ const config: FilterTreeConfig = {
   },
   contexts: {},
   matching: filterMatching,
+  defaults: [{ field: 'brandId' }, { field: 'luthierId' }],
 };
 
 const group: FilterGroup = {

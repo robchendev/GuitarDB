@@ -7,5 +7,4 @@ export const countryFilter = cachedFilter(
   'country',
   getCountriesQueryOptions,
   (countries) => countries,
-  true,
 );

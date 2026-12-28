@@ -12,5 +12,5 @@ export const tunerMachineHeadFilterScopes = {
 };
 
 export const tunerMachineHeadFilterFields: FilterField[] = [
-  relationshipFilter('brandId', 'Brand', 'brands', true),
+  relationshipFilter('brandId', 'Brand', 'brands'),
 ];

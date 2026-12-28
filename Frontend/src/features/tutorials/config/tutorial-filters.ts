@@ -22,7 +22,6 @@ export const tutorialFilterFields: FilterField[] = [
       'id',
       tutorialTagsQueryOptions,
       selectableTutorialTags,
-      true,
     ),
     showIds: false,
     equalityOnly: true,

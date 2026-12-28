@@ -12,6 +12,9 @@ import { tunerMachineHeadFilterFields } from '@/features/tuner-machine-heads/con
 
 import { filterContexts } from './filter-contexts';
 
+const brandDefaults = [{ field: 'brandId', identity: 'brandId' }];
+const countryDefaults = [{ field: 'countryId' }];
+
 export const searchFilters = {
   guitars: {
     root: {
@@ -21,31 +24,37 @@ export const searchFilters = {
     },
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: [...brandDefaults, { field: 'luthierId', identity: 'luthierId' }],
   },
   guitarists: {
     root: filterContexts.guitarists,
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: countryDefaults,
   },
   brands: {
     root: { ...filterContexts.brands, fields: brandFilterFields },
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: countryDefaults,
   },
   luthiers: {
     root: { ...filterContexts.luthiers, fields: luthierFilterFields },
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: countryDefaults,
   },
   pickups: {
     root: { ...filterContexts.pickups, fields: pickupFilterFields },
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: brandDefaults,
   },
   stringSets: {
     root: { ...filterContexts.stringSets, fields: stringSetFilterFields },
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: brandDefaults,
   },
   tunerMachineHeads: {
     root: {
@@ -54,10 +63,12 @@ export const searchFilters = {
     },
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: brandDefaults,
   },
   tutorials: {
     root: filterContexts.tutorials,
     contexts: filterContexts,
     matching: filterMatching,
+    defaults: [{ field: 'tagId' }],
   },
 } satisfies Record<string, FilterTreeConfig>;

@@ -5,8 +5,8 @@ import { fieldsetContext, isScopedFilter } from '@/lib/entities/scoped-filter';
 import type {
   FilterComparison,
   FilterContext,
-  FilterContexts,
   FilterGroup,
+  FilterTreeConfig,
   ScalarFilterCondition,
 } from '@/types/entity-filters';
 
@@ -16,6 +16,7 @@ export type FilterEditorField = {
   field: string;
   condition: Condition | null;
   quick?: boolean;
+  automatic?: boolean;
   match?: 'eq' | 'and' | 'ne';
   comparison?: FilterComparison;
 };
@@ -28,6 +29,7 @@ export type FilterEditorScope = {
   field: string;
   value: FilterEditorGroup;
   comparison?: 'eq' | 'ne';
+  automatic?: boolean;
 };
 export type FilterEditorNode =
   | FilterEditorField
@@ -67,18 +69,26 @@ export function projectFilterGroup(group: FilterEditorGroup): FilterGroup {
 }
 
 export function countEditorItems(group: FilterEditorGroup): number {
-  return group.items.reduce(
-    (total, node) =>
-      total +
-      (node.kind === 'field'
-        ? node.condition && 'operator' in node.condition
+  return group.items.reduce((total, node) => {
+    if (node.kind === 'field')
+      return (
+        total +
+        (node.condition && 'operator' in node.condition
           ? 1 + countFilterItems(node.condition)
-          : node.quick && !node.condition
+          : (node.quick || node.automatic) && !node.condition
             ? 0
-            : 1
-        : 1 + countEditorItems(node.kind === 'scope' ? node.value : node)),
-    0,
-  );
+            : 1)
+      );
+    const children = countEditorItems(
+      node.kind === 'scope' ? node.value : node,
+    );
+    return (
+      total +
+      (node.kind === 'scope' && node.automatic && children === 0
+        ? 0
+        : 1 + children)
+    );
+  }, 0);
 }
 
 export function editorDepth(group: FilterEditorGroup): number {
@@ -121,62 +131,96 @@ export function createFilterEditorState() {
   }
   function read(
     group: FilterGroup,
-    context: FilterContext,
-    contexts: FilterContexts,
-    root = true,
+    config: FilterTreeConfig,
   ): FilterEditorGroup {
-    const current = group.fieldset
-      ? fieldsetContext(context, group.fieldset)
-      : context;
-    const items = group.items.map<FilterEditorNode>((node) => {
-      if (isScopedFilter(node)) {
-        const scope = current.scopes[node.field];
-        const target = scope && contexts[scope.context];
-        if (!target) throw new Error('Unsupported related filter context.');
-        return {
-          kind: 'scope',
-          field: node.field,
-          value: read(node.value, target, contexts, false),
-          ...(node.comparison ? { comparison: node.comparison } : {}),
-        };
-      }
-      if ('operator' in node) {
-        const definition = current.fields.find((field) =>
-          readFixedChoices(node, field),
-        );
-        if (definition)
-          return { kind: 'field', field: definition.key, condition: node };
-        return read(node, current, contexts, false);
-      }
-      return { kind: 'field', field: node.field, condition: node };
-    });
-    if (root) {
-      const defaults = current.fields.filter((field) => field.quick);
-      const empty: FilterEditorNode[] = [];
-      defaults.forEach((field) => {
-        const index = items.findIndex(
-          (node) => node.kind === 'field' && node.field === field.key,
-        );
-        const existing = index >= 0 ? items[index] : undefined;
-        if (existing?.kind === 'field')
-          items[index] = { ...existing, quick: true };
-        else
-          empty.push({
-            kind: 'field',
-            field: field.key,
-            condition: null,
-            quick: true,
-          });
+    const { contexts, defaults = [] } = config;
+    function readGroup(
+      group: FilterGroup,
+      context: FilterContext,
+      root: boolean,
+    ): FilterEditorGroup {
+      const current = group.fieldset
+        ? fieldsetContext(context, group.fieldset)
+        : context;
+      const items = group.items.map<FilterEditorNode>((node) => {
+        if (isScopedFilter(node)) {
+          const scope = current.scopes[node.field];
+          const target = scope && contexts[scope.context];
+          if (!target) throw new Error('Unsupported related filter context.');
+          return {
+            kind: 'scope',
+            field: node.field,
+            value: readGroup(node.value, target, false),
+            ...(node.comparison ? { comparison: node.comparison } : {}),
+          };
+        }
+        if ('operator' in node) {
+          const definition = current.fields.find((field) =>
+            readFixedChoices(node, field),
+          );
+          if (definition)
+            return { kind: 'field', field: definition.key, condition: node };
+          return readGroup(node, current, false);
+        }
+        return { kind: 'field', field: node.field, condition: node };
       });
-      items.push(...empty);
+      if (root) {
+        defaults.forEach(({ field, identity }) => {
+          if (!identity) {
+            if (!current.fields.some((definition) => definition.key === field))
+              throw new Error('Missing default filter field.');
+            const existing = items.find(
+              (node): node is FilterEditorField =>
+                node.kind === 'field' && node.field === field,
+            );
+            if (existing) existing.quick = true;
+            else
+              items.push({
+                kind: 'field',
+                field,
+                condition: null,
+                quick: true,
+              });
+            return;
+          }
+          const scope = current.scopes[field];
+          const target = scope && contexts[scope.context];
+          if (!target?.fields.some((definition) => definition.key === identity))
+            throw new Error('Missing default related identity filter.');
+          const existing = items.find(
+            (node): node is FilterEditorScope =>
+              node.kind === 'scope' && node.field === field,
+          );
+          const node: FilterEditorScope = existing ?? {
+            kind: 'scope',
+            field,
+            value: { kind: 'group', operator: 'and', items: [] },
+          };
+          node.automatic = true;
+          const selected = node.value.items.find(
+            (child): child is FilterEditorField =>
+              child.kind === 'field' && child.field === identity,
+          );
+          if (selected) selected.automatic = true;
+          else
+            node.value.items.push({
+              kind: 'field',
+              field: identity,
+              condition: null,
+              automatic: true,
+            });
+          if (!existing) items.push(node);
+        });
+      }
+      return {
+        kind: 'group',
+        operator: group.operator,
+        items,
+        ...(group.fieldset ? { fieldset: group.fieldset } : {}),
+        ...(group.excluded ? { excluded: true } : {}),
+      };
     }
-    return {
-      kind: 'group',
-      operator: group.operator,
-      items,
-      ...(group.fieldset ? { fieldset: group.fieldset } : {}),
-      ...(group.excluded ? { excluded: true } : {}),
-    };
+    return readGroup(group, config.root, true);
   }
   return { id, inherit, remove, forget, read, drafts, anchors };
 }

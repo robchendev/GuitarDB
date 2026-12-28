@@ -23,7 +23,12 @@ async function openPreferences(user: ReturnType<typeof userEvent.setup>) {
   const existing = screen.queryByRole('dialog', { name: 'Sound Profile' });
   if (existing)
     await user.click(within(existing).getByRole('button', { name: 'Close' }));
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  const root = screen.getByRole('group', { name: 'Guitar filters' });
+  await user.click(
+    within(root)
+      .getAllByRole('button', { name: 'Add field' })
+      .find((button) => button.closest('[role=group]') === root)!,
+  );
   await user.click(screen.getByRole('button', { name: 'Sound Profile' }));
   return within(screen.getByRole('dialog', { name: 'Sound Profile' }));
 }

@@ -16,6 +16,7 @@ import type {
   FilterGroup,
   FilterContext,
   FilterContexts,
+  FilterTreeConfig,
 } from '@/types/entity-filters';
 import { decodeFilterTree } from '@/lib/entities/filter-tree-encoding';
 import { soundProfileTraits } from '@/lib/sound-profile/traits';
@@ -359,11 +360,13 @@ function Harness({
   definitions = fields,
   context,
   contexts,
+  defaults,
 }: {
   initial: FilterGroup;
   definitions?: readonly FilterField[];
   context?: FilterContext;
   contexts?: FilterContexts;
+  defaults?: FilterTreeConfig['defaults'];
 }) {
   const [group, setGroup] = useState(initial);
   return (
@@ -379,6 +382,7 @@ function Harness({
           },
           contexts: contexts ?? {},
           matching: filterMatching,
+          ...(defaults ? { defaults } : {}),
         }}
         label="Guitar filters"
         onChange={setGroup}
@@ -432,6 +436,146 @@ function currentTree() {
   });
 }
 
+const defaultBrand = choiceFilter('brandId', 'Brand', { 1: 'Acme' });
+const defaultContext: FilterContext = {
+  label: 'guitars',
+  fields: [defaultBrand, numberFilter('scaleLength', 'Scale length (mm)')],
+  scopes: {
+    brandId: {
+      context: 'brands',
+      matchLabels: { positive: 'Has', negative: "Doesn't have" },
+    },
+  },
+  fieldsets: {},
+};
+const defaultContexts: FilterContexts = {
+  brands: {
+    label: 'brands',
+    fields: [{ ...defaultBrand, label: 'Name' }],
+    scopes: {},
+    fieldsets: {},
+  },
+};
+const defaultScopes = [{ field: 'brandId', identity: 'brandId' }];
+
+it('uses the same scope and identity query for configured defaults and explicitly added relationships', async () => {
+  const user = userEvent.setup();
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [] }}
+      context={defaultContext}
+      contexts={defaultContexts}
+      defaults={defaultScopes}
+    />,
+  );
+  expect(readHarness()).toEqual({ group: { operator: 'and', items: [] } });
+  await user.click(screen.getByRole('button', { name: 'Name: Name' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Acme' }));
+  await user.keyboard('{Escape}');
+  const expected = {
+    field: 'brandId',
+    value: { operator: 'and', items: [{ field: 'brandId', value: 1 }] },
+  };
+  expect(currentTree().items).toEqual([expected]);
+  expect(
+    within(screen.getByRole('group', { name: 'Brand' })).getByRole('button', {
+      name: 'Name: Acme',
+    }),
+  ).toBeInTheDocument();
+  await addInGroup(user, 'Guitar filters');
+  await user.click(screen.getByRole('button', { name: 'Brand' }));
+  await user.click(screen.getByRole('button', { name: 'Name' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Acme' }));
+  expect(currentTree().items).toEqual([expected, expected]);
+});
+
+it('restores a configured scope without duplication and keeps flat bookmarked criteria in their wire order', async () => {
+  const initial: FilterGroup = {
+    operator: 'and',
+    items: [
+      { field: 'scaleLength', value: 648 },
+      { field: 'brandId', value: 1, comparison: 'ne' },
+      {
+        field: 'brandId',
+        comparison: 'ne',
+        value: {
+          operator: 'and',
+          items: [{ field: 'brandId', value: 1, comparison: 'ne' }],
+        },
+      },
+    ],
+  };
+  render(
+    <Harness
+      initial={initial}
+      context={defaultContext}
+      contexts={defaultContexts}
+      defaults={defaultScopes}
+    />,
+  );
+  const user = userEvent.setup();
+  expect(screen.getAllByRole('group', { name: 'Brand' })).toHaveLength(1);
+  expect(currentTree()).toEqual(initial);
+  const scope = screen.getByRole('group', { name: 'Brand' });
+  await user.click(within(scope).getByRole('button', { name: 'Name: ≠ Acme' }));
+  expect(screen.getByRole('checkbox', { name: 'Acme' })).toBeChecked();
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Brand: ≠ Brand' }));
+  expect(screen.getByRole('radio', { name: "Doesn't have" })).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: 'Has' }));
+  expect(currentTree().items).toEqual([
+    ...initial.items.slice(0, 2),
+    {
+      field: 'brandId',
+      value: {
+        operator: 'and',
+        items: [{ field: 'brandId', value: 1, comparison: 'ne' }],
+      },
+    },
+  ]);
+  await user.click(screen.getByRole('button', { name: 'Brand: Brand' }));
+  await user.click(screen.getByRole('button', { name: 'Remove Brand filter' }));
+  expect(
+    screen.queryByRole('group', { name: 'Brand' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add field' })).toHaveFocus();
+  expect(currentTree().items).toEqual(initial.items.slice(0, 2));
+});
+
+it('exempts ineffective automatic defaults but reserves limits for explicit drafts and effective default scopes', async () => {
+  const initial: FilterGroup = {
+    operator: 'and',
+    items: Array.from({ length: maxFilterItems - 1 }, () => ({
+      field: 'scaleLength',
+      value: 648,
+    })),
+  };
+  render(
+    <Harness
+      initial={initial}
+      context={defaultContext}
+      contexts={defaultContexts}
+      defaults={defaultScopes}
+    />,
+  );
+  const user = userEvent.setup();
+  const scope = screen.getByRole('group', { name: 'Brand' });
+  await user.click(screen.getByRole('button', { name: 'Name: Name' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Acme' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Filter limit reached');
+  expect(screen.getByRole('checkbox', { name: 'Acme' })).not.toBeChecked();
+  expect(currentTree()).toEqual(initial);
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Clear name filter' }));
+  await addInGroup(user, 'Brand');
+  await user.click(screen.getByRole('button', { name: 'Name' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Filter limit reached');
+  expect(
+    within(scope).queryByRole('button', { name: 'Name: Name' }),
+  ).not.toBeInTheDocument();
+  expect(currentTree()).toEqual(initial);
+});
+
 async function addInGroup(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
@@ -444,10 +588,7 @@ async function addInGroup(
 }
 
 it('creates a related scope beside quick fields and negates its complete child query', async () => {
-  const brand = {
-    ...choiceFilter('brandId', 'Brand', { 1: 'Acme' }),
-    quick: true,
-  };
+  const brand = choiceFilter('brandId', 'Brand', { 1: 'Acme' });
   const country: FilterField = {
     key: 'countryId',
     label: 'Country',
@@ -487,6 +628,7 @@ it('creates a related scope beside quick fields and negates its complete child q
       definitions={[brand]}
       context={context}
       contexts={{ brands: target }}
+      defaults={[{ field: brand.key }]}
     />,
   );
   await addInGroup(user, 'Guitar filters');

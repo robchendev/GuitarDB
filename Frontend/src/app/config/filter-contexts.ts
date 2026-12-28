@@ -29,7 +29,7 @@ import { tutorialFilterFields } from '@/features/tutorials/config/tutorial-filte
 function productIdentity(key: string): FilterField {
   const field = guitarFilterFields.find((field) => field.key === key);
   if (!field) throw new Error('Missing product identity filter.');
-  return { ...field, label: 'Name', quick: false };
+  return { ...field, label: 'Name' };
 }
 const guitarIdentity = relationshipFilter('guitarId', 'Name', 'guitars');
 const brandIdentity = relationshipFilter('brandId', 'Name', 'brands');
@@ -102,9 +102,7 @@ export const filterContexts = {
         ].includes(key),
       )
       .map((field) =>
-        field.key === 'pickupId'
-          ? { ...field, label: 'Name', quick: false }
-          : field,
+        field.key === 'pickupId' ? { ...field, label: 'Name' } : field,
       ),
     scopes: { pickupBrandId: guitarFilterScopes.pickupBrandId! },
     fieldsets: {},

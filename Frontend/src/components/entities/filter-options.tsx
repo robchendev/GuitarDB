@@ -18,7 +18,6 @@ export function relationshipFilter(
   key: string,
   label: string,
   entity: 'guitars' | 'brands' | 'luthiers',
-  quick = false,
 ): FilterField {
   function RelationshipOptions({
     open,
@@ -51,7 +50,7 @@ export function relationshipFilter(
     });
   }
 
-  return { key, label, valueType: 'id', quick, Options: RelationshipOptions };
+  return { key, label, valueType: 'id', Options: RelationshipOptions };
 }
 
 export function cachedFilter<TData, TKey extends QueryKey>(
@@ -60,7 +59,6 @@ export function cachedFilter<TData, TKey extends QueryKey>(
   valueType: FilterField['valueType'],
   queryOptions: () => UseQueryOptions<TData, Error, TData, TKey>,
   read: (data: TData) => readonly FilterOption[],
-  quick = false,
 ): FilterField {
   function CachedOptions({ open, query, value, children }: FilterOptionsProps) {
     const source = useQuery({
@@ -88,7 +86,6 @@ export function cachedFilter<TData, TKey extends QueryKey>(
     key,
     label,
     valueType,
-    quick,
     Options: CachedOptions,
     fixedChoices: true,
     searchableChoices: true,

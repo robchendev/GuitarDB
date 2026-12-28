@@ -66,7 +66,6 @@ export type FilterField = {
   equalityOnly?: boolean;
   pickerLabel?: string;
   showIds?: boolean;
-  quick?: boolean;
   fixedChoices?: boolean;
   searchableChoices?: boolean;
   matchLabels?: { positive: string; negative: string };
@@ -103,6 +102,7 @@ export type FilterTreeConfig = {
   root: FilterContext;
   contexts: FilterContexts;
   matching: FilterMatchConfiguration;
+  defaults?: readonly { field: string; identity?: string }[];
 };
 
 export type FilterMatchOption<T extends string = string> = {

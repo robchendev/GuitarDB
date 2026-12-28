@@ -62,9 +62,9 @@ const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
 }));
 
 const originFilters = [
-  relationshipFilter('brandId', guitarFieldLabels.brand, 'brands', true),
-  relationshipFilter('luthierId', guitarFieldLabels.luthier, 'luthiers', true),
-  { ...countryFilter, label: guitarFieldLabels.country, quick: false },
+  relationshipFilter('brandId', guitarFieldLabels.brand, 'brands'),
+  relationshipFilter('luthierId', guitarFieldLabels.luthier, 'luthiers'),
+  { ...countryFilter, label: guitarFieldLabels.country },
 ];
 
 const bodyFilters = [

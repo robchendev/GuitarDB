@@ -21,7 +21,7 @@ export const pickupFilterScopes = {
 };
 
 export const pickupFilterFields: FilterField[] = [
-  relationshipFilter('brandId', pickupFieldLabels.brand, 'brands', true),
+  relationshipFilter('brandId', pickupFieldLabels.brand, 'brands'),
   choiceFilter(
     'sensingTechnology',
     pickupFieldLabels.sensingTechnologies,

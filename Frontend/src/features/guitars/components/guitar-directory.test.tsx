@@ -61,6 +61,7 @@ const guitarFilterConfig: FilterTreeConfig = {
   },
   contexts: {},
   matching: filterMatching,
+  defaults: [{ field: 'brandId' }, { field: 'luthierId' }],
 };
 
 const exclusionChoice = filterMatching.choices.find(
@@ -245,12 +246,7 @@ describe('fixed-choice classification filters', () => {
         entity={guitarDefinition}
         filterConfig={{
           ...guitarFilterConfig,
-          root: {
-            ...guitarFilterConfig.root,
-            fields: guitarFilterFields.map((field) =>
-              field.key === 'countryId' ? { ...field, quick: true } : field,
-            ),
-          },
+          defaults: [{ field: 'countryId' }],
         }}
       />,
       `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
@@ -779,6 +775,7 @@ describe('material filter picker', () => {
               fields: [field],
               categories: entries,
             },
+            defaults: [],
           }}
         />,
         '/guitars',
