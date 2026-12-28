@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { filterComparisonLabels } from '@/config/filter-match-labels';
 import { soundProfileFilterSchema } from '@/lib/sound-profile/filter';
 import {
   decodeFilterTree,
@@ -76,7 +77,11 @@ function readGroup(
     };
     if (definition.valueType === 'soundProfile') return invalid;
     if (
-      !(definition.fixedChoices && operation === 'ne') &&
+      !(
+        definition.fixedChoices &&
+        !definition.equalityOnly &&
+        operation === 'ne'
+      ) &&
       !filterComparisons(definition).some(([key]) => key === operation)
     )
       return invalid;
@@ -137,16 +142,16 @@ export function filterComparisons(
     (field.valueType === 'enum' && field.values?.length === 2) ||
     field.equalityOnly
   )
-    return [['eq', 'Is']];
+    return [['eq', filterComparisonLabels.eq]];
   return [
-    ['eq', 'Is'],
-    ['ne', 'Is not'],
+    ['eq', filterComparisonLabels.eq],
+    ['ne', filterComparisonLabels.ne],
     ...(field.valueType === 'number' || field.valueType === 'integer'
       ? ([
-          ['gt', '>'],
-          ['gte', '≥'],
-          ['lt', '<'],
-          ['lte', '≤'],
+          ['gt', filterComparisonLabels.gt],
+          ['gte', filterComparisonLabels.gte],
+          ['lt', filterComparisonLabels.lt],
+          ['lte', filterComparisonLabels.lte],
         ] as const)
       : []),
   ];

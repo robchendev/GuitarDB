@@ -1,6 +1,6 @@
+import { luthierFilterFields } from '../config/luthier-filters';
 import { Link } from 'react-router';
 
-import { countryFilter } from '@/components/entities/filter-options';
 import { websitesField } from '@/components/entities/websites-field';
 import { guitarsByMakerPath } from '@/config/paths';
 import type { EntityDefinition } from '@/types/entities';
@@ -37,7 +37,7 @@ export const luthierDefinition: EntityDefinition<
   diff: getLuthierDiffQueryOptions,
   history: getLuthierHistoryQueryOptions,
   useDirectory: useLuthiers,
-  filterFields: [countryFilter],
+  filterFields: luthierFilterFields,
   entityId: (revision) => revision.luthierId,
   revisionContent: (revision) => luthierSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],

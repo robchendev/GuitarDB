@@ -1,27 +1,33 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { MdClose, MdExpandMore } from 'react-icons/md';
 
-import { SoundProfileFilterDialog } from '@/components/sound-profile/sound-profile-filter-dialog';
 import actions from '@/components/ui/actions.module.css';
 import {
   formatSoundProfileFilterBound,
+  isSoundProfileCondition,
   type SoundProfileCondition,
 } from '@/lib/sound-profile/filter';
 import { soundProfileTraits } from '@/lib/sound-profile/traits';
+import type { FilterField } from '@/types/entity-filters';
 
 import type { FilterEditorState } from './filter-editor-state';
 import styles from './filter-tree-search.module.css';
+import { FilterFieldPicker } from './filter-field-picker';
 
 export function SoundProfileFilterLookup({
   condition,
+  definition,
   editor,
   onChange,
 }: {
   condition: SoundProfileCondition;
+  definition: FilterField;
   editor: FilterEditorState;
-  onChange: (condition: SoundProfileCondition | null) => void;
+  onChange: (condition: SoundProfileCondition | null) => string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
   const summary = `Sound Profile (${condition.value.operator.toUpperCase()}): ${condition.value.traits
     .map((selected) => {
       const trait = soundProfileTraits.find(
@@ -33,11 +39,12 @@ export function SoundProfileFilterLookup({
   return (
     <div className={styles.filter} data-selected>
       <button
+        ref={trigger}
         type="button"
         className={`${actions.secondary} ${styles.trigger}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(!open)}
       >
         <span title={summary}>{summary}</span>
         <MdExpandMore aria-hidden="true" />
@@ -51,14 +58,21 @@ export function SoundProfileFilterLookup({
         <MdClose aria-hidden="true" />
       </button>
       {open && (
-        <SoundProfileFilterDialog
-          drafts={editor.drafts}
+        <FilterFieldPicker
+          editing={{ field: definition, condition }}
+          trigger={trigger}
+          editor={editor}
           draftKey={editor.id(condition)}
-          filter={condition.value}
-          onClose={() => setOpen(false)}
-          onApply={(value) => {
-            setOpen(false);
-            onChange({ field: 'soundProfile', value });
+          onClose={close}
+          onSelect={(next) => {
+            if (!isSoundProfileCondition(next))
+              throw new Error('Unsupported Sound Profile filter.');
+            const error = onChange(next);
+            if (!error) {
+              setOpen(false);
+              trigger.current?.focus();
+            }
+            return error;
           }}
         />
       )}

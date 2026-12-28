@@ -1,0 +1,239 @@
+import {
+  cachedFilter,
+  relationshipFilter,
+  choiceFilter,
+  booleanFilter,
+  numberFilter,
+  productFilter,
+} from '@/components/entities/filter-options';
+import { countryFilter } from '@/config/country-filter';
+import {
+  pickupLabel,
+  PICKUP_SENSING_TECHNOLOGY_LABELS,
+  MAGNETIC_COIL_CONSTRUCTION_LABELS,
+  PICKUP_POWER_REQUIREMENT_LABELS,
+} from '@/types/pickup';
+import { getPickupLookupQueryOptions } from '@/lib/entities/get-pickups';
+import { getStringSetLookupQueryOptions } from '@/lib/entities/get-string-sets';
+import { getTunerMachineHeadLookupQueryOptions } from '@/lib/entities/get-tuner-machine-heads';
+import { getSpecificationOptionsQueryOptions } from '@/lib/catalog/get-specification-options';
+import {
+  guitarFieldLabels,
+  guitarHandednessLabels,
+} from '../constants/field-labels';
+import { guitarMaterialFields } from '../constants/material-fields';
+import {
+  bodyConstructionLabels,
+  fingerboardRadiusTypeLabels,
+  guitarTypeLabels,
+  neckJointLabels,
+  pickupPositionLabels,
+} from '../types/specifications';
+import type { FilterField, FilterCategory } from '@/types/entity-filters';
+
+export const guitarFilterMatchLabels = {
+  isLeftHanded: { positive: 'Is', negative: 'Is not' },
+  lockingTuners: { positive: 'Has', negative: "Doesn't have" },
+  hasVibrato: { positive: 'Has', negative: "Doesn't have" },
+  bridgeStringLocking: { positive: 'Has', negative: "Doesn't have" },
+  nutStringLocking: { positive: 'Has', negative: "Doesn't have" },
+  supportsCoilSplitting: { positive: 'Has', negative: "Doesn't have" },
+  supportsCoilTapping: { positive: 'Has', negative: "Doesn't have" },
+  hasOnboardPreamp: { positive: 'Has', negative: "Doesn't have" },
+};
+
+const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
+  ...cachedFilter(
+    `${key}Id`,
+    guitarFieldLabels[key],
+    'id',
+    getSpecificationOptionsQueryOptions,
+    (catalog) => catalog[options],
+  ),
+  pickerLabel: guitarFieldLabels[key].replace(
+    / (material|construction \/ grade)$/,
+    '',
+  ),
+}));
+
+const originFilters = [
+  relationshipFilter('brandId', guitarFieldLabels.brand, 'brands', true),
+  relationshipFilter('luthierId', guitarFieldLabels.luthier, 'luthiers', true),
+  { ...countryFilter, label: guitarFieldLabels.country, quick: false },
+];
+
+const bodyFilters = [
+  choiceFilter('guitarType', guitarFieldLabels.guitarType, guitarTypeLabels),
+  choiceFilter(
+    'bodyConstruction',
+    guitarFieldLabels.bodyConstruction,
+    bodyConstructionLabels,
+  ),
+  {
+    ...booleanFilter(
+      'isLeftHanded',
+      guitarHandednessLabels.left,
+      guitarFilterMatchLabels.isLeftHanded,
+    ),
+    pickerLabel: guitarFieldLabels.isLeftHanded,
+  },
+  {
+    ...cachedFilter(
+      'guitarBodyShapeId',
+      guitarFieldLabels.guitarBodyShape,
+      'id',
+      getSpecificationOptionsQueryOptions,
+      (catalog) => catalog.bodyShapes,
+    ),
+    searchableChoices: false,
+  },
+  {
+    ...cachedFilter(
+      'guitarBracingTypeId',
+      guitarFieldLabels.guitarBracingType,
+      'id',
+      getSpecificationOptionsQueryOptions,
+      (catalog) => catalog.bracingTypes,
+    ),
+    searchableChoices: false,
+  },
+];
+
+const dimensionFilters = [
+  numberFilter('numberOfStrings', guitarFieldLabels.numberOfStrings, true),
+  numberFilter('numberOfFrets', guitarFieldLabels.numberOfFrets, true),
+  numberFilter('weightGrams', guitarFieldLabels.weightGrams, true),
+  numberFilter('scaleLength', guitarFieldLabels.scaleLength),
+  numberFilter('nutWidthMm', guitarFieldLabels.nutWidthMm),
+];
+
+const neckFilters = [
+  choiceFilter('neckJoint', guitarFieldLabels.neckJoint, neckJointLabels),
+  choiceFilter(
+    'fingerboardRadiusType',
+    guitarFieldLabels.fingerboardRadiusType,
+    fingerboardRadiusTypeLabels,
+  ),
+  numberFilter('fingerboardRadiusMm', guitarFieldLabels.fingerboardRadiusMm),
+  numberFilter(
+    'fingerboardEndRadiusMm',
+    guitarFieldLabels.fingerboardEndRadiusMm,
+  ),
+];
+
+const hardwareFilters = [
+  productFilter(
+    'tunerMachineHeadId',
+    'Tuner machine head',
+    getTunerMachineHeadLookupQueryOptions,
+    (options) => options,
+  ),
+  productFilter(
+    'stringSetId',
+    guitarFieldLabels.stringSet,
+    getStringSetLookupQueryOptions,
+    (options) => options,
+  ),
+  numberFilter('tunerGearRatio', guitarFieldLabels.tunerGearRatio),
+  ...(
+    [
+      'lockingTuners',
+      'hasVibrato',
+      'bridgeStringLocking',
+      'nutStringLocking',
+    ] as const
+  ).map((key) =>
+    booleanFilter(key, guitarFieldLabels[key], guitarFilterMatchLabels[key]),
+  ),
+];
+
+const electronicsFilters = [
+  ...(
+    [
+      'supportsCoilSplitting',
+      'supportsCoilTapping',
+      'hasOnboardPreamp',
+    ] as const
+  ).map((key) =>
+    booleanFilter(key, guitarFieldLabels[key], guitarFilterMatchLabels[key]),
+  ),
+  productFilter('pickupId', 'Pickup', getPickupLookupQueryOptions, (options) =>
+    options.map((pickup) => ({ id: pickup.id, name: pickupLabel(pickup) })),
+  ),
+  choiceFilter('pickupPosition', 'Pickup position', pickupPositionLabels),
+  relationshipFilter('pickupBrandId', 'Pickup brand', 'brands'),
+  choiceFilter(
+    'pickupSensingTechnology',
+    'Pickup sensing technology',
+    PICKUP_SENSING_TECHNOLOGY_LABELS,
+  ),
+  choiceFilter(
+    'pickupMagneticCoilConstruction',
+    'Pickup magnetic coil construction',
+    MAGNETIC_COIL_CONSTRUCTION_LABELS,
+  ),
+  choiceFilter(
+    'pickupPowerRequirement',
+    'Pickup power requirement',
+    PICKUP_POWER_REQUIREMENT_LABELS,
+  ),
+];
+
+const specificationFilters = [
+  ...bodyFilters,
+  ...dimensionFilters,
+  ...neckFilters,
+  ...hardwareFilters,
+  ...electronicsFilters,
+];
+
+const materialCategories: FilterCategory[] = guitarMaterialFields
+  .filter(({ options }) => options === 'materials')
+  .map(({ key }) => {
+    const keys = new Set<string>(
+      guitarMaterialFields
+        .filter(
+          (field) =>
+            field.key === key ||
+            ('requires' in field && field.requires === `${key}Id`),
+        )
+        .map(({ key }) => `${key}Id`),
+    );
+    return {
+      key,
+      label: guitarFieldLabels[key].replace(/ material$/, ''),
+      items: materialFilters
+        .filter((field) => keys.has(field.key))
+        .map((field) => ({
+          ...field,
+          pickerLabel:
+            field.key === `${key}Id` ? 'Material' : 'Construction / Grade',
+        })),
+    };
+  });
+
+export const guitarFilterFields: FilterField[] = [
+  ...originFilters,
+  ...specificationFilters,
+  ...materialFilters,
+  {
+    ...numberFilter('soundProfile', 'Sound Profile'),
+    valueType: 'soundProfile',
+  },
+  numberFilter('reviewCount', 'Review count', true),
+];
+
+export const guitarFilterCategories: (FilterCategory | FilterField)[] = [
+  ...originFilters,
+  { key: 'body', label: 'Body', items: bodyFilters },
+  { key: 'dimensions', label: 'Dimensions', items: dimensionFilters },
+  { key: 'neck', label: 'Neck and fingerboard', items: neckFilters },
+  { key: 'hardware', label: 'Hardware', items: hardwareFilters },
+  { key: 'electronics', label: 'Electronics', items: electronicsFilters },
+  { key: 'allMaterials', label: 'Materials', items: materialCategories },
+  {
+    ...numberFilter('soundProfile', 'Sound Profile'),
+    valueType: 'soundProfile',
+  },
+  numberFilter('reviewCount', 'Review count', true),
+];

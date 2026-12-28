@@ -1,6 +1,6 @@
+import { brandFilterFields } from '../config/brand-filters';
 import { Link } from 'react-router';
 
-import { countryFilter } from '@/components/entities/filter-options';
 import { websitesField } from '@/components/entities/websites-field';
 import { guitarsByMakerPath } from '@/config/paths';
 import type { EntityDefinition } from '@/types/entities';
@@ -37,7 +37,7 @@ export const brandDefinition: EntityDefinition<
   diff: getBrandDiffQueryOptions,
   history: getBrandHistoryQueryOptions,
   useDirectory: useBrands,
-  filterFields: [countryFilter],
+  filterFields: brandFilterFields,
   entityId: (revision) => revision.brandId,
   revisionContent: (revision) => brandSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],

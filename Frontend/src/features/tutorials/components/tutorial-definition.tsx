@@ -1,8 +1,9 @@
-import { cachedFilter } from '@/components/entities/filter-options';
+import { tutorialFilterFields } from '../config/tutorial-filters';
+
 import { MarkdownBody } from '@/components/markdown/markdown-body';
 import { MarkdownViewer } from '@/components/markdown/markdown-viewer';
 import type { EntityDefinition } from '@/types/entities';
-import type { FilterField } from '@/types/entity-filters';
+
 import { readableDate } from '@/utils/dates';
 
 import { getTutorialQueryOptions } from '../api/get-tutorial';
@@ -10,10 +11,7 @@ import { useTutorials } from '../api/get-tutorials';
 import { getTutorialRevisionQueryOptions } from '../api/get-revision';
 import { getTutorialDiffQueryOptions } from '../api/get-revision-diff';
 import { getTutorialHistoryQueryOptions } from '../api/get-revision-history';
-import {
-  tutorialTagsQueryOptions,
-  selectableTutorialTags,
-} from '../api/get-tags';
+
 import type {
   Tutorial,
   TutorialRevision,
@@ -43,14 +41,6 @@ const prerequisites = {
     <TutorialLinks tutorials={record.prerequisites} />
   ),
 };
-const dateFields: FilterField[] = ['createdAfter', 'createdBefore'].map(
-  (key) => ({
-    key,
-    label: key === 'createdAfter' ? 'Created after' : 'Created before',
-    valueType: 'date',
-    Options: () => null,
-  }),
-);
 
 export const tutorialDefinition: EntityDefinition<
   Tutorial,
@@ -70,21 +60,7 @@ export const tutorialDefinition: EntityDefinition<
   diff: getTutorialDiffQueryOptions,
   history: getTutorialHistoryQueryOptions,
   useDirectory: useTutorials,
-  filterFields: [
-    {
-      ...cachedFilter(
-        'tagId',
-        'Tag',
-        'id',
-        tutorialTagsQueryOptions,
-        selectableTutorialTags,
-        true,
-      ),
-      showIds: false,
-      equalityOnly: true,
-    },
-    ...dateFields,
-  ],
+  filterFields: tutorialFilterFields,
   entityId: (revision) => revision.tutorialId,
   revisionContent: (revision) => ({
     ...revision,

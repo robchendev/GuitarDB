@@ -44,6 +44,7 @@ export const guitarFieldLabels = {
   supportsCoilSplitting: 'Coil splitting',
   supportsCoilTapping: 'Coil tapping',
   hasOnboardPreamp: 'Onboard preamp',
+  stringSet: 'Installed string set',
 };
 
 export const guitarHandednessLabels = {

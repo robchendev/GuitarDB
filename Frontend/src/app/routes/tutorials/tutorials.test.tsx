@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { gzipSync, strToU8 } from 'fflate';
 import { Outlet } from 'react-router';
@@ -14,6 +14,7 @@ import {
   page,
   requestBody,
   requestUrl,
+  requestFilters,
   sessionUser,
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
@@ -71,6 +72,7 @@ it('preserves nested tag filters when changing the like ranking', async () => {
       );
     throw new Error(`Unexpected request: ${url.pathname}`);
   });
+
   const user = userEvent.setup();
   renderRoute(
     <TutorialsRoute />,
@@ -82,8 +84,8 @@ it('preserves nested tag filters when changing the like ranking', async () => {
   await user.click(
     await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
   );
-  await user.keyboard('{Enter}');
-  await user.click(await screen.findByRole('option', { name: 'Fingerstyle' }));
+  expect(screen.getByRole('checkbox', { name: 'Fingerstyle' })).toBeChecked();
+  await user.keyboard('{Escape}');
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Sort' }),
     'likes7d',
@@ -100,6 +102,54 @@ it('preserves nested tag filters when changing the like ranking', async () => {
     );
     expect(ranked?.searchParams.get('page')).toBe('1');
   });
+});
+
+it('searches multiple tags with OR and rejects an unsupported negated tag URL', async () => {
+  vi.mocked(fetch).mockImplementation((input) => {
+    const url = new URL(requestUrl(input));
+    if (url.pathname === '/api/tutorialtags')
+      return Promise.resolve(
+        json([
+          ...tags,
+          { id: 4, name: 'Strumming', parentId: 2, isGroupOnly: false },
+        ]),
+      );
+    return Promise.resolve(page([tutorialResponse]));
+  });
+  const { router } = renderRoute(<TutorialsRoute />, '/tutorials');
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Tag: Tag' }));
+  await user.click(
+    await screen.findByRole('checkbox', { name: 'Fingerstyle' }),
+  );
+  await user.click(screen.getByRole('checkbox', { name: 'Strumming' }));
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual({
+    operator: 'and',
+    items: [
+      {
+        operator: 'or',
+        items: [
+          { field: 'tagId', value: 3 },
+          { field: 'tagId', value: 4 },
+        ],
+      },
+    ],
+  });
+  const invalid: FilterGroup = {
+    operator: 'and',
+    items: [{ field: 'tagId', value: 3, comparison: 'ne' }],
+  };
+  await act(() =>
+    router.navigate(
+      `/tutorials?${new URLSearchParams({ filters: serializeFilterTree(invalid) })}`,
+    ),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Invalid value for the Tag filter.',
+  );
 });
 
 it('previews Markdown and publishes direct numeric tag IDs through the shared editor', async () => {

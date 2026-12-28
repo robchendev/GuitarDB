@@ -9,21 +9,34 @@ import {
 import { MdClose, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
+import fieldStyles from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
+import { filterChoiceMatchLabels } from '@/config/filter-match-labels';
 import type { FixedChoiceSelection } from '@/lib/entities/fixed-choice-filter';
 import type { FilterField } from '@/types/entity-filters';
+import { matchesLookup } from '@/utils/lookup';
 
 import styles from './filter-tree-search.module.css';
+import { FilterSelect } from './filter-select';
+import { FilterMatchChoices } from './filter-match-choices';
 
 export function FixedChoiceFilter({
-  definition: { label, Options },
+  definition: {
+    label,
+    Options,
+    searchableChoices,
+    equalityOnly,
+    valueType,
+    matchLabels,
+    showIds = true,
+  },
   selection,
   onChange,
   inline = false,
 }: {
   definition: FilterField;
   selection: FixedChoiceSelection;
-  onChange: (selection: FixedChoiceSelection) => void;
+  onChange: (selection: FixedChoiceSelection) => string | null;
   inline?: boolean;
 }) {
   const panelId = useId();
@@ -31,8 +44,18 @@ export function FixedChoiceFilter({
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const boolean = valueType === 'boolean';
+  if (boolean && !matchLabels)
+    throw new Error('Boolean filter match labels are required.');
+  const negated = boolean ? selection.values[0] === false : selection.excluded;
+  function change(selection: FixedChoiceSelection) {
+    setValidationError(onChange(selection));
+  }
   const close = useCallback(() => {
     setOpen(false);
+    setQuery('');
     trigger.current?.focus();
   }, []);
   useEffect(() => {
@@ -81,16 +104,41 @@ export function FixedChoiceFilter({
 
   return (
     <Options open={open || inline} query="" value={selection.values[0] ?? null}>
-      {({ results, name, pending, error, retry }) => {
+      {({
+        results,
+        name,
+        pending,
+        error,
+        selectedError,
+        selectedResolved,
+        retry,
+      }) => {
+        const missing =
+          selectedResolved && !boolean
+            ? selection.values.filter(
+                (value) => !results?.some(({ id }) => id === value),
+              )
+            : [];
+        const feedback =
+          selectedError?.message ??
+          (missing.length
+            ? `${label}${showIds ? ` #${missing.join(', #')}` : ''} was not found.`
+            : null);
+        const selectedName = boolean
+          ? label
+          : (name ??
+            (showIds && selection.values.length === 1
+              ? `#${selection.values[0]}`
+              : label));
         const summary =
           selection.values.length === 0
             ? label
             : selection.values.length === 1
-              ? (name ?? label)
+              ? selectedName
               : `${label} (${selection.values.length})`;
-        const caption = selection.excluded ? `NOT OR: ${summary}` : summary;
+        const caption = negated ? `≠ ${summary}` : summary;
         const nameSummary =
-          selection.values.length === 1 ? (name ?? label) : label;
+          selection.values.length === 1 ? selectedName : label;
         return (
           <div
             ref={container}
@@ -118,11 +166,7 @@ export function FixedChoiceFilter({
                 onClick={() => (open ? close() : setOpen(true))}
               >
                 <span className={styles.choiceCaption} title={caption}>
-                  <span>
-                    {selection.excluded
-                      ? `NOT OR: ${nameSummary}`
-                      : nameSummary}
-                  </span>
+                  <span>{negated ? `≠ ${nameSummary}` : nameSummary}</span>
                   {selection.values.length > 1 && (
                     <span className={styles.choiceCount}>
                       {` (${selection.values.length})`}
@@ -139,10 +183,24 @@ export function FixedChoiceFilter({
                 aria-label={`Clear ${label.toLowerCase()} filter`}
                 onClick={() => {
                   close();
-                  onChange({ ...selection, values: [] });
+                  change({ ...selection, values: [] });
                 }}
               >
                 <MdClose aria-hidden="true" />
+              </button>
+            )}
+            {!open && !inline && feedback && (
+              <span className={styles.error} role="status">
+                {feedback}
+              </span>
+            )}
+            {!open && !inline && selectedError && retry && (
+              <button
+                type="button"
+                className={actions.secondary}
+                onClick={retry}
+              >
+                Try again
               </button>
             )}
             {(open || inline) && (
@@ -151,25 +209,58 @@ export function FixedChoiceFilter({
                 ref={panel}
                 className={inline ? styles.inlineChoices : styles.panel}
                 style={{ zIndex: Z_INDEX_RECORD.feedback }}
-                role="dialog"
+                role={inline ? 'group' : 'dialog'}
                 aria-label={`${label} choices`}
               >
-                <label className={styles.choiceMode}>
-                  <select
-                    className={actions.secondary}
-                    aria-label={`${label} mode`}
-                    value={selection.excluded ? 'ne' : 'eq'}
-                    onChange={(event) =>
-                      onChange({
-                        ...selection,
-                        excluded: event.currentTarget.value === 'ne',
-                      })
-                    }
-                  >
-                    <option value="eq">OR</option>
-                    <option value="ne">NOT OR</option>
-                  </select>
-                </label>
+                <strong className={styles.pickerHeader}>{label}</strong>
+                {!boolean && (
+                  <div className={styles.choiceMode}>
+                    <FilterSelect
+                      aria-label={`${label} mode`}
+                      value={selection.excluded ? 'ne' : 'eq'}
+                      disabled={equalityOnly}
+                      onChange={(event) =>
+                        change({
+                          ...selection,
+                          excluded: event.currentTarget.value === 'ne',
+                        })
+                      }
+                    >
+                      <option value="eq">
+                        {matchLabels?.positive ??
+                          filterChoiceMatchLabels.positive}
+                      </option>
+                      {!equalityOnly && (
+                        <option value="ne">
+                          {matchLabels?.negative ??
+                            filterChoiceMatchLabels.negative}
+                        </option>
+                      )}
+                    </FilterSelect>
+                  </div>
+                )}
+                {searchableChoices && (
+                  <label>
+                    Search
+                    <input
+                      type="search"
+                      className={fieldStyles.input}
+                      aria-label={`${label} search`}
+                      value={query}
+                      onChange={(event) => setQuery(event.currentTarget.value)}
+                    />
+                  </label>
+                )}
+                {validationError && (
+                  <p className={styles.error} role="alert">
+                    {validationError}
+                  </p>
+                )}
+                {feedback && !error && (
+                  <p className={styles.error} role="status">
+                    {feedback}
+                  </p>
+                )}
                 {pending && <p role="status">Loading options...</p>}
                 {error && (
                   <div role="alert">
@@ -186,27 +277,43 @@ export function FixedChoiceFilter({
                     )}
                   </div>
                 )}
-                <div className={styles.choiceList}>
-                  {results?.map(({ id, name }) => (
-                    <label key={id}>
-                      <input
-                        type="checkbox"
-                        checked={selection.values.includes(id)}
-                        onChange={(event) =>
-                          onChange({
-                            ...selection,
-                            values: event.currentTarget.checked
-                              ? [...selection.values, id]
-                              : selection.values.filter(
-                                  (value) => value !== id,
-                                ),
-                          })
-                        }
-                      />
-                      <span>{name}</span>
-                    </label>
-                  ))}
-                </div>
+                {boolean && matchLabels ? (
+                  <FilterMatchChoices
+                    label={`${label} condition`}
+                    choices={[
+                      { value: true, label: matchLabels.positive },
+                      { value: false, label: matchLabels.negative },
+                    ]}
+                    selected={selection.values[0] === true}
+                    onChange={(value) =>
+                      change({ values: [value], excluded: false })
+                    }
+                  />
+                ) : (
+                  <div className={styles.choiceList}>
+                    {results
+                      ?.filter((option) => matchesLookup(option, query))
+                      .map(({ id, name }) => (
+                        <label key={id}>
+                          <input
+                            type="checkbox"
+                            checked={selection.values.includes(id)}
+                            onChange={(event) =>
+                              change({
+                                ...selection,
+                                values: event.currentTarget.checked
+                                  ? [...selection.values, id]
+                                  : selection.values.filter(
+                                      (value) => value !== id,
+                                    ),
+                              })
+                            }
+                          />
+                          <span>{name}</span>
+                        </label>
+                      ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

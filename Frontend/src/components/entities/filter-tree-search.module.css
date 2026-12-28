@@ -203,9 +203,23 @@
 }
 
 .addPanel {
+  inset-inline-start: var(--picker-inline-offset, 0px);
   inline-size: min(22rem, calc(100vw - 2rem));
-  max-block-size: min(32rem, 65vh);
+  max-block-size: min(
+    32rem,
+    65vh,
+    calc(var(--picker-panel-space, 100dvh) - 1rem)
+  );
   overflow: auto;
+}
+
+.widePanel {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(42rem, calc(100vw - 2rem));
+  block-size: min(45rem, 65vh);
+  max-block-size: min(45rem, calc(var(--picker-panel-space, 100dvh) - 1rem));
+  overflow: hidden;
 }
 
 .pickerHeader {
@@ -328,7 +342,8 @@
 }
 
 @media (width > 48rem) {
-  .fixedChoice > .panel[data-placement="above"] {
+  .fixedChoice > .panel[data-placement="above"],
+  .addPanel[data-placement="above"] {
     inset-block-start: auto;
     inset-block-end: calc(100% + 4px);
   }
@@ -373,6 +388,10 @@
       calc(var(--picker-viewport-height, 100dvh) - 2rem)
     );
     overscroll-behavior: contain;
+  }
+
+  .widePanel {
+    block-size: min(45rem, calc(var(--picker-viewport-height, 100dvh) - 2rem));
   }
 
   .pickerChoices {

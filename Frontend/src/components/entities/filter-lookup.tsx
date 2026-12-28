@@ -5,24 +5,34 @@ import { EntityLookup } from '@/components/entities/entity-lookup';
 import actions from '@/components/ui/actions.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import type {
+  FilterComparison,
   FilterField,
   FilterOption,
   FilterValue,
 } from '@/types/entity-filters';
 
 import styles from './filter-tree-search.module.css';
+import { FilterMatchChoices } from './filter-match-choices';
+import { filterComparisons } from '@/lib/entities/filter-tree';
 
 export function FilterLookup({
-  definition: { label, Options, valueType, values, showIds = true },
+  definition,
   value,
+  comparison = 'eq',
   onChange,
   onDismiss,
 }: {
   definition: FilterField;
   value: FilterValue | null;
-  onChange: (id: FilterValue | null) => void;
+  comparison?: FilterComparison;
+  onChange: (id: FilterValue | null, comparison?: FilterComparison) => void;
   onDismiss?: (restoreFocus: boolean) => void;
 }) {
+  const { label, Options, valueType, showIds = true } = definition;
+  const comparisons = filterComparisons(definition);
+  const [draftComparison, setDraftComparison] =
+    useState<FilterComparison>('eq');
+  const selectedComparison = value === null ? draftComparison : comparison;
   const panelId = useId();
   const group = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -32,6 +42,7 @@ export function FilterLookup({
     (restoreFocus = false) => {
       setOpen(false);
       setQuery(null);
+      setDraftComparison('eq');
       if (onDismiss) onDismiss(restoreFocus);
       else if (restoreFocus) trigger.current?.focus();
     },
@@ -50,37 +61,6 @@ export function FilterLookup({
     return () => document.removeEventListener('pointerdown', dismissOutside);
   }, [close, open]);
 
-  if (valueType === 'boolean') {
-    return (
-      <label>
-        {label}
-        <select
-          value={value === null ? '' : String(value)}
-          onChange={(event) => {
-            if (event.currentTarget.value)
-              onChange(event.currentTarget.value === 'true');
-          }}
-        >
-          <option value="">—</option>
-          {values?.map(({ id, name }) => (
-            <option key={String(id)} value={String(id)}>
-              {name}
-            </option>
-          ))}
-        </select>
-        {value !== null && (
-          <button
-            type="button"
-            className={actions.secondary}
-            aria-label={`Clear ${label.toLowerCase()} filter`}
-            onClick={() => onChange(null)}
-          >
-            <MdClose aria-hidden="true" />
-          </button>
-        )}
-      </label>
-    );
-  }
   if (valueType === 'number' || valueType === 'integer') {
     return (
       <label>
@@ -149,10 +129,11 @@ export function FilterLookup({
         retry,
       }) => {
         const selection = name ?? (showIds ? `#${value}` : undefined);
-        const caption =
+        const summary =
           value === null || selection === undefined
             ? label
             : `${label}: ${selection}`;
+        const caption = comparison === 'ne' ? `≠ ${summary}` : summary;
         const hasError = error !== null || selectedError !== null;
         const feedback =
           selectedError?.message ??
@@ -230,6 +211,24 @@ export function FilterLookup({
                 className={styles.panel}
                 style={{ zIndex: Z_INDEX_RECORD.feedback }}
               >
+                <strong className={styles.pickerHeader}>{label}</strong>
+                {comparisons.length > 1 && (
+                  <FilterMatchChoices
+                    label={`${label} comparison`}
+                    choices={comparisons.map(([value, label]) => ({
+                      value,
+                      label:
+                        value === 'eq'
+                          ? (definition.matchLabels?.positive ?? label)
+                          : (definition.matchLabels?.negative ?? label),
+                    }))}
+                    selected={selectedComparison}
+                    onChange={(selected) => {
+                      setDraftComparison(selected);
+                      if (value !== null) onChange(value, selected);
+                    }}
+                  />
+                )}
                 <EntityLookup<FilterOption>
                   label={label}
                   plural={`${label.toLowerCase()} options`}
@@ -237,7 +236,7 @@ export function FilterLookup({
                   onSelect={(option) => {
                     if (option) {
                       close(true);
-                      onChange(option.id);
+                      onChange(option.id, selectedComparison);
                     }
                   }}
                   query={query}

@@ -11,7 +11,6 @@ import { MdChevronRight, MdClose } from 'react-icons/md';
 
 import { EntityLookup } from '@/components/entities/entity-lookup';
 import actions from '@/components/ui/actions.module.css';
-import fieldStyles from '@/components/ui/form/field.module.css';
 import { Z_INDEX_RECORD } from '@/config/z-index-record';
 import { filterComparisons } from '@/lib/entities/filter-tree';
 import {
@@ -28,16 +27,19 @@ import type {
   FilterValue,
 } from '@/types/entity-filters';
 import { canRefetchAfterRateLimit } from '@/utils/errors';
-import { SoundProfileFilterDialog } from '@/components/sound-profile/sound-profile-filter-dialog';
+import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
+import type { SoundProfileCondition } from '@/lib/sound-profile/filter';
 
 import styles from './filter-tree-search.module.css';
 import type { FilterEditorState } from './filter-editor-state';
 import { FixedChoiceFilter } from './fixed-choice-filter';
+import { FilterSelect } from './filter-select';
+import { FilterMatchChoices } from './filter-match-choices';
 
 type Entry = FilterCategory | FilterField;
 
 function FieldValues({
-  field: { label, Options, valueType, values, showIds = true },
+  field: { label, Options, valueType, showIds = true },
   onSelect,
 }: {
   field: FilterField;
@@ -49,21 +51,6 @@ function FieldValues({
   useEffect(() => {
     numericInput.current?.focus();
   }, []);
-  if (valueType === 'boolean')
-    return (
-      <div>
-        {values?.map(({ id, name }) => (
-          <button
-            key={String(id)}
-            type="button"
-            className={actions.secondary}
-            onClick={() => onSelect(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-    );
   if (valueType === 'number' || valueType === 'integer')
     return (
       <label>
@@ -143,27 +130,41 @@ function FieldConditionPicker({
   const comparisons = filterComparisons(field);
   return (
     <div>
-      {comparisons.length > 1 && (
-        <label>
-          Comparison
-          <select
-            aria-label={`${field.label} comparison`}
-            className={fieldStyles.input}
-            value={comparison}
-            onChange={(event) => {
-              const selected = comparisons.find(
-                ([key]) => key === event.currentTarget.value,
-              )?.[0];
-              if (selected) setComparison(selected);
-            }}
-          >
-            {comparisons.map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+      {comparisons.length === 2 ? (
+        <FilterMatchChoices
+          label={`${field.label} comparison`}
+          choices={comparisons.map(([value, label]) => ({
+            value,
+            label:
+              value === 'eq'
+                ? (field.matchLabels?.positive ?? label)
+                : (field.matchLabels?.negative ?? label),
+          }))}
+          selected={comparison}
+          onChange={setComparison}
+        />
+      ) : (
+        comparisons.length > 1 && (
+          <label>
+            Comparison
+            <FilterSelect
+              aria-label={`${field.label} comparison`}
+              value={comparison}
+              onChange={(event) => {
+                const selected = comparisons.find(
+                  ([key]) => key === event.currentTarget.value,
+                )?.[0];
+                if (selected) setComparison(selected);
+              }}
+            >
+              {comparisons.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+          </label>
+        )
       )}
       <FieldValues
         field={field}
@@ -179,40 +180,45 @@ function FieldConditionPicker({
   );
 }
 
-export function FilterFieldPicker({
-  entries,
-  allowGroup,
-  trigger,
-  onSelect,
-  onGroup,
-  onClose,
-  editor,
-  draftKey,
-  choiceItems,
-  onChoiceChange,
-}: {
-  entries: readonly Entry[];
-  allowGroup: boolean;
+type PickerProps = {
   trigger: RefObject<HTMLButtonElement | null>;
-  onSelect: (condition: FilterCondition) => void;
-  onGroup: () => void;
+  onSelect: (condition: FilterCondition) => string | null;
   onClose: () => void;
   editor: FilterEditorState;
   draftKey: string;
-  choiceItems: readonly FilterGroup['items'][number][];
-  onChoiceChange: (
-    field: FilterField,
-    condition: FilterGroup['items'][number] | null,
-  ) => void;
-}) {
+} & (
+  | {
+      editing: { field: FilterField; condition: SoundProfileCondition };
+    }
+  | {
+      editing?: never;
+      entries: readonly Entry[];
+      allowGroup: boolean;
+      onGroup: () => void;
+      choiceItems: readonly FilterGroup['items'][number][];
+      onChoiceChange: (
+        field: FilterField,
+        condition: FilterGroup['items'][number] | null,
+      ) => string | null;
+    }
+);
+
+export function FilterFieldPicker(props: PickerProps) {
+  const { trigger, onSelect, onClose, editor, draftKey, editing } = props;
+  const entries = props.editing ? [props.editing.field] : props.entries;
+  const choiceItems = props.editing ? [] : props.choiceItems;
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const choices = useRef<HTMLDivElement>(null);
   const returnKey = useRef<string | null>(null);
-  const [path, setPath] = useState<Entry[]>([]);
+  const [path, setPath] = useState<Entry[]>(() =>
+    editing ? [editing.field] : [],
+  );
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [excluded, setExcluded] = useState(false);
   const current = path.at(-1);
   const field = current && !('items' in current) ? current : null;
+  const profile = field?.valueType === 'soundProfile';
   const choiceSelection =
     field &&
     choiceItems.flatMap((item) => {
@@ -223,28 +229,59 @@ export function FilterFieldPicker({
 
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
     const position = () => {
       panel.current?.style.setProperty(
         '--picker-viewport-top',
-        `${viewport.offsetTop}px`,
+        `${viewport?.offsetTop ?? 0}px`,
       );
       panel.current?.style.setProperty(
         '--picker-viewport-height',
-        `${viewport.height}px`,
+        `${viewport?.height ?? window.innerHeight}px`,
+      );
+      const bounds = trigger.current?.getBoundingClientRect();
+      if (!bounds || !panel.current) return;
+      const above = bounds.top;
+      const below = window.innerHeight - bounds.bottom;
+      panel.current.dataset.placement = above > below ? 'above' : 'below';
+      panel.current.style.setProperty(
+        '--picker-panel-space',
+        `${Math.max(above, below)}px`,
+      );
+      panel.current.style.setProperty('--picker-inline-offset', '0px');
+      const right = panel.current.getBoundingClientRect().right;
+      const viewportInset = Number.parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      );
+      panel.current.style.setProperty(
+        '--picker-inline-offset',
+        `${Math.min(0, window.innerWidth - right - viewportInset)}px`,
       );
     };
     position();
-    viewport.addEventListener('resize', position);
-    viewport.addEventListener('scroll', position);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
     return () => {
-      viewport.removeEventListener('resize', position);
-      viewport.removeEventListener('scroll', position);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
     };
-  }, []);
+  }, [field, trigger]);
 
   useLayoutEffect(() => {
-    if (field) return;
+    if (field) {
+      if (profile || field.fixedChoices)
+        panel.current
+          ?.querySelector<HTMLElement>(
+            field.searchableChoices
+              ? 'input[type="search"]'
+              : 'select:not([disabled]), input',
+          )
+          ?.focus();
+      return;
+    }
     const buttons =
       choices.current?.querySelectorAll<HTMLButtonElement>('button');
     const target = Array.from(buttons ?? []).find(
@@ -252,10 +289,9 @@ export function FilterFieldPicker({
     );
     (target ?? buttons?.[0] ?? panel.current)?.focus();
     returnKey.current = null;
-  }, [path, field]);
+  }, [path, field, profile]);
 
   useEffect(() => {
-    if (field?.valueType === 'soundProfile') return;
     const outside = (event: MouseEvent) => {
       if (
         !event
@@ -264,22 +300,18 @@ export function FilterFieldPicker({
             (target) => target === panel.current || target === trigger.current,
           )
       ) {
-        if (field?.fixedChoices) {
-          event.preventDefault();
-          trigger.current?.focus();
-        }
+        trigger.current?.focus();
         onClose();
       }
     };
-    const eventName = field?.fixedChoices ? 'click' : 'pointerdown';
-    const capture = field?.fixedChoices === true;
-    document.addEventListener(eventName, outside, capture);
-    return () => document.removeEventListener(eventName, outside, capture);
-  }, [onClose, trigger, field]);
+    document.addEventListener('click', outside, true);
+    return () => document.removeEventListener('click', outside, true);
+  }, [onClose, trigger]);
 
   function navigate(depth: number) {
     returnKey.current = path[depth]?.key ?? null;
     setExcluded(false);
+    setValidationError(null);
     setPath(path.slice(0, depth));
   }
 
@@ -312,27 +344,10 @@ export function FilterFieldPicker({
     buttons[next]?.focus();
   }
 
-  if (field?.valueType === 'soundProfile')
-    return (
-      <SoundProfileFilterDialog
-        drafts={editor.drafts}
-        draftKey={draftKey}
-        returnFocus={trigger}
-        onClose={onClose}
-        onApply={(value) => {
-          const condition = { field: 'soundProfile' as const, value };
-          const draft = editor.drafts.get(draftKey);
-          if (draft) editor.drafts.set(editor.id(condition), draft);
-          editor.drafts.delete(draftKey);
-          onSelect(condition);
-        }}
-      />
-    );
-
   return (
     <div
       ref={panel}
-      className={`${styles.panel} ${styles.addPanel}`}
+      className={`${styles.panel} ${styles.addPanel}${profile ? ` ${styles.widePanel}` : ''}`}
       style={{ zIndex: Z_INDEX_RECORD.feedback }}
       role="dialog"
       aria-labelledby={titleId}
@@ -340,6 +355,7 @@ export function FilterFieldPicker({
       onBlur={(event) => {
         if (
           !field?.fixedChoices &&
+          !profile &&
           event.relatedTarget instanceof Node &&
           !event.currentTarget.contains(event.relatedTarget) &&
           !trigger.current?.contains(event.relatedTarget)
@@ -356,11 +372,11 @@ export function FilterFieldPicker({
       }}
     >
       <div className={styles.pickerHeader}>
-        <strong id={titleId}>Add field</strong>
+        <strong id={titleId}>{profile ? 'Sound Profile' : 'Add field'}</strong>
         <button
           type="button"
           className={`${actions.secondary} ${styles.clear}`}
-          aria-label="Close Add field"
+          aria-label={profile ? 'Close' : 'Close Add field'}
           onClick={() => {
             trigger.current?.focus();
             onClose();
@@ -369,7 +385,7 @@ export function FilterFieldPicker({
           <MdClose aria-hidden="true" />
         </button>
       </div>
-      {path.length > 0 && (
+      {path.length > 0 && !editing && (
         <nav className={styles.breadcrumbs} aria-label="Field picker path">
           <button
             type="button"
@@ -397,7 +413,28 @@ export function FilterFieldPicker({
           ))}
         </nav>
       )}
-      {field?.fixedChoices ? (
+      {validationError && (
+        <p className={styles.error} role="alert">
+          {validationError}
+        </p>
+      )}
+      {profile ? (
+        <SoundProfileFilterEditor
+          drafts={editor.drafts}
+          draftKey={draftKey}
+          {...(editing ? { filter: editing.condition.value } : {})}
+          onApply={(value) => {
+            const condition = { field: 'soundProfile' as const, value };
+            const draft = editor.drafts.get(draftKey);
+            const error = onSelect(condition);
+            if (!error) {
+              if (draft) editor.drafts.set(editor.id(condition), draft);
+              if (!editing) editor.drafts.delete(draftKey);
+            }
+            return error;
+          }}
+        />
+      ) : !props.editing && field?.fixedChoices ? (
         <FixedChoiceFilter
           key={field.key}
           definition={field}
@@ -410,19 +447,26 @@ export function FilterFieldPicker({
           }
           onChange={(selection) => {
             setExcluded(selection.excluded);
-            onChoiceChange(field, fixedChoiceCondition(field, selection));
+            return props.onChoiceChange(
+              field,
+              fixedChoiceCondition(field, selection),
+            );
           }}
         />
       ) : field ? (
         <FieldConditionPicker
           key={field.key}
           field={field}
-          onSelect={onSelect}
+          onSelect={(condition) => setValidationError(onSelect(condition))}
         />
       ) : (
         <div ref={choices} className={styles.pickerChoices}>
-          {path.length === 0 && allowGroup && (
-            <button type="button" onKeyDown={moveChoice} onClick={onGroup}>
+          {!props.editing && path.length === 0 && props.allowGroup && (
+            <button
+              type="button"
+              onKeyDown={moveChoice}
+              onClick={props.onGroup}
+            >
               And/Or
             </button>
           )}
@@ -433,7 +477,14 @@ export function FilterFieldPicker({
               type="button"
               onKeyDown={moveChoice}
               onClick={() => {
+                if (!('items' in entry) && entry.valueType === 'boolean') {
+                  setValidationError(
+                    onSelect({ field: entry.key, value: true }),
+                  );
+                  return;
+                }
                 setExcluded(false);
+                setValidationError(null);
                 setPath([...path, entry]);
               }}
             >

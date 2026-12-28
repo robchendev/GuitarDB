@@ -1,6 +1,6 @@
+import { stringSetFilterFields } from '../config/string-set-filters';
 import { Link } from 'react-router';
 
-import { relationshipFilter } from '@/components/entities/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
 
 import { getStringSetDiffQueryOptions } from '../api/get-revision-diff';
@@ -49,9 +49,7 @@ export const stringSetDefinition: EntityDefinition<
   diff: getStringSetDiffQueryOptions,
   history: getStringSetHistoryQueryOptions,
   useDirectory: useStringSets,
-  filterFields: [
-    relationshipFilter('brandId', stringSetFieldLabels.brand, 'brands', true),
-  ],
+  filterFields: stringSetFilterFields,
   entityId: (revision) => revision.stringSetId,
   revisionContent: (revision) => stringSetSchema.parse(revision),
   directoryFields: fields,

@@ -57,6 +57,8 @@ export type FilterField = {
   showIds?: boolean;
   quick?: boolean;
   fixedChoices?: boolean;
+  searchableChoices?: boolean;
+  matchLabels?: { positive: string; negative: string };
   Options: ComponentType<FilterOptionsProps>;
 };
 

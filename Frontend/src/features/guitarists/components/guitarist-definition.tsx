@@ -1,7 +1,5 @@
-import {
-  countryFilter,
-  relationshipFilter,
-} from '@/components/entities/filter-options';
+import { guitaristFilterFields } from '../config/guitarist-filters';
+
 import { websitesField } from '@/components/entities/websites-field';
 import type { EntityDefinition } from '@/types/entities';
 import { lookupLabel } from '@/utils/lookup';
@@ -174,12 +172,7 @@ export const guitaristDefinition: EntityDefinition<
   diff: getGuitaristDiffQueryOptions,
   history: getGuitaristHistoryQueryOptions,
   useDirectory: useGuitarists,
-  filterFields: [
-    countryFilter,
-    relationshipFilter('guitarId', 'Linked guitar', 'guitars'),
-    relationshipFilter('brandId', 'Affiliated brand', 'brands'),
-    relationshipFilter('luthierId', 'Linked luthier', 'luthiers'),
-  ],
+  filterFields: guitaristFilterFields,
   entityId: (revision) => revision.guitaristId,
   revisionContent: (revision) => guitaristSchema.parse(revision),
   directoryFields: [{ ...country, value: ({ country }) => country?.name }],

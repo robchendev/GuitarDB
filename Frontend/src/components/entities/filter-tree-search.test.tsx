@@ -9,7 +9,7 @@ import {
   maxFilterItems,
   maxFilterDepth,
 } from '@/lib/entities/filter-tree';
-import type { FilterGroup } from '@/types/entity-filters';
+import type { FilterField, FilterGroup } from '@/types/entity-filters';
 import { soundProfileTraits } from '@/lib/sound-profile/traits';
 
 import { booleanFilter, choiceFilter, numberFilter } from './filter-options';
@@ -317,25 +317,17 @@ it('moves the nearest bound on track presses without changing the other precise 
 
 function Harness({
   initial,
-  fixedChoices = false,
+  definitions = fields,
 }: {
   initial: FilterGroup;
-  fixedChoices?: boolean;
+  definitions?: readonly FilterField[];
 }) {
   const [group, setGroup] = useState(initial);
   return (
     <>
       <FilterTreeSearch
         state={{ group }}
-        fields={
-          fixedChoices
-            ? fields.map((field) =>
-                field.key === 'guitarType'
-                  ? { ...field, fixedChoices: true }
-                  : field,
-              )
-            : fields
-        }
+        fields={definitions}
         label="Guitar filters"
         onChange={setGroup}
       />
@@ -361,14 +353,16 @@ it.each(['count', 'depth'])(
     else
       for (let depth = 0; depth < maxFilterDepth; depth++)
         group = { operator: 'and', items: [group] };
-    render(<Harness initial={group} fixedChoices />);
+    render(<Harness initial={group} />);
     const user = userEvent.setup();
     const trigger = screen.getByRole('button', {
       name: 'Guitar type: Acoustic',
     });
     await user.click(trigger);
     await user.click(screen.getByRole('checkbox', { name: 'Classical' }));
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByRole('alert'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
     expect(
       screen.getByRole('checkbox', { name: 'Classical' }),
@@ -377,11 +371,10 @@ it.each(['count', 'depth'])(
   },
 );
 
-it('opens Add field while closing an existing choice popup', async () => {
+it('adds a numeric condition after opening an existing choice popup', async () => {
   render(
     <Harness
       initial={{ operator: 'and', items: [{ field: 'guitarType', value: 1 }] }}
-      fixedChoices
     />,
   );
   const user = userEvent.setup();
@@ -415,7 +408,7 @@ it('keeps the picker usable when a choice reaches the filter limit', async () =>
       value: 648,
     })),
   };
-  render(<Harness initial={initial} fixedChoices />);
+  render(<Harness initial={initial} />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
@@ -423,7 +416,7 @@ it('keeps the picker usable when a choice reaches the filter limit', async () =>
   await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
   expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
   await user.click(picker.getByRole('checkbox', { name: 'Classical' }));
-  expect(screen.getByRole('alert')).toBeInTheDocument();
+  expect(picker.getByRole('alert')).toBeInTheDocument();
   expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
   expect(picker.getByRole('checkbox', { name: 'Classical' })).not.toBeChecked();
   await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
@@ -445,12 +438,7 @@ it('preserves mixed logical groups while reconstructing and clearing a same-fiel
       { field: 'scaleLength', value: 648 },
     ],
   };
-  render(
-    <Harness
-      fixedChoices
-      initial={{ operator: 'and', items: [choices, mixed] }}
-    />,
-  );
+  render(<Harness initial={{ operator: 'and', items: [choices, mixed] }} />);
   const user = userEvent.setup();
   const trigger = screen.getByRole('button', {
     name: 'Guitar type: Guitar type (2)',
@@ -494,10 +482,10 @@ it('edits decimal thresholds and boolean values without losing nested conditions
     screen.getByRole('combobox', { name: 'Scale length (mm) comparison' }),
     'lt',
   );
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Locking tuners' }),
-    'true',
+  await user.click(
+    screen.getByRole('button', { name: 'Locking tuners: ≠ Locking tuners' }),
   );
+  await user.click(screen.getByRole('radio', { name: 'Has' }));
   const encoded = screen.getByLabelText('Filter URL').textContent ?? '';
   expect(
     readFilterTree(
@@ -556,22 +544,16 @@ it('adds, compares and clears a decimal filter through the field picker', async 
   expect(screen.getByLabelText('Filter URL')).toHaveTextContent('');
 });
 
-it('applies Is not selected before the Guitar type value', async () => {
+it('applies exclusion selected before the Guitar type value', async () => {
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [] }} />);
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Guitar type' }));
   await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Guitar type comparison' }),
+    screen.getByRole('combobox', { name: 'Guitar type mode' }),
     'ne',
   );
-  await user.click(screen.getByRole('combobox', { name: 'Guitar type' }));
-  await user.type(
-    screen.getByRole('combobox', { name: 'Guitar type' }),
-    'Acoustic',
-  );
-  await user.keyboard('{Enter}');
-  await user.click(await screen.findByRole('option', { name: 'Acoustic' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Acoustic' }));
   expect(
     readFilterTree(
       new URLSearchParams({
@@ -601,7 +583,17 @@ it('resets a numeric comparison when switching to a boolean field before adding 
     screen.getByRole('button', { name: 'Back to previous field level' }),
   );
   await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
-  await user.click(screen.getByRole('button', { name: 'No' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(readHarness()).toEqual({
+    group: {
+      operator: 'and',
+      items: [{ field: 'lockingTuners', value: true }],
+    },
+  });
+  await user.click(
+    screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
+  );
+  await user.click(screen.getByRole('radio', { name: "Doesn't have" }));
   expect(
     readFilterTree(
       new URLSearchParams({
@@ -611,6 +603,100 @@ it('resets a numeric comparison when switching to a boolean field before adding 
       'guitars',
     ),
   ).toEqual({
+    group: {
+      operator: 'and',
+      items: [{ field: 'lockingTuners', value: false }],
+    },
+  });
+});
+
+it('dismisses an inline checklist immediately with Escape and restores Add field focus', async () => {
+  render(<Harness initial={{ operator: 'and', items: [] }} />);
+  const user = userEvent.setup();
+  const add = screen.getByRole('button', { name: 'Add field' });
+  await user.click(add);
+  await user.click(screen.getByRole('button', { name: 'Guitar type' }));
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(add).toHaveFocus();
+});
+
+it.each(['and', 'or'] as const)(
+  'keeps a one-condition %s group editable',
+  async (operator) => {
+    const condition = {
+      field: 'guitarType',
+      value: 1,
+      ...(operator === 'and' ? { comparison: 'ne' as const } : {}),
+    };
+    render(
+      <Harness
+        initial={{
+          operator: 'and',
+          items: [{ operator, items: [condition] }],
+        }}
+      />,
+    );
+    const user = userEvent.setup();
+    const subgroup = within(
+      screen.getByRole('group', { name: 'Filter subgroup' }),
+    );
+    const nextOperator = operator === 'and' ? 'or' : 'and';
+    await user.selectOptions(
+      subgroup.getByRole('combobox', { name: 'Group operator' }),
+      nextOperator,
+    );
+    await user.click(subgroup.getByRole('button', { name: 'Add field' }));
+    await user.click(screen.getByRole('button', { name: 'Scale length (mm)' }));
+    await user.type(
+      screen.getByRole('spinbutton', { name: /Scale length/ }),
+      '648',
+    );
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(readHarness()).toEqual({
+      group: {
+        operator: 'and',
+        items: [
+          {
+            operator: nextOperator,
+            items: [condition, { field: 'scaleLength', value: 648 }],
+          },
+        ],
+      },
+    });
+  },
+);
+
+it('uses definition-owned match phrases and restores the current boolean choice when reopened', async () => {
+  const positive = 'Has locking tuners';
+  const negative = "Doesn't have locking tuners";
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [] }}
+      definitions={[
+        booleanFilter('lockingTuners', 'Locking tuners', {
+          positive,
+          negative,
+        }),
+      ]}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
+  await user.click(
+    screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
+  );
+  expect(screen.getByRole('radio', { name: positive })).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: negative }));
+  await user.keyboard('{Escape}');
+  const trigger = screen.getByRole('button', {
+    name: 'Locking tuners: ≠ Locking tuners',
+  });
+  expect(trigger).toHaveTextContent('≠ Locking tuners');
+  await user.click(trigger);
+  expect(screen.getByRole('radio', { name: negative })).toBeChecked();
+  expect(readHarness()).toEqual({
     group: {
       operator: 'and',
       items: [{ field: 'lockingTuners', value: false }],

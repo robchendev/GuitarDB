@@ -4,7 +4,7 @@ import {
   type UseQueryOptions,
 } from '@tanstack/react-query';
 
-import { getCountriesQueryOptions } from '@/lib/catalog/get-countries';
+import { booleanFilterMatchLabels } from '@/config/filter-match-labels';
 import { getLookupOptionsQueryOptions } from '@/lib/entities/get-lookup-options';
 import type {
   FilterField,
@@ -84,36 +84,47 @@ export function cachedFilter<TData, TKey extends QueryKey>(
     });
   }
 
-  return { key, label, valueType, quick, Options: CachedOptions };
+  return {
+    key,
+    label,
+    valueType,
+    quick,
+    Options: CachedOptions,
+    fixedChoices: true,
+    searchableChoices: true,
+  };
 }
-
-export const countryFilter = cachedFilter(
-  'countryId',
-  'Country',
-  'country',
-  getCountriesQueryOptions,
-  (countries) => countries,
-  true,
-);
 
 export function choiceFilter(
   key: string,
   label: string,
   labels: Readonly<Record<number, string>>,
 ): FilterField {
-  return staticFilter(
-    key,
-    label,
-    'enum',
-    Object.entries(labels).map(([id, name]) => ({ id: Number(id), name })),
-  );
+  return {
+    ...staticFilter(
+      key,
+      label,
+      'enum',
+      Object.entries(labels).map(([id, name]) => ({ id: Number(id), name })),
+    ),
+    fixedChoices: true,
+  };
 }
 
-export function booleanFilter(key: string, label: string): FilterField {
-  return staticFilter(key, label, 'boolean', [
-    { id: true, name: 'Yes' },
-    { id: false, name: 'No' },
-  ]);
+export function booleanFilter(
+  key: string,
+  label: string,
+  matchLabels: NonNullable<
+    FilterField['matchLabels']
+  > = booleanFilterMatchLabels,
+): FilterField {
+  return {
+    ...staticFilter(key, label, 'boolean', [
+      { id: true, name: 'Yes' },
+      { id: false, name: 'No' },
+    ]),
+    matchLabels,
+  };
 }
 
 export function numberFilter(
