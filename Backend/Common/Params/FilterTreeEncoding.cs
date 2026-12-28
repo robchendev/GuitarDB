@@ -31,9 +31,7 @@ internal static class FilterTreeEncoding
       throw new InvalidOperationException("Filter group markers must be distinct from group codes and field IDs.");
   }
 
-  internal static bool IsField(string field) => Config.Fields.ContainsKey(field);
   internal static bool IsFieldset(string fieldset) => Config.Fieldsets.ContainsKey(fieldset);
-  internal static bool IsComparison(string comparison) => Config.Comparisons.ContainsKey(comparison);
 
   internal static FilterGroup? Decode(string encoded)
   {

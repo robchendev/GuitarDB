@@ -211,8 +211,10 @@ public sealed class StructuredTreeFilterTests : ApiTest
   [Fact]
   public async Task Scoped_pickup_criteria_match_one_mount_and_support_hybrid_technologies_and_whole_scope_exclusion()
   {
-    var hybrid = new Pickup { Name = "Hybrid", SensingTechnologies = [PickupSensingTechnology.Magnetic, PickupSensingTechnology.Piezo] };
-    var magnetic = new Pickup { Name = "Magnetic", SensingTechnologies = [PickupSensingTechnology.Magnetic] };
+    var hybrid = new Pickup { Name = "Hybrid", PowerRequirement = PickupPowerRequirement.Passive,
+      SensingTechnologies = [PickupSensingTechnology.Magnetic, PickupSensingTechnology.Piezo] };
+    var magnetic = new Pickup { Name = "Magnetic", PowerRequirement = PickupPowerRequirement.Passive,
+      SensingTechnologies = [PickupSensingTechnology.Magnetic] };
     var piezo = new Pickup { Name = "Piezo", SensingTechnologies = [PickupSensingTechnology.Piezo] };
     Guitar[] guitars =
     [
@@ -228,7 +230,8 @@ public sealed class StructuredTreeFilterTests : ApiTest
     await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
     var criteria = Group("and", Condition("pickupPosition", (int)PickupPosition.Bridge),
       Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Magnetic),
-      Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Piezo));
+      Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Piezo),
+      Condition("pickupPowerRequirement", (int)PickupPowerRequirement.Passive));
     var scoped = Group("and", Condition("pickupId", criteria));
     var clock = Stopwatch.StartNew();
     Assert.Equal([guitars[0].Id], await Matches(scoped));

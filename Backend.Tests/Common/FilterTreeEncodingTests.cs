@@ -10,7 +10,7 @@ namespace Backend.Tests.Common;
 public sealed class FilterTreeEncodingTests
 {
   [Fact]
-  public void Scopes_and_material_fieldsets_round_trip_through_raw_and_compact_readers()
+  public void Compact_scopes_and_material_fieldsets_restore_exact_values_and_contexts()
   {
     const string json = """
       {"operator":"and","items":[
@@ -22,11 +22,9 @@ public sealed class FilterTreeEncodingTests
           {"operator":"and","fieldset":"bodyMaterial","items":[]}]}]}
       """;
     using var document = JsonDocument.Parse(json);
-    var raw = FilterGroup.ReadJson(document.RootElement);
     var compact = FilterGroup.Parse(CompactFilters.Encode(document.RootElement), CultureInfo.InvariantCulture);
-    Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(Explicit(raw)),
+    Assert.True(JsonElement.DeepEquals(document.RootElement,
       JsonSerializer.SerializeToElement(Explicit(compact))));
-    Assert.True(FilterContext.For(typeof(Guitar)).IsValid(raw));
     Assert.True(FilterContext.For(typeof(Guitar)).IsValid(compact));
   }
 
@@ -40,10 +38,6 @@ public sealed class FilterTreeEncodingTests
   public void Wrong_contexts_and_malformed_scope_payloads_cannot_build_queries(string json)
   {
     using var document = JsonDocument.Parse(json);
-    FilterGroup? raw = null;
-    try { raw = FilterGroup.ReadJson(document.RootElement); }
-    catch (FormatException) { }
-    Assert.True(raw is null || !FilterContext.For(typeof(Guitar)).IsValid(raw));
     string? encoded = null;
     try { encoded = CompactFilters.Encode(document.RootElement); }
     catch (KeyNotFoundException) { }
@@ -60,15 +54,13 @@ public sealed class FilterTreeEncodingTests
     object Root(object child) => new { @operator = "and", items = new[] { child } };
     var accepted = JsonSerializer.SerializeToElement(Root(Scope(FilterGroup.MaxItems - 1)));
     var rejected = JsonSerializer.SerializeToElement(Root(Scope(FilterGroup.MaxItems)));
-    Assert.True(FilterContext.For(typeof(Guitar)).IsValid(FilterGroup.ReadJson(accepted)));
-    Assert.True(FilterGroup.TryParse(CompactFilters.Encode(accepted), null, out _));
-    Assert.Throws<FormatException>(() => FilterGroup.ReadJson(rejected));
+    var acceptedGroup = FilterGroup.Parse(CompactFilters.Encode(accepted), null);
+    Assert.True(FilterContext.For(typeof(Guitar)).IsValid(acceptedGroup));
     Assert.False(FilterGroup.TryParse(CompactFilters.Encode(rejected), null, out _));
     object deep = Scope(0);
     for (var index = 0; index < FilterGroup.MaxGroupDepth; index++) deep = Root(deep);
     Assert.True(FilterGroup.TryParse(CompactFilters.Encode(deep), null, out _));
     Assert.False(FilterGroup.TryParse(CompactFilters.Encode(Root(deep)), null, out _));
-    Assert.Throws<FormatException>(() => FilterGroup.ReadJson(JsonSerializer.SerializeToElement(Root(deep))));
     Assert.False(FilterGroup.TryParse(new string('0', FilterGroup.MaxLength + 1), null, out _));
     Assert.False(FilterContext.For(typeof(Brand)).IsValid(new FilterGroup(FilterOperator.And, [], "materials")));
     Assert.False(FilterContext.For(typeof(Brand)).IsValid(new FilterGroup(FilterOperator.And,
