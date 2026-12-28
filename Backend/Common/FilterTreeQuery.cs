@@ -105,7 +105,10 @@ internal static class FilterTreeQuery
     return query;
 
     Expression? Build(FilterGroup filters, FilterContext filterContext, Expression target)
-      => Combine(filters.Items.Select(node => BindNode(node, filterContext, target)).OfType<Expression>(), filters.Operator);
+    {
+      var predicate = Combine(filters.Items.Select(node => BindNode(node, filterContext, target)).OfType<Expression>(), filters.Operator);
+      return filters.Excluded && predicate is not null ? Expression.Not(predicate) : predicate;
+    }
 
     Expression? BindNode(FilterNode node, FilterContext filterContext, Expression target) => node switch
     {

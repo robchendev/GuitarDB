@@ -115,11 +115,12 @@ internal static class FilterTreeEncoding
 
     private FilterGroup GroupNode(long marker, int depth)
     {
-      if (marker != Config.GroupMarkers["fieldset"])
+      var excluded = marker == Config.GroupMarkers["excludedFieldset"];
+      if (marker != Config.GroupMarkers["fieldset"] && !excluded)
         return Group(marker, depth);
       var id = Integer(int.MaxValue);
       if (!Fieldsets.TryGetValue((int)id, out var fieldset)) throw new FormatException();
-      return Group(Integer(), depth) with { Fieldset = fieldset };
+      return Group(Integer(), depth) with { Fieldset = fieldset, Excluded = excluded };
     }
 
     private FilterGroup Group(long operation, int depth)
@@ -132,7 +133,7 @@ internal static class FilterTreeEncoding
       {
         if (--remaining < 0) throw new FormatException();
         var id = Integer();
-        if (id == Config.Groups["and"] || id == Config.Groups["or"] || id == Config.GroupMarkers["fieldset"])
+        if (id == Config.Groups["and"] || id == Config.Groups["or"] || Config.GroupMarkers.Values.Any(marker => marker == id))
         {
           nodes.Add(GroupNode(id, depth + 1));
           continue;

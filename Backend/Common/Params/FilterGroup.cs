@@ -15,7 +15,7 @@ public sealed record FilterCondition(string Field, JsonElement Value, string Com
 
 public sealed record FilterScope(string Field, FilterGroup Value, string Comparison) : FilterNode;
 
-public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNode> Items, string? Fieldset = null)
+public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNode> Items, string? Fieldset = null, bool Excluded = false)
   : FilterNode, IParsable<FilterGroup>
 {
   internal const int MaxGroupDepth = 3;

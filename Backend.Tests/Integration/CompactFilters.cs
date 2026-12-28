@@ -17,7 +17,8 @@ internal static class CompactFilters
   {
     if (node.TryGetProperty("operator", out var operation))
       return (node.TryGetProperty("fieldset", out var fieldset)
-        ? Integer(Id("groupMarkers", "fieldset")) + Integer(Id("fieldsets", fieldset.GetString()!)) : "")
+        ? Integer(Id("groupMarkers", node.TryGetProperty("excluded", out var excluded) && excluded.GetBoolean()
+          ? "excludedFieldset" : "fieldset")) + Integer(Id("fieldsets", fieldset.GetString()!)) : "")
         + Integer(Id("groups", operation.GetString()!)) + Integer(node.GetProperty("items").GetArrayLength())
         + string.Concat(node.GetProperty("items").EnumerateArray().Select(Node));
     var field = node.GetProperty("field").GetString()!;

@@ -1,7 +1,7 @@
 {
   "alphabet": "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-",
   "groups": { "and": 0, "or": 1 },
-  "groupMarkers": { "fieldset": 61 },
+  "groupMarkers": { "fieldset": 61, "excludedFieldset": 62 },
   "comparisons": { "eq": 0, "ne": 1, "gte": 2, "gt": 3, "lte": 4, "lt": 5 },
   "valueTypes": {
     "unsignedInteger": 0,

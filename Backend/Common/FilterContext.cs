@@ -85,6 +85,7 @@ internal sealed record FilterContext(
     bool Group(FilterGroup group, FilterContext context, int depth, string? enclosingFieldset, bool scopePayload)
     {
       if (depth > FilterGroup.MaxGroupDepth || !System.Enum.IsDefined(group.Operator)
+        || group.Excluded && group.Fieldset is null
         || scopePayload && group.Fieldset is not null)
         return false;
       var fieldset = group.Fieldset ?? enclosingFieldset;

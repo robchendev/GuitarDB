@@ -101,6 +101,13 @@ public sealed class FilterTreeEncodingTests
 
   internal static object Explicit(FilterNode node) => node switch
   {
+    FilterGroup group when group.Fieldset is not null && group.Excluded => new
+    {
+      @operator = group.Operator == FilterOperator.And ? "and" : "or",
+      items = group.Items.Select(Explicit).ToArray(),
+      fieldset = group.Fieldset,
+      excluded = true
+    },
     FilterGroup group when group.Fieldset is not null => new
     {
       @operator = group.Operator == FilterOperator.And ? "and" : "or",

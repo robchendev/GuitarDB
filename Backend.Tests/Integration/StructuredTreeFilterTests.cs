@@ -270,6 +270,63 @@ public sealed class StructuredTreeFilterTests : ApiTest
   }
 
   [Fact]
+  public async Task Fieldset_exclusion_negates_the_whole_branch_including_partial_and_missing_part_values()
+  {
+    var spruce = new Material { Name = "Spruce" };
+    var rosewood = new Material { Name = "Rosewood" };
+    var solid = new MaterialConstructionGrade { Name = "Solid" };
+    var laminate = new MaterialConstructionGrade { Name = "Laminate" };
+    Guitar[] guitars =
+    [
+      new() { Name = "Both match", GuitarType = GuitarType.Acoustic, TopMaterial = spruce, TopMaterialConstructionGrade = solid },
+      new() { Name = "Only material matches", GuitarType = GuitarType.Acoustic, TopMaterial = spruce, TopMaterialConstructionGrade = laminate },
+      new() { Name = "Only grade matches", GuitarType = GuitarType.Acoustic, TopMaterial = rosewood, TopMaterialConstructionGrade = solid },
+      new() { Name = "Missing grade", GuitarType = GuitarType.Acoustic, TopMaterial = spruce },
+      new() { Name = "Missing part", GuitarType = GuitarType.Acoustic }
+    ];
+    await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
+    var negativeTop = new
+    {
+      @operator = "and",
+      fieldset = "topMaterial",
+      excluded = true,
+      items = new[] { Condition("topMaterialId", spruce.Id), Condition("topMaterialConstructionGradeId", solid.Id) }
+    };
+    Assert.Equal(guitars.Skip(1).Select(guitar => guitar.Id).Order(), await Matches(Group("and", negativeTop)));
+    var doubleNegative = new
+    {
+      @operator = "and",
+      fieldset = "materials",
+      excluded = true,
+      items = new[] { negativeTop }
+    };
+    Assert.Equal([guitars[0].Id], await Matches(Group("and", doubleNegative)));
+    var negativeOr = new
+    {
+      @operator = "or",
+      fieldset = "topMaterial",
+      excluded = true,
+      items = new[] { Condition("topMaterialId", spruce.Id), Condition("topMaterialConstructionGradeId", solid.Id) }
+    };
+    Assert.Equal([guitars[4].Id], await Matches(Group("and", negativeOr)));
+  }
+
+  [Fact]
+  public async Task Negative_empty_fieldsets_are_ineffective_in_both_root_operators_and_nested_branches()
+  {
+    Guitar[] guitars = [new() { Name = "Acoustic", GuitarType = GuitarType.Acoustic },
+      new() { Name = "Electric", GuitarType = GuitarType.SolidBodyElectric }];
+    await InDatabase(async db => { db.Guitars.AddRange(guitars); await db.SaveChangesAsync(Ct); });
+    var emptyTop = new { @operator = "and", fieldset = "topMaterial", excluded = true, items = Array.Empty<object>() };
+    var nested = new { @operator = "or", fieldset = "materials", excluded = true, items = new[] { emptyTop } };
+    foreach (var empty in new object[] { emptyTop, nested })
+    {
+      Assert.Equal(guitars.Select(guitar => guitar.Id).Order(), await Matches(Group("and", empty)));
+      Assert.Equal([guitars[0].Id], await Matches(Group("or", empty, Condition("guitarType", (int)GuitarType.Acoustic))));
+    }
+  }
+
+  [Fact]
   public async Task Empty_scopes_are_ignored_for_both_comparisons_and_inside_OR_groups()
   {
     var (_, _, guitars) = await PickupGuitars();
