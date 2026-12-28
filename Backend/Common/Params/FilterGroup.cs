@@ -44,5 +44,4 @@ public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNo
           yield return nested;
     }
   }
-
 }

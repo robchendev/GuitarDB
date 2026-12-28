@@ -90,11 +90,8 @@ internal static class FilterTreeQuery
   {
     IQueryable<TEntity> query = context.Set<TEntity>();
     var entity = Expression.Parameter(typeof(TEntity), "entity");
-    if (parameters.Filters is { } group)
-    {
-      if (Build(group) is { } predicate)
-        query = query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
-    }
+    if (parameters.Filters is { } group && Build(group) is { } predicate)
+      query = query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
     if (parameters.Id is int id)
       query = query.Where(entry => entry.Id == id);
     if (normalizedName is not null)
