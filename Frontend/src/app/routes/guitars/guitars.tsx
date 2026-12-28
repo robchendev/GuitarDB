@@ -1,17 +1,12 @@
 import { useSearchParams } from 'react-router';
 import { filterContexts } from '@/app/config/filter-contexts';
 
-import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { SearchDirectoryPage } from '@/app/search-directory';
 import { useGuitars } from '@/features/guitars/api/get-guitars';
 import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
 import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import styles from './guitars.module.css';
-import {
-  SoundProfilePreferenceActionContext,
-  type SoundProfilePreferenceActionProps,
-} from '@/components/sound-profile/sound-profile-filter-preferences';
-import { UseSoundProfilePreferences } from '@/features/users/components/use-sound-profile-preferences';
 
 function useSortedGuitars(
   params: DirectorySearchParams,
@@ -27,14 +22,10 @@ const directoryDefinition = {
   useDirectory: useSortedGuitars,
 };
 
-function renderPreferenceAction(props: SoundProfilePreferenceActionProps) {
-  return <UseSoundProfilePreferences {...props} />;
-}
-
 export default function GuitarDirectoryRoute() {
   const [search, setSearch] = useSearchParams();
-  const directory = (
-    <EntityDirectoryPage
+  return (
+    <SearchDirectoryPage
       entity={directoryDefinition}
       context={filterContexts.guitars}
       contexts={filterContexts}
@@ -56,10 +47,5 @@ export default function GuitarDirectoryRoute() {
         </label>
       }
     />
-  );
-  return (
-    <SoundProfilePreferenceActionContext value={renderPreferenceAction}>
-      {directory}
-    </SoundProfilePreferenceActionContext>
   );
 }

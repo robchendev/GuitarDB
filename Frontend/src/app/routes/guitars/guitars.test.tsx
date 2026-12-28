@@ -17,12 +17,88 @@ import {
 import { renderRoute } from '@/testing/render';
 
 import GuitarDirectoryRoute from './guitars';
+import GuitaristDirectoryRoute from '../guitarists/guitarists';
 
 async function openPreferences(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Sound Profile' }));
   return within(screen.getByRole('dialog', { name: 'Sound Profile' }));
 }
+
+it('applies owner-private preferences within a guitarist linked-guitar scope on Search', async () => {
+  const owner = sessionUser();
+  setCurrentUser(owner);
+  let preferenceReads = 0;
+  vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
+    const url = new URL(requestUrl(input));
+    if (url.pathname.replace(/\/$/, '') === '/api/guitarists')
+      return Promise.resolve(page([]));
+    if (url.pathname === '/api/account/sound-profile-preference') {
+      preferenceReads++;
+      expect(new Headers(options?.headers).get('Authorization')).toBe(
+        `Bearer ${owner.token}`,
+      );
+      return Promise.resolve(
+        json({
+          preference: {
+            traits: { ...emptySoundProfile, tone: 10 },
+            isPrivate: true,
+          },
+        }),
+      );
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  const { router } = renderRoute(
+    <GuitaristDirectoryRoute />,
+    '/guitarists',
+    '/guitarists',
+  );
+  await screen.findByText('No guitarists found.');
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  await user.click(screen.getByRole('button', { name: 'Linked guitar' }));
+  await user.click(
+    within(screen.getByRole('group', { name: 'Linked guitar' })).getByRole(
+      'button',
+      { name: 'Add field' },
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'Sound Profile' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
+  expect(preferenceReads).toBe(0);
+  await user.click(dialog.getByRole('button', { name: 'Use my preferences' }));
+  await waitFor(() =>
+    expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('4'),
+  );
+  expect(dialog.getByRole('textbox', { name: 'Tone max.' })).toHaveValue('5');
+  await user.click(dialog.getByRole('button', { name: 'Apply' }));
+  expect(router.state.location.search).toBe('');
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual({
+    operator: 'and',
+    items: [
+      {
+        field: 'guitarId',
+        value: {
+          operator: 'and',
+          items: [
+            {
+              field: 'soundProfile',
+              value: {
+                operator: 'and',
+                traits: [{ trait: 'tone', lower: 9, upper: 10 }],
+              },
+            },
+          ],
+        },
+      },
+    ],
+  });
+  expect(preferenceReads).toBe(1);
+});
 
 it('uses owner-private preferences only on request and preserves the operator and Search boundary', async () => {
   const owner = sessionUser();

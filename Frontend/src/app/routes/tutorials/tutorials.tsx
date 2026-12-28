@@ -1,7 +1,7 @@
 import { useSearchParams, Link } from 'react-router';
 import { filterContexts } from '@/app/config/filter-contexts';
 
-import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { SearchDirectoryPage } from '@/app/search-directory';
 import { useTutorials } from '@/features/tutorials/api/get-tutorials';
 import { tutorialDefinition } from '@/features/tutorials/components/tutorial-definition';
 import { useAuth } from '@/lib/auth';
@@ -29,7 +29,7 @@ export default function TutorialsRoute() {
   const sort = search.get('sort') ?? 'newest';
   return (
     <div className={styles.directory}>
-      <EntityDirectoryPage
+      <SearchDirectoryPage
         entity={directoryDefinition}
         context={filterContexts.tutorials}
         contexts={filterContexts}
