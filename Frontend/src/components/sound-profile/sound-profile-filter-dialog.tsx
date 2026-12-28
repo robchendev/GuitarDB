@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   useContext,
+  useState,
   type CSSProperties,
   type RefObject,
 } from 'react';
@@ -24,24 +25,34 @@ import {
   type SoundProfileFilterDraft,
   type TraitFilterDraft,
   applySoundProfilePreferences,
+  createSoundProfileFilterDraft,
 } from './sound-profile-filter-draft';
 import { SoundProfilePreferenceActionContext } from './sound-profile-filter-preferences';
 import { SoundProfileTraitRow } from './sound-profile-trait-row';
 import styles from './sound-profile-filter-dialog.module.css';
 
 export function SoundProfileFilterDialog({
-  draft,
-  onChange,
+  drafts,
+  draftKey,
+  filter: initialFilter,
   onApply,
   onClose,
   returnFocus,
 }: {
-  draft: SoundProfileFilterDraft;
-  onChange: (draft: SoundProfileFilterDraft) => void;
+  drafts: Map<string, SoundProfileFilterDraft>;
+  draftKey: string;
+  filter?: SoundProfileFilter;
   onApply: (filter: SoundProfileFilter) => void;
   onClose: (restoreFocus: boolean) => void;
   returnFocus?: RefObject<HTMLElement | null> | undefined;
 }) {
+  const [draft, setDraft] = useState(
+    () => drafts.get(draftKey) ?? createSoundProfileFilterDraft(initialFilter),
+  );
+  function changeDraft(next: SoundProfileFilterDraft) {
+    drafts.set(draftKey, next);
+    setDraft(next);
+  }
   const id = useId();
   const renderPreferenceAction = useContext(
     SoundProfilePreferenceActionContext,
@@ -62,7 +73,7 @@ export function SoundProfileFilterDialog({
     change: Partial<TraitFilterDraft>,
   ) {
     const rows = { ...draft.rows, [key]: { ...draft.rows[key], ...change } };
-    onChange({ ...draft, rows });
+    changeDraft({ ...draft, rows });
   }
 
   return (
@@ -93,7 +104,7 @@ export function SoundProfileFilterDialog({
                       ...rows[key],
                       enabled: event.currentTarget.checked,
                     };
-                  onChange({ ...draft, rows });
+                  changeDraft({ ...draft, rows });
                 }}
               />
               Check all
@@ -102,7 +113,7 @@ export function SoundProfileFilterDialog({
               type="button"
               className={styles.operator}
               onClick={() =>
-                onChange({
+                changeDraft({
                   ...draft,
                   operator: draft.operator === 'and' ? 'or' : 'and',
                 })
@@ -112,7 +123,7 @@ export function SoundProfileFilterDialog({
             </button>
             {renderPreferenceAction?.({
               onUse: (values) =>
-                onChange(applySoundProfilePreferences(draft, values)),
+                changeDraft(applySoundProfilePreferences(draft, values)),
             })}
           </div>
           <div className={styles.rows}>

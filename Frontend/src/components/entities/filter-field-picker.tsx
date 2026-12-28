@@ -23,7 +23,7 @@ import type {
   FilterValue,
 } from '@/types/entity-filters';
 import { canRefetchAfterRateLimit } from '@/utils/errors';
-import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
+import { SoundProfileFilterDialog } from '@/components/sound-profile/sound-profile-filter-dialog';
 
 import styles from './filter-tree-search.module.css';
 import type { FilterEditorState } from './filter-editor-state';
@@ -284,7 +284,7 @@ export function FilterFieldPicker({
 
   if (field?.valueType === 'soundProfile')
     return (
-      <SoundProfileFilterEditor
+      <SoundProfileFilterDialog
         drafts={editor.drafts}
         draftKey={draftKey}
         returnFocus={trigger}

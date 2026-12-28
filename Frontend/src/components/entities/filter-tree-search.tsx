@@ -113,42 +113,55 @@ function FilterGroup({
     quick = false,
   ) {
     const item = group.items[index];
-    if (item && 'field' in item && isSoundProfileCondition(item))
-      return (
-        <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
-          <SoundProfileFilterLookup
-            condition={item}
-            editor={editor}
-            onChange={(next) => changeItem(index, next)}
-          />
-          <button
-            type="button"
-            className={`${actions.secondary} ${styles.clear} ${styles.wrap}`}
-            aria-label="Group Sound Profile filter"
-            disabled={!canAddGroup}
-            onClick={() => {
-              subgroupToFocus.current = index;
-              changeItem(index, { operator: 'and', items: [item] });
-            }}
-          >
-            +
-          </button>
-        </div>
-      );
-    const comparisons = filterComparisons(definition);
+    const profile =
+      item && 'field' in item && isSoundProfileCondition(item)
+        ? item
+        : undefined;
+    const scalar =
+      item && 'field' in item && !isSoundProfileCondition(item)
+        ? item
+        : undefined;
+    const comparisons = profile ? [] : filterComparisons(definition);
+    const control = profile ? (
+      <SoundProfileFilterLookup
+        condition={profile}
+        editor={editor}
+        onChange={(next) => changeItem(index, next)}
+      />
+    ) : (
+      <FilterLookup
+        definition={definition}
+        value={scalar?.value ?? null}
+        onChange={(value) => {
+          if (value === null && !quick) focusGroupControl();
+          changeItem(
+            index,
+            value === null
+              ? null
+              : {
+                  field: definition.key,
+                  value,
+                  ...(scalar?.comparison
+                    ? { comparison: scalar.comparison }
+                    : {}),
+                },
+          );
+        }}
+      />
+    );
     return (
       <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
-        {item && 'field' in item && comparisons.length > 1 && (
+        {scalar && comparisons.length > 1 && (
           <FilterSelect
             aria-label={`${definition.label} comparison`}
-            value={item.comparison ?? 'eq'}
+            value={scalar.comparison ?? 'eq'}
             onChange={(event) => {
               const comparison = comparisons.find(
                 ([key]) => key === event.currentTarget.value,
               )?.[0];
               if (!comparison) return;
               changeItem(index, {
-                ...item,
+                ...scalar,
                 comparison,
               });
             }}
@@ -160,36 +173,20 @@ function FilterGroup({
             ))}
           </FilterSelect>
         )}
-        <FilterLookup
-          definition={definition}
-          value={item && 'field' in item ? item.value : null}
-          onChange={(value) => {
-            if (value === null && !quick) focusGroupControl();
-            changeItem(
-              index,
-              value === null
-                ? null
-                : {
-                    field: definition.key,
-                    value,
-                    ...(item && 'field' in item && item.comparison
-                      ? { comparison: item.comparison }
-                      : {}),
-                  },
-            );
-          }}
-        />
+        {control}
         {!quick && item && 'field' in item && (
           <button
             type="button"
             className={`${actions.secondary} ${styles.clear} ${styles.wrap}`}
             aria-label={`Group ${definition.label} filter`}
             title={
-              remaining === 0
-                ? 'Filter limit reached'
-                : depth >= maxFilterDepth
-                  ? 'Group depth limit reached'
-                  : 'Group this filter'
+              profile
+                ? undefined
+                : remaining === 0
+                  ? 'Filter limit reached'
+                  : depth >= maxFilterDepth
+                    ? 'Group depth limit reached'
+                    : 'Group this filter'
             }
             disabled={!canAddGroup}
             onClick={() => {

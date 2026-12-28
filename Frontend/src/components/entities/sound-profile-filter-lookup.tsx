@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MdClose, MdExpandMore } from 'react-icons/md';
 
-import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
+import { SoundProfileFilterDialog } from '@/components/sound-profile/sound-profile-filter-dialog';
 import actions from '@/components/ui/actions.module.css';
 import {
   formatSoundProfileFilterBound,
@@ -51,7 +51,7 @@ export function SoundProfileFilterLookup({
         <MdClose aria-hidden="true" />
       </button>
       {open && (
-        <SoundProfileFilterEditor
+        <SoundProfileFilterDialog
           drafts={editor.drafts}
           draftKey={editor.id(condition)}
           filter={condition.value}
