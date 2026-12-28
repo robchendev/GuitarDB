@@ -14,6 +14,7 @@ import type {
 import styles from './filter-tree-search.module.css';
 import { FilterMatchChoices } from './filter-match-choices';
 import { filterComparisons } from '@/lib/entities/filter-tree';
+import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 
 export function FilterLookup({
   definition,
@@ -21,12 +22,14 @@ export function FilterLookup({
   comparison = 'eq',
   onChange,
   onDismiss,
+  actions: operations,
 }: {
   definition: FilterField;
   value: FilterValue | null;
   comparison?: FilterComparison;
   onChange: (id: FilterValue | null, comparison?: FilterComparison) => void;
   onDismiss?: (restoreFocus: boolean) => void;
+  actions?: FilterActions;
 }) {
   const { label, Options, valueType, showIds = true } = definition;
   const comparisons = filterComparisons(definition);
@@ -38,6 +41,7 @@ export function FilterLookup({
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(onDismiss !== undefined);
   const [query, setQuery] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const close = useCallback(
     (restoreFocus = false) => {
       setOpen(false);
@@ -211,7 +215,24 @@ export function FilterLookup({
                 className={styles.panel}
                 style={{ zIndex: Z_INDEX_RECORD.feedback }}
               >
-                <strong className={styles.pickerHeader}>{label}</strong>
+                <div className={styles.pickerHeader}>
+                  <strong>{label}</strong>
+                  {operations && (
+                    <FilterNodeActions
+                      label={label}
+                      actions={operations}
+                      onResult={(error) => {
+                        setActionError(error);
+                        if (!error) close();
+                      }}
+                    />
+                  )}
+                </div>
+                {actionError && (
+                  <p className={styles.error} role="alert">
+                    {actionError}
+                  </p>
+                )}
                 {comparisons.length > 1 && (
                   <FilterMatchChoices
                     label={`${label} comparison`}

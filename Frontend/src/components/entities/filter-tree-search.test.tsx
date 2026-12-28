@@ -44,10 +44,9 @@ async function addSoundProfile(user: ReturnType<typeof userEvent.setup>) {
 }
 
 function readHarness() {
+  const encoded = screen.getByLabelText('Filter URL').textContent;
   return readFilterTree(
-    new URLSearchParams({
-      filters: screen.getByLabelText('Filter URL').textContent ?? '',
-    }),
+    new URLSearchParams(encoded ? { filters: encoded } : {}),
     fields,
     'guitars',
   );
@@ -870,6 +869,167 @@ it('resets a numeric comparison when switching to a boolean field before adding 
       items: [{ field: 'lockingTuners', value: false }],
     },
   });
+});
+
+it.each(['and', 'or'] as const)(
+  'wraps with the opposite %s operator and lifts the sole child back',
+  async (operator) => {
+    const condition = { field: 'lockingTuners', value: true };
+    const user = userEvent.setup();
+    render(<Harness initial={{ operator, items: [condition] }} />);
+    await user.click(
+      screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Group Locking tuners filter' }),
+    );
+    const wrapperOperator = operator === 'and' ? 'or' : 'and';
+    expect(currentTree()).toEqual({
+      operator,
+      items: [{ operator: wrapperOperator, items: [condition] }],
+    });
+    expect(
+      within(screen.getByRole('group', { name: 'Filter subgroup' })).getByRole(
+        'combobox',
+        { name: 'Group operator' },
+      ),
+    ).toHaveValue(wrapperOperator);
+    await user.click(
+      screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Ungroup Locking tuners filter' }),
+    );
+    expect(currentTree()).toEqual({ operator, items: [condition] });
+    await user.click(
+      screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Locking tuners filter' }),
+    );
+    expect(readHarness()).toEqual({ group: { operator, items: [] } });
+    expect(screen.getByRole('button', { name: 'Add field' })).toHaveFocus();
+  },
+);
+
+it('lifts only the selected child and keeps its siblings in their logical wrapper', async () => {
+  const selected = { field: 'lockingTuners', value: true };
+  const sibling = { field: 'guitarType', value: 1 };
+  const user = userEvent.setup();
+  render(
+    <Harness
+      initial={{
+        operator: 'and',
+        items: [{ operator: 'or', items: [selected, sibling] }],
+      }}
+    />,
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Ungroup Locking tuners filter' }),
+  );
+  expect(currentTree()).toEqual({
+    operator: 'and',
+    items: [{ operator: 'or', items: [sibling] }, selected],
+  });
+  expect(
+    within(screen.getByRole('group', { name: 'Filter subgroup' })).getByRole(
+      'combobox',
+      { name: 'Group operator' },
+    ),
+  ).toHaveValue('or');
+});
+
+it('rejects wrapping a deep related subtree with one popup error and preserves its query', async () => {
+  const brand = choiceFilter('brandId', 'Brand', { 1: 'Acme' });
+  const country: FilterField = {
+    key: 'countryId',
+    label: 'Country',
+    valueType: 'country',
+    fixedChoices: true,
+    Options: ({ children }) =>
+      children({
+        results: [{ id: 'us', name: 'United States' }],
+        name: 'United States',
+        pending: false,
+        error: null,
+        selectedError: null,
+        selectedResolved: true,
+      }),
+  };
+  const target: FilterContext = {
+    label: 'brands',
+    fields: [country],
+    scopes: {},
+    fieldsets: {},
+  };
+  const context: FilterContext = {
+    label: 'guitars',
+    fields: [brand],
+    scopes: {
+      brandId: {
+        context: 'brands',
+        matchLabels: { positive: 'Has', negative: "Doesn't have" },
+      },
+    },
+    fieldsets: {},
+  };
+  let child: FilterGroup = {
+    operator: 'and',
+    items: [{ field: 'countryId', value: 'us' }],
+  };
+  for (let depth = 1; depth < maxFilterDepth; depth++)
+    child = { operator: 'and', items: [child] };
+  const initial: FilterGroup = {
+    operator: 'and',
+    items: [{ field: 'brandId', value: child }],
+  };
+  const user = userEvent.setup();
+  render(
+    <Harness
+      initial={initial}
+      definitions={[brand]}
+      context={context}
+      contexts={{ brands: target }}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Brand: Brand' }));
+  await user.click(screen.getByRole('button', { name: 'Group Brand filter' }));
+  expect(
+    within(screen.getByRole('dialog')).getByRole('alert'),
+  ).toHaveTextContent('The filters in this URL are invalid.');
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  expect(screen.getByRole('radio', { name: 'Has' })).toBeChecked();
+  expect(currentTree()).toEqual(initial);
+});
+
+it('preserves a raw Sound Profile draft through wrapping and lifting', async () => {
+  const condition: FilterGroup['items'][number] = {
+    field: 'soundProfile',
+    value: {
+      operator: 'and' as const,
+      traits: [{ trait: 'tone' as const, lower: 4, upper: 6 }],
+    },
+  };
+  const user = userEvent.setup();
+  render(<Harness initial={{ operator: 'and', items: [condition] }} />);
+  await user.click(screen.getByRole('button', { name: /^Sound Profile \(/ }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tone min.' }), {
+    target: { value: '1e-' },
+  });
+  await user.click(
+    screen.getByRole('button', { name: 'Group Sound Profile filter' }),
+  );
+  await user.click(screen.getByRole('button', { name: /^Sound Profile \(/ }));
+  expect(screen.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('1e-');
+  await user.click(
+    screen.getByRole('button', { name: 'Ungroup Sound Profile filter' }),
+  );
+  await user.click(screen.getByRole('button', { name: /^Sound Profile \(/ }));
+  expect(screen.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('1e-');
+  expect(currentTree()).toEqual({ operator: 'and', items: [condition] });
 });
 
 it('dismisses an inline checklist immediately with Escape and restores Add field focus', async () => {

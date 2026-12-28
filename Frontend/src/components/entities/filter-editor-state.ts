@@ -18,9 +18,12 @@ export function createFilterEditorState() {
   function inherit(previous: Node, next: Node) {
     identities.set(next, id(previous));
   }
-  function remove(node: Node) {
+  function forget(node: Node) {
     drafts.delete(id(node));
     drafts.delete(`${id(node)}:add`);
+  }
+  function remove(node: Node) {
+    forget(node);
     if ('operator' in node) node.items.forEach(remove);
     else if (isScopedFilter(node)) remove(node.value);
   }
@@ -35,7 +38,7 @@ export function createFilterEditorState() {
         restore(item.value, nextItem.value);
     });
   }
-  return { id, inherit, remove, restore, drafts };
+  return { id, inherit, remove, forget, restore, drafts };
 }
 
 export type FilterEditorState = ReturnType<typeof createFilterEditorState>;

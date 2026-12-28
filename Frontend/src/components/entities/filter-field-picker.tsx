@@ -35,6 +35,7 @@ import styles from './filter-tree-search.module.css';
 import type { FilterEditorState } from './filter-editor-state';
 import { FixedChoiceFilter } from './fixed-choice-filter';
 import { FilterSelect } from './filter-select';
+import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 import { FilterMatchChoices } from './filter-match-choices';
 
 type Entry = FilterCategory | FilterField;
@@ -187,6 +188,7 @@ type PickerProps = {
   onClose: () => void;
   editor: FilterEditorState;
   draftKey: string;
+  actions?: FilterActions;
 } & (
   | {
       editing: { field: FilterField; condition: SoundProfileCondition };
@@ -243,6 +245,10 @@ export function FilterFieldPicker(props: PickerProps) {
       );
       const bounds = trigger.current?.getBoundingClientRect();
       if (!bounds || !panel.current) return;
+      panel.current.style.setProperty(
+        '--picker-anchor-left',
+        `${bounds.left}px`,
+      );
       const above = bounds.top;
       const below = window.innerHeight - bounds.bottom;
       panel.current.dataset.placement = above > below ? 'above' : 'below';
@@ -376,6 +382,16 @@ export function FilterFieldPicker(props: PickerProps) {
     >
       <div className={styles.pickerHeader}>
         <strong id={titleId}>{profile ? 'Sound Profile' : 'Add field'}</strong>
+        {props.actions && (
+          <FilterNodeActions
+            label={field?.label ?? 'Sound Profile'}
+            actions={props.actions}
+            onResult={(error) => {
+              setValidationError(error);
+              if (!error) onClose();
+            }}
+          />
+        )}
         <button
           type="button"
           className={`${actions.secondary} ${styles.clear}`}

@@ -13,17 +13,20 @@ import type { FilterField } from '@/types/entity-filters';
 import type { FilterEditorState } from './filter-editor-state';
 import styles from './filter-tree-search.module.css';
 import { FilterFieldPicker } from './filter-field-picker';
+import type { FilterActions } from './filter-node-actions';
 
 export function SoundProfileFilterLookup({
   condition,
   definition,
   editor,
   onChange,
+  actions: operations,
 }: {
   condition: SoundProfileCondition;
   definition: FilterField;
   editor: FilterEditorState;
   onChange: (condition: SoundProfileCondition | null) => string | null;
+  actions?: FilterActions;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -60,6 +63,7 @@ export function SoundProfileFilterLookup({
       {open && (
         <FilterFieldPicker
           editing={{ field: definition, condition }}
+          {...(operations ? { actions: operations } : {})}
           trigger={trigger}
           editor={editor}
           draftKey={editor.id(condition)}

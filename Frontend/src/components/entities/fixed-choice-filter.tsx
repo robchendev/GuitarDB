@@ -20,26 +20,30 @@ import { matchesLookup } from '@/utils/lookup';
 import styles from './filter-tree-search.module.css';
 import { FilterSelect } from './filter-select';
 import { FilterMatchChoices } from './filter-match-choices';
+import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 
 export function FixedChoiceFilter({
-  definition: {
-    label,
-    Options,
-    searchableChoices,
-    equalityOnly,
-    valueType,
-    matchLabels,
-    showIds = true,
-  },
+  definition,
   selection,
   onChange,
   inline = false,
+  actions: operations,
 }: {
   definition: FilterField;
   selection: FixedChoiceSelection;
   onChange: (selection: FixedChoiceSelection) => string | null;
   inline?: boolean;
+  actions?: FilterActions;
 }) {
+  const {
+    label,
+    Options,
+    searchableChoices,
+    valueType,
+    matchLabels,
+    showIds = true,
+    equalityOnly,
+  } = definition;
   const panelId = useId();
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -218,7 +222,19 @@ export function FixedChoiceFilter({
                 role={inline ? 'group' : 'dialog'}
                 aria-label={`${label} choices`}
               >
-                <strong className={styles.pickerHeader}>{label}</strong>
+                <div className={styles.pickerHeader}>
+                  <strong>{label}</strong>
+                  {operations && (
+                    <FilterNodeActions
+                      label={label}
+                      actions={operations}
+                      onResult={(error) => {
+                        setValidationError(error);
+                        if (!error) close();
+                      }}
+                    />
+                  )}
+                </div>
                 {!boolean && (
                   <div className={styles.choiceMode}>
                     <FilterSelect

@@ -37,6 +37,7 @@ import {
 import { SoundProfileFilterLookup } from './sound-profile-filter-lookup';
 import { FixedChoiceFilter } from './fixed-choice-filter';
 import { FilterSelect } from './filter-select';
+import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 
 function FilterGroup({
   group,
@@ -52,6 +53,8 @@ function FilterGroup({
   contexts,
   header,
   implicit: named = false,
+  onLift,
+  nodeActions,
 }: {
   group: Group;
   fields: readonly FilterField[];
@@ -66,6 +69,8 @@ function FilterGroup({
   contexts?: FilterContexts;
   header?: ReactNode;
   implicit?: boolean;
+  onLift?: (index: number) => string | null;
+  nodeActions?: FilterActions;
 }) {
   const fieldset = group.fieldset
     ? fieldsetContext(parentContext, group.fieldset)
@@ -78,6 +83,8 @@ function FilterGroup({
   const add = useRef<HTMLButtonElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
   const subgroupToFocus = useRef<number | null>(null);
+  const nodeToFocus = useRef<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [choiceIds, setChoiceIds] = useState(new Map<string, string>());
   const canAddGroup = depth < maxFilterDepth && remaining > 0;
@@ -91,7 +98,7 @@ function FilterGroup({
   const closePicker = useCallback(() => {
     setAdding(false);
     setChoiceIds(new Map());
-  }, []);
+  }, [setAdding, setChoiceIds]);
 
   const quickFilters =
     depth === 0
@@ -165,10 +172,13 @@ function FilterGroup({
         ? item
         : undefined;
     const comparisons = profile ? [] : filterComparisons(definition);
+    const operations = item ? actionsFor(index) : undefined;
+    const actionProps = operations ? { actions: operations } : {};
     const control = choices ? (
       <FixedChoiceFilter
         definition={definition}
         selection={choices}
+        {...actionProps}
         onChange={(selection) => {
           const next = fixedChoiceCondition(definition, selection);
           if (!next) focusGroupControl();
@@ -178,6 +188,7 @@ function FilterGroup({
     ) : definition.valueType === 'boolean' ? (
       <FixedChoiceFilter
         definition={definition}
+        {...actionProps}
         selection={{ values: scalar ? [scalar.value] : [], excluded: false }}
         onChange={(selection) => {
           const value = selection.values[0];
@@ -194,11 +205,13 @@ function FilterGroup({
         definition={definition}
         condition={profile}
         editor={editor}
+        {...actionProps}
         onChange={(next) => changeItem(index, next, true)}
       />
     ) : (
       <FilterLookup
         definition={definition}
+        {...actionProps}
         value={scalar?.value ?? null}
         comparison={scalar?.comparison ?? 'eq'}
         onChange={(value, comparison) => {
@@ -218,7 +231,11 @@ function FilterGroup({
       />
     );
     return (
-      <div key={key} className={`${styles.branch} ${styles.conditionRow}`}>
+      <div
+        key={key}
+        className={`${styles.branch} ${styles.conditionRow}`}
+        ref={(branch) => focusNode(branch, index)}
+      >
         {!choices &&
           scalar &&
           comparisons.length > 1 &&
@@ -246,31 +263,74 @@ function FilterGroup({
             </FilterSelect>
           )}
         {control}
-        {!quick && item && (choices || 'field' in item) && (
-          <button
-            type="button"
-            className={`${actions.secondary} ${styles.clear} ${styles.wrap}`}
-            aria-label={`Group ${definition.label} filter`}
-            title={
-              profile
-                ? undefined
-                : remaining === 0
-                  ? 'Filter limit reached'
-                  : depth >= maxFilterDepth
-                    ? 'Group depth limit reached'
-                    : 'Group this filter'
-            }
-            disabled={!canAddGroup}
-            onClick={() => {
-              subgroupToFocus.current = index;
-              changeItem(index, { operator: 'and', items: [item] });
-            }}
-          >
-            +
-          </button>
-        )}
+        {operations &&
+          (definition.valueType === 'number' ||
+            definition.valueType === 'integer' ||
+            definition.valueType === 'date') && (
+            <FilterNodeActions
+              label={definition.label}
+              actions={operations}
+              onResult={setActionError}
+            />
+          )}
       </div>
     );
+  }
+
+  function focusNode(branch: HTMLDivElement | null, index: number) {
+    if (branch && nodeToFocus.current === index) {
+      branch.querySelector<HTMLElement>('button,input,select')?.focus();
+      nodeToFocus.current = null;
+    }
+  }
+
+  function liftItem(wrapperIndex: number, childIndex: number) {
+    const wrapper = group.items[wrapperIndex];
+    if (!wrapper || !('operator' in wrapper) || wrapper.fieldset)
+      throw new Error('Unsupported filter wrapper.');
+    const child = wrapper.items[childIndex];
+    if (!child) throw new Error('Missing wrapped filter.');
+    const items = [...group.items];
+    if (wrapper.items.length === 1) items.splice(wrapperIndex, 1, child);
+    else {
+      const nextWrapper = {
+        ...wrapper,
+        items: wrapper.items.filter((_, index) => index !== childIndex),
+      };
+      editor.inherit(wrapper, nextWrapper);
+      items.splice(wrapperIndex, 1, nextWrapper, child);
+    }
+    const next = { ...group, items };
+    editor.inherit(group, next);
+    const error = onChange(next, true);
+    if (!error) {
+      if (wrapper.items.length === 1) editor.forget(wrapper);
+      nodeToFocus.current = wrapperIndex + (wrapper.items.length === 1 ? 0 : 1);
+    }
+    return error;
+  }
+
+  function actionsFor(index: number): FilterActions {
+    return {
+      canWrap: canAddGroup,
+      remove: () => {
+        const error = changeItem(index, null, true);
+        if (!error) queueMicrotask(() => add.current?.focus());
+        return error;
+      },
+      wrap: () => {
+        const item = group.items[index];
+        if (!item) throw new Error('Missing filter to group.');
+        const error = changeItem(
+          index,
+          { operator: group.operator === 'and' ? 'or' : 'and', items: [item] },
+          true,
+        );
+        if (!error) subgroupToFocus.current = index;
+        return error;
+      },
+      ...(onLift ? { unwrap: () => onLift(index) } : {}),
+    };
   }
 
   const operatorSelect = (
@@ -301,7 +361,16 @@ function FilterGroup({
     >
       {header ??
         (group.fieldset ? (
-          <strong className={styles.contextLabel}>{label}</strong>
+          <div className={styles.pickerHeader}>
+            <strong className={styles.contextLabel}>{label}</strong>
+            {nodeActions && (
+              <FilterNodeActions
+                label={label}
+                actions={nodeActions}
+                onResult={setActionError}
+              />
+            )}
+          </div>
         ) : null)}
       {!implicit && operatorSelect}
       <div
@@ -325,6 +394,7 @@ function FilterGroup({
                 <div
                   key={editor.id(item)}
                   className={`${styles.branch} ${styles.nestedBranch}`}
+                  ref={(branch) => focusNode(branch, index)}
                 >
                   <FilterGroup
                     group={item.value}
@@ -350,15 +420,16 @@ function FilterGroup({
                           values: [item.comparison !== 'ne'],
                           excluded: false,
                         }}
+                        actions={actionsFor(index)}
                         onChange={(selection) => {
                           const value = selection.values[0];
-                          return changeItem(
-                            index,
-                            value === undefined
-                              ? null
-                              : { ...item, comparison: value ? 'eq' : 'ne' },
-                            true,
-                          );
+                          return value === undefined
+                            ? actionsFor(index).remove()
+                            : changeItem(
+                                index,
+                                { ...item, comparison: value ? 'eq' : 'ne' },
+                                true,
+                              );
                         }}
                       />
                     }
@@ -379,6 +450,7 @@ function FilterGroup({
                   key={editor.id(item)}
                   className={`${styles.branch} ${styles.nestedBranch}`}
                   ref={(branch) => {
+                    focusNode(branch, index);
                     if (branch && subgroupToFocus.current === index) {
                       branch.querySelector('select')?.focus();
                       subgroupToFocus.current = null;
@@ -395,6 +467,12 @@ function FilterGroup({
                     editor={editor}
                     {...(context ? { context } : {})}
                     {...(contexts ? { contexts } : {})}
+                    {...(item.fieldset
+                      ? { nodeActions: actionsFor(index) }
+                      : {
+                          onLift: (childIndex: number) =>
+                            liftItem(index, childIndex),
+                        })}
                     onChange={(nested, popup) =>
                       changeItem(index, nested, popup)
                     }
@@ -482,7 +560,7 @@ function FilterGroup({
               }}
             />
           )}
-          {onRemove && (
+          {onRemove && !nodeActions && (
             <button
               type="button"
               className={`${actions.secondary} ${styles.clear}`}
@@ -493,6 +571,11 @@ function FilterGroup({
             </button>
           )}
         </div>
+        {actionError && (
+          <p className={styles.error} role="alert">
+            {actionError}
+          </p>
+        )}
       </div>
     </div>
   );
