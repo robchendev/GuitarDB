@@ -32,28 +32,31 @@ function renderPreferenceAction(props: SoundProfilePreferenceActionProps) {
 
 export default function GuitarDirectoryRoute() {
   const [search, setSearch] = useSearchParams();
+  const directory = (
+    <EntityDirectoryPage
+      entity={directoryDefinition}
+      toolbar={
+        <label className={styles.sort}>
+          Sort
+          <select
+            value={search.get('sort') ?? 'newest'}
+            onChange={(event) => {
+              const next = new URLSearchParams(search);
+              next.set('sort', event.currentTarget.value);
+              next.delete('p');
+              setSearch(next);
+            }}
+          >
+            <option value="newest">Newest</option>
+            <option value="popularity">Popularity</option>
+          </select>
+        </label>
+      }
+    />
+  );
   return (
     <SoundProfilePreferenceActionContext value={renderPreferenceAction}>
-      <EntityDirectoryPage
-        entity={directoryDefinition}
-        toolbar={
-          <label className={styles.sort}>
-            Sort
-            <select
-              value={search.get('sort') ?? 'newest'}
-              onChange={(event) => {
-                const next = new URLSearchParams(search);
-                next.set('sort', event.currentTarget.value);
-                next.delete('p');
-                setSearch(next);
-              }}
-            >
-              <option value="newest">Newest</option>
-              <option value="popularity">Popularity</option>
-            </select>
-          </label>
-        }
-      />
+      {directory}
     </SoundProfilePreferenceActionContext>
   );
 }
