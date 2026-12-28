@@ -27,6 +27,8 @@ public sealed class FilterTreeEncodingTests
   [InlineData("012N70")]
   [InlineData("015800")]
   [InlineData("015802000000")]
+  [InlineData("0158010Y0i-XPL")]
+  [InlineData("015801800")]
   [InlineData("018w1_")]
   [InlineData("018w1--")]
   [InlineData("018w1_M")]

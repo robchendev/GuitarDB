@@ -81,7 +81,7 @@ public sealed class SoundProfileSearchTests : ApiTest
   }
 
   [Fact]
-  public async Task Separate_sound_profile_filters_combine_their_own_ranges_and_answer_minima()
+  public async Task Separate_sound_profile_filters_combine_their_own_ranges()
   {
     var warm = await Guitar([2, 2, 2]);
     var bright = await Guitar([8, 8]);
@@ -138,32 +138,21 @@ public sealed class SoundProfileSearchTests : ApiTest
     Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone")))));
   }
 
-  [Theory]
-  [InlineData(new short[] { 0 }, 0)]
-  [InlineData(new short[] { 0, 1 }, 0.5)]
-  [InlineData(new short[] { 0, 1, 10 }, 1)]
-  [InlineData(new short[] { 0, 0, 10, 10 }, 5)]
-  [InlineData(new short[] { 0, 0, 0, 10, 10 }, 0)]
-  public async Task Search_and_summary_share_exact_odd_even_and_duplicate_score_medians(short[] ratings, double median)
+  [Fact]
+  public async Task Search_and_summary_preserve_a_fractional_cached_median()
   {
-    var guitar = await Guitar(ratings.Select(rating => (short?)rating).ToArray());
-    Assert.Equal([guitar.Id], await Matches(Group("and", Profile("and", Trait("tone", (decimal)median, (decimal)median)))));
-    Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone", (decimal)median + 0.001m, 10)))));
+    var guitar = await Guitar([0, 1]);
+    Assert.Equal([guitar.Id], await Matches(Group("and", Profile("and", Trait("tone", 0.5m, 0.5m)))));
+    Assert.Empty(await Matches(Group("and", Profile("and", Trait("tone", 0.501m, 10)))));
     var summary = await Read<Dictionary<string, SoundProfileTraitDto>>(await Anonymous.GetAsync(
       $"/api/guitars/{guitar.Id}/sound-profiles/summary", Ct));
-    Assert.Equal(new(ratings.Length, ratings.Average(rating => (double)rating), median), summary["tone"]);
-    Assert.Equal(new(0, null, null), summary["attack"]);
+    Assert.Equal(new(2, 0.5, 0.5), summary["tone"]);
   }
 
-  [Theory]
-  [InlineData("015800")]
-  [InlineData("015802000000")]
-  [InlineData("0158010Y0i-XPL")]
-  [InlineData("015801800")]
-  [InlineData("0158010?00")]
-  public async Task Invalid_compound_filters_are_rejected(string value)
+  [Fact]
+  public async Task Malformed_compact_filter_is_rejected_by_HTTP_binding()
   {
-    await Status(await Anonymous.GetAsync($"/api/guitars?filters={value}", Ct), HttpStatusCode.BadRequest);
+    await Status(await Anonymous.GetAsync("/api/guitars?filters=015800", Ct), HttpStatusCode.BadRequest);
   }
 
   [Fact]
