@@ -45,6 +45,11 @@
   > .conditionRow:first-child::before {
     display: block;
   }
+
+  > .branchActions:first-child::before,
+  > .branchActions:first-child::after {
+    display: block;
+  }
 }
 
 .branch {
@@ -88,6 +93,21 @@
 
 .contextLabel {
   line-height: var(--filter-height);
+}
+
+.group > .fixedChoice,
+.group > .pickerHeader > .fixedChoice {
+  inline-size: auto;
+}
+
+.conditionRow > .group:not([data-selected]) > .branches {
+  padding-inline-start: 0;
+  margin-inline-start: 0;
+
+  &::before,
+  > .branch::before {
+    display: none;
+  }
 }
 
 .branchActions {

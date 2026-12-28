@@ -23,6 +23,7 @@ export type FilterGroup = {
   operator: 'and' | 'or';
   items: (FilterCondition | FilterGroup)[];
   fieldset?: string;
+  excluded?: boolean;
 };
 
 export type FilterOption = {
@@ -85,6 +86,7 @@ export type FilterScope = {
 };
 export type FilterFieldset = {
   label: string;
+  matchLabels: NonNullable<FilterField['matchLabels']>;
   fields: readonly FilterField[];
   parts?: readonly string[];
 };

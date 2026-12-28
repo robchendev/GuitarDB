@@ -1,6 +1,7 @@
 import { relationshipFilter } from '@/components/entities/filter-options';
 import { countryFilter } from '@/config/country-filter';
 import type { FilterField, FilterScope } from '@/types/entity-filters';
+import { guitaristFieldLabels } from '../constants/field-labels';
 
 export const guitaristFilterScopes: Record<string, FilterScope> = {
   guitarId: {
@@ -27,7 +28,7 @@ export const guitaristFilterScopes: Record<string, FilterScope> = {
 };
 
 export const guitaristFilterFields: FilterField[] = [
-  countryFilter,
+  { ...countryFilter, label: guitaristFieldLabels.country },
   relationshipFilter('guitarId', 'Linked guitar', 'guitars'),
   relationshipFilter('brandId', 'Affiliated brand', 'brands'),
   relationshipFilter('luthierId', 'Linked luthier', 'luthiers'),

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MdClose, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
@@ -75,10 +75,20 @@ function FilterGroup({
   const fieldset = group.fieldset
     ? fieldsetContext(parentContext, group.fieldset)
     : undefined;
+  const fieldsetDefinition = group.fieldset
+    ? parentContext?.fieldsets[group.fieldset]
+    : undefined;
   const context = fieldset ?? parentContext;
   const fields = fieldset?.fields ?? parentFields;
   const categories = fieldset ? fieldset.categories : parentCategories;
   const label = fieldset?.label ?? parentLabel;
+  const fieldsetField = useMemo(
+    () =>
+      group.fieldset && fieldsetDefinition
+        ? booleanFilter(group.fieldset, label, fieldsetDefinition.matchLabels)
+        : undefined,
+    [group.fieldset, label, fieldsetDefinition],
+  );
   const implicit = named || !!fieldset;
   const add = useRef<HTMLButtonElement>(null);
   const operatorControl = useRef<HTMLSelectElement>(null);
@@ -236,43 +246,52 @@ function FilterGroup({
         className={`${styles.branch} ${styles.conditionRow}`}
         ref={(branch) => focusNode(branch, index)}
       >
-        {!choices &&
-          scalar &&
-          comparisons.length > 1 &&
-          (definition.valueType === 'number' ||
-            definition.valueType === 'integer') && (
-            <FilterSelect
-              aria-label={`${definition.label} comparison`}
-              value={scalar.comparison ?? 'eq'}
-              onChange={(event) => {
-                const comparison = comparisons.find(
-                  ([key]) => key === event.currentTarget.value,
-                )?.[0];
-                if (!comparison) return;
-                changeItem(index, {
-                  ...scalar,
-                  comparison,
-                });
-              }}
-            >
-              {comparisons.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </FilterSelect>
-          )}
-        {control}
-        {operations &&
-          (definition.valueType === 'number' ||
-            definition.valueType === 'integer' ||
-            definition.valueType === 'date') && (
-            <FilterNodeActions
-              label={definition.label}
-              actions={operations}
-              onResult={setActionError}
-            />
-          )}
+        <div className={styles.group} data-selected={!!item || undefined}>
+          <strong className={styles.contextLabel} hidden={!item}>
+            {definition.label}
+          </strong>
+          <div className={styles.branches}>
+            <div className={`${styles.branch} ${styles.conditionRow}`}>
+              {!choices &&
+                scalar &&
+                comparisons.length > 1 &&
+                (definition.valueType === 'number' ||
+                  definition.valueType === 'integer') && (
+                  <FilterSelect
+                    aria-label={`${definition.label} comparison`}
+                    value={scalar.comparison ?? 'eq'}
+                    onChange={(event) => {
+                      const comparison = comparisons.find(
+                        ([key]) => key === event.currentTarget.value,
+                      )?.[0];
+                      if (!comparison) return;
+                      changeItem(index, {
+                        ...scalar,
+                        comparison,
+                      });
+                    }}
+                  >
+                    {comparisons.map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </FilterSelect>
+                )}
+              {control}
+              {operations &&
+                (definition.valueType === 'number' ||
+                  definition.valueType === 'integer' ||
+                  definition.valueType === 'date') && (
+                  <FilterNodeActions
+                    label={definition.label}
+                    actions={operations}
+                    onResult={setActionError}
+                  />
+                )}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -362,7 +381,20 @@ function FilterGroup({
       {header ??
         (group.fieldset ? (
           <div className={styles.pickerHeader}>
-            <strong className={styles.contextLabel}>{label}</strong>
+            {fieldsetField && (
+              <FixedChoiceFilter
+                definition={fieldsetField}
+                selection={{ values: [!group.excluded], excluded: false }}
+                clearable={false}
+                onChange={(selection) => {
+                  const next = { ...group };
+                  if (selection.values[0]) delete next.excluded;
+                  else next.excluded = true;
+                  editor.inherit(group, next);
+                  return onChange(next, true);
+                }}
+              />
+            )}
             {nodeActions && (
               <FilterNodeActions
                 label={label}
@@ -376,130 +408,120 @@ function FilterGroup({
       <div
         className={`${styles.branches} ${implicit ? styles.inlineBranches : ''}`}
       >
+        {implicit && group.items.length > 1 && (
+          <span className={`${styles.branch} ${styles.branchActions}`}>
+            {operatorSelect}
+          </span>
+        )}
         {quickFilters.map(({ definition, index }) =>
           index >= 0 || remaining > 0
             ? lookup(definition, index, definition.key, true)
             : null,
         )}
-        {group.items
-          .map((item, index) => {
-            if (quickIndices.has(index)) return null;
-            if (isScopedFilter(item)) {
-              const definition = fields.find(({ key }) => key === item.field);
-              const scope = context?.scopes[item.field];
-              const target = scope && contexts?.[scope.context];
-              if (!definition || !scope || !target)
-                throw new Error('Unsupported related filter context.');
-              return (
-                <div
-                  key={editor.id(item)}
-                  className={`${styles.branch} ${styles.nestedBranch}`}
-                  ref={(branch) => focusNode(branch, index)}
-                >
-                  <FilterGroup
-                    group={item.value}
-                    fields={target.fields}
-                    {...(target.categories
-                      ? { categories: target.categories }
-                      : {})}
-                    label={definition.label}
-                    remaining={remaining}
-                    depth={depth + 1}
-                    editor={editor}
-                    context={target}
-                    {...(contexts ? { contexts } : {})}
-                    implicit
-                    header={
-                      <FixedChoiceFilter
-                        definition={booleanFilter(
-                          definition.key,
-                          definition.label,
-                          scope.matchLabels,
-                        )}
-                        selection={{
-                          values: [item.comparison !== 'ne'],
-                          excluded: false,
-                        }}
-                        actions={actionsFor(index)}
-                        onChange={(selection) => {
-                          const value = selection.values[0];
-                          return value === undefined
-                            ? actionsFor(index).remove()
-                            : changeItem(
-                                index,
-                                { ...item, comparison: value ? 'eq' : 'ne' },
-                                true,
-                              );
-                        }}
-                      />
-                    }
-                    onChange={(value, popup) =>
-                      changeItem(index, { ...item, value }, popup)
-                    }
-                  />
-                </div>
-              );
-            }
-            if ('operator' in item) {
-              const definition = fields.find((field) =>
-                readFixedChoices(item, field),
-              );
-              if (definition) return lookup(definition, index, editor.id(item));
-              return (
-                <div
-                  key={editor.id(item)}
-                  className={`${styles.branch} ${styles.nestedBranch}`}
-                  ref={(branch) => {
-                    focusNode(branch, index);
-                    if (branch && subgroupToFocus.current === index) {
-                      branch.querySelector('select')?.focus();
-                      subgroupToFocus.current = null;
-                    }
-                  }}
-                >
-                  <FilterGroup
-                    group={item}
-                    fields={fields}
-                    {...(categories ? { categories } : {})}
-                    label={label}
-                    remaining={remaining}
-                    depth={depth + 1}
-                    editor={editor}
-                    {...(context ? { context } : {})}
-                    {...(contexts ? { contexts } : {})}
-                    {...(item.fieldset
-                      ? { nodeActions: actionsFor(index) }
-                      : {
-                          onLift: (childIndex: number) =>
-                            liftItem(index, childIndex),
-                        })}
-                    onChange={(nested, popup) =>
-                      changeItem(index, nested, popup)
-                    }
-                    onRemove={() => {
-                      focusGroupControl();
-                      changeItem(index, null);
-                    }}
-                  />
-                </div>
-              );
-            }
+        {group.items.map((item, index) => {
+          if (quickIndices.has(index)) return null;
+          if (isScopedFilter(item)) {
             const definition = fields.find(({ key }) => key === item.field);
-            if (!definition) throw new Error('Unsupported entity filter.');
-            return lookup(definition, index, editor.id(item));
-          })
-          .flatMap((branch, index) =>
-            implicit && index < group.items.length - 1
-              ? [
-                  branch,
-                  <span key={`operator:${index}`}>
-                    {index === 0
-                      ? operatorSelect
-                      : filterGroupLabels[group.operator]}
-                  </span>,
-                ]
-              : [branch],
-          )}
+            const scope = context?.scopes[item.field];
+            const target = scope && contexts?.[scope.context];
+            if (!definition || !scope || !target)
+              throw new Error('Unsupported related filter context.');
+            return (
+              <div
+                key={editor.id(item)}
+                className={`${styles.branch} ${styles.nestedBranch}`}
+                ref={(branch) => focusNode(branch, index)}
+              >
+                <FilterGroup
+                  group={item.value}
+                  fields={target.fields}
+                  {...(target.categories
+                    ? { categories: target.categories }
+                    : {})}
+                  label={definition.label}
+                  remaining={remaining}
+                  depth={depth + 1}
+                  editor={editor}
+                  context={target}
+                  {...(contexts ? { contexts } : {})}
+                  implicit
+                  header={
+                    <FixedChoiceFilter
+                      definition={booleanFilter(
+                        definition.key,
+                        definition.label,
+                        scope.matchLabels,
+                      )}
+                      selection={{
+                        values: [item.comparison !== 'ne'],
+                        excluded: false,
+                      }}
+                      actions={actionsFor(index)}
+                      onChange={(selection) => {
+                        const value = selection.values[0];
+                        return value === undefined
+                          ? actionsFor(index).remove()
+                          : changeItem(
+                              index,
+                              { ...item, comparison: value ? 'eq' : 'ne' },
+                              true,
+                            );
+                      }}
+                    />
+                  }
+                  onChange={(value, popup) =>
+                    changeItem(index, { ...item, value }, popup)
+                  }
+                />
+              </div>
+            );
+          }
+          if ('operator' in item) {
+            const definition = fields.find((field) =>
+              readFixedChoices(item, field),
+            );
+            if (definition) return lookup(definition, index, editor.id(item));
+            return (
+              <div
+                key={editor.id(item)}
+                className={`${styles.branch} ${styles.nestedBranch}`}
+                ref={(branch) => {
+                  focusNode(branch, index);
+                  if (branch && subgroupToFocus.current === index) {
+                    branch.querySelector('select')?.focus();
+                    subgroupToFocus.current = null;
+                  }
+                }}
+              >
+                <FilterGroup
+                  group={item}
+                  fields={fields}
+                  {...(categories ? { categories } : {})}
+                  label={label}
+                  remaining={remaining}
+                  depth={depth + 1}
+                  editor={editor}
+                  {...(context ? { context } : {})}
+                  {...(contexts ? { contexts } : {})}
+                  {...(item.fieldset
+                    ? { nodeActions: actionsFor(index) }
+                    : {
+                        onLift: (childIndex: number) =>
+                          liftItem(index, childIndex),
+                      })}
+                  onChange={(nested, popup) => changeItem(index, nested, popup)}
+                  onRemove={() => {
+                    focusGroupControl();
+                    changeItem(index, null);
+                  }}
+                />
+              </div>
+            );
+          }
+          const definition = fields.find(({ key }) => key === item.field);
+          if (!definition) throw new Error('Unsupported entity filter.');
+          return lookup(definition, index, editor.id(item));
+        })}
         <div className={`${styles.branch} ${styles.branchActions}`}>
           <button
             ref={add}
@@ -525,28 +547,34 @@ function FilterGroup({
               trigger={add}
               onClose={closePicker}
               editor={editor}
-              {...(context
-                ? { scopes: context.scopes, fieldsets: context.fieldsets }
-                : {})}
+              {...(context ? { context } : {})}
+              {...(contexts ? { contexts } : {})}
               draftKey={`${editor.id(group)}:add`}
               choiceItems={group.items.filter((item) =>
                 Array.from(choiceIds.values()).includes(editor.id(item)),
               )}
-              onChoiceChange={(field, condition) => {
+              onChoiceChange={(key, condition) => {
                 const index = group.items.findIndex(
-                  (item) => editor.id(item) === choiceIds.get(field.key),
+                  (item) => editor.id(item) === choiceIds.get(key),
                 );
                 const error = changeItem(index, condition, true);
                 if (!error) {
                   const nextIds = new Map(choiceIds);
-                  if (condition) nextIds.set(field.key, editor.id(condition));
-                  else nextIds.delete(field.key);
+                  if (condition) nextIds.set(key, editor.id(condition));
+                  else nextIds.delete(key);
                   setChoiceIds(nextIds);
                 }
                 return error;
               }}
               onSelect={(condition) => {
-                const error = changeItem(-1, condition, true);
+                const key =
+                  'operator' in condition
+                    ? condition.fieldset
+                    : condition.field;
+                const index = group.items.findIndex(
+                  (item) => !!key && editor.id(item) === choiceIds.get(key),
+                );
+                const error = changeItem(index, condition, true);
                 if (!error) {
                   closePicker();
                   queueMicrotask(() => focusGroupControl(true));

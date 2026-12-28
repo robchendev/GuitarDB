@@ -452,7 +452,7 @@ it('creates a related scope beside quick fields and negates its complete child q
   );
   await addInGroup(user, 'Guitar filters');
   await user.click(screen.getByRole('button', { name: 'Brand' }));
-  await addInGroup(user, 'Brand');
+  expect(readHarness()).toEqual({ group: { operator: 'and', items: [] } });
   await user.click(screen.getByRole('button', { name: 'Country' }));
   await user.click(screen.getByRole('checkbox', { name: 'United States' }));
   await user.keyboard('{Escape}');
@@ -513,11 +513,13 @@ it('keeps Material and Construction / Grade criteria attached to their selected 
     fieldsets: {
       materials: {
         label: 'Materials',
+        matchLabels: { positive: 'Has', negative: "Doesn't have" },
         fields: [],
         parts: ['topMaterial', 'backMaterial'],
       },
       topMaterial: {
         label: 'Top',
+        matchLabels: { positive: 'Has', negative: "Doesn't have" },
         fields: [
           { ...material, pickerLabel: 'Material' },
           { ...grade, pickerLabel: 'Construction / Grade' },
@@ -525,6 +527,7 @@ it('keeps Material and Construction / Grade criteria attached to their selected 
       },
       backMaterial: {
         label: 'Back',
+        matchLabels: { positive: 'Has', negative: "Doesn't have" },
         fields: [{ ...back, pickerLabel: 'Material' }],
       },
     },
@@ -539,20 +542,24 @@ it('keeps Material and Construction / Grade criteria attached to their selected 
   );
   await addInGroup(user, 'Guitar filters');
   await user.click(screen.getByRole('button', { name: 'Materials' }));
-  await addInGroup(user, 'Materials');
   await user.click(screen.getByRole('button', { name: 'Top' }));
-  for (const [field, value] of [
-    ['Material', 'Spruce'],
-    ['Construction / Grade', 'Solid'],
-  ] as const) {
-    await addInGroup(user, 'Top');
-    await user.click(screen.getByRole('button', { name: field }));
-    await user.click(screen.getByRole('checkbox', { name: value }));
-    await user.keyboard('{Escape}');
-  }
+  expect(readHarness()).toEqual({ group: { operator: 'and', items: [] } });
+  await user.keyboard('{Escape}');
+  expect(readHarness()).toEqual({ group: { operator: 'and', items: [] } });
+  await addInGroup(user, 'Guitar filters');
+  await user.click(screen.getByRole('button', { name: 'Materials' }));
+  await user.click(screen.getByRole('button', { name: 'Top' }));
+  await user.click(screen.getByRole('button', { name: 'Material' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Spruce' }));
+  await user.keyboard('{Escape}');
+  await addInGroup(user, 'Top');
+  await user.click(
+    screen.getByRole('button', { name: 'Construction / Grade' }),
+  );
+  await user.click(screen.getByRole('checkbox', { name: 'Solid' }));
+  await user.keyboard('{Escape}');
   await addInGroup(user, 'Materials');
   await user.click(screen.getByRole('button', { name: 'Back' }));
-  await addInGroup(user, 'Back');
   await user.click(screen.getByRole('button', { name: 'Material' }));
   await user.click(screen.getByRole('checkbox', { name: 'Maple' }));
   await user.keyboard('{Escape}');
@@ -580,6 +587,108 @@ it('keeps Material and Construction / Grade criteria attached to their selected 
       },
     ],
   });
+});
+
+it('changes whole-part matching without changing leaf comparisons and restores the excluded branch', async () => {
+  const material = choiceFilter('topMaterialId', 'Material', { 1: 'Spruce' });
+  const matchLabels = {
+    positive: 'Has a top that matches these filters.',
+    negative: "Doesn't have a top that matches these filters.",
+  };
+  const context: FilterContext = {
+    label: 'guitars',
+    fields: [material],
+    scopes: {},
+    fieldsets: {
+      topMaterial: { label: 'Top', fields: [material], matchLabels },
+    },
+  };
+  const part: FilterGroup = {
+    operator: 'and',
+    fieldset: 'topMaterial',
+    items: [{ field: material.key, value: 1 }],
+  };
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [part] }}
+      definitions={[material]}
+      context={context}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Top: Top' }));
+  await user.click(screen.getByRole('radio', { name: matchLabels.negative }));
+  await user.keyboard('{Escape}');
+  const expected: FilterGroup = {
+    operator: 'and',
+    items: [{ ...part, excluded: true }],
+  };
+  expect(currentTree()).toEqual(expected);
+  await user.click(screen.getByRole('button', { name: 'Top: ≠ Top' }));
+  expect(
+    screen.getByRole('radio', { name: matchLabels.negative }),
+  ).toBeChecked();
+  expect(
+    readFilterTree(
+      new URLSearchParams({ filters: serializeFilterTree(expected) }),
+      [material],
+      'guitars',
+      context,
+    ),
+  ).toEqual({ group: expected });
+});
+
+it('rejects an atomic part insertion without committing its pending ancestors', async () => {
+  const material = choiceFilter('topMaterialId', 'Material', { 1: 'Spruce' });
+  const matchLabels = { positive: 'Has', negative: "Doesn't have" };
+  const context: FilterContext = {
+    label: 'guitars',
+    fields: [...fields, material],
+    scopes: {},
+    categories: [
+      {
+        key: 'materials',
+        label: 'Materials',
+        fieldset: 'materials',
+        items: [],
+      },
+    ],
+    fieldsets: {
+      materials: {
+        label: 'Materials',
+        fields: [],
+        parts: ['topMaterial'],
+        matchLabels,
+      },
+      topMaterial: { label: 'Top', fields: [material], matchLabels },
+    },
+  };
+  const initial: FilterGroup = {
+    operator: 'and',
+    items: Array.from({ length: maxFilterItems - 1 }, () => ({
+      field: 'scaleLength',
+      value: 648,
+    })),
+  };
+  render(
+    <Harness
+      initial={initial}
+      definitions={context.fields}
+      context={context}
+    />,
+  );
+  const user = userEvent.setup();
+  await addInGroup(user, 'Guitar filters');
+  await user.click(screen.getByRole('button', { name: 'Materials' }));
+  await user.click(screen.getByRole('button', { name: 'Top' }));
+  await user.click(screen.getByRole('button', { name: 'Material' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Spruce' }));
+  expect(
+    within(screen.getByRole('dialog')).getByRole('alert'),
+  ).toHaveTextContent('Filter limit reached');
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  expect(screen.getByRole('checkbox', { name: 'Spruce' })).not.toBeChecked();
+  expect(currentTree()).toEqual(initial);
 });
 
 it('combines genuine set values with AND and restores the checked values and mode', async () => {

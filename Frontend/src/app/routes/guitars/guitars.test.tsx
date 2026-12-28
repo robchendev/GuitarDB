@@ -58,12 +58,6 @@ it('applies owner-private preferences within a guitarist linked-guitar scope on 
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Linked guitar' }));
-  await user.click(
-    within(screen.getByRole('group', { name: 'Linked guitar' })).getByRole(
-      'button',
-      { name: 'Add field' },
-    ),
-  );
   await user.click(screen.getByRole('button', { name: 'Sound Profile' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
   expect(preferenceReads).toBe(0);

@@ -19,9 +19,13 @@ export function fieldsetContext(
   if (!context) throw new Error('Missing filter fieldset context.');
   const fieldset = context.fieldsets[key];
   if (!fieldset) throw new Error('Unsupported filter fieldset.');
+  const fields = fieldset.fields.map((field) => ({
+    ...field,
+    label: field.pickerLabel ?? field.label,
+  }));
   return {
     label: fieldset.label,
-    fields: fieldset.fields,
+    fields,
     scopes: {},
     fieldsets: Object.fromEntries(
       Object.entries(context.fieldsets).filter(([key]) =>
@@ -35,6 +39,6 @@ export function fieldsetContext(
           fieldset: key,
           items: [],
         }))
-      : fieldset.fields,
+      : fields,
   };
 }

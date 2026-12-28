@@ -28,12 +28,14 @@ export function FixedChoiceFilter({
   onChange,
   inline = false,
   actions: operations,
+  clearable = true,
 }: {
   definition: FilterField;
   selection: FixedChoiceSelection;
   onChange: (selection: FixedChoiceSelection) => string | null;
   inline?: boolean;
   actions?: FilterActions;
+  clearable?: boolean;
 }) {
   const {
     label,
@@ -186,7 +188,7 @@ export function FixedChoiceFilter({
                 <MdExpandMore className={styles.chevron} aria-hidden="true" />
               </button>
             )}
-            {!inline && selection.values.length > 0 && (
+            {!inline && clearable && selection.values.length > 0 && (
               <button
                 type="button"
                 className={`${actions.secondary} ${styles.clear}`}

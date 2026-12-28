@@ -26,6 +26,7 @@ const groupSchema = z.strictObject({
   operator: z.enum(['and', 'or']),
   items: z.array(z.unknown()),
   fieldset: z.string().min(1).optional(),
+  excluded: z.boolean().optional(),
 });
 const scopeSchema = z.strictObject({
   field: z.string().min(1),
@@ -55,6 +56,7 @@ function readGroup(
   const parsed = groupSchema.safeParse(input);
   if (
     !parsed.success ||
+    (parsed.data.excluded !== undefined && !parsed.data.fieldset) ||
     depth > maxFilterDepth ||
     parsed.data.items.length > budget.remaining
   )
@@ -184,6 +186,7 @@ function readGroup(
       operator: parsed.data.operator,
       items,
       ...(parsed.data.fieldset ? { fieldset: parsed.data.fieldset } : {}),
+      ...(parsed.data.excluded ? { excluded: true } : {}),
     },
   };
 }

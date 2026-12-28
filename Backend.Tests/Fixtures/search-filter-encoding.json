@@ -1,5 +1,19 @@
 [
   {
+    "encoded": "01NdN801N803",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "operator": "and",
+          "fieldset": "topMaterial",
+          "excluded": true,
+          "items": [{ "field": "topMaterialId", "value": 3 }]
+        }
+      ]
+    }
+  },
+  {
     "encoded": "022E01207Nc001NcN801N808",
     "tree": {
       "operator": "and",

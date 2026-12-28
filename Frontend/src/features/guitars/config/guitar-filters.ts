@@ -219,17 +219,74 @@ const materialCategories = guitarMaterialFields
     };
   }) satisfies FilterCategory[];
 
+export const guitarFieldsetMatchLabels: Record<
+  string,
+  NonNullable<FilterField['matchLabels']>
+> = {
+  materials: {
+    positive: 'Has materials that match these filters.',
+    negative: "Doesn't have materials that match these filters.",
+  },
+  fingerboardMaterial: {
+    positive: 'Has a fingerboard that matches these filters.',
+    negative: "Doesn't have a fingerboard that matches these filters.",
+  },
+  neckMaterial: {
+    positive: 'Has a neck that matches these filters.',
+    negative: "Doesn't have a neck that matches these filters.",
+  },
+  topMaterial: {
+    positive: 'Has a top that matches these filters.',
+    negative: "Doesn't have a top that matches these filters.",
+  },
+  backMaterial: {
+    positive: 'Has a back that matches these filters.',
+    negative: "Doesn't have a back that matches these filters.",
+  },
+  sidesMaterial: {
+    positive: 'Has sides that match these filters.',
+    negative: "Doesn't have sides that match these filters.",
+  },
+  bridgeMaterial: {
+    positive: 'Has a bridge that matches these filters.',
+    negative: "Doesn't have a bridge that matches these filters.",
+  },
+  bindingMaterial: {
+    positive: 'Has binding that matches these filters.',
+    negative: "Doesn't have binding that matches these filters.",
+  },
+  saddleMaterial: {
+    positive: 'Has a saddle that matches these filters.',
+    negative: "Doesn't have a saddle that matches these filters.",
+  },
+  nutMaterial: {
+    positive: 'Has a nut that matches these filters.',
+    negative: "Doesn't have a nut that matches these filters.",
+  },
+  bridgePinMaterial: {
+    positive: 'Has a bridge pin that matches these filters.',
+    negative: "Doesn't have a bridge pin that matches these filters.",
+  },
+  bodyMaterial: {
+    positive: 'Has a body that matches these filters.',
+    negative: "Doesn't have a body that matches these filters.",
+  },
+};
+
 export const guitarFilterFieldsets: Record<string, FilterFieldset> = {
   materials: {
     label: 'Materials',
+    matchLabels: guitarFieldsetMatchLabels.materials!,
     fields: [],
     parts: materialCategories.map(({ key }) => key),
   },
   ...Object.fromEntries(
-    materialCategories.map(({ key, label, items }) => [
-      key,
-      { label, fields: items },
-    ]),
+    materialCategories.map(({ key, label, items }) => {
+      const matchLabels = guitarFieldsetMatchLabels[key];
+      if (!matchLabels)
+        throw new Error('Missing material filter match labels.');
+      return [key, { label, fields: items, matchLabels }];
+    }),
   ),
 };
 export const guitarFilterScopes: Record<string, FilterScope> = {

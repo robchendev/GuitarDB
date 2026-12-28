@@ -13,9 +13,15 @@ const fieldsetNames = new Map(
   Object.entries(config.fieldsets).map(([key, id]) => [id, key]),
 );
 const fieldsetMarker = config.groupMarkers.fieldset;
+const excludedFieldsetMarker = config.groupMarkers.excludedFieldset;
+const groupMarkers = Object.values(config.groupMarkers);
 if (
-  Object.values(config.fields).includes(fieldsetMarker) ||
-  Object.values(groups).includes(fieldsetMarker)
+  new Set(groupMarkers).size !== groupMarkers.length ||
+  groupMarkers.some(
+    (marker) =>
+      Object.values(config.fields).includes(marker) ||
+      Object.values(groups).includes(marker),
+  )
 )
   throw new Error(
     'Filter group markers must be distinct from fields and operators.',
@@ -111,16 +117,18 @@ function text(value: string): string {
 }
 
 function node(input: FilterNode): string {
-  if ('operator' in input)
+  if ('operator' in input) {
+    if (input.excluded !== undefined && !input.fieldset) return invalid();
     return (
       (input.fieldset
-        ? unsigned(fieldsetMarker) +
+        ? unsigned(input.excluded ? excludedFieldsetMarker : fieldsetMarker) +
           unsigned(fieldsetIds.get(input.fieldset) ?? invalid())
         : '') +
       unsigned(groups[input.operator]) +
       unsigned(input.items.length) +
       input.items.map(node).join('')
     );
+  }
   const field = fields.get(input.field);
   if (field === undefined) return invalid();
   let type: number;
@@ -244,10 +252,14 @@ export function decodeFilterTree(
     for (let index = 0; index < count; index++) {
       if (--budget < 0) return invalid();
       const id = integer();
-      if (id === fieldsetMarker) {
+      if (id === fieldsetMarker || id === excludedFieldsetMarker) {
         const fieldset = fieldsetNames.get(integer());
         if (!fieldset) return invalid();
-        items.push({ ...group(integer(), depth + 1), fieldset });
+        items.push({
+          ...group(integer(), depth + 1),
+          fieldset,
+          ...(id === excludedFieldsetMarker ? { excluded: true } : {}),
+        });
         continue;
       }
       if (id === groups.and || id === groups.or) {
@@ -314,10 +326,14 @@ export function decodeFilterTree(
   }
   const root = integer();
   let result: FilterGroup;
-  if (root === fieldsetMarker) {
+  if (root === fieldsetMarker || root === excludedFieldsetMarker) {
     const fieldset = fieldsetNames.get(integer());
     if (!fieldset) return invalid();
-    result = { ...group(integer(), 0), fieldset };
+    result = {
+      ...group(integer(), 0),
+      fieldset,
+      ...(root === excludedFieldsetMarker ? { excluded: true } : {}),
+    };
   } else result = group(root, 0);
   if (position !== encoded.length) return invalid();
   return result;

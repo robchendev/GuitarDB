@@ -26,8 +26,10 @@ import type {
   FilterOption,
   FilterValue,
   FilterContext,
+  FilterContexts,
 } from '@/types/entity-filters';
 import { canRefetchAfterRateLimit } from '@/utils/errors';
+import { fieldsetContext, isScopedFilter } from '@/lib/entities/scoped-filter';
 import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
 import type { SoundProfileCondition } from '@/lib/sound-profile/filter';
 
@@ -38,7 +40,12 @@ import { FilterSelect } from './filter-select';
 import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 import { FilterMatchChoices } from './filter-match-choices';
 
-type Entry = FilterCategory | FilterField;
+type NavigationCategory = FilterCategory & {
+  scope?: string;
+  context?: FilterContext;
+};
+type Entry = NavigationCategory | FilterField;
+const emptyChoiceItems: FilterGroup['items'] = [];
 
 function FieldValues({
   field: { label, Options, valueType, showIds = true },
@@ -200,18 +207,18 @@ type PickerProps = {
       onGroup: () => void;
       choiceItems: readonly FilterGroup['items'][number][];
       onChoiceChange: (
-        field: FilterField,
+        key: string,
         condition: FilterGroup['items'][number] | null,
       ) => string | null;
-      scopes?: FilterContext['scopes'];
-      fieldsets?: FilterContext['fieldsets'];
+      context?: FilterContext;
+      contexts?: FilterContexts;
     }
 );
 
 export function FilterFieldPicker(props: PickerProps) {
   const { trigger, onSelect, onClose, editor, draftKey, editing } = props;
   const entries = props.editing ? [props.editing.field] : props.entries;
-  const choiceItems = props.editing ? [] : props.choiceItems;
+  const choiceItems = props.editing ? emptyChoiceItems : props.choiceItems;
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const choices = useRef<HTMLDivElement>(null);
@@ -224,13 +231,98 @@ export function FilterFieldPicker(props: PickerProps) {
   const current = path.at(-1);
   const field = current && !('items' in current) ? current : null;
   const profile = field?.valueType === 'soundProfile';
+  const frames = path.filter(
+    (entry): entry is NavigationCategory =>
+      'items' in entry &&
+      (!!entry.scope || (!!entry.fieldset && !!entry.context)),
+  );
+  const context = path.reduce(
+    (current, entry) =>
+      'items' in entry ? (entry.context ?? current) : current,
+    props.editing ? undefined : props.context,
+  );
+  const insertionKey = frames[0]?.fieldset ?? frames[0]?.scope ?? field?.key;
+  function matchesFrame(
+    entry: NavigationCategory,
+    item: FilterGroup['items'][number],
+  ) {
+    return entry.scope
+      ? isScopedFilter(item) && item.field === entry.scope
+      : 'operator' in item && item.fieldset === entry.fieldset;
+  }
+  let currentItems = choiceItems;
+  for (const frame of frames) {
+    const item = currentItems.find((item) => matchesFrame(frame, item));
+    currentItems = item
+      ? isScopedFilter(item)
+        ? item.value.items
+        : 'operator' in item
+          ? item.items
+          : []
+      : [];
+  }
   const choiceSelection =
     field &&
-    choiceItems.flatMap((item) => {
+    currentItems.flatMap((item) => {
       const selection = readFixedChoices(item, field);
       return selection ? [selection] : [];
     })[0];
   const level = current && 'items' in current ? current.items : entries;
+
+  function insertPending(condition: FilterGroup['items'][number] | null) {
+    const leafKey =
+      field?.key ??
+      (condition && 'field' in condition ? condition.field : undefined);
+    function update(
+      depth: number,
+      items: readonly FilterGroup['items'][number][],
+    ): FilterGroup['items'][number] | null {
+      const frame = frames[depth];
+      if (!frame) return condition;
+      const previous = items.find((item) => matchesFrame(frame, item));
+      const group: FilterGroup =
+        previous && isScopedFilter(previous)
+          ? previous.value
+          : previous && 'operator' in previous
+            ? previous
+            : { operator: 'and', items: [] };
+      const child = update(depth + 1, group.items);
+      const nextFrame = frames[depth + 1];
+      const index = group.items.findIndex((item) =>
+        nextFrame
+          ? matchesFrame(nextFrame, item)
+          : ('field' in item && item.field === leafKey) ||
+            (!!field && !!readFixedChoices(item, field)),
+      );
+      const nextItems = [...group.items];
+      if (index >= 0) {
+        if (child) {
+          const old = nextItems[index];
+          if (old) editor.inherit(old, child);
+          nextItems.splice(index, 1, child);
+        } else nextItems.splice(index, 1);
+      } else if (child) nextItems.push(child);
+      if (!nextItems.length) return null;
+      const next = { ...group, items: nextItems };
+      if (previous) editor.inherit(group, next);
+      const result = frame.scope
+        ? {
+            field: frame.scope,
+            value: next,
+            ...(previous && isScopedFilter(previous) && previous.comparison
+              ? { comparison: previous.comparison }
+              : {}),
+          }
+        : { ...next, fieldset: frame.fieldset! };
+      if (previous) editor.inherit(previous, result);
+      return result;
+    }
+    return update(0, choiceItems);
+  }
+
+  function select(condition: FilterGroup['items'][number]) {
+    return onSelect(insertPending(condition)!);
+  }
 
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
@@ -277,7 +369,7 @@ export function FilterFieldPicker(props: PickerProps) {
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', position, true);
     };
-  }, [field, trigger]);
+  }, [field, trigger, choiceItems]);
 
   useLayoutEffect(() => {
     if (field) {
@@ -445,7 +537,7 @@ export function FilterFieldPicker(props: PickerProps) {
           onApply={(value) => {
             const condition = { field: 'soundProfile' as const, value };
             const draft = editor.drafts.get(draftKey);
-            const error = onSelect(condition);
+            const error = select(condition);
             if (!error) {
               if (draft) editor.drafts.set(editor.id(condition), draft);
               if (!editing) editor.drafts.delete(draftKey);
@@ -467,8 +559,8 @@ export function FilterFieldPicker(props: PickerProps) {
           onChange={(selection) => {
             setExcluded(selection.excluded);
             return props.onChoiceChange(
-              field,
-              fixedChoiceCondition(field, selection),
+              insertionKey!,
+              insertPending(fixedChoiceCondition(field, selection)),
             );
           }}
         />
@@ -476,7 +568,7 @@ export function FilterFieldPicker(props: PickerProps) {
         <FieldConditionPicker
           key={field.key}
           field={field}
-          onSelect={(condition) => setValidationError(onSelect(condition))}
+          onSelect={(condition) => setValidationError(select(condition))}
         />
       ) : (
         <div ref={choices} className={styles.pickerChoices}>
@@ -500,34 +592,44 @@ export function FilterFieldPicker(props: PickerProps) {
                   !props.editing &&
                   'items' in entry &&
                   entry.fieldset &&
-                  props.fieldsets?.[entry.fieldset]
+                  context?.fieldsets[entry.fieldset]
                 ) {
-                  setValidationError(
-                    onSelect({
-                      operator: 'and',
-                      items: [],
-                      fieldset: entry.fieldset,
-                    }),
-                  );
+                  const target = fieldsetContext(context, entry.fieldset);
+                  setValidationError(null);
+                  setPath([
+                    ...path,
+                    {
+                      ...entry,
+                      context: target,
+                      items: target.categories ?? target.fields,
+                    },
+                  ]);
                   return;
                 }
                 if (
                   !props.editing &&
                   !('items' in entry) &&
-                  props.scopes?.[entry.key]
+                  context?.scopes[entry.key]
                 ) {
-                  setValidationError(
-                    onSelect({
-                      field: entry.key,
-                      value: { operator: 'and', items: [] },
-                    }),
-                  );
+                  const scope = context.scopes[entry.key]!;
+                  const target = props.contexts?.[scope.context];
+                  if (!target)
+                    throw new Error('Missing related filter context.');
+                  setValidationError(null);
+                  setPath([
+                    ...path,
+                    {
+                      key: entry.key,
+                      label: entry.label,
+                      scope: entry.key,
+                      context: target,
+                      items: target.categories ?? target.fields,
+                    },
+                  ]);
                   return;
                 }
                 if (!('items' in entry) && entry.valueType === 'boolean') {
-                  setValidationError(
-                    onSelect({ field: entry.key, value: true }),
-                  );
+                  setValidationError(select({ field: entry.key, value: true }));
                   return;
                 }
                 setExcluded(false);
