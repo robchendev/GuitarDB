@@ -6,6 +6,8 @@ import { expect, it } from 'vitest';
 import {
   readFilterTree,
   serializeFilterTree,
+  maxFilterItems,
+  maxFilterDepth,
 } from '@/lib/entities/filter-tree';
 import type { FilterGroup } from '@/types/entity-filters';
 import { soundProfileTraits } from '@/lib/sound-profile/traits';
@@ -313,13 +315,27 @@ it('moves the nearest bound on track presses without changing the other precise 
   });
 });
 
-function Harness({ initial }: { initial: FilterGroup }) {
+function Harness({
+  initial,
+  fixedChoices = false,
+}: {
+  initial: FilterGroup;
+  fixedChoices?: boolean;
+}) {
   const [group, setGroup] = useState(initial);
   return (
     <>
       <FilterTreeSearch
         state={{ group }}
-        fields={fields}
+        fields={
+          fixedChoices
+            ? fields.map((field) =>
+                field.key === 'guitarType'
+                  ? { ...field, fixedChoices: true }
+                  : field,
+              )
+            : fields
+        }
         label="Guitar filters"
         onChange={setGroup}
       />
@@ -327,6 +343,129 @@ function Harness({ initial }: { initial: FilterGroup }) {
     </>
   );
 }
+
+it.each(['count', 'depth'])(
+  'rejects a selection exceeding the filter %s limit without losing checked choices',
+  async (limit) => {
+    let group: FilterGroup = {
+      operator: 'and',
+      items: [{ field: 'guitarType', value: 1 }],
+    };
+    if (limit === 'count')
+      group.items.push(
+        ...Array.from({ length: maxFilterItems - 1 }, () => ({
+          field: 'scaleLength',
+          value: 648,
+        })),
+      );
+    else
+      for (let depth = 0; depth < maxFilterDepth; depth++)
+        group = { operator: 'and', items: [group] };
+    render(<Harness initial={group} fixedChoices />);
+    const user = userEvent.setup();
+    const trigger = screen.getByRole('button', {
+      name: 'Guitar type: Acoustic',
+    });
+    await user.click(trigger);
+    await user.click(screen.getByRole('checkbox', { name: 'Classical' }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'Classical' }),
+    ).not.toBeChecked();
+    expect(readHarness()).toEqual({ group });
+  },
+);
+
+it('opens Add field while closing an existing choice popup', async () => {
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [{ field: 'guitarType', value: 1 }] }}
+      fixedChoices
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole('button', { name: 'Guitar type: Acoustic' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
+  await user.click(picker.getByRole('button', { name: 'Scale length (mm)' }));
+  await user.type(
+    picker.getByRole('spinbutton', { name: /Scale length \(mm\)/ }),
+    '648',
+  );
+  await user.click(picker.getByRole('button', { name: 'Add' }));
+  expect(readHarness()).toEqual({
+    group: {
+      operator: 'and',
+      items: [
+        { field: 'guitarType', value: 1 },
+        { field: 'scaleLength', value: 648 },
+      ],
+    },
+  });
+});
+
+it('keeps the picker usable when a choice reaches the filter limit', async () => {
+  const initial: FilterGroup = {
+    operator: 'and',
+    items: Array.from({ length: maxFilterItems - 1 }, () => ({
+      field: 'scaleLength',
+      value: 648,
+    })),
+  };
+  render(<Harness initial={initial} fixedChoices />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
+  await user.click(picker.getByRole('button', { name: 'Guitar type' }));
+  await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
+  expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
+  await user.click(picker.getByRole('checkbox', { name: 'Classical' }));
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+  expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
+  expect(picker.getByRole('checkbox', { name: 'Classical' })).not.toBeChecked();
+  await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
+  expect(readHarness()).toEqual({ group: initial });
+});
+
+it('preserves mixed logical groups while reconstructing and clearing a same-field selector', async () => {
+  const choices: FilterGroup = {
+    operator: 'or',
+    items: [
+      { field: 'guitarType', value: 1 },
+      { field: 'guitarType', value: 2 },
+    ],
+  };
+  const mixed: FilterGroup = {
+    operator: 'or',
+    items: [
+      { field: 'guitarType', value: 3 },
+      { field: 'scaleLength', value: 648 },
+    ],
+  };
+  render(
+    <Harness
+      fixedChoices
+      initial={{ operator: 'and', items: [choices, mixed] }}
+    />,
+  );
+  const user = userEvent.setup();
+  const trigger = screen.getByRole('button', {
+    name: 'Guitar type: Guitar type (2)',
+  });
+
+  trigger.focus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('checkbox', { name: 'Classical' })).toBeChecked();
+  await user.keyboard('{Escape}');
+  expect(trigger).toHaveFocus();
+  await user.keyboard(' ');
+  await user.click(screen.getByRole('checkbox', { name: 'Acoustic' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Classical' }));
+  expect(readHarness()).toEqual({ group: { operator: 'and', items: [mixed] } });
+});
 
 it('edits decimal thresholds and boolean values without losing nested conditions or comparisons', async () => {
   const user = userEvent.setup();

@@ -105,6 +105,244 @@ const filterCatalog = {
   materialConstructionGrades: [{ id: 103, name: 'Solid AAA' }],
 };
 
+describe('fixed-choice classification filters', () => {
+  it('keeps different fields independently editable within Add field', async () => {
+    vi.mocked(fetch).mockResolvedValue(page([guitar]));
+    const { router } = renderRoute(
+      <EntityDirectoryPage entity={guitarDefinition} />,
+      '/guitars',
+      '/guitars',
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add field' }));
+    const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
+    await user.click(picker.getByRole('button', { name: 'Body' }));
+    await user.click(picker.getByRole('button', { name: 'Guitar type' }));
+    await user.selectOptions(
+      picker.getByRole('combobox', { name: 'Guitar type mode' }),
+      'ne',
+    );
+    await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
+    await user.click(
+      picker.getByRole('button', { name: 'Back to previous field level' }),
+    );
+    await user.click(picker.getByRole('button', { name: 'Body construction' }));
+    await user.click(picker.getByRole('checkbox', { name: 'Semi-hollow' }));
+    await user.click(
+      picker.getByRole('button', { name: 'Back to previous field level' }),
+    );
+    await user.click(picker.getByRole('button', { name: 'Guitar type' }));
+    expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
+    expect(
+      picker.getByRole('combobox', { name: 'Guitar type mode' }),
+    ).toHaveValue('ne');
+    await user.click(picker.getByRole('checkbox', { name: 'Classical' }));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(
+      requestFilters(new URLSearchParams(router.state.location.search)),
+    ).toEqual({
+      operator: 'and',
+      items: [
+        {
+          operator: 'and',
+          items: [
+            { field: 'guitarType', value: 1, comparison: 'ne' },
+            { field: 'guitarType', value: 2, comparison: 'ne' },
+          ],
+        },
+        { field: 'bodyConstruction', value: 2 },
+      ],
+    });
+  });
+
+  it.each([
+    ['guitarType', 'Body'],
+    ['bodyConstruction', 'Body'],
+    ['guitarBodyShapeId', 'Body'],
+    ['guitarBracingTypeId', 'Body'],
+    ['neckJoint', 'Neck and fingerboard'],
+  ])(
+    'edits and restores multiple %s choices and exclusion through search URLs',
+    async (key, category) => {
+      const field = guitarDefinition.filterFields?.find(
+        (field) => field.key === key,
+      );
+      if (!field) throw new Error('Missing classification field.');
+      const choices =
+        field.values ??
+        (key === 'guitarBodyShapeId'
+          ? [
+              { id: 71, name: 'Dreadnought' },
+              { id: 72, name: 'Parlor' },
+            ]
+          : [
+              { id: 81, name: 'X bracing' },
+              { id: 82, name: 'Fan bracing' },
+            ]);
+      const [first, second] = choices;
+      if (!first || !second) throw new Error('Missing classification choices.');
+      const options = {
+        ...specificationOptions,
+        bodyShapes:
+          key === 'guitarBodyShapeId'
+            ? choices
+            : specificationOptions.bodyShapes,
+        bracingTypes:
+          key === 'guitarBracingTypeId'
+            ? choices
+            : specificationOptions.bracingTypes,
+      };
+      const requests: FilterGroup[] = [];
+      const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
+        const url = new URL(requestUrl(input));
+        if (url.pathname === '/api/guitars/specifications')
+          return Promise.resolve(json(options));
+        if (url.searchParams.has('filters'))
+          requests.push(requestFilters(url.searchParams));
+        return Promise.resolve(
+          page([guitar], Number(url.searchParams.get('page')), 20, 25),
+        );
+      });
+      const { router } = renderRoute(
+        <EntityDirectoryPage entity={guitarDefinition} />,
+        '/guitars?n=model&p=2',
+        '/guitars',
+      );
+      const user = userEvent.setup();
+      await screen.findByRole('link', { name: guitar.name });
+      const add = screen.getByRole('button', { name: 'Add field' });
+      await user.click(add);
+      const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
+      await user.click(picker.getByRole('button', { name: category }));
+      await user.click(picker.getByRole('button', { name: field.label }));
+      await user.click(
+        await picker.findByRole('checkbox', { name: first.name }),
+      );
+      await user.click(picker.getByRole('checkbox', { name: second.name }));
+      expect(picker.getByRole('checkbox', { name: first.name })).toBeChecked();
+      expect(router.state.location.search).toBe('?n=model&p=2');
+      await user.keyboard('{Escape}');
+      expect(add).toHaveFocus();
+      const included: FilterGroup = {
+        operator: 'and',
+        items: [
+          {
+            operator: 'or',
+            items: choices
+              .slice(0, 2)
+              .map(({ id }) => ({ field: key, value: id })),
+          },
+        ],
+      };
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      await waitFor(() => expect(requests).toContainEqual(included));
+      expect(new URLSearchParams(router.state.location.search).get('p')).toBe(
+        '1',
+      );
+      const trigger = screen.getByRole('button', {
+        name: `${field.label}: ${field.label} (2)`,
+      });
+      await user.click(trigger);
+      const popup = within(
+        screen.getByRole('dialog', { name: `${field.label} choices` }),
+      );
+      expect(popup.getByRole('checkbox', { name: first.name })).toBeChecked();
+      expect(popup.getByRole('checkbox', { name: second.name })).toBeChecked();
+      await user.selectOptions(
+        popup.getByRole('combobox', { name: `${field.label} mode` }),
+        'ne',
+      );
+      expect(trigger).toHaveTextContent(`NOT OR: ${field.label} (2)`);
+      await user.keyboard('{Escape}');
+      expect(trigger).toHaveFocus();
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      const excluded: FilterGroup = {
+        operator: 'and',
+        items: [
+          {
+            operator: 'and',
+            items: choices
+              .slice(0, 2)
+              .map(({ id }) => ({ field: key, value: id, comparison: 'ne' })),
+          },
+        ],
+      };
+      await waitFor(() => expect(requests).toContainEqual(excluded));
+      await user.click(trigger);
+      const restored = within(
+        screen.getByRole('dialog', { name: `${field.label} choices` }),
+      );
+      expect(
+        restored.getByRole('combobox', { name: `${field.label} mode` }),
+      ).toHaveValue('ne');
+      await user.click(restored.getByRole('checkbox', { name: second.name }));
+      expect(trigger).toHaveTextContent(`NOT OR: ${first.name}`);
+      await user.click(restored.getByRole('checkbox', { name: first.name }));
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(
+        new URLSearchParams(router.state.location.search).has('filters'),
+      ).toBe(false);
+      expect(
+        fetch.mock.calls.filter(
+          ([input]) =>
+            new URL(requestUrl(input)).pathname ===
+            '/api/guitars/specifications',
+        ),
+      ).toHaveLength(field.values ? 0 : 1);
+    },
+  );
+
+  it('reports option loading and request failures, then retries the full cached choice list', async () => {
+    const response = deferred<Response>();
+    let attempts = 0;
+    vi.mocked(fetch).mockImplementation((input) => {
+      if (
+        new URL(requestUrl(input)).pathname === '/api/guitars/specifications'
+      ) {
+        attempts++;
+        return attempts === 1
+          ? response.promise
+          : Promise.resolve(
+              json({
+                ...specificationOptions,
+                bodyShapes: [{ id: 71, name: 'Dreadnought' }],
+              }),
+            );
+      }
+      return Promise.resolve(page([guitar]));
+    });
+    renderRoute(
+      <EntityDirectoryPage entity={guitarDefinition} />,
+      '/guitars',
+      '/guitars',
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add field' }));
+    const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
+    await user.click(picker.getByRole('button', { name: 'Body' }));
+    await user.click(
+      picker.getByRole('button', { name: guitarFieldLabels.guitarBodyShape }),
+    );
+    expect(picker.getByRole('status')).toHaveTextContent('Loading options...');
+    act(() => response.resolve(json({ title: 'Options unavailable' }, 500)));
+    expect(await picker.findByRole('alert')).toBeInTheDocument();
+    await user.click(picker.getByRole('button', { name: 'Try again' }));
+    expect(
+      await picker.findByRole('checkbox', { name: 'Dreadnought' }),
+    ).not.toBeChecked();
+    await user.click(picker.getByRole('checkbox', { name: 'Dreadnought' }));
+    await user.keyboard('{Escape}');
+    await user.click(
+      screen.getByRole('button', { name: 'Body shape: Dreadnought' }),
+    );
+    expect(
+      await screen.findByRole('checkbox', { name: 'Dreadnought' }),
+    ).toBeChecked();
+    expect(attempts).toBe(2);
+  });
+});
+
 describe('material filter picker', () => {
   it.each(guitarMaterialFields)(
     'selects and parses $key through its cached option source and directory request',
