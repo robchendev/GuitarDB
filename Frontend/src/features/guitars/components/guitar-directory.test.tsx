@@ -22,6 +22,7 @@ import {
 } from '@/testing/fixtures';
 import { setCurrentUser } from '@/stores/session';
 import { renderRoute } from '@/testing/render';
+import { filterChoiceMatchLabels } from '@/config/filter-match-labels';
 import { EntityDetails } from '@/components/entities/entity-details';
 import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 
@@ -143,9 +144,8 @@ describe('fixed-choice classification filters', () => {
     await user.type(search, 'Rosewood');
     expect(picker.getByRole('checkbox', { name: 'Rosewood' })).toBeChecked();
     expect(picker.queryByText(/was not found/)).not.toBeInTheDocument();
-    await user.selectOptions(
-      picker.getByRole('combobox', { name: 'Fingerboard material mode' }),
-      'ne',
+    await user.click(
+      picker.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
     );
     await user.click(screen.getByRole('button', { name: 'Search' }));
     const filters: FilterGroup = {
@@ -285,9 +285,8 @@ describe('fixed-choice classification filters', () => {
     const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
     await user.click(picker.getByRole('button', { name: 'Body' }));
     await user.click(picker.getByRole('button', { name: 'Guitar type' }));
-    await user.selectOptions(
-      picker.getByRole('combobox', { name: 'Guitar type mode' }),
-      'ne',
+    await user.click(
+      picker.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
     );
     await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
     await user.click(
@@ -301,8 +300,8 @@ describe('fixed-choice classification filters', () => {
     await user.click(picker.getByRole('button', { name: 'Guitar type' }));
     expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
     expect(
-      picker.getByRole('combobox', { name: 'Guitar type mode' }),
-    ).toHaveValue('ne');
+      picker.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
+    ).toBeChecked();
     await user.click(picker.getByRole('checkbox', { name: 'Classical' }));
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -421,9 +420,8 @@ describe('fixed-choice classification filters', () => {
       );
       expect(popup.getByRole('checkbox', { name: first.name })).toBeChecked();
       expect(popup.getByRole('checkbox', { name: second.name })).toBeChecked();
-      await user.selectOptions(
-        popup.getByRole('combobox', { name: `${field.label} mode` }),
-        'ne',
+      await user.click(
+        popup.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
       );
       expect(trigger).toHaveTextContent(`≠ ${field.label} (2)`);
       await user.keyboard('{Escape}');
@@ -446,8 +444,8 @@ describe('fixed-choice classification filters', () => {
         screen.getByRole('dialog', { name: `${field.label} choices` }),
       );
       expect(
-        restored.getByRole('combobox', { name: `${field.label} mode` }),
-      ).toHaveValue('ne');
+        restored.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
+      ).toBeChecked();
       await user.click(restored.getByRole('checkbox', { name: second.name }));
       expect(trigger).toHaveTextContent(`≠ ${first.name}`);
       await user.click(restored.getByRole('checkbox', { name: first.name }));

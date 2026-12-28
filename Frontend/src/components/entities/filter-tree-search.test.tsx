@@ -2,6 +2,10 @@ import { render, screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
+import {
+  filterChoiceMatchLabels,
+  filterGroupLabels,
+} from '@/config/filter-match-labels';
 
 import {
   readFilterTree,
@@ -712,14 +716,11 @@ it('combines genuine set values with AND and restores the checked values and mod
   );
   await addInGroup(user, 'Guitar filters');
   await user.click(screen.getByRole('button', { name: 'Sensing technology' }));
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Sensing technology mode' }),
-    'and',
-  );
+  await user.click(screen.getByRole('radio', { name: filterGroupLabels.and }));
   await user.click(screen.getByRole('checkbox', { name: 'Magnetic' }));
   expect(
-    screen.getByRole('combobox', { name: 'Sensing technology mode' }),
-  ).toHaveValue('and');
+    screen.getByRole('radio', { name: filterGroupLabels.and }),
+  ).toBeChecked();
   await user.click(screen.getByRole('checkbox', { name: 'Piezo' }));
   await user.click(screen.getByRole('button', { name: 'Close Add field' }));
   const tree = currentTree();
@@ -743,8 +744,8 @@ it('combines genuine set values with AND and restores the checked values and mod
   expect(screen.getByRole('checkbox', { name: 'Magnetic' })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: 'Piezo' })).toBeChecked();
   expect(
-    screen.getByRole('combobox', { name: 'Sensing technology mode' }),
-  ).toHaveValue('and');
+    screen.getByRole('radio', { name: filterGroupLabels.and }),
+  ).toBeChecked();
 });
 it('adds a numeric condition after opening an existing choice popup', async () => {
   render(
@@ -772,6 +773,41 @@ it('adds a numeric condition after opening an existing choice popup', async () =
         { field: 'scaleLength', value: 648 },
       ],
     },
+  });
+});
+
+it('offers only positive matching for equality-only tags and combines their selected values', async () => {
+  const definition = {
+    ...choiceFilter('tagId', 'Tag', { 1: 'Technique', 2: 'Rhythm' }),
+    equalityOnly: true,
+  };
+  render(
+    <Harness
+      initial={{ operator: 'and', items: [] }}
+      definitions={[definition]}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  await user.click(screen.getByRole('button', { name: 'Tag' }));
+  const mode = within(screen.getByRole('radiogroup', { name: 'Tag mode' }));
+  expect(mode.getAllByRole('radio')).toHaveLength(1);
+  expect(
+    mode.getByRole('radio', { name: filterChoiceMatchLabels.positive }),
+  ).toBeChecked();
+  await user.click(screen.getByRole('checkbox', { name: 'Technique' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Rhythm' }));
+  expect(currentTree()).toEqual({
+    operator: 'and',
+    items: [
+      {
+        operator: 'or',
+        items: [
+          { field: 'tagId', value: 1 },
+          { field: 'tagId', value: 2 },
+        ],
+      },
+    ],
   });
 });
 
@@ -955,9 +991,8 @@ it('applies exclusion selected before the Guitar type value', async () => {
   render(<Harness initial={{ operator: 'and', items: [] }} />);
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Guitar type' }));
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Guitar type mode' }),
-    'ne',
+  await user.click(
+    screen.getByRole('radio', { name: filterChoiceMatchLabels.negative }),
   );
   await user.click(screen.getByRole('checkbox', { name: 'Acoustic' }));
   expect(

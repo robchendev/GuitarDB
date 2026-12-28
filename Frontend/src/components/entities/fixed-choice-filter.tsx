@@ -11,7 +11,6 @@ import type { FilterField } from '@/types/entity-filters';
 import { matchesLookup } from '@/utils/lookup';
 
 import styles from './filter-tree-search.module.css';
-import { FilterSelect } from './filter-select';
 import { FilterMatchChoices } from './filter-match-choices';
 import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 import { useFilterPanelPosition } from './use-filter-panel-position';
@@ -220,22 +219,41 @@ export function FixedChoiceFilter({
                 </div>
                 {!boolean && (
                   <div className={styles.choiceMode}>
-                    <FilterSelect
-                      aria-label={`${label} mode`}
-                      value={
+                    <FilterMatchChoices
+                      label={`${label} mode`}
+                      choices={[
+                        {
+                          value: 'eq',
+                          label:
+                            matchLabels?.positive ??
+                            filterChoiceMatchLabels.positive,
+                        },
+                        ...(valueType === 'enumSet' && !equalityOnly
+                          ? [{ value: 'and', label: filterGroupLabels.and }]
+                          : []),
+                        ...(!equalityOnly
+                          ? [
+                              {
+                                value: 'ne',
+                                label:
+                                  matchLabels?.negative ??
+                                  filterChoiceMatchLabels.negative,
+                              },
+                            ]
+                          : []),
+                      ]}
+                      selected={
                         selection.excluded
                           ? 'ne'
                           : valueType === 'enumSet' && operator === 'and'
                             ? 'and'
                             : 'eq'
                       }
-                      disabled={equalityOnly}
-                      onChange={(event) => {
-                        const nextOperator =
-                          event.currentTarget.value === 'and' ? 'and' : 'or';
+                      onChange={(mode) => {
+                        const nextOperator = mode === 'and' ? 'and' : 'or';
                         const next: FixedChoiceSelection = {
                           ...selection,
-                          excluded: event.currentTarget.value === 'ne',
+                          excluded: mode === 'ne',
                           ...(valueType === 'enumSet'
                             ? { operator: nextOperator }
                             : {}),
@@ -244,21 +262,7 @@ export function FixedChoiceFilter({
                         setValidationError(error);
                         if (!error) setDraftOperator(nextOperator);
                       }}
-                    >
-                      <option value="eq">
-                        {matchLabels?.positive ??
-                          filterChoiceMatchLabels.positive}
-                      </option>
-                      {valueType === 'enumSet' && !equalityOnly && (
-                        <option value="and">{filterGroupLabels.and}</option>
-                      )}
-                      {!equalityOnly && (
-                        <option value="ne">
-                          {matchLabels?.negative ??
-                            filterChoiceMatchLabels.negative}
-                        </option>
-                      )}
-                    </FilterSelect>
+                    />
                   </div>
                 )}
                 {searchableChoices && (
