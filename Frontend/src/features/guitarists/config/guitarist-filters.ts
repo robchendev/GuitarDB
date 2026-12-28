@@ -1,12 +1,29 @@
 import { relationshipFilter } from '@/components/entities/filter-options';
 import { countryFilter } from '@/config/country-filter';
-import { booleanFilterMatchLabels } from '@/config/filter-match-labels';
 import type { FilterField, FilterScope } from '@/types/entity-filters';
 
 export const guitaristFilterScopes: Record<string, FilterScope> = {
-  guitarId: { context: 'guitars', matchLabels: booleanFilterMatchLabels },
-  brandId: { context: 'brands', matchLabels: booleanFilterMatchLabels },
-  luthierId: { context: 'luthiers', matchLabels: booleanFilterMatchLabels },
+  guitarId: {
+    context: 'guitars',
+    matchLabels: {
+      positive: 'Has a linked guitar that matches these filters.',
+      negative: "Doesn't have a linked guitar that matches these filters.",
+    },
+  },
+  brandId: {
+    context: 'brands',
+    matchLabels: {
+      positive: 'Has an affiliated brand that matches these filters.',
+      negative: "Doesn't have an affiliated brand that matches these filters.",
+    },
+  },
+  luthierId: {
+    context: 'luthiers',
+    matchLabels: {
+      positive: 'Has a linked luthier that matches these filters.',
+      negative: "Doesn't have a linked luthier that matches these filters.",
+    },
+  },
 };
 
 export const guitaristFilterFields: FilterField[] = [

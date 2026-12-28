@@ -9,10 +9,15 @@ import {
 } from '@/types/pickup';
 import { pickupFieldLabels } from '../types/pickup';
 import type { FilterField } from '@/types/entity-filters';
-import { booleanFilterMatchLabels } from '@/config/filter-match-labels';
 
 export const pickupFilterScopes = {
-  brandId: { context: 'brands', matchLabels: booleanFilterMatchLabels },
+  brandId: {
+    context: 'brands',
+    matchLabels: {
+      positive: 'Has a brand that matches these filters.',
+      negative: "Doesn't have a brand that matches these filters.",
+    },
+  },
 };
 
 export const pickupFilterFields: FilterField[] = [

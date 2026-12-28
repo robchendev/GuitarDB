@@ -7,7 +7,6 @@ import {
   productFilter,
 } from '@/components/entities/filter-options';
 import { countryFilter } from '@/config/country-filter';
-import { booleanFilterMatchLabels } from '@/config/filter-match-labels';
 import {
   pickupLabel,
   PICKUP_SENSING_TECHNOLOGY_LABELS,
@@ -234,14 +233,47 @@ export const guitarFilterFieldsets: Record<string, FilterFieldset> = {
   ),
 };
 export const guitarFilterScopes: Record<string, FilterScope> = {
-  brandId: { context: 'brands', matchLabels: booleanFilterMatchLabels },
-  luthierId: { context: 'luthiers', matchLabels: booleanFilterMatchLabels },
-  pickupId: { context: 'pickupMounts', matchLabels: booleanFilterMatchLabels },
-  pickupBrandId: { context: 'brands', matchLabels: booleanFilterMatchLabels },
-  stringSetId: { context: 'stringSets', matchLabels: booleanFilterMatchLabels },
+  brandId: {
+    context: 'brands',
+    matchLabels: {
+      positive: 'Has a brand that matches these filters.',
+      negative: "Doesn't have a brand that matches these filters.",
+    },
+  },
+  luthierId: {
+    context: 'luthiers',
+    matchLabels: {
+      positive: 'Has a luthier that matches these filters.',
+      negative: "Doesn't have a luthier that matches these filters.",
+    },
+  },
+  pickupId: {
+    context: 'pickupMounts',
+    matchLabels: {
+      positive: 'Has a pickup that matches these filters.',
+      negative: "Doesn't have a pickup that matches these filters.",
+    },
+  },
+  pickupBrandId: {
+    context: 'brands',
+    matchLabels: {
+      positive: 'Has a pickup brand that matches these filters.',
+      negative: "Doesn't have a pickup brand that matches these filters.",
+    },
+  },
+  stringSetId: {
+    context: 'stringSets',
+    matchLabels: {
+      positive: 'Has a string set that matches these filters.',
+      negative: "Doesn't have a string set that matches these filters.",
+    },
+  },
   tunerMachineHeadId: {
     context: 'tunerMachineHeads',
-    matchLabels: booleanFilterMatchLabels,
+    matchLabels: {
+      positive: 'Has a tuner machine head that matches these filters.',
+      negative: "Doesn't have a tuner machine head that matches these filters.",
+    },
   },
 };
 
