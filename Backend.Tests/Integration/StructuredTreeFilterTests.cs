@@ -238,9 +238,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
     TestContext.Current.TestOutputHelper!.WriteLine($"Flat API end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
     Assert.Equal(new[] { guitars[1].Id, guitars[2].Id, guitars[3].Id }.Order(),
       await Matches(Group("and", Condition("pickupId", criteria, "ne"))));
-    Assert.Equal(new[] { guitars[0].Id, guitars[1].Id, guitars[2].Id }.Order(),
-      await Matches(Group("and", Condition("pickupId", Group("and")))));
-    Assert.Equal([guitars[3].Id], await Matches(Group("and", Condition("pickupId", Group("and"), "ne"))));
     var nullablePosition = Group("and", Condition("pickupId", Group("and",
       Condition("pickupPosition", (int)PickupPosition.Bridge), Condition("pickupId", hybrid.Id, "ne"))));
     Assert.Equal(new[] { guitars[1].Id, guitars[2].Id }.Order(), await Matches(nullablePosition));
@@ -259,6 +256,31 @@ public sealed class StructuredTreeFilterTests : ApiTest
       await query.Select(guitar => guitar.Id).ToArrayAsync(Ct);
       TestContext.Current.TestOutputHelper!.WriteLine($"Flat EF end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
     });
+  }
+
+  [Fact]
+  public async Task Empty_scopes_are_ignored_for_both_comparisons_and_inside_OR_groups()
+  {
+    var (_, _, guitars) = await PickupGuitars();
+    var baseline = guitars.Select(guitar => guitar.Id).Order().ToArray();
+    var acoustic = new[] { guitars[1].Id, guitars[3].Id }.Order().ToArray();
+    object[] emptyPayloads =
+    [
+      Group("and"),
+      Group("or", Group("and", Group("or"))),
+      Group("and", Condition("pickupBrandId", Group("and")))
+    ];
+    foreach (var comparison in new[] { "eq", "ne" })
+    {
+      foreach (var payload in emptyPayloads)
+      {
+        var scope = Condition("pickupId", payload, comparison);
+        Assert.Equal(baseline, await Matches(Group("and", scope)));
+        Assert.Equal(acoustic, await Matches(Group("or", scope,
+          Condition("guitarType", (int)GuitarType.Acoustic))));
+      }
+    }
+    Assert.Equal(baseline, await Matches(Group("and", Condition("brandId", Group("and"), "ne"))));
   }
 
   [Fact]

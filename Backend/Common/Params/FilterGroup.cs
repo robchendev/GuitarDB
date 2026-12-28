@@ -21,7 +21,8 @@ public sealed record FilterGroup(FilterOperator Operator, IReadOnlyList<FilterNo
   internal const int MaxGroupDepth = 3;
   internal const int MaxItems = 32;
   internal const int MaxLength = 4096;
-  internal bool HasPredicates => Items.Any(node => node is FilterCondition or FilterScope
+  internal bool HasPredicates => Items.Any(node => node is FilterCondition
+    || node is FilterScope scope && scope.Value.HasPredicates
     || node is FilterGroup group && group.HasPredicates);
 
   public static FilterGroup Parse(string s, IFormatProvider? provider)

@@ -115,7 +115,7 @@ internal static class FilterTreeQuery
       _ => throw new InvalidOperationException("Unsupported entity filter node.")
     };
 
-    Expression BindScope(FilterScope scope, FilterContext filterContext, Expression target)
+    Expression? BindScope(FilterScope scope, FilterContext filterContext, Expression target)
     {
       var relationship = filterContext.Relationships[scope.Field];
       var relatedContext = FilterContext.For(relationship.EntityType, nested: true);
@@ -124,7 +124,8 @@ internal static class FilterTreeQuery
       {
         var link = Expression.Parameter(relationship.Selector.Parameters[0].Type, "link");
         var related = new ReplaceParameter(relationship.Selector.Parameters[0], link).Visit(relationship.Selector.Body)!;
-        var predicate = Build(scope.Value, relatedContext, related) ?? Expression.Constant(true);
+        var predicate = Build(scope.Value, relatedContext, related);
+        if (predicate is null) return null;
         predicate = Exists(related, predicate);
         match = Expression.Call(typeof(Enumerable), nameof(Enumerable.Any), [link.Type],
           new ReplaceParameter(collection.Parameters[0], target).Visit(collection.Body)!,
@@ -133,7 +134,9 @@ internal static class FilterTreeQuery
       else
       {
         var related = new ReplaceParameter(relationship.Selector.Parameters[0], target).Visit(relationship.Selector.Body)!;
-        match = Exists(related, Build(scope.Value, relatedContext, related) ?? Expression.Constant(true));
+        var predicate = Build(scope.Value, relatedContext, related);
+        if (predicate is null) return null;
+        match = Exists(related, predicate);
       }
       return scope.Comparison == "ne" ? Expression.Not(match) : match;
     }
