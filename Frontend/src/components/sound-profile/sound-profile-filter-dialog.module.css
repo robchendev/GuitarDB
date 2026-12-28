@@ -98,6 +98,16 @@
     )
     center / calc(100% - var(--thumb-target-size)) var(--track-height) no-repeat;
 
+  &::before {
+    content: "";
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: 1px;
+    height: 12px;
+    background: var(--color-panel);
+    pointer-events: none;
+  }
+
   input {
     --thumb-fill: var(--color-focus);
     --thumb-background: linear-gradient(
@@ -225,7 +235,7 @@
   }
 }
 
-.fieldLabel {
+.rangeSeparator {
   display: none;
 }
 
@@ -280,14 +290,20 @@
     display: none;
   }
 
-  .fieldLabel {
-    display: inline;
+  .rangeSeparator {
+    display: block;
   }
 
   .numbers {
+    grid-template-columns: var(--bound-width) max-content;
     grid-column: 1 / -1;
     justify-self: start;
     margin-top: 0;
+
+    label {
+      display: flex;
+      align-items: center;
+    }
   }
 }
 

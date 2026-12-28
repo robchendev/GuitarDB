@@ -160,7 +160,14 @@ export function SoundProfileFilterDialog({
                   </legend>
                   {numericalFields.map(([field, label, error]) => (
                     <label key={field}>
-                      <span className={styles.fieldLabel}>{label}</span>
+                      {field === 'upper' && (
+                        <span
+                          className={styles.rangeSeparator}
+                          aria-hidden="true"
+                        >
+                          to
+                        </span>
+                      )}
                       <input
                         className={fieldStyles.input}
                         type="text"
