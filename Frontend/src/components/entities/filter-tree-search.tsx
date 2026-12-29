@@ -359,7 +359,21 @@ function SearchEditor({
   ) {
     return update(node, { ...node, condition });
   }
+  function hasOtherComparison(
+    group: FilterEditorGroup,
+    removed: FilterEditorNode,
+  ): boolean {
+    return group.items.some(
+      (child) =>
+        child !== removed &&
+        (child.kind === 'field' ||
+          (child.kind === 'group' && hasOtherComparison(child, removed))),
+    );
+  }
   function remove(node: FilterEditorNode) {
+    const owner = numericOwner(node);
+    if (owner && owner !== node && !hasOtherComparison(owner, node))
+      node = owner;
     const location = locations.get(editor.id(node));
     const parent = location?.parent;
     if (!parent) return null;
@@ -563,7 +577,6 @@ function SearchEditor({
   function numericAdd(group: FilterEditorGroup, owner: FilterEditorGroup) {
     const limited =
       countEditorItems(root) >= maxFilterItems &&
-      (!group.numericField || group.items.length > 0) &&
       popup?.comparisonGroup !== editor.id(group);
     return (
       <button

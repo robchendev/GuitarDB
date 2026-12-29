@@ -34,7 +34,16 @@
 
 .groupHeader {
   position: relative;
+  flex-wrap: wrap;
   gap: var(--filter-column-gap);
+}
+
+.contextHeader {
+  flex-wrap: wrap;
+
+  > .trigger {
+    flex: none;
+  }
 }
 
 .contextHeader,
@@ -147,6 +156,7 @@
 
 .branch > .criterion {
   display: block;
+  container-type: inline-size;
 }
 
 .selectControl {
@@ -459,6 +469,34 @@
   background: transparent;
   color: var(--color-link);
   text-decoration: underline;
+}
+
+@container (width <= 28rem) {
+  .group:not(.numericField) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--branch-gap);
+
+    > .branches,
+    > .inlineCriteria {
+      margin-inline-start: var(--branch-arm);
+    }
+
+    > .groupHeader::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: var(--branch-arm);
+      inset-block-start: 100%;
+      inline-size: 0;
+      block-size: calc(var(--branch-gap) + var(--filter-height) / 2);
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--branch-line);
+      pointer-events: none;
+    }
+  }
+
+  .branches > .branch:first-child::before {
+    inline-size: var(--branch-arm);
+  }
 }
 
 @media (width <= 48rem) {

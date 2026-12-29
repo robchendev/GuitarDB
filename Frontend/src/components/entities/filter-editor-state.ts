@@ -132,9 +132,7 @@ export function countEditorItems(group: FilterEditorGroup): number {
       (node.kind === 'scope' && node.automatic && children === 0
         ? 0
         : node.kind === 'group' && node.numericField
-          ? node.items.length
-            ? editorGroupNesting(node) + children
-            : 1
+          ? editorGroupNesting(node) + children
           : 1 + children)
     );
   }, 0);

@@ -1263,45 +1263,73 @@ it('keeps a scalar at the maximum depth but rejects its second pending numeric c
   expect(readHarness()).toEqual({ group: initial });
 });
 
-it('reuses an empty numeric field reservation at the node limit after its last comparison is removed', async () => {
-  const others = Array.from({ length: maxFilterItems - 1 }, () => ({
-    field: 'lockingTuners',
-    value: true,
-  }));
-  render(
-    <Harness
-      initial={{
+it.each([false, true])(
+  'removes the numeric owner with its last comparison and preserves other bounds when wrapped=%s',
+  async (wrapped) => {
+    const lower = {
+      field: 'scaleLength',
+      value: 640,
+      comparison: 'gt' as const,
+    };
+    const upper = {
+      field: 'scaleLength',
+      value: 700,
+      comparison: 'lte' as const,
+    };
+    render(
+      <Harness
+        initial={{
+          operator: 'and',
+          items: [
+            {
+              operator: 'and',
+              items: [
+                lower,
+                wrapped ? { operator: 'or', items: [upper] } : upper,
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole('button', { name: 'Scale length (mm): ≤ 700' }),
+    );
+    const input = screen.getByRole('textbox', { name: 'Scale length (mm)' });
+    await user.clear(input);
+    await user.type(input, '700.000');
+    await user.keyboard('{Enter}');
+    const first = screen.getAllByRole('group', {
+      name: 'Scale length (mm) comparison',
+    })[0]!;
+    await user.click(
+      within(first).getByRole('button', {
+        name: 'Clear scale length (mm) filter',
+      }),
+    );
+    expect(readHarness()).toEqual({
+      group: {
         operator: 'and',
-        items: [...others, { field: 'scaleLength', value: 640 }],
-      }}
-    />,
-  );
-  const user = userEvent.setup();
-  await user.click(
-    screen.getByRole('button', { name: 'Clear scale length (mm) filter' }),
-  );
-  const add = addFieldButton(
-    screen.getByRole('group', { name: 'Scale length (mm) filter' }),
-  );
-  expect(add).toBeEnabled();
-  await user.click(add);
-  await user.click(
-    screen.getByRole('radio', { name: '≥ (Greater than or equal to)' }),
-  );
-  await user.type(
-    screen.getByRole('textbox', { name: 'Scale length (mm)' }),
-    '650',
-  );
-  expect(readHarness()).toEqual({
-    group: {
-      operator: 'and',
-      items: [
-        ...others,
-        { field: 'scaleLength', value: 650, comparison: 'gte' },
-      ],
-    },
-  });
-});
+        items: [wrapped ? { operator: 'or', items: [upper] } : upper],
+      },
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Scale length (mm): ≤ 700.000' }),
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Scale length (mm)' }),
+    ).toHaveValue('700.000');
+    await user.keyboard('{Enter}');
+    await user.click(
+      screen.getByRole('button', { name: 'Clear scale length (mm) filter' }),
+    );
+    expect(
+      screen.queryByRole('group', { name: 'Scale length (mm) filter' }),
+    ).not.toBeInTheDocument();
+    expect(readHarness()).toEqual({ group: { operator: 'and', items: [] } });
+  },
+);
 
 it('preserves mixed logical groups while reconstructing and clearing a same-field selector', async () => {
   const choices: FilterGroup = {
