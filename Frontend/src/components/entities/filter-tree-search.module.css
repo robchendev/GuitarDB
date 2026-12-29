@@ -15,7 +15,7 @@
   --branch-line: var(--control-border, var(--color-panel));
 
   display: grid;
-  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   column-gap: var(--branch-arm);
   align-items: start;
   min-inline-size: 0;
@@ -92,14 +92,8 @@
   align-items: center;
 }
 
-.inlineGroup > .groupHeader::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 100%;
-  inset-block-start: calc(var(--filter-height) / 2);
-  inline-size: var(--branch-arm);
-  border-block-start: 1px solid var(--branch-line);
-  pointer-events: none;
+.inlineGroup {
+  column-gap: 0;
 }
 
 .inlineCriteria {
@@ -237,7 +231,7 @@
 
 .numericFirst > .groupHeader {
   flex: 1 1 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-inline-size: var(--operator-width);
 
   > .trigger {
