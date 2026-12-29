@@ -11,7 +11,10 @@ import {
   requestUrl,
 } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
-import type { FilterGroup } from '@/types/entity-filters';
+import type {
+  FilterGroup,
+  ScalarFilterCondition,
+} from '@/types/entity-filters';
 
 import GuitarDirectoryRoute from './guitars';
 
@@ -68,6 +71,312 @@ function ownedButton(groupName: string, label: string) {
     .find((button) => button.closest('[role=group]') === group)!;
 }
 
+it.each([
+  {
+    field: 'scaleLength',
+    label: 'Scale length (mm)',
+    lower: 640,
+    comparison: 'gt',
+    upper: 620,
+  },
+  {
+    field: 'reviewCount',
+    label: 'Review count',
+    lower: 3,
+    comparison: 'gte',
+    upper: 10,
+  },
+] as const)(
+  'adds, combines and reloads same-field comparisons for $label without submitting intermediate edits',
+  async ({ field, label, lower, comparison, upper }) => {
+    const queries = responses();
+    const initial: ScalarFilterCondition = { field, value: lower, comparison };
+    const { router, unmount } = renderRoute(
+      <GuitarDirectoryRoute />,
+      `/guitars?filters=${serializeFilterTree({ operator: 'and', items: [initial] })}`,
+      '/guitars',
+    );
+    await screen.findByRole('link', { name: guitar.name });
+    const user = userEvent.setup();
+    await user.click(ownedButton(`${label} filter`, 'Add field'));
+    const popup = screen.getByRole('dialog', { name: `${label} comparison` });
+    await user.click(ownedButton(`${label} filter`, 'Add field'));
+    expect(screen.getByRole('dialog')).toBe(popup);
+    await user.click(
+      within(popup).getByRole('radio', {
+        name: '≤ (Less than or equal to)',
+      }),
+    );
+    const input = within(popup).getByRole('textbox', { name: label });
+    await user.type(input, String(upper));
+    await user.click(ownedButton(`${label} filter`, 'Add field'));
+    expect(screen.getByRole('dialog')).toBe(popup);
+    expect(input).toHaveValue(String(upper));
+    expect(
+      within(
+        screen.getByRole('group', { name: `${label} filter` }),
+      ).getAllByRole('group', { name: `${label} comparison` }),
+    ).toHaveLength(2);
+    expect(queries).toHaveLength(1);
+    await user.click(input);
+    await user.keyboard('{Enter}');
+    expect(
+      screen.getByRole('button', { name: `${label}: ≤ ${upper}` }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(queries).toHaveLength(2));
+    const range: FilterGroup = {
+      operator: 'and',
+      items: [initial, { field, value: upper, comparison: 'lte' }],
+    };
+    expect(requestFilters(queries[1]!.searchParams)).toEqual({
+      operator: 'and',
+      items: [range],
+    });
+    await user.selectOptions(
+      within(screen.getByRole('group', { name: `${label} filter` })).getByRole(
+        'combobox',
+        { name: 'Group operator' },
+      ),
+      'or',
+    );
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(queries).toHaveLength(3));
+    expect(requestFilters(queries[2]!.searchParams)).toEqual({
+      operator: 'and',
+      items: [{ ...range, operator: 'or' }],
+    });
+    const saved = `/guitars${router.state.location.search}`;
+    unmount();
+    renderRoute(<GuitarDirectoryRoute />, saved, '/guitars');
+    const restored = screen.getByRole('group', { name: `${label} filter` });
+    expect(
+      within(restored).getByRole('combobox', { name: 'Group operator' }),
+    ).toHaveValue('or');
+    await user.click(
+      within(restored).getByRole('button', { name: `${label}: ≤ ${upper}` }),
+    );
+    expect(screen.getByRole('textbox', { name: label })).toHaveValue(
+      String(upper),
+    );
+  },
+);
+
+it('preserves independent numeric fields and explicit singleton wrappers while restoring homogeneous logical children', async () => {
+  responses();
+  const first: FilterGroup = {
+    operator: 'or',
+    items: [{ field: 'scaleLength', value: 640, comparison: 'gt' }],
+  };
+  const second: ScalarFilterCondition = { field: 'scaleLength', value: 648 };
+  const range: FilterGroup = {
+    operator: 'or',
+    items: [
+      { field: 'scaleLength', value: 650, comparison: 'gt' },
+      {
+        operator: 'and',
+        items: [
+          { field: 'scaleLength', value: 640, comparison: 'gte' },
+          { field: 'scaleLength', value: 700, comparison: 'lte' },
+        ],
+      },
+    ],
+  };
+  const initial: FilterGroup = {
+    operator: 'and',
+    items: [first, second, range],
+  };
+  const { router } = renderRoute(
+    <GuitarDirectoryRoute />,
+    `/guitars?filters=${serializeFilterTree(initial)}`,
+    '/guitars',
+  );
+  const user = userEvent.setup();
+  const owners = screen.getAllByRole('group', {
+    name: 'Scale length (mm) filter',
+  });
+  expect(owners).toHaveLength(3);
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual(initial);
+  await user.click(
+    within(owners[2]!).getByRole('button', {
+      name: 'Scale length (mm) condition',
+    }),
+  );
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Remove Scale length (mm) filter',
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual({ operator: 'and', items: [first, second] });
+});
+
+it('keeps the selected inequality mode when an empty numeric comparison is filled and cleared after reload', async () => {
+  responses();
+  const first: ScalarFilterCondition = {
+    field: 'scaleLength',
+    value: 640,
+    comparison: 'gt',
+  };
+  const { router, unmount } = renderRoute(
+    <GuitarDirectoryRoute />,
+    `/guitars?filters=${serializeFilterTree({ operator: 'and', items: [first] })}`,
+    '/guitars',
+  );
+  const user = userEvent.setup();
+  await user.click(ownedButton('Scale length (mm) filter', 'Add field'));
+  await user.click(screen.getByRole('radio', { name: '≠ (Not equal to)' }));
+  expect(
+    screen.getByRole('button', { name: 'Scale length (mm): ≠' }),
+  ).toBeVisible();
+  await user.type(
+    screen.getByRole('textbox', { name: 'Scale length (mm)' }),
+    '650',
+  );
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  const range: FilterGroup = {
+    operator: 'and',
+    items: [first, { field: 'scaleLength', value: 650, comparison: 'ne' }],
+  };
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual({ operator: 'and', items: [range] });
+  const saved = `/guitars${router.state.location.search}`;
+  unmount();
+  const restored = renderRoute(<GuitarDirectoryRoute />, saved, '/guitars');
+  await user.click(
+    screen.getByRole('button', { name: 'Scale length (mm): ≠ 650' }),
+  );
+  const input = screen.getByRole('textbox', { name: 'Scale length (mm)' });
+  await user.clear(input);
+  expect(
+    screen.getByRole('button', { name: 'Scale length (mm): ≠' }),
+  ).toBeVisible();
+  await user.type(input, '651');
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(restored.router.state.location.search)),
+  ).toEqual({
+    operator: 'and',
+    items: [
+      {
+        ...range,
+        items: [first, { field: 'scaleLength', value: 651, comparison: 'ne' }],
+      },
+    ],
+  });
+});
+
+it('wraps and lifts numeric owners and comparisons without losing their raw drafts or standalone controls', async () => {
+  responses();
+  const lower: ScalarFilterCondition = {
+    field: 'scaleLength',
+    value: 640,
+    comparison: 'gt',
+  };
+  const upper: ScalarFilterCondition = {
+    field: 'scaleLength',
+    value: 700,
+    comparison: 'lte',
+  };
+  const range: FilterGroup = { operator: 'and', items: [lower, upper] };
+  const { router } = renderRoute(
+    <GuitarDirectoryRoute />,
+    `/guitars?filters=${serializeFilterTree({ operator: 'and', items: [range] })}`,
+    '/guitars',
+  );
+  const user = userEvent.setup();
+  const applied = () =>
+    requestFilters(new URLSearchParams(router.state.location.search));
+  await user.click(
+    screen.getByRole('button', { name: 'Scale length (mm) condition' }),
+  );
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Group Scale length (mm) filter',
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(applied()).toEqual({
+    operator: 'and',
+    items: [{ operator: 'or', items: [range] }],
+  });
+  await user.click(
+    screen.getByRole('button', { name: 'Scale length (mm) condition' }),
+  );
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Ungroup Scale length (mm) filter',
+    }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Scale length (mm): ≤ 700' }),
+  );
+  const input = screen.getByRole('textbox', { name: 'Scale length (mm)' });
+  await user.clear(input);
+  await user.type(input, '700.000');
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Group Scale length (mm) comparison filter',
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(applied()).toEqual({
+    operator: 'and',
+    items: [
+      {
+        operator: 'and',
+        items: [lower, { operator: 'or', items: [upper] }],
+      },
+    ],
+  });
+  for (let lift = 0; lift < 2; lift++) {
+    await user.click(
+      screen.getByRole('button', { name: 'Scale length (mm): ≤ 700.000' }),
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Scale length (mm)' }),
+    ).toHaveValue('700.000');
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Ungroup Scale length (mm) comparison filter',
+      }),
+    );
+  }
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(applied()).toEqual({ operator: 'and', items: [lower, upper] });
+  const owners = screen.getAllByRole('group', {
+    name: 'Scale length (mm) filter',
+  });
+  expect(owners).toHaveLength(2);
+  expect(
+    within(owners[1]!).getByRole('button', { name: 'Add field' }),
+  ).toBeEnabled();
+  await user.click(
+    within(owners[0]!).getByRole('button', {
+      name: 'Scale length (mm) condition',
+    }),
+  );
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Remove Scale length (mm) filter',
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(applied()).toEqual({ operator: 'and', items: [upper] });
+  await user.click(
+    screen.getByRole('button', { name: 'Scale length (mm): ≤ 700.000' }),
+  );
+  expect(
+    screen.getByRole('textbox', { name: 'Scale length (mm)' }),
+  ).toHaveValue('700.000');
+});
+
 async function addNumber(
   user: ReturnType<typeof userEvent.setup>,
   label: string,
@@ -92,8 +401,9 @@ it('updates a fresh numeric predicate live, changes its comparison and finishes 
   expect(
     screen.getByRole('button', { name: 'Number of frets: 20' }),
   ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Number of frets: 20' }));
   await user.click(
-    screen.getByRole('button', { name: 'Number of frets condition' }),
+    screen.getByRole('button', { name: 'Number of frets comparison' }),
   );
   await user.click(screen.getByRole('radio', { name: '> (Greater than)' }));
   expect(screen.getByRole('textbox', { name: 'Number of frets' })).toBe(input);
@@ -102,7 +412,7 @@ it('updates a fresh numeric predicate live, changes its comparison and finishes 
   await user.keyboard('{Enter}');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(
-    screen.getByRole('button', { name: 'Number of frets condition' }),
+    screen.getByRole('button', { name: 'Number of frets: > 20' }),
   ).toHaveFocus();
   expect(router.state.location.search).toBe('?n=model');
   expect(queries).toHaveLength(1);

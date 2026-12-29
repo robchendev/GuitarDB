@@ -29,6 +29,7 @@ export type FilterEditorField = {
 export type FilterEditorGroup = Omit<FilterGroup, 'items'> & {
   kind: 'group';
   items: FilterEditorNode[];
+  numericField?: string;
 };
 export type FilterEditorScope = {
   kind: 'scope';
@@ -48,6 +49,40 @@ export function isScalarCondition(
   return 'field' in condition && typeof condition.value !== 'object';
 }
 
+export function isNumericField(definition: FilterField) {
+  return (
+    definition.valueType === 'number' || definition.valueType === 'integer'
+  );
+}
+
+function numericGroupField(
+  group: FilterGroup,
+  fields: FilterContext['fields'],
+) {
+  if (group.fieldset || group.excluded || group.items.length < 2) return;
+  let key: string | undefined;
+  function matches(node: Condition): boolean {
+    if ('operator' in node)
+      return (
+        !node.fieldset &&
+        !node.excluded &&
+        node.items.length > 0 &&
+        node.items.every(matches)
+      );
+    if (!isScalarCondition(node) || typeof node.value !== 'number')
+      return false;
+    const definition = fields.find((field) => field.key === node.field);
+    if (!definition || !isNumericField(definition)) return false;
+    key ??= node.field;
+    return key === node.field;
+  }
+  return group.items.every(matches) ? key : undefined;
+}
+
+export function editorGroupNesting(group: FilterEditorGroup) {
+  return group.numericField && group.items.length <= 1 ? 0 : 1;
+}
+
 export function projectFilterGroup(group: FilterEditorGroup): FilterGroup {
   const items = group.items.flatMap<Condition>((node) => {
     if (node.kind === 'field') return node.condition ? [node.condition] : [];
@@ -64,7 +99,11 @@ export function projectFilterGroup(group: FilterEditorGroup): FilterGroup {
         : [];
     }
     const value = projectFilterGroup(node);
-    return value.items.length ? [value] : [];
+    return value.items.length
+      ? node.numericField && value.items.length === 1
+        ? value.items
+        : [value]
+      : [];
   });
   return {
     operator: group.operator,
@@ -92,7 +131,11 @@ export function countEditorItems(group: FilterEditorGroup): number {
       total +
       (node.kind === 'scope' && node.automatic && children === 0
         ? 0
-        : 1 + children)
+        : node.kind === 'group' && node.numericField
+          ? node.items.length
+            ? editorGroupNesting(node) + children
+            : 1
+          : 1 + children)
     );
   }, 0);
 }
@@ -106,7 +149,8 @@ export function editorDepth(group: FilterEditorGroup): number {
           ? node.condition && 'operator' in node.condition
             ? 1
             : 0
-          : 1 + editorDepth(node.kind === 'scope' ? node.value : node),
+          : (node.kind === 'scope' ? 1 : editorGroupNesting(node)) +
+              editorDepth(node.kind === 'scope' ? node.value : node),
       ),
     0,
   );
@@ -172,6 +216,56 @@ export function createFilterEditorState() {
     }
     return undefined;
   }
+  function normalize(
+    group: FilterEditorGroup,
+    config: FilterTreeConfig,
+  ): FilterEditorGroup {
+    function normalizeGroup(
+      group: FilterEditorGroup,
+      context: FilterContext,
+      numericField = group.numericField,
+    ): FilterEditorGroup {
+      const current = group.fieldset
+        ? fieldsetContext(context, group.fieldset)
+        : context;
+      const items = group.items.map<FilterEditorNode>((node) => {
+        if (node.kind === 'scope') {
+          const scope = current.scopes[node.field];
+          const target = scope && config.contexts[scope.context];
+          if (!target) throw new Error('Unsupported related filter context.');
+          const value = normalizeGroup(node.value, target);
+          if (value === node.value) return node;
+          const next = { ...node, value };
+          inherit(node, next);
+          return next;
+        }
+        if (node.kind === 'group')
+          return normalizeGroup(
+            node,
+            current,
+            node.numericField ?? numericField,
+          );
+        const definition = current.fields.find(
+          (field) => field.key === node.field,
+        );
+        if (!definition) throw new Error('Unsupported filter field.');
+        return isNumericField(definition) && numericField !== node.field
+          ? {
+              kind: 'group',
+              operator: 'and',
+              numericField: node.field,
+              items: [node],
+            }
+          : node;
+      });
+      if (items.every((node, index) => node === group.items[index]))
+        return group;
+      const next = { ...group, items };
+      inherit(group, next);
+      return next;
+    }
+    return normalizeGroup(group, config.root);
+  }
   function read(
     group: FilterGroup,
     config: FilterTreeConfig,
@@ -181,6 +275,7 @@ export function createFilterEditorState() {
       group: FilterGroup,
       context: FilterContext,
       root: boolean,
+      numericField?: string,
     ): FilterEditorGroup {
       const current = group.fieldset
         ? fieldsetContext(context, group.fieldset)
@@ -203,7 +298,16 @@ export function createFilterEditorState() {
           );
           if (definition)
             return { kind: 'field', field: definition.key, condition: node };
-          return readGroup(node, current, false);
+          const numeric = numericField
+            ? undefined
+            : numericGroupField(node, current.fields);
+          const value = readGroup(
+            node,
+            current,
+            false,
+            numeric ?? numericField,
+          );
+          return numeric ? { ...value, numericField: numeric } : value;
         }
         return { kind: 'field', field: node.field, condition: node };
       });
@@ -257,9 +361,9 @@ export function createFilterEditorState() {
         ...(group.excluded ? { excluded: true } : {}),
       };
     }
-    return readGroup(group, config.root, true);
+    return normalize(readGroup(group, config.root, true), config);
   }
-  return { id, inherit, remove, forget, read, drafts, anchors };
+  return { id, inherit, remove, forget, read, normalize, drafts, anchors };
 }
 
 export type FilterEditorState = ReturnType<typeof createFilterEditorState>;
@@ -270,8 +374,6 @@ export function hasNamedFieldValue(
 ) {
   return (
     condition !== null &&
-    ['country', 'number', 'integer', 'date', 'soundProfile'].includes(
-      definition.valueType,
-    )
+    ['country', 'date', 'soundProfile'].includes(definition.valueType)
   );
 }

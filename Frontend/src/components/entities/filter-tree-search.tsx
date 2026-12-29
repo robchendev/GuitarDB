@@ -36,8 +36,10 @@ import {
   countEditorItems,
   createFilterEditorState,
   editorDepth,
+  editorGroupNesting,
   scalarDraftError,
   hasNamedFieldValue,
+  isNumericField,
   projectFilterGroup,
   isScalarCondition,
   type FilterEditorField,
@@ -66,6 +68,7 @@ type Popup = {
   section: FilterMatchView;
   creation: boolean;
   navigation?: { owner: string; path: readonly FilterNavigation[] };
+  comparisonGroup?: string;
 };
 type Location = {
   node: FilterEditorNode;
@@ -114,7 +117,7 @@ function SearchEditor({
     const definition =
       node.kind !== 'group'
         ? context.fields.find((field) => field.key === node.field)
-        : undefined;
+        : context.fields.find((field) => field.key === node.numericField);
     locations.set(editor.id(node), {
       node,
       parent,
@@ -131,7 +134,9 @@ function SearchEditor({
       const current = node.fieldset
         ? fieldsetContext(context, node.fieldset)
         : context;
-      node.items.forEach((child) => index(child, node, current, depth + 1));
+      node.items.forEach((child) =>
+        index(child, node, current, depth + editorGroupNesting(node)),
+      );
     }
   }
   index(root, null, config.root, 0);
@@ -140,10 +145,20 @@ function SearchEditor({
   const popupView = popup?.view;
   const activeGroup = active?.node.kind === 'group' ? active.node : undefined;
   const navigation = popup?.navigation;
+  function numericOwner(node: FilterEditorNode) {
+    let current: FilterEditorNode | null = node;
+    while (current) {
+      if (current.kind === 'group' && current.numericField) return current;
+      current = locations.get(editor.id(current))?.parent ?? null;
+    }
+    return undefined;
+  }
   const ownerLabel =
     active?.node.kind === 'group' && active.node.fieldset
       ? active.context.fieldsets[active.node.fieldset]?.label
-      : active?.definition?.label;
+      : active?.node.kind === 'field' && numericOwner(active.node)
+        ? `${active.definition?.label} comparison`
+        : active?.definition?.label;
   const profile = active?.definition?.valueType === 'soundProfile';
   useLayoutEffect(() => {
     if (!popup || !panel.current) return;
@@ -233,6 +248,9 @@ function SearchEditor({
         ...(activePopup.navigation
           ? [anchors.get(`add:${activePopup.navigation.owner}`)]
           : []),
+        ...(activePopup.comparisonGroup
+          ? [anchors.get(`add:${activePopup.comparisonGroup}`)]
+          : []),
       ];
       if (inside.some((element) => element?.contains(target))) return;
       setPopup(null);
@@ -306,6 +324,7 @@ function SearchEditor({
     return result;
   }
   function commit(next: FilterEditorGroup) {
+    next = editor.normalize(next, config);
     const projected = projectFilterGroup(next);
     if (countEditorItems(next) > maxFilterItems) return 'Filter limit reached';
     if (editorDepth(next) > maxFilterDepth)
@@ -387,7 +406,11 @@ function SearchEditor({
         }
         return error;
       },
-      ...(parent && parent !== root && !parent.fieldset && outer
+      ...(parent &&
+      parent !== root &&
+      !parent.fieldset &&
+      (!parent.numericField || editorGroupNesting(parent) > 0) &&
+      outer
         ? {
             unwrap: () => {
               const index = outer.items.indexOf(parent);
@@ -489,6 +512,138 @@ function SearchEditor({
       </button>
     );
   }
+  function groupOperator(group: FilterEditorGroup, trackAnchor: boolean) {
+    return (
+      <FilterSelect
+        ref={trackAnchor ? anchor(`operator:${editor.id(group)}`) : undefined}
+        className={styles.operator}
+        aria-label="Group operator"
+        value={group.operator}
+        onChange={(event) => {
+          const operator = event.currentTarget.value;
+          if (operator === 'and' || operator === 'or')
+            setActionError(update(group, { ...group, operator }));
+        }}
+      >
+        <option value="and">{filterGroupLabels.and}</option>
+        <option value="or">{filterGroupLabels.or}</option>
+      </FilterSelect>
+    );
+  }
+  function addNumericComparison(
+    group: FilterEditorGroup,
+    owner: FilterEditorGroup,
+  ) {
+    if (!owner.numericField) throw new Error('Missing numeric filter field.');
+    if (popup?.comparisonGroup === editor.id(group)) {
+      panel.current?.focus();
+      return;
+    }
+    const leaf: FilterEditorField = {
+      kind: 'field',
+      field: owner.numericField,
+      condition: null,
+    };
+    const error = update(group, { ...group, items: [...group.items, leaf] });
+    if (error) {
+      open(owner, 'field');
+      setActionError(error);
+      return;
+    }
+    setActionError(null);
+    setPopup({
+      owner: editor.id(leaf),
+      view: 'field',
+      anchor: 'field',
+      section: 'matching',
+      creation: false,
+      comparisonGroup: editor.id(group),
+    });
+  }
+  function numericAdd(group: FilterEditorGroup, owner: FilterEditorGroup) {
+    const limited =
+      countEditorItems(root) >= maxFilterItems &&
+      (!group.numericField || group.items.length > 0) &&
+      popup?.comparisonGroup !== editor.id(group);
+    return (
+      <button
+        ref={anchor(`add:${editor.id(group)}`)}
+        type="button"
+        className={`${actions.secondary} ${styles.add} ${styles.trigger}`}
+        aria-label="Add field"
+        aria-haspopup="dialog"
+        aria-expanded={popup?.comparisonGroup === editor.id(group)}
+        disabled={limited}
+        title={limited ? 'Filter limit reached' : 'Add field'}
+        onClick={() => addNumericComparison(group, owner)}
+      >
+        +
+      </button>
+    );
+  }
+  function renderNumericGroup(
+    group: FilterEditorGroup,
+    context: FilterContext,
+  ) {
+    const definition = context.fields.find(
+      (field) => field.key === group.numericField,
+    );
+    if (!definition || !isNumericField(definition))
+      throw new Error('Missing numeric filter definition.');
+    const first = group.items[0];
+    const add = (
+      <div className={styles.trailingAdd}>{numericAdd(group, group)}</div>
+    );
+    return (
+      <div
+        className={`${styles.group} ${styles.numericField}`}
+        role="group"
+        aria-label={`${definition.label} filter`}
+      >
+        <div className={styles.inlineCriteria}>
+          <div className={`${styles.inlineTail} ${styles.numericFirst}`}>
+            <div className={styles.groupHeader}>
+              <button
+                ref={anchor(`field:${editor.id(group)}`)}
+                type="button"
+                className={`${actions.secondary} ${styles.trigger}`}
+                aria-label={`${definition.label} condition`}
+                aria-haspopup="dialog"
+                aria-expanded={popup?.owner === editor.id(group)}
+                onClick={() => open(group, 'field')}
+              >
+                <span title={definition.label}>{definition.label}</span>
+                <MdExpandMore className={styles.chevron} aria-hidden="true" />
+              </button>
+              {group.items.length > 1 && groupOperator(group, true)}
+            </div>
+            {first && (
+              <div className={styles.criterion} key={editor.id(first)}>
+                {renderNode(first, context)}
+              </div>
+            )}
+            {group.items.length <= 1 && add}
+          </div>
+          {group.items.slice(1, -1).map((node) => (
+            <div className={styles.criterion} key={editor.id(node)}>
+              {renderNode(node, context)}
+            </div>
+          ))}
+          {group.items.length > 1 && (
+            <div className={styles.inlineTail}>
+              <div
+                className={styles.criterion}
+                key={editor.id(group.items.at(-1)!)}
+              >
+                {renderNode(group.items.at(-1)!, context)}
+              </div>
+              {add}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
   function renderGroup(
     group: FilterEditorGroup,
     context: FilterContext,
@@ -506,26 +661,14 @@ function SearchEditor({
       if (!field) throw new Error('Unsupported filter field.');
       return hasNamedFieldValue(field, node.condition);
     });
-    const operator = (
-      <FilterSelect
-        ref={anchor(`operator:${id}`)}
-        className={styles.operator}
-        aria-label="Group operator"
-        value={group.operator}
-        onChange={(event) => {
-          const operator = event.currentTarget.value;
-          if (operator === 'and' || operator === 'or')
-            setActionError(update(group, { ...group, operator }));
-        }}
-      >
-        <option value="and">{filterGroupLabels.and}</option>
-        <option value="or">{filterGroupLabels.or}</option>
-      </FilterSelect>
-    );
+    const operator = groupOperator(group, true);
     const activeAdd =
       (popup?.view === 'add' && popup.owner === id) ||
       popup?.navigation?.owner === id;
-    const add = (
+    const numeric = numericOwner(group);
+    const add = numeric ? (
+      numericAdd(group, numeric)
+    ) : (
       <button
         ref={anchor(`add:${id}`)}
         type="button"
@@ -648,7 +791,10 @@ function SearchEditor({
     node: FilterEditorNode,
     context: FilterContext,
   ): React.ReactNode {
-    if (node.kind === 'group') return renderGroup(node, context);
+    if (node.kind === 'group')
+      return node.numericField
+        ? renderNumericGroup(node, context)
+        : renderGroup(node, context);
     const field = context.fields.find((field) => field.key === node.field);
     if (!field) throw new Error('Unsupported filter field.');
     if (node.kind === 'scope') {
@@ -719,6 +865,7 @@ function SearchEditor({
   function renderField(location: Location) {
     const { node, definition } = location;
     if (node.kind === 'group') {
+      if (node.numericField) return groupOperator(node, false);
       const labels =
         node.fieldset && location.context.fieldsets[node.fieldset]?.matchLabels;
       if (!labels) throw new Error('Missing fieldset match labels.');

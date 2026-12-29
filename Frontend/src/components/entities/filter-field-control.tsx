@@ -70,7 +70,7 @@ export function FilterFieldControl({
   const named = hasNamedFieldValue(definition, condition);
   const feedbackId = useId();
   function button(name?: string, feedback?: string) {
-    let caption = label;
+    let caption = numeric ? filterComparisonLabels[comparison] : label;
     if (profile)
       caption = profile.value.traits
         .map((selected) => {
@@ -95,9 +95,9 @@ export function FilterFieldControl({
       selection?.excluded ||
       scalar?.comparison === 'ne' ||
       (definition.valueType === 'boolean' && scalar?.value === false);
-    if (negated) caption = `≠ ${caption}`;
+    if (negated && (!numeric || scalar)) caption = `≠ ${caption}`;
     const accessible =
-      named || (!numeric && !date) ? `${label}: ${caption}` : caption;
+      named || numeric || !date ? `${label}: ${caption}` : caption;
     const error = !open ? (scalarDraft?.error ?? feedback) : feedback;
     const valueControl = (
       <div
@@ -106,7 +106,7 @@ export function FilterFieldControl({
         {...(!named
           ? {
               role: 'group',
-              'aria-label': `${label} filter`,
+              'aria-label': `${label} ${numeric ? 'comparison' : 'filter'}`,
               ref: controlAnchor,
             }
           : {})}
@@ -115,10 +115,12 @@ export function FilterFieldControl({
           ref={
             named
               ? anchor
-              : (element) => {
-                  anchor(element);
-                  nameAnchor(element);
-                }
+              : numeric
+                ? anchor
+                : (element) => {
+                    anchor(element);
+                    nameAnchor(element);
+                  }
           }
           type="button"
           className={`${actions.secondary} ${styles.trigger}`}

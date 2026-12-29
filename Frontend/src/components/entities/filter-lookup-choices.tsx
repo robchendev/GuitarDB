@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { MdClose } from 'react-icons/md';
+import { MdDeleteOutline } from 'react-icons/md';
 import type { SelectInstance } from 'react-select';
 
 import actions from '@/components/ui/actions.module.css';
@@ -32,7 +32,7 @@ function SelectedChoice({
             aria-label={`Clear ${label.toLowerCase()} #${value} filter`}
             onClick={onRemove}
           >
-            <MdClose aria-hidden="true" />
+            <MdDeleteOutline aria-hidden="true" />
           </button>
           <div>
             <span>

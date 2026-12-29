@@ -216,6 +216,29 @@
   inline-size: fit-content;
 }
 
+.numericField {
+  display: block;
+  inline-size: fit-content;
+
+  > .inlineCriteria {
+    margin-inline-start: 0;
+  }
+}
+
+.numericFirst > .groupHeader {
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  min-inline-size: var(--operator-width);
+
+  > .trigger {
+    flex-grow: 1;
+  }
+}
+
+.numericFirst > .criterion {
+  flex: 0 1 auto;
+}
+
 .trigger {
   justify-content: space-between;
   gap: var(--filter-column-gap);

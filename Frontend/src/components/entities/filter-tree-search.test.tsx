@@ -75,6 +75,12 @@ function readHarness() {
   );
 }
 
+function addFieldButton(group: HTMLElement) {
+  return within(group)
+    .getAllByRole('button', { name: 'Add field' })
+    .find((button) => button.closest('[role=group]') === group)!;
+}
+
 it('starts every new dialog with all traits and full ranges while preserving dismissed selections', async () => {
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [] }} />);
@@ -542,7 +548,9 @@ it('restores a configured scope without duplication and keeps flat bookmarked cr
   expect(
     screen.queryByRole('group', { name: 'Brand' }),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Add field' })).toHaveFocus();
+  expect(
+    addFieldButton(screen.getByRole('group', { name: 'Guitar filters' })),
+  ).toHaveFocus();
   expect(currentTree().items).toEqual(initial.items.slice(0, 2));
 });
 
@@ -1162,7 +1170,9 @@ it('keeps the picker usable when a choice reaches the filter limit', async () =>
   };
   render(<Harness initial={initial} />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
+  await user.click(
+    addFieldButton(screen.getByRole('group', { name: 'Guitar filters' })),
+  );
   const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
   await user.click(picker.getByRole('button', { name: 'Guitar type' }));
   await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
@@ -1173,6 +1183,124 @@ it('keeps the picker usable when a choice reaches the filter limit', async () =>
   expect(picker.getByRole('checkbox', { name: 'Classical' })).not.toBeChecked();
   await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
   expect(readHarness()).toEqual({ group: initial });
+});
+
+it.each([
+  { occupied: maxFilterItems - 3, accepted: true },
+  { occupied: maxFilterItems - 2, accepted: false },
+])(
+  'reserves the numeric group and its empty comparison with $occupied other predicates',
+  async ({ occupied, accepted }) => {
+    const initial: FilterGroup = {
+      operator: 'and',
+      items: [
+        ...Array.from({ length: occupied }, () => ({
+          field: 'lockingTuners',
+          value: true,
+        })),
+        { field: 'scaleLength', value: 640, comparison: 'gt' },
+      ],
+    };
+    render(<Harness initial={initial} />);
+    const user = userEvent.setup();
+    const owner = screen.getByRole('group', {
+      name: 'Scale length (mm) filter',
+    });
+    await user.click(addFieldButton(owner));
+    if (!accepted) {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Filter limit reached',
+      );
+      expect(readHarness()).toEqual({ group: initial });
+      return;
+    }
+    const popup = screen.getByRole('dialog');
+    await user.click(addFieldButton(owner));
+    expect(screen.getByRole('dialog')).toBe(popup);
+    await user.click(
+      screen.getByRole('radio', { name: '≤ (Less than or equal to)' }),
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Scale length (mm)' }),
+      '700',
+    );
+    expect(readHarness()).toEqual({
+      group: {
+        operator: 'and',
+        items: [
+          ...initial.items.slice(0, -1),
+          {
+            operator: 'and',
+            items: [
+              initial.items.at(-1)!,
+              { field: 'scaleLength', value: 700, comparison: 'lte' },
+            ],
+          },
+        ],
+      },
+    });
+  },
+);
+
+it('keeps a scalar at the maximum depth but rejects its second pending numeric comparison before editing', async () => {
+  let nested: FilterGroup = {
+    operator: 'and',
+    items: [{ field: 'scaleLength', value: 640, comparison: 'gt' }],
+  };
+  for (let depth = 1; depth < maxFilterDepth; depth++)
+    nested = { operator: 'or', items: [nested] };
+  const initial: FilterGroup = { operator: 'and', items: [nested] };
+  render(<Harness initial={initial} />);
+  const user = userEvent.setup();
+  await user.click(
+    addFieldButton(
+      screen.getByRole('group', { name: 'Scale length (mm) filter' }),
+    ),
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'The filters in this URL are invalid.',
+  );
+  expect(readHarness()).toEqual({ group: initial });
+});
+
+it('reuses an empty numeric field reservation at the node limit after its last comparison is removed', async () => {
+  const others = Array.from({ length: maxFilterItems - 1 }, () => ({
+    field: 'lockingTuners',
+    value: true,
+  }));
+  render(
+    <Harness
+      initial={{
+        operator: 'and',
+        items: [...others, { field: 'scaleLength', value: 640 }],
+      }}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole('button', { name: 'Clear scale length (mm) filter' }),
+  );
+  const add = addFieldButton(
+    screen.getByRole('group', { name: 'Scale length (mm) filter' }),
+  );
+  expect(add).toBeEnabled();
+  await user.click(add);
+  await user.click(
+    screen.getByRole('radio', { name: '≥ (Greater than or equal to)' }),
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: 'Scale length (mm)' }),
+    '650',
+  );
+  expect(readHarness()).toEqual({
+    group: {
+      operator: 'and',
+      items: [
+        ...others,
+        { field: 'scaleLength', value: 650, comparison: 'gte' },
+      ],
+    },
+  });
 });
 
 it('preserves mixed logical groups while reconstructing and clearing a same-field selector', async () => {
