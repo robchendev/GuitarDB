@@ -4,6 +4,7 @@ import { readFixedChoices } from '@/lib/entities/fixed-choice-filter';
 import { fieldsetContext, isScopedFilter } from '@/lib/entities/scoped-filter';
 import type {
   FilterComparison,
+  FilterField,
   FilterContext,
   FilterGroup,
   FilterTreeConfig,
@@ -11,6 +12,10 @@ import type {
 } from '@/types/entity-filters';
 
 type Condition = FilterGroup['items'][number];
+export type FilterScalarDraft = {
+  value: string;
+  error: string | null;
+};
 export type FilterEditorField = {
   kind: 'field';
   field: string;
@@ -19,6 +24,7 @@ export type FilterEditorField = {
   automatic?: boolean;
   match?: 'eq' | 'and' | 'ne';
   comparison?: FilterComparison;
+  scalarDraft?: FilterScalarDraft;
 };
 export type FilterEditorGroup = Omit<FilterGroup, 'items'> & {
   kind: 'group';
@@ -106,6 +112,17 @@ export function editorDepth(group: FilterEditorGroup): number {
   );
 }
 
+export function scalarDraftError(group: FilterEditorGroup): string | null {
+  for (const node of group.items) {
+    const error =
+      node.kind === 'field'
+        ? node.scalarDraft?.error
+        : scalarDraftError(node.kind === 'scope' ? node.value : node);
+    if (error) return error;
+  }
+  return null;
+}
+
 export function createFilterEditorState() {
   const identities = new WeakMap<object, string>();
   const drafts = new Map<string, SoundProfileFilterDraft>();
@@ -128,6 +145,32 @@ export function createFilterEditorState() {
     forget(node);
     if (node.kind === 'group') node.items.forEach(remove);
     else if (node.kind === 'scope') remove(node.value);
+  }
+  function findField(
+    group: FilterEditorGroup,
+    field: string,
+  ): FilterEditorField | undefined {
+    for (const node of group.items) {
+      if (node.kind === 'field' && node.field === field) return node;
+      if (node.kind === 'group') {
+        const found = findField(node, field);
+        if (found) return found;
+      }
+    }
+    return undefined;
+  }
+  function findScope(
+    group: FilterEditorGroup,
+    field: string,
+  ): FilterEditorScope | undefined {
+    for (const node of group.items) {
+      if (node.kind === 'scope' && node.field === field) return node;
+      if (node.kind === 'group') {
+        const found = findScope(node, field);
+        if (found) return found;
+      }
+    }
+    return undefined;
   }
   function read(
     group: FilterGroup,
@@ -169,9 +212,9 @@ export function createFilterEditorState() {
           if (!identity) {
             if (!current.fields.some((definition) => definition.key === field))
               throw new Error('Missing default filter field.');
-            const existing = items.find(
-              (node): node is FilterEditorField =>
-                node.kind === 'field' && node.field === field,
+            const existing = findField(
+              { ...group, kind: 'group', items },
+              field,
             );
             if (existing) existing.quick = true;
             else
@@ -187,20 +230,14 @@ export function createFilterEditorState() {
           const target = scope && contexts[scope.context];
           if (!target?.fields.some((definition) => definition.key === identity))
             throw new Error('Missing default related identity filter.');
-          const existing = items.find(
-            (node): node is FilterEditorScope =>
-              node.kind === 'scope' && node.field === field,
-          );
+          const existing = findScope({ ...group, kind: 'group', items }, field);
           const node: FilterEditorScope = existing ?? {
             kind: 'scope',
             field,
             value: { kind: 'group', operator: 'and', items: [] },
           };
           node.automatic = true;
-          const selected = node.value.items.find(
-            (child): child is FilterEditorField =>
-              child.kind === 'field' && child.field === identity,
-          );
+          const selected = findField(node.value, identity);
           if (selected) selected.automatic = true;
           else
             node.value.items.push({
@@ -226,3 +263,15 @@ export function createFilterEditorState() {
 }
 
 export type FilterEditorState = ReturnType<typeof createFilterEditorState>;
+
+export function hasNamedFieldValue(
+  definition: FilterField,
+  condition: Condition | null,
+) {
+  return (
+    condition !== null &&
+    ['country', 'number', 'integer', 'date', 'soundProfile'].includes(
+      definition.valueType,
+    )
+  );
+}

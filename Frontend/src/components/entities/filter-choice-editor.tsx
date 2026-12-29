@@ -11,7 +11,7 @@ import { matchesLookup } from '@/utils/lookup';
 
 import { FilterLookupChoices } from './filter-lookup-choices';
 import { FilterMatchChoices } from './filter-match-choices';
-import { FilterMatchMenu } from './filter-match-menu';
+import { FilterMatchMenu, type FilterMatchView } from './filter-match-menu';
 import styles from './filter-tree-search.module.css';
 
 export function FilterChoiceEditor({
@@ -19,12 +19,16 @@ export function FilterChoiceEditor({
   selection,
   matching,
   labelledBy,
+  view,
+  onViewChange,
   onChange,
 }: {
   definition: FilterField;
   selection: FixedChoiceSelection;
   matching: FilterMatchConfiguration;
   labelledBy: string;
+  view: FilterMatchView;
+  onViewChange: (view: FilterMatchView) => void;
   onChange: (selection: FixedChoiceSelection) => string | null;
 }) {
   const {
@@ -89,6 +93,8 @@ export function FilterChoiceEditor({
   }
   return (
     <FilterMatchMenu
+      view={view}
+      onViewChange={onViewChange}
       label={`${label} mode`}
       choices={choices}
       selected={mode}

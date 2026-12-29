@@ -188,7 +188,7 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   await user.click(
-    screen.getAllByRole('button', { name: /Sound Profile \(AND\):/ })[0]!,
+    screen.getAllByRole('button', { name: 'Sound Profile condition' })[0]!,
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
   await user.clear(dialog.getByRole('textbox', { name: 'Tone min.' }));
@@ -198,7 +198,7 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
     screen.getAllByRole('button', { name: 'Clear Sound Profile filter' })[1]!,
   );
   await user.click(
-    screen.getByRole('button', { name: /Sound Profile \(AND\):/ }),
+    screen.getByRole('button', { name: 'Sound Profile condition' }),
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
   expect(dialog.getByRole('textbox', { name: 'Tone min.' })).toHaveValue(
@@ -214,7 +214,7 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
   await user.click(dialog.getByRole('button', { name: 'Apply' }));
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   await user.click(
-    screen.getAllByRole('button', { name: /Sound Profile \(AND\):/ })[1]!,
+    screen.getAllByRole('button', { name: 'Sound Profile condition' })[1]!,
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
   await user.clear(dialog.getByRole('textbox', { name: 'Sustain min.' }));
@@ -227,7 +227,7 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
     screen.getAllByRole('button', { name: 'Clear Sound Profile filter' })[0]!,
   );
   await user.click(
-    screen.getByRole('button', { name: /Sound Profile \(AND\):/ }),
+    screen.getByRole('button', { name: 'Sound Profile condition' }),
   );
   dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
   expect(dialog.getByRole('textbox', { name: 'Sustain min.' })).toHaveValue(
@@ -252,10 +252,10 @@ it('restores URL filters and applies keyboard-selected operator and precise boun
   };
   render(<Harness initial={initial} />);
   expect(
-    screen.getByRole('button', { name: /Sound Profile \(OR\):/ }),
+    screen.getByRole('button', { name: /^Sound Profile: Tone:/ }),
   ).toHaveTextContent('Tone: -0.877 to 1.5');
   await user.click(
-    screen.getByRole('button', { name: /Sound Profile \(OR\):/ }),
+    screen.getByRole('button', { name: 'Sound Profile condition' }),
   );
   const dialog = within(screen.getByRole('dialog', { name: 'Sound Profile' }));
   dialog.getByRole('button', { name: 'OR' }).focus();
@@ -534,7 +534,11 @@ it('restores a configured scope without duplication and keeps flat bookmarked cr
     },
   ]);
   await user.click(screen.getByRole('button', { name: 'Brand: Brand' }));
-  await user.click(screen.getByRole('button', { name: 'Remove Brand filter' }));
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Remove Brand filter',
+    }),
+  );
   expect(
     screen.queryByRole('group', { name: 'Brand' }),
   ).not.toBeInTheDocument();
@@ -974,10 +978,10 @@ it('adds a numeric condition after opening an existing choice popup', async () =
   const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
   await user.click(picker.getByRole('button', { name: 'Scale length (mm)' }));
   await user.type(
-    picker.getByRole('spinbutton', { name: /Scale length \(mm\)/ }),
+    picker.getByRole('textbox', { name: /Scale length \(mm\)/ }),
     '648',
   );
-  await user.click(picker.getByRole('button', { name: 'Add' }));
+  await user.keyboard('{Enter}');
   expect(readHarness()).toEqual({
     group: {
       operator: 'and',
@@ -1225,7 +1229,7 @@ it('edits decimal thresholds and boolean values without losing nested conditions
   await user.click(
     screen.getByRole('button', { name: 'Scale length (mm): ≥ 648.125' }),
   );
-  const input = screen.getByRole('spinbutton', { name: 'Scale length (mm)' });
+  const input = screen.getByRole('textbox', { name: 'Scale length (mm)' });
   await user.clear(input);
   await user.type(input, '650.375');
   await user.tab();
@@ -1266,10 +1270,10 @@ it('adds, compares and clears a decimal filter through the field picker', async 
   await user.click(screen.getByRole('button', { name: 'Scale length (mm)' }));
   await selectMatch(user, 'Scale length (mm) comparison', 'gte');
   await user.type(
-    screen.getByRole('spinbutton', { name: /Scale length \(mm\)/ }),
+    screen.getByRole('textbox', { name: /Scale length \(mm\)/ }),
     '648.125',
   );
-  await user.click(screen.getByRole('button', { name: 'Add' }));
+  await user.keyboard('{Enter}');
   expect(
     readFilterTree(
       new URLSearchParams({
@@ -1476,7 +1480,11 @@ it('rejects wrapping a deep related subtree with one popup error and preserves i
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Brand: Brand' }));
-  await user.click(screen.getByRole('button', { name: 'Group Brand filter' }));
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Group Brand filter',
+    }),
+  );
   expect(
     within(screen.getByRole('dialog')).getByRole('alert'),
   ).toHaveTextContent('The filters in this URL are invalid.');
@@ -1495,38 +1503,55 @@ it('preserves a raw Sound Profile draft through wrapping and lifting', async () 
   };
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [condition] }} />);
-  await user.click(screen.getByRole('button', { name: /^Sound Profile \(/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Sound Profile condition' }),
+  );
   fireEvent.change(screen.getByRole('textbox', { name: 'Tone min.' }), {
     target: { value: '1e-' },
   });
   await user.click(
     screen.getByRole('button', { name: 'Group Sound Profile filter' }),
   );
-  await user.click(screen.getByRole('button', { name: /^Sound Profile \(/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Sound Profile condition' }),
+  );
   expect(screen.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('1e-');
   await user.click(
     screen.getByRole('button', { name: 'Ungroup Sound Profile filter' }),
   );
-  await user.click(screen.getByRole('button', { name: /^Sound Profile \(/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Sound Profile condition' }),
+  );
   expect(screen.getByRole('textbox', { name: 'Tone min.' })).toHaveValue('1e-');
   expect(currentTree()).toEqual({ operator: 'and', items: [condition] });
 });
 
-it('keeps Add open across outside clicks, Escape and repeated Add clicks until its X is used', async () => {
-  render(<Harness initial={{ operator: 'and', items: [] }} />);
+it('keeps active Add retriggers in the same popup and dismisses on outside pointer without stealing focus', async () => {
+  render(
+    <>
+      <button type="button">Outside</button>
+      <Harness initial={{ operator: 'and', items: [] }} />
+    </>,
+  );
   const user = userEvent.setup();
   const add = screen.getByRole('button', { name: 'Add field' });
   await user.click(add);
   await user.click(screen.getByRole('button', { name: 'Guitar type' }));
   const dialog = screen.getByRole('dialog');
-  await user.click(screen.getByLabelText('Filter URL'));
   await user.keyboard('{Escape}');
   expect(screen.getByRole('dialog')).toBe(dialog);
   await user.click(add);
   expect(screen.getByRole('dialog')).toBe(dialog);
   expect(dialog).toHaveFocus();
-  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
+  await user.click(screen.getByRole('button', { name: 'Outside' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Outside' })).toHaveFocus();
+  await user.click(
+    screen.getByRole('button', { name: 'Guitar type: Guitar type' }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Close guitar type filter' }),
+  );
   expect(
     screen.getByRole('button', { name: 'Guitar type: Guitar type' }),
   ).toHaveFocus();
@@ -1582,10 +1607,10 @@ it.each([
     await user.click(subgroup.getByRole('button', { name: 'Add field' }));
     await user.click(screen.getByRole('button', { name: 'Scale length (mm)' }));
     await user.type(
-      screen.getByRole('spinbutton', { name: /Scale length/ }),
+      screen.getByRole('textbox', { name: /Scale length/ }),
       '648',
     );
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.keyboard('{Enter}');
     expect(currentTree()).toEqual({
       operator: 'and',
       items: [

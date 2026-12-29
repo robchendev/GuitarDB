@@ -40,6 +40,7 @@ export function EntityDirectoryPage<
   filterConfig?: FilterTreeConfig;
 }) {
   const [selected, setSelected] = useState<DirectoryRecord | null>(null);
+  const [filterReset, setFilterReset] = useState(0);
   const { user } = useAuth();
   const navigate = useNavigate();
   const pagination = usePagination();
@@ -52,9 +53,13 @@ export function EntityDirectoryPage<
   const [draft, setDraft] = useState<{
     source: string;
     group?: FilterGroup;
+    error?: string | null;
+    rejected?: boolean;
   }>({ source: filterSource });
   if (draft.source !== filterSource) setDraft({ source: filterSource });
   const draftGroup = draft.source === filterSource ? draft.group : undefined;
+  const draftError = draft.source === filterSource ? draft.error : undefined;
+  const rejectedDraft = Boolean(draftError && draft.rejected);
   const filterState =
     fields &&
     readFilterTree(
@@ -75,13 +80,14 @@ export function EntityDirectoryPage<
   const maximumNameLength = entity.nameMaxLength ?? 100;
   const validName = params.name.length <= maximumNameLength;
   const valid = validName && (!filterState || 'group' in filterState);
+  const accepted = valid && !rejectedDraft;
   const result = entity.useDirectory(params, valid, !management);
   return (
     <>
       <EntityDirectoryView
         entity={entity}
         toolbar={toolbar}
-        items={management || valid ? result.data?.items : undefined}
+        items={management || accepted ? result.data?.items : undefined}
         {...(management
           ? { onSelect: setSelected, onPageSize: pagination.setPageSize }
           : {})}
@@ -104,8 +110,12 @@ export function EntityDirectoryPage<
               initial={params.name}
               maxLength={maximumNameLength}
               variant="directory"
-              onSearch={(name) =>
-                fields
+              onSearch={(name) => {
+                if (draftError) {
+                  setDraft((current) => ({ ...current, rejected: true }));
+                  return;
+                }
+                return fields
                   ? pagination.update(
                       {
                         n: name,
@@ -115,18 +125,36 @@ export function EntityDirectoryPage<
                       },
                       true,
                     )
-                  : pagination.setFilter('n', name)
-              }
+                  : pagination.setFilter('n', name);
+              }}
               {...(fields
-                ? { onReset: () => pagination.update({ n: '' }, true) }
+                ? {
+                    onReset: () => {
+                      setDraft({ source: filterSource });
+                      setFilterReset((current) => current + 1);
+                      pagination.update({ n: '' }, true);
+                    },
+                  }
                 : {})}
             />
             {filterConfig && filterState && (
               <FilterTreeSearch
+                key={filterReset}
                 state={draftGroup ? { group: draftGroup } : filterState}
                 config={filterConfig}
                 label={`${entity.label} filters`}
-                onChange={(group) => setDraft({ source: filterSource, group })}
+                onChange={(group, error) =>
+                  setDraft((current) => ({
+                    source: filterSource,
+                    group,
+                    error,
+                    rejected: Boolean(
+                      current.source === filterSource &&
+                        current.rejected &&
+                        error,
+                    ),
+                  }))
+                }
               />
             )}
           </>
@@ -138,6 +166,9 @@ export function EntityDirectoryPage<
         onPage={pagination.setPage}
         feedback={
           <>
+            {rejectedDraft && draftError && (
+              <ErrorPanel error={new Error(draftError)} />
+            )}
             {!validName && (
               <ErrorPanel
                 error={

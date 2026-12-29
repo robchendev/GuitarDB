@@ -44,6 +44,20 @@ export const maxFilterLength = 4096;
 const invalidLink = 'The filters in this URL are invalid.';
 export type FilterTreeState = { group: FilterGroup } | { error: string };
 
+export function filterValueError(definition: FilterField) {
+  return `Invalid value for the ${definition.label} filter.`;
+}
+
+export function isValidFilterNumber(value: unknown, definition: FilterField) {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    (definition.valueType !== 'integer' ||
+      (Number.isInteger(value) && value <= 2_147_483_647))
+  );
+}
+
 function readGroup(
   input: unknown,
   fields: ReadonlyMap<string, FilterField>,
@@ -123,7 +137,7 @@ function readGroup(
       return { error: `'${field}' is not a filter for ${directory}.` };
     const operation = comparison ?? 'eq';
     const invalid = {
-      error: `Invalid value for the ${definition.label} filter.`,
+      error: filterValueError(definition),
     };
     if (definition.valueType === 'soundProfile') return invalid;
     if (
@@ -140,14 +154,7 @@ function readGroup(
       definition.valueType === 'number' ||
       definition.valueType === 'integer'
     ) {
-      if (
-        typeof value !== 'number' ||
-        !Number.isFinite(value) ||
-        value < 0 ||
-        (definition.valueType === 'integer' &&
-          (!Number.isInteger(value) || value > 2_147_483_647))
-      )
-        return invalid;
+      if (!isValidFilterNumber(value, definition)) return invalid;
       items.push(item);
     } else if (
       definition.valueType === 'enum' ||

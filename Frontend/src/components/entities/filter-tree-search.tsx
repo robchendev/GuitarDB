@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   MdChevronRight,
   MdClose,
@@ -36,6 +36,8 @@ import {
   countEditorItems,
   createFilterEditorState,
   editorDepth,
+  scalarDraftError,
+  hasNamedFieldValue,
   projectFilterGroup,
   isScalarCondition,
   type FilterEditorField,
@@ -51,6 +53,7 @@ import {
 } from './filter-field-picker';
 import { FilterScalarEditor } from './filter-scalar-editor';
 import { FilterMatchChoices } from './filter-match-choices';
+import type { FilterMatchView } from './filter-match-menu';
 import { FilterNodeActions, type FilterActions } from './filter-node-actions';
 import { FilterSelect } from './filter-select';
 import { FilterChoiceEditor } from './filter-choice-editor';
@@ -59,6 +62,8 @@ import styles from './filter-tree-search.module.css';
 type Popup = {
   owner: string;
   view: 'add' | 'field';
+  anchor: 'add' | 'field' | 'name';
+  section: FilterMatchView;
   creation: boolean;
   navigation?: { owner: string; path: readonly FilterNavigation[] };
 };
@@ -79,7 +84,7 @@ function SearchEditor({
   group: FilterGroup;
   config: FilterTreeConfig;
   label: string;
-  onChange: (group: FilterGroup) => void;
+  onChange: (group: FilterGroup, error: string | null) => void;
 }) {
   const [editor] = useState(createFilterEditorState);
   const [root, setRoot] = useState(() => editor.read(source, config));
@@ -131,6 +136,8 @@ function SearchEditor({
   }
   index(root, null, config.root, 0);
   const active = popup ? locations.get(popup.owner) : undefined;
+  const popupOwner = popup?.owner;
+  const popupView = popup?.view;
   const activeGroup = active?.node.kind === 'group' ? active.node : undefined;
   const navigation = popup?.navigation;
   const ownerLabel =
@@ -142,7 +149,7 @@ function SearchEditor({
     if (!popup || !panel.current) return;
     const viewport = window.visualViewport;
     const position = () => {
-      const anchor = anchors.get(`${popup.view}:${popup.owner}`);
+      const anchor = anchors.get(`${popup.anchor}:${popup.owner}`);
       const element = panel.current;
       if (!anchor || !element) return;
       const rect = anchor.getBoundingClientRect();
@@ -192,13 +199,15 @@ function SearchEditor({
     };
   }, [popup, root, profile, anchors]);
   useLayoutEffect(() => {
-    if (popup)
+    if (popupOwner)
       (
-        panel.current?.querySelector<HTMLElement>(
-          'input[type=search],input:not([type=hidden]),button[data-key],button[aria-checked="true"]',
-        ) ?? panel.current
+        [
+          ...(panel.current?.querySelectorAll<HTMLElement>(
+            'input[type=search],input:not([type=hidden]),button[data-key],button[aria-checked="true"]',
+          ) ?? []),
+        ].find((element) => !element.closest('[hidden]')) ?? panel.current
       )?.focus();
-  }, [popup]);
+  }, [popupOwner, popupView]);
 
   function anchor(id: string) {
     return (element: HTMLElement | null) => {
@@ -207,10 +216,32 @@ function SearchEditor({
     };
   }
   function close() {
-    if (popup) anchors.get(`${popup.view}:${popup.owner}`)?.focus();
+    if (popup) anchors.get(`${popup.anchor}:${popup.owner}`)?.focus();
     setPopup(null);
     setActionError(null);
   }
+  useEffect(() => {
+    if (!popup) return;
+    const activePopup = popup;
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      const inside = [
+        panel.current,
+        anchors.get(`${activePopup.anchor}:${activePopup.owner}`),
+        anchors.get(`control:${activePopup.owner}`),
+        ...(activePopup.navigation
+          ? [anchors.get(`add:${activePopup.navigation.owner}`)]
+          : []),
+      ];
+      if (inside.some((element) => element?.contains(target))) return;
+      setPopup(null);
+      setActionError(null);
+    }
+    document.addEventListener('pointerdown', dismissOutside, true);
+    return () =>
+      document.removeEventListener('pointerdown', dismissOutside, true);
+  }, [popup, anchors]);
   function finishSelection(error: string | null) {
     if (!error) close();
     return error;
@@ -219,18 +250,38 @@ function SearchEditor({
     owner: FilterEditorNode,
     view: Popup['view'],
     creation = false,
+    section: FilterMatchView = 'values',
+    slot: 'field' | 'name' = 'field',
   ) {
     const id = editor.id(owner);
+    const activeAnchor = view === 'add' ? 'add' : slot;
     if (
       popup &&
       ((popup.owner === id && popup.view === view) ||
         (popup.navigation?.owner === id && view === 'add'))
     ) {
+      if (
+        popup.owner === id &&
+        popup.view === view &&
+        (popup.section !== section || popup.anchor !== activeAnchor)
+      ) {
+        setPopup({ ...popup, section, anchor: activeAnchor });
+        queueMicrotask(() => {
+          panel.current
+            ?.querySelector<HTMLElement>(
+              section === 'matching'
+                ? 'button[aria-checked="true"]'
+                : 'input:not([type=hidden])',
+            )
+            ?.focus();
+        });
+        return;
+      }
       panel.current?.focus();
       return;
     }
     setActionError(null);
-    setPopup({ owner: id, view, creation });
+    setPopup({ owner: id, view, creation, section, anchor: activeAnchor });
   }
   function replace(
     group: FilterEditorGroup,
@@ -271,9 +322,10 @@ function SearchEditor({
     setRoot(next);
     if (
       serializeFilterTree(projected) !==
-      serializeFilterTree(projectFilterGroup(root))
+        serializeFilterTree(projectFilterGroup(root)) ||
+      scalarDraftError(next) !== scalarDraftError(root)
     )
-      onChange(projected);
+      onChange(projected, scalarDraftError(next));
     return null;
   }
   function update(node: FilterEditorNode, next: FilterEditorNode) {
@@ -401,10 +453,19 @@ function SearchEditor({
         setPopup({
           owner: editor.id(leaf),
           view: 'field',
+          anchor: 'field',
+          section: 'values',
           creation: true,
           navigation: { owner: editor.id(group), path },
         });
-      else setPopup({ owner: editor.id(leaf), view: 'add', creation: true });
+      else
+        setPopup({
+          owner: editor.id(leaf),
+          view: 'add',
+          anchor: 'add',
+          section: 'values',
+          creation: true,
+        });
     }
     return error;
   }
@@ -439,9 +500,13 @@ function SearchEditor({
     const current = group.fieldset
       ? fieldsetContext(context, group.fieldset)
       : context;
-    const nested = group.items.some((node) => node.kind !== 'field');
-    const implicit = !!fieldset || named;
-    const operator = (!implicit || group.items.length > 1) && (
+    const nested = group.items.some((node) => {
+      if (node.kind !== 'field') return true;
+      const field = current.fields.find((field) => field.key === node.field);
+      if (!field) throw new Error('Unsupported filter field.');
+      return hasNamedFieldValue(field, node.condition);
+    });
+    const operator = (
       <FilterSelect
         ref={anchor(`operator:${id}`)}
         className={styles.operator}
@@ -520,11 +585,13 @@ function SearchEditor({
             (fieldset && (
               <div className={styles.contextHeader}>
                 {contextButton(group, fieldset.label, !!group.excluded)}
-                <FilterNodeActions
-                  label={fieldset.label}
-                  actions={operations(group)}
-                  onResult={setActionError}
-                />
+                {group !== root && (
+                  <FilterNodeActions
+                    label={fieldset.label}
+                    actions={operations(group)}
+                    onResult={setActionError}
+                  />
+                )}
               </div>
             ))}
           {operator}
@@ -591,7 +658,14 @@ function SearchEditor({
       return renderGroup(
         node.value,
         target,
-        contextButton(node, field.label, node.comparison === 'ne'),
+        <div className={styles.contextHeader}>
+          {contextButton(node, field.label, node.comparison === 'ne')}
+          <FilterNodeActions
+            label={field.label}
+            actions={operations(node)}
+            onResult={setActionError}
+          />
+        </div>,
         field.label,
       );
     }
@@ -604,7 +678,40 @@ function SearchEditor({
         removable={!node.quick || node.condition !== null}
         open={popup?.owner === editor.id(node)}
         anchor={anchor(`field:${editor.id(node)}`)}
+        nameAnchor={anchor(`name:${editor.id(node)}`)}
+        controlAnchor={anchor(`control:${editor.id(node)}`)}
+        activeAnchor={
+          popup?.owner === editor.id(node) ? popup.anchor : undefined
+        }
+        scalarDraft={node.scalarDraft}
         onOpen={() => open(node, 'field')}
+        onOpenName={() =>
+          open(
+            node,
+            'field',
+            false,
+            field.valueType === 'soundProfile' ? 'values' : 'matching',
+            'name',
+          )
+        }
+        onProfileOperator={(operator) => {
+          if (
+            !node.condition ||
+            !('field' in node.condition) ||
+            !isSoundProfileCondition(node.condition)
+          )
+            throw new Error('Sound Profile condition is required.');
+          const error = changeField(node, {
+            ...node.condition,
+            value: { ...node.condition.value, operator },
+          });
+          if (!error) {
+            const draft = editor.drafts.get(editor.id(node));
+            if (draft)
+              editor.drafts.set(editor.id(node), { ...draft, operator });
+          }
+          setActionError(error);
+        }}
         onRemove={() => remove(node)}
       />
     );
@@ -696,6 +803,10 @@ function SearchEditor({
           definition={definition}
           labelledBy={popup?.creation ? `${titleId}-field` : titleId}
           matching={config.matching}
+          view={popup?.section ?? 'values'}
+          onViewChange={(section) =>
+            setPopup((current) => (current ? { ...current, section } : current))
+          }
           selection={{
             ...current,
             ...(node.match
@@ -731,11 +842,13 @@ function SearchEditor({
       node.condition && isScalarCondition(node.condition)
         ? node.condition
         : null;
+    const comparison = node.comparison ?? condition?.comparison ?? 'eq';
     return (
       <FilterScalarEditor
         definition={definition}
+        draft={node.scalarDraft}
         condition={condition}
-        comparison={node.comparison ?? condition?.comparison ?? 'eq'}
+        comparison={comparison}
         onComparison={(comparison) =>
           update(node, {
             ...node,
@@ -744,10 +857,31 @@ function SearchEditor({
           })
         }
         matching={config.matching}
-        onChange={(condition) => changeField(node, condition)}
-        onApply={() => {
-          if (!popup?.creation) close();
+        view={popup?.section ?? 'values'}
+        onViewChange={(section) =>
+          setPopup((current) => (current ? { ...current, section } : current))
+        }
+        onChange={(draft, condition) => {
+          const error = update(node, {
+            ...node,
+            comparison,
+            condition,
+            scalarDraft: draft,
+          });
+          if (error) {
+            const retained = {
+              ...node,
+              comparison,
+              scalarDraft: { ...draft, error },
+            };
+            editor.inherit(node, retained);
+            const next = replace(root, node, retained);
+            setRoot(next);
+            onChange(projectFilterGroup(next), scalarDraftError(next));
+          }
+          return error ?? draft.error;
         }}
+        onFinish={close}
       />
     );
   }
@@ -812,6 +946,8 @@ function SearchEditor({
                   setPopup({
                     owner: navigation.owner,
                     view: 'add',
+                    anchor: 'add',
+                    section: 'values',
                     creation: true,
                     navigation,
                   })
@@ -874,7 +1010,7 @@ export function FilterTreeSearch({
   state: FilterTreeState;
   config: FilterTreeConfig;
   label: string;
-  onChange: (group: FilterGroup) => void;
+  onChange: (group: FilterGroup, error: string | null) => void;
 }) {
   return 'error' in state ? (
     <div>
@@ -884,7 +1020,7 @@ export function FilterTreeSearch({
       <button
         type="button"
         className={`${actions.secondary} ${styles.reset}`}
-        onClick={() => onChange({ operator: 'and', items: [] })}
+        onClick={() => onChange({ operator: 'and', items: [] }, null)}
       >
         Clear filters
       </button>

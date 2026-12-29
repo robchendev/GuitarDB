@@ -43,6 +43,14 @@ export function SoundProfileFilterEditor({
   const [draft, setDraft] = useState(
     () => drafts.get(draftKey) ?? createSoundProfileFilterDraft(initialFilter),
   );
+  const [appliedOperator, setAppliedOperator] = useState(
+    initialFilter?.operator,
+  );
+  if (appliedOperator !== initialFilter?.operator) {
+    setAppliedOperator(initialFilter?.operator);
+    if (initialFilter)
+      setDraft((current) => ({ ...current, operator: initialFilter.operator }));
+  }
   const [validationError, setValidationError] = useState<string | null>(null);
   function changeDraft(next: SoundProfileFilterDraft) {
     drafts.set(draftKey, next);

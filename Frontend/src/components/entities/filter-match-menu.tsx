@@ -6,20 +6,26 @@ import type { FilterMatchOption } from '@/types/entity-filters';
 import { FilterMatchChoices } from './filter-match-choices';
 import styles from './filter-tree-search.module.css';
 
+export type FilterMatchView = 'values' | 'matching';
+
 export function FilterMatchMenu<T extends string>({
   label,
   choices,
   selected,
   onChange,
   children,
+  view,
+  onViewChange,
 }: {
   label: string;
   choices: readonly FilterMatchOption<T>[];
   selected: T;
   onChange: (value: T) => string | null;
   children: ReactNode;
+  view: FilterMatchView;
+  onViewChange: (view: FilterMatchView) => void;
 }) {
-  const [choosing, setChoosing] = useState(false);
+  const choosing = view === 'matching';
   const [error, setError] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const current = choices.find((choice) => choice.value === selected);
@@ -34,7 +40,7 @@ export function FilterMatchMenu<T extends string>({
         aria-expanded={choosing}
         onClick={() => {
           setError(null);
-          setChoosing(!choosing);
+          onViewChange(choosing ? 'values' : 'matching');
         }}
       >
         <span className={current.negated ? styles.negatedMatch : undefined}>
@@ -50,7 +56,7 @@ export function FilterMatchMenu<T extends string>({
             const error = onChange(value);
             setError(error);
             if (!error) {
-              setChoosing(false);
+              onViewChange('values');
               trigger.current?.focus();
             }
           }}

@@ -252,9 +252,7 @@ describe('fixed-choice classification filters', () => {
       '/guitars',
     );
     const user = userEvent.setup();
-    await user.click(
-      screen.getByRole('button', { name: 'Made in: Made in (2)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Made in: (2)' }));
     expect(
       await screen.findByRole('checkbox', { name: 'United States' }),
     ).toBeChecked();

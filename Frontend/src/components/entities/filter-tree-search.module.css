@@ -15,7 +15,7 @@
   --branch-line: var(--control-border, var(--color-panel));
 
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
   column-gap: var(--branch-arm);
   align-items: start;
   min-inline-size: 0;
@@ -163,6 +163,7 @@
 }
 
 .operator {
+  flex: none;
   inline-size: var(--operator-width);
 }
 
@@ -197,7 +198,7 @@
   gap: var(--filter-column-gap);
   inline-size: fit-content;
   min-inline-size: 0;
-  max-inline-size: min(18rem, 100%);
+  max-inline-size: 18rem;
 
   &[data-selected] {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -208,6 +209,11 @@
 .clear {
   display: flex;
   align-items: center;
+}
+
+.namedField {
+  grid-template-columns: max-content minmax(0, 1fr);
+  inline-size: fit-content;
 }
 
 .trigger {

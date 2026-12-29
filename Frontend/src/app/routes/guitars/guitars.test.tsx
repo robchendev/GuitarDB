@@ -36,10 +36,10 @@ it('opens and edits a supported category predicate independently of the current 
   );
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Review count: ≥ 0' }));
-  const input = screen.getByRole('spinbutton', { name: 'Review count' });
+  const input = screen.getByRole('textbox', { name: 'Review count' });
   await user.clear(input);
   await user.type(input, '2');
-  await user.click(screen.getByRole('button', { name: 'Apply' }));
+  await user.keyboard('{Enter}');
   await user.click(screen.getByRole('button', { name: 'Search' }));
   expect(
     requestFilters(new URLSearchParams(router.state.location.search)),

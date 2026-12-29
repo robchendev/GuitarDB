@@ -1,17 +1,19 @@
-import { useState } from 'react';
-
-import actions from '@/components/ui/actions.module.css';
+import { useId } from 'react';
 import fieldStyles from '@/components/ui/form/field.module.css';
-import { filterComparisons } from '@/lib/entities/filter-tree';
+import {
+  filterComparisons,
+  filterValueError,
+  isValidFilterNumber,
+} from '@/lib/entities/filter-tree';
 import type {
   FilterComparison,
   FilterField,
   FilterMatchConfiguration,
-  FilterValue,
   ScalarFilterCondition,
 } from '@/types/entity-filters';
 
-import { FilterMatchMenu } from './filter-match-menu';
+import { FilterMatchMenu, type FilterMatchView } from './filter-match-menu';
+import type { FilterScalarDraft } from './filter-editor-state';
 import styles from './filter-tree-search.module.css';
 
 export function FilterScalarEditor({
@@ -19,17 +21,26 @@ export function FilterScalarEditor({
   condition,
   comparison,
   matching,
+  draft,
   onChange,
-  onApply,
+  onFinish,
   onComparison,
+  view,
+  onViewChange,
 }: {
   definition: FilterField;
   condition: ScalarFilterCondition | null;
   comparison: FilterComparison;
   matching: FilterMatchConfiguration;
-  onChange: (condition: ScalarFilterCondition | null) => string | null;
-  onApply: () => void;
+  draft: FilterScalarDraft | undefined;
+  onChange: (
+    draft: FilterScalarDraft,
+    condition: ScalarFilterCondition | null,
+  ) => string | null;
+  onFinish: () => void;
   onComparison: (comparison: FilterComparison) => string | null;
+  view: FilterMatchView;
+  onViewChange: (view: FilterMatchView) => void;
 }) {
   const { label, valueType } = definition;
   const numeric = valueType === 'number' || valueType === 'integer';
@@ -39,10 +50,9 @@ export function FilterScalarEditor({
       ? String(condition.value).slice(0, 10)
       : String(condition.value)
     : '';
-  const [draft, setDraft] = useState({ source, value: source });
-  if (draft.source !== source) setDraft({ source, value: source });
-  const value = draft.source === source ? draft.value : source;
-  const [error, setError] = useState<string | null>(null);
+  const value = draft?.value ?? source;
+  const error = draft?.error;
+  const errorId = useId();
   const allowed = filterComparisons(definition).map(
     ([comparison]) => comparison,
   );
@@ -53,80 +63,67 @@ export function FilterScalarEditor({
       description:
         definition.comparisonDescriptions?.[choice.value] ?? choice.description,
     }));
-  function change(value: FilterValue | null, operation = comparison) {
-    const error = onChange(
-      value === null
-        ? null
-        : {
-            field: definition.key,
-            value,
-            ...(operation === 'eq' ? {} : { comparison: operation }),
-          },
+  function change(raw: string) {
+    const number = Number(raw);
+    const invalid =
+      numeric &&
+      raw !== '' &&
+      (!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw) ||
+        !isValidFilterNumber(number, definition));
+    const error = invalid ? filterValueError(definition) : null;
+    return onChange(
+      { value: raw, error },
+      invalid
+        ? condition
+        : raw === ''
+          ? null
+          : {
+              field: definition.key,
+              value: date ? `${raw}T00:00:00Z` : number,
+              ...(comparison === 'eq' ? {} : { comparison }),
+            },
     );
-    setError(error);
-    return error;
-  }
-  function applyNumber() {
-    if (!value) return change(null);
-    const number = Number(value);
-    if (
-      Number.isFinite(number) &&
-      number >= 0 &&
-      (valueType !== 'integer' || Number.isInteger(number))
-    )
-      return change(number);
   }
   const values = (
     <>
       <input
-        type={date ? 'date' : 'number'}
+        type={date ? 'date' : 'text'}
+        inputMode={
+          numeric
+            ? valueType === 'integer'
+              ? 'numeric'
+              : 'decimal'
+            : undefined
+        }
         aria-label={label}
         className={`${fieldStyles.input} ${styles.valueInput}`}
-        min={numeric ? '0' : undefined}
-        step={numeric ? (valueType === 'integer' ? '1' : 'any') : undefined}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         value={value}
         onChange={(event) => {
-          const value = event.currentTarget.value;
-          setDraft({ source, value });
-          if (date) change(value ? `${value}T00:00:00Z` : null);
+          change(event.currentTarget.value);
         }}
-        onBlur={() => {
-          if (numeric) applyNumber();
+        onKeyDown={(event) => {
+          if (!numeric || event.key !== 'Enter') return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!change(event.currentTarget.value)) onFinish();
         }}
       />
-      {numeric && (
-        <button
-          type="button"
-          className={actions.secondary}
-          disabled={
-            !value ||
-            !Number.isFinite(Number(value)) ||
-            Number(value) < 0 ||
-            (valueType === 'integer' && !Number.isInteger(Number(value)))
-          }
-          onClick={() => {
-            if (!applyNumber()) onApply();
-          }}
-        >
-          {condition ? 'Apply' : 'Add'}
-        </button>
-      )}
     </>
   );
   return (
     <FilterMatchMenu
+      view={view}
+      onViewChange={onViewChange}
       label={`${label} comparison`}
       choices={choices}
       selected={comparison}
-      onChange={(comparison) => {
-        const error = onComparison(comparison);
-        if (!error) setError(null);
-        return error;
-      }}
+      onChange={onComparison}
     >
       {values}
       {error && (
-        <p className={styles.error} role="alert">
+        <p id={errorId} className={styles.error} role="alert">
           {error}
         </p>
       )}
