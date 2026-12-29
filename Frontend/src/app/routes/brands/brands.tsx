@@ -1,6 +1,12 @@
-import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { SearchDirectoryPage } from '@/app/search-directory';
+import { searchFilters } from '@/app/config/search-filters';
 import { brandDefinition } from '@/features/brands/components/brand-definition';
 
 export default function BrandDirectoryRoute() {
-  return <EntityDirectoryPage entity={brandDefinition} />;
+  return (
+    <SearchDirectoryPage
+      entity={brandDefinition}
+      filterConfig={searchFilters.brands}
+    />
+  );
 }

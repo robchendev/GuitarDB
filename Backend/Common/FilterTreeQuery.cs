@@ -90,45 +90,84 @@ internal static class FilterTreeQuery
   {
     IQueryable<TEntity> query = context.Set<TEntity>();
     var entity = Expression.Parameter(typeof(TEntity), "entity");
-    if (parameters.Filters is { } group && Build(group) is { } predicate)
-      query = query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
+    var rootContext = FilterContext.For(typeof(TEntity));
+    if (parameters.Filters is { } group)
+    {
+      if (!rootContext.IsValid(group))
+        throw new InvalidOperationException("Entity filter must be validated before building its query.");
+      if (Build(group, rootContext, entity) is { } predicate)
+        query = query.Where(Expression.Lambda<Func<TEntity, bool>>(predicate, entity));
+    }
     if (parameters.Id is int id)
       query = query.Where(entry => entry.Id == id);
     if (normalizedName is not null)
       query = query.Where(entry => EF.Property<string>(entry, "NormalizedName").Contains(normalizedName));
     return query;
 
-    Expression? Build(FilterGroup filters)
-      => Combine(filters.Items.Select(BindNode).OfType<Expression>(), filters.Operator);
-
-    Expression? BindNode(FilterNode node) => node switch
+    Expression? Build(FilterGroup filters, FilterContext filterContext, Expression target)
     {
-      FilterGroup subgroup => Build(subgroup),
-      FilterCondition condition => Bind(condition),
+      var predicate = Combine(filters.Items.Select(node => BindNode(node, filterContext, target)).OfType<Expression>(), filters.Operator);
+      return filters.Excluded && predicate is not null ? Expression.Not(predicate) : predicate;
+    }
+
+    Expression? BindNode(FilterNode node, FilterContext filterContext, Expression target) => node switch
+    {
+      FilterGroup subgroup => Build(subgroup, filterContext, target),
+      FilterCondition condition => Bind(condition, filterContext, target),
+      FilterScope scope => BindScope(scope, filterContext, target),
       _ => throw new InvalidOperationException("Unsupported entity filter node.")
     };
 
-    Expression Bind(FilterCondition condition)
+    Expression? BindScope(FilterScope scope, FilterContext filterContext, Expression target)
     {
-      if (!parameters.FilterFields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
+      var relationship = filterContext.Relationships[scope.Field];
+      var relatedContext = FilterContext.For(relationship.EntityType, nested: true);
+      Expression match;
+      if (relationship.Collection is { } collection)
+      {
+        var link = Expression.Parameter(relationship.Selector.Parameters[0].Type, "link");
+        var related = new ReplaceParameter(relationship.Selector.Parameters[0], link).Visit(relationship.Selector.Body)!;
+        var predicate = Build(scope.Value, relatedContext, related);
+        if (predicate is null) return null;
+        predicate = Exists(related, predicate);
+        match = Expression.Call(typeof(Enumerable), nameof(Enumerable.Any), [link.Type],
+          new ReplaceParameter(collection.Parameters[0], target).Visit(collection.Body)!,
+          Expression.Lambda(predicate, link));
+      }
+      else
+      {
+        var related = new ReplaceParameter(relationship.Selector.Parameters[0], target).Visit(relationship.Selector.Body)!;
+        var predicate = Build(scope.Value, relatedContext, related);
+        if (predicate is null) return null;
+        match = Exists(related, predicate);
+      }
+      return scope.Comparison == "ne" ? Expression.Not(match) : match;
+    }
+
+    Expression Exists(Expression related, Expression predicate)
+      => Expression.AndAlso(Expression.NotEqual(related, Expression.Constant(null, related.Type)), predicate);
+
+    Expression Bind(FilterCondition condition, FilterContext filterContext, Expression target)
+    {
+      if (!filterContext.Fields.TryGetValue(condition.Field, out var rule) || !rule.IsValid(condition))
         throw new InvalidOperationException("Entity filter must be validated before building its query.");
       if (rule.ReadValue(condition.Value) is SoundProfileFilter profile)
-        return SoundProfileQuery.MatchProfile(profile, entity);
+        return SoundProfileQuery.MatchProfile(profile, target);
       if (rule.Collection is not null)
       {
         var related = Expression.Parameter(rule.Selector!.Parameters[0].Type, "related");
         var positive = condition.Comparison == "ne" ? "eq" : condition.Comparison;
-        var match = Any(rule, related, Compare(condition with { Comparison = positive }, rule, related));
+        var match = Any(rule, target, related, Compare(condition with { Comparison = positive }, rule, related));
         return condition.Comparison == "ne" ? Expression.Not(match) : match;
       }
-      return Compare(condition, rule, entity);
+      return Compare(condition, rule, target);
     }
 
-    Expression Compare(FilterCondition condition, FilterRule rule, ParameterExpression target)
+    Expression Compare(FilterCondition condition, FilterRule rule, Expression target)
     {
       var property = (rule.ContextSelector?.Invoke(context) ?? rule.Selector) is { } selector
         ? new ReplaceParameter(selector.Parameters[0], target).Visit(selector.Body)!
-        : Expression.Property(target, context.Model.FindEntityType(typeof(TEntity))!.GetProperties()
+        : Expression.Property(target, context.Model.FindEntityType(target.Type)!.GetProperties()
           .Single(property => property.GetColumnName() == rule.Column).Name);
       var value = rule.ReadValue(condition.Value)!;
       var type = rule.ContainsValue ? property.Type.GetElementType()! : Nullable.GetUnderlyingType(property.Type) ?? property.Type;
@@ -155,9 +194,9 @@ internal static class FilterTreeQuery
       };
     }
 
-    Expression Any(FilterRule rule, ParameterExpression related, Expression predicate)
+    Expression Any(FilterRule rule, Expression target, ParameterExpression related, Expression predicate)
       => Expression.Call(typeof(Enumerable), nameof(Enumerable.Any), [related.Type],
-        new ReplaceParameter(rule.Collection!.Parameters[0], entity).Visit(rule.Collection.Body)!,
+        new ReplaceParameter(rule.Collection!.Parameters[0], target).Visit(rule.Collection.Body)!,
         Expression.Lambda(predicate, related));
   }
 
@@ -170,7 +209,7 @@ internal static class FilterTreeQuery
     Func<IQueryable<TEntity>, IQueryable<TResult>> project) where TEntity : class, IHasId
   {
     var query = ApplyScalarFilters(context, parameters, normalizedName);
-    if (parameters.Filters?.Conditions().Any() != true)
+    if (parameters.Filters?.HasPredicates != true)
       return await PagedList<TResult>.CreateAsync(project(query.OrderByDescending(entity => entity.Id)), parameters.Page, parameters.PageSize);
     await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
     var page = await PagedList<TResult>.CreateAsync(project(query.OrderByDescending(entity => entity.Id)), parameters.Page, parameters.PageSize);

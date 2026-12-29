@@ -66,7 +66,7 @@ Before adding a branch, identify the current requirement or demonstrated failure
 - Use "Catalog" as an entity label only for non-revisable entities. Refer to Guitar, Guitarist, Brand, Luthier, and their revisions by entity name or as "revisable entities".
 - Document current behavior and requirements directly. Omit compatibility warnings, limitation commentary, and explanations of removed or unimplemented behavior.
 - Keep documentation limited to information readers or contributors need; omit unnecessary implementation detail and duplication.
-- Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it.
+- Before adding or replacing repository documentation content, first assess whether it is needed. Explain the need, show the user the exact proposed text, and wait for explicit approval before writing it. For every documentation change or replacement, show the current text under **Before** and the complete proposed text under **After**.
 - Before adding user-facing instructional copy, including form hints, helper text, and instructional tooltips, show the exact wording to the repository owner and wait for explicit approval.
 - Keep agent-only execution rules in `AGENTS.md` or skills.
 - Use EF Core/LINQ by default. Use raw SQL only when absolutely necessary, and always obtain the user's explicit approval first.

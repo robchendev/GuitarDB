@@ -1,6 +1,12 @@
-import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { SearchDirectoryPage } from '@/app/search-directory';
+import { searchFilters } from '@/app/config/search-filters';
 import { guitaristDefinition } from '@/features/guitarists/components/guitarist-definition';
 
 export default function GuitaristDirectoryRoute() {
-  return <EntityDirectoryPage entity={guitaristDefinition} />;
+  return (
+    <SearchDirectoryPage
+      entity={guitaristDefinition}
+      filterConfig={searchFilters.guitarists}
+    />
+  );
 }

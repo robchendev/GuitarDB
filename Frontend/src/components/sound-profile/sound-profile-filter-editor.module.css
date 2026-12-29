@@ -1,5 +1,13 @@
 .editor {
+  --bound-width: calc(7ch + 16px);
+  --thumb-width: var(--track-height);
+  --thumb-height: 20px;
+  --thumb-corner-radius: 1px;
+  --thumb-target-size: 24px;
+  --track-height: 4px;
+
   display: grid;
+  flex: 1;
   gap: 16px;
   min-width: 0;
   min-height: 0;
@@ -72,7 +80,7 @@
   }
 }
 
-.dialog .trait button {
+.editor .trait button {
   border: 0;
   background: transparent;
   padding: 0;
@@ -308,14 +316,8 @@
 }
 
 @media (width <= 36rem) {
-  .dialog {
-    --dialog-inset: 20px 12px;
-  }
-
   .trait > div {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    gap: 6px;
+    display: contents;
 
     > div:first-child {
       grid-column: 2;
@@ -340,22 +342,5 @@
 
   .numbers .error {
     flex-basis: 100%;
-  }
-}
-
-.dialog {
-  --dialog-max-width: 42rem;
-  --bound-width: calc(7ch + 16px);
-  --thumb-width: var(--track-height);
-  --thumb-height: 20px;
-  --thumb-corner-radius: 1px;
-  --thumb-target-size: 24px;
-  --track-height: 4px;
-
-  &[open] {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    height: min(45rem, calc(100dvh - 32px));
-    overflow: hidden;
   }
 }

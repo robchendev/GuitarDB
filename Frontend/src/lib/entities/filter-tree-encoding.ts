@@ -1,4 +1,5 @@
 import config from '../../../../config/search-filter-encoding.json';
+import { isScopedFilter } from './scoped-filter';
 import type { FilterComparison, FilterGroup } from '@/types/entity-filters';
 import {
   SOUND_PROFILE_BOUND_PRECISION,
@@ -7,6 +8,27 @@ import {
 import type { SoundProfileTrait } from '@/lib/sound-profile/values';
 
 const { alphabet, groups, comparisons, valueTypes } = config;
+const fieldsetIds = new Map([
+  ...Object.entries(config.fieldsets),
+  ...Object.entries(config.categories),
+]);
+const fieldsetNames = new Map([...fieldsetIds].map(([key, id]) => [id, key]));
+if (fieldsetIds.size !== fieldsetNames.size)
+  throw new Error('Named filter container IDs must be unique.');
+const fieldsetMarker = config.groupMarkers.fieldset;
+const excludedFieldsetMarker = config.groupMarkers.excludedFieldset;
+const groupMarkers = Object.values(config.groupMarkers);
+if (
+  new Set(groupMarkers).size !== groupMarkers.length ||
+  groupMarkers.some(
+    (marker) =>
+      Object.values(config.fields).includes(marker) ||
+      Object.values(groups).includes(marker),
+  )
+)
+  throw new Error(
+    'Filter group markers must be distinct from fields and operators.',
+  );
 const fields = new Map(Object.entries(config.fields));
 const fieldNames = new Map(
   Object.entries(config.fields).map(([key, id]) => [id, key]),
@@ -98,17 +120,30 @@ function text(value: string): string {
 }
 
 function node(input: FilterNode): string {
-  if ('operator' in input)
+  if ('operator' in input) {
+    if (input.excluded !== undefined && !input.fieldset) return invalid();
     return (
+      (input.fieldset
+        ? unsigned(input.excluded ? excludedFieldsetMarker : fieldsetMarker) +
+          unsigned(fieldsetIds.get(input.fieldset) ?? invalid())
+        : '') +
       unsigned(groups[input.operator]) +
       unsigned(input.items.length) +
       input.items.map(node).join('')
     );
+  }
   const field = fields.get(input.field);
   if (field === undefined) return invalid();
   let type: number;
   let payload: string;
-  if (input.field === 'soundProfile' && typeof input.value === 'object') {
+  if (isScopedFilter(input)) {
+    if (input.value.fieldset) return invalid();
+    type = valueTypes.scope;
+    payload = node(input.value);
+  } else if (
+    input.field === 'soundProfile' &&
+    typeof input.value === 'object'
+  ) {
     const profile = soundProfileFilterSchema.parse(input.value);
     type = valueTypes.soundProfile;
     payload =
@@ -220,6 +255,16 @@ export function decodeFilterTree(
     for (let index = 0; index < count; index++) {
       if (--budget < 0) return invalid();
       const id = integer();
+      if (id === fieldsetMarker || id === excludedFieldsetMarker) {
+        const fieldset = fieldsetNames.get(integer());
+        if (!fieldset) return invalid();
+        items.push({
+          ...group(integer(), depth + 1),
+          fieldset,
+          ...(id === excludedFieldsetMarker ? { excluded: true } : {}),
+        });
+        continue;
+      }
       if (id === groups.and || id === groups.or) {
         items.push(group(id, depth + 1));
         continue;
@@ -230,6 +275,15 @@ export function decodeFilterTree(
       const comparison = comparisonNames.get(header % comparisonCodeRadix);
       const type = Math.floor(header / comparisonCodeRadix);
       if (!comparison) return invalid();
+      if (type === valueTypes.scope) {
+        if (comparison !== 'eq' && comparison !== 'ne') return invalid();
+        items.push({
+          field,
+          value: group(integer(), depth + 1),
+          ...(comparison === 'ne' ? { comparison } : {}),
+        });
+        continue;
+      }
       if (type === valueTypes.soundProfile) {
         if (field !== 'soundProfile' || comparison !== 'eq') return invalid();
         const operator = integer(1);
@@ -273,7 +327,17 @@ export function decodeFilterTree(
     }
     return { operator: operator === groups.and ? 'and' : 'or', items };
   }
-  const result = group(integer(), 0);
+  const root = integer();
+  let result: FilterGroup;
+  if (root === fieldsetMarker || root === excludedFieldsetMarker) {
+    const fieldset = fieldsetNames.get(integer());
+    if (!fieldset) return invalid();
+    result = {
+      ...group(integer(), 0),
+      fieldset,
+      ...(root === excludedFieldsetMarker ? { excluded: true } : {}),
+    };
+  } else result = group(root, 0);
   if (position !== encoded.length) return invalid();
   return result;
 }

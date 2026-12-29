@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 
-import { relationshipFilter } from '@/components/entities/filter-options';
 import type { EntityDefinition, EntityField } from '@/types/entities';
 
 import { getTunerMachineHeadRevisionQueryOptions } from '../api/get-revision';
@@ -39,7 +38,6 @@ export const tunerMachineHeadDefinition: EntityDefinition<
   diff: getTunerMachineHeadDiffQueryOptions,
   history: getTunerMachineHeadHistoryQueryOptions,
   useDirectory: useTunerMachineHeads,
-  filterFields: [relationshipFilter('brandId', 'Brand', 'brands', true)],
   entityId: (revision) => revision.tunerMachineHeadId,
   revisionContent: (revision) => tunerMachineHeadSchema.parse(revision),
   directoryFields: fields,

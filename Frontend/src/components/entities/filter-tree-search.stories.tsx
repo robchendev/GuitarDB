@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, type ComponentProps } from 'react';
 
+import { filterMatching } from '@/config/filter-match-labels';
 import type {
   FilterField,
   FilterGroup,
   FilterOption,
   FilterOptionsProps,
+  FilterTreeConfig,
 } from '@/types/entity-filters';
 import { matchesLookup } from '@/utils/lookup';
 
@@ -15,7 +17,6 @@ function field(
   key: string,
   label: string,
   options: FilterOption[],
-  quick = false,
 ): FilterField {
   function StoryOptions({ query, value, children }: FilterOptionsProps) {
     return children({
@@ -31,25 +32,32 @@ function field(
     });
   }
 
-  return { key, label, valueType: 'id', quick, Options: StoryOptions };
+  return { key, label, valueType: 'id', Options: StoryOptions };
 }
 
 const fields = [
-  field(
-    'brandId',
-    'Brand',
-    [
-      { id: 1, name: 'Taylor Guitars' },
-      { id: 2, name: 'Natasha Guitars' },
-    ],
-    true,
-  ),
-  field('luthierId', 'Luthier', [{ id: 1, name: 'Andreas Cuntz' }], true),
+  field('brandId', 'Brand', [
+    { id: 1, name: 'Taylor Guitars' },
+    { id: 2, name: 'Natasha Guitars' },
+  ]),
+  field('luthierId', 'Luthier', [{ id: 1, name: 'Andreas Cuntz' }]),
   field('topMaterialId', 'Top material', [{ id: 1, name: 'Indian Rosewood' }]),
   field('topMaterialConstructionGradeId', 'Top construction / grade', [
     { id: 1, name: 'Solid AAA' },
   ]),
 ];
+
+const config: FilterTreeConfig = {
+  root: {
+    label: 'guitars',
+    fields,
+    scopes: {},
+    fieldsets: {},
+  },
+  contexts: {},
+  matching: filterMatching,
+  defaults: [{ field: 'brandId' }, { field: 'luthierId' }],
+};
 
 const group: FilterGroup = {
   operator: 'or',
@@ -81,7 +89,7 @@ const meta = {
   component: FilterTreeSearch,
   parameters: { controls: { disable: true } },
   args: {
-    fields,
+    config,
     label: 'Guitar filters',
     state: { group },
     onChange: () => undefined,

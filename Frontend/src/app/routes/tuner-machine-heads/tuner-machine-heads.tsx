@@ -1,6 +1,12 @@
-import { EntityDirectoryPage } from '@/components/entities/entity-directory';
+import { SearchDirectoryPage } from '@/app/search-directory';
+import { searchFilters } from '@/app/config/search-filters';
 import { tunerMachineHeadDefinition } from '@/features/tuner-machine-heads/components/tuner-machine-head-definition';
 
 export default function TunerMachineHeadsRoute() {
-  return <EntityDirectoryPage entity={tunerMachineHeadDefinition} />;
+  return (
+    <SearchDirectoryPage
+      entity={tunerMachineHeadDefinition}
+      filterConfig={searchFilters.tunerMachineHeads}
+    />
+  );
 }

@@ -1,5 +1,120 @@
 [
   {
+    "encoded": "01tE01Nc401NaE012E01207",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "guitarId",
+          "value": {
+            "operator": "and",
+            "items": [
+              {
+                "operator": "and",
+                "fieldset": "hardware",
+                "items": [
+                  {
+                    "field": "tunerMachineHeadId",
+                    "value": {
+                      "operator": "and",
+                      "items": [
+                        {
+                          "field": "brandId",
+                          "value": {
+                            "operator": "and",
+                            "items": [{ "field": "brandId", "value": 7 }]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "12Nd112cM1401Nc302q01q02",
+    "tree": {
+      "operator": "or",
+      "items": [
+        {
+          "operator": "or",
+          "fieldset": "body",
+          "excluded": true,
+          "items": [
+            { "field": "isLeftHanded", "value": true },
+            { "field": "guitarType", "value": 1 }
+          ]
+        },
+        {
+          "operator": "and",
+          "fieldset": "neck",
+          "items": [
+            { "field": "fingerboardRadiusType", "value": 1 },
+            { "field": "fingerboardRadiusType", "value": 2 }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "01NdN801N803",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "operator": "and",
+          "fieldset": "topMaterial",
+          "excluded": true,
+          "items": [{ "field": "topMaterialId", "value": 3 }]
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "022E01207Nc001NcN801N808",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "brandId",
+          "value": {
+            "operator": "and",
+            "items": [{ "field": "brandId", "value": 7 }]
+          }
+        },
+        {
+          "operator": "and",
+          "fieldset": "materials",
+          "items": [
+            {
+              "operator": "and",
+              "fieldset": "topMaterial",
+              "items": [{ "field": "topMaterialId", "value": 8 }]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "encoded": "012F00",
+    "tree": {
+      "operator": "and",
+      "items": [
+        {
+          "field": "brandId",
+          "comparison": "ne",
+          "value": { "operator": "and", "items": [] }
+        }
+      ]
+    }
+  },
+  {
     "encoded": "0120Oa",
     "tree": {
       "operator": "and",

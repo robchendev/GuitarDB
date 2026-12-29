@@ -10,10 +10,20 @@ export type ScalarFilterCondition = {
   value: FilterValue;
   comparison?: FilterComparison;
 };
-export type FilterCondition = ScalarFilterCondition | SoundProfileCondition;
+export type ScopedFilterCondition = {
+  field: string;
+  value: FilterGroup;
+  comparison?: 'eq' | 'ne';
+};
+export type FilterCondition =
+  | ScalarFilterCondition
+  | SoundProfileCondition
+  | ScopedFilterCondition;
 export type FilterGroup = {
   operator: 'and' | 'or';
   items: (FilterCondition | FilterGroup)[];
+  fieldset?: string;
+  excluded?: boolean;
 };
 
 export type FilterOption = {
@@ -49,13 +59,22 @@ export type FilterField = {
     | 'number'
     | 'integer'
     | 'enum'
+    | 'enumSet'
     | 'boolean'
     | 'soundProfile';
   values?: readonly { id: FilterValue; name: string }[];
   equalityOnly?: boolean;
   pickerLabel?: string;
   showIds?: boolean;
-  quick?: boolean;
+  fixedChoices?: boolean;
+  searchableChoices?: boolean;
+  matchLabels?: {
+    positive: string;
+    negative: string;
+    positiveDescription?: string;
+    negativeDescription?: string;
+  };
+  comparisonDescriptions?: Partial<Record<FilterComparison, string>>;
   Options: ComponentType<FilterOptionsProps>;
 };
 
@@ -63,6 +82,44 @@ export type FilterCategory = {
   key: string;
   label: string;
   items: readonly (FilterCategory | FilterField)[];
+  fieldset: string;
+};
+
+export type FilterScope = {
+  context: string;
+  matchLabels: NonNullable<FilterField['matchLabels']>;
+};
+export type FilterFieldset = {
+  label: string;
+  matchLabels: NonNullable<FilterField['matchLabels']>;
+  fields: readonly FilterField[];
+  parts?: readonly string[];
+};
+export type FilterContext = {
+  label: string;
+  fields: readonly FilterField[];
+  categories?: readonly (FilterCategory | FilterField)[];
+  scopes: Readonly<Record<string, FilterScope>>;
+  fieldsets: Readonly<Record<string, FilterFieldset>>;
+};
+export type FilterContexts = Readonly<Record<string, FilterContext>>;
+
+export type FilterTreeConfig = {
+  root: FilterContext;
+  contexts: FilterContexts;
+  matching: FilterMatchConfiguration;
+  defaults?: readonly { field: string; identity?: string }[];
+};
+
+export type FilterMatchOption<T extends string = string> = {
+  value: T;
+  label: string;
+  description: string;
+  negated?: boolean;
+};
+export type FilterMatchConfiguration = {
+  choices: readonly FilterMatchOption<'eq' | 'and' | 'ne'>[];
+  comparisons: readonly FilterMatchOption<FilterComparison>[];
 };
 
 export type DirectorySearchParams = PageParams & {

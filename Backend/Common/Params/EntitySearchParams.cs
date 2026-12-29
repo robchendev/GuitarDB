@@ -35,13 +35,8 @@ public abstract class DirectorySearchParams<TEntity> : EntityDirectoryParams, IV
     if (Filters is not { } group)
       yield break;
 
-    foreach (var condition in group.Conditions())
-    {
-      if (!FilterFields.TryGetValue(condition.Field, out var rule))
-        yield return new ValidationResult($"'{condition.Field}' is not a filter for {DirectoryName}.", [nameof(Filters)]);
-      else if (!rule.IsValid(condition))
-        yield return new ValidationResult($"Invalid value for the '{condition.Field}' filter.", [nameof(Filters)]);
-    }
+    if (!FilterContext.For(typeof(TEntity)).IsValid(group))
+      yield return new ValidationResult($"Invalid filter tree for {DirectoryName}.", [nameof(Filters)]);
   }
 }
 

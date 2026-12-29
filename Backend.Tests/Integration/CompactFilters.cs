@@ -13,10 +13,17 @@ internal static class CompactFilters
 
   private static int Id(string section, string key) => Configuration.GetProperty(section).GetProperty(key).GetInt32();
 
+  private static int FieldsetId(string key)
+    => Configuration.GetProperty("fieldsets").TryGetProperty(key, out var id)
+      ? id.GetInt32() : Id("categories", key);
+
   private static string Node(JsonElement node)
   {
     if (node.TryGetProperty("operator", out var operation))
-      return Integer(Id("groups", operation.GetString()!)) + Integer(node.GetProperty("items").GetArrayLength())
+      return (node.TryGetProperty("fieldset", out var fieldset)
+        ? Integer(Id("groupMarkers", node.TryGetProperty("excluded", out var excluded) && excluded.GetBoolean()
+          ? "excludedFieldset" : "fieldset")) + Integer(FieldsetId(fieldset.GetString()!)) : "")
+        + Integer(Id("groups", operation.GetString()!)) + Integer(node.GetProperty("items").GetArrayLength())
         + string.Concat(node.GetProperty("items").EnumerateArray().Select(Node));
     var field = node.GetProperty("field").GetString()!;
     var value = node.GetProperty("value");
@@ -30,6 +37,11 @@ internal static class CompactFilters
         payload += Integer(Id("traits", trait.GetProperty("trait").GetString()!))
           + Integer((long)(trait.GetProperty("lower").GetDecimal() * 1000))
           + Integer((long)(trait.GetProperty("upper").GetDecimal() * 1000));
+    }
+    else if (value.ValueKind == JsonValueKind.Object)
+    {
+      type = "scope";
+      payload = Node(value);
     }
     else if (value.ValueKind is JsonValueKind.True or JsonValueKind.False)
     {
