@@ -11,6 +11,7 @@
 .group {
   --operator-width: 4.5rem;
   --branch-arm: 12px;
+  --criterion-arm: var(--branch-arm);
   --branch-gap: 6px;
   --branch-line: var(--control-border, var(--color-panel));
 
@@ -93,7 +94,21 @@
 }
 
 .inlineGroup {
-  column-gap: 0;
+  column-gap: calc(var(--branch-arm) / 2);
+
+  > .groupHeader::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 100%;
+    inset-block-start: calc(var(--filter-height) / 2);
+    inline-size: calc(var(--branch-arm) / 2);
+    border-block-start: 1px solid var(--branch-line);
+    pointer-events: none;
+  }
+
+  > .inlineCriteria {
+    --criterion-arm: calc(var(--branch-arm) / 2);
+  }
 }
 
 .inlineCriteria {
@@ -124,7 +139,7 @@
   &::before {
     content: "";
     flex: none;
-    inline-size: var(--branch-arm);
+    inline-size: var(--criterion-arm);
     margin-block-start: calc(var(--filter-height) / 2);
     border-block-start: 1px solid var(--branch-line);
     pointer-events: none;
@@ -142,6 +157,10 @@
 
 .trailingAdd {
   flex: none;
+
+  &::before {
+    inline-size: var(--branch-arm);
+  }
 
   > button + button {
     margin-inline-start: var(--filter-column-gap);
@@ -472,6 +491,8 @@
 
     > .branches,
     > .inlineCriteria {
+      --criterion-arm: var(--branch-arm);
+
       margin-inline-start: var(--branch-arm);
     }
 
@@ -501,6 +522,8 @@
 
   .branches,
   .inlineCriteria {
+    --criterion-arm: var(--branch-arm);
+
     margin-inline-start: var(--branch-arm);
   }
 
