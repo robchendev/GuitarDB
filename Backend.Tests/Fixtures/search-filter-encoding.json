@@ -244,5 +244,28 @@
         }
       ]
     }
+  },
+  {
+    "encoded": "017N703",
+    "tree": {
+      "operator": "and",
+      "items": [{ "field": "tagId", "value": 3, "choiceOperator": "and" }]
+    }
+  },
+  {
+    "encoded": "017N713",
+    "tree": {
+      "operator": "and",
+      "items": [{ "field": "tagId", "value": 3, "choiceOperator": "or" }]
+    }
+  },
+  {
+    "encoded": "0111703",
+    "tree": {
+      "operator": "and",
+      "items": [
+        { "operator": "or", "items": [{ "field": "tagId", "value": 3 }] }
+      ]
+    }
   }
 ]

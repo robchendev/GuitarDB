@@ -19,9 +19,11 @@ internal sealed record FilterRule(Func<JsonElement, object?> ReadValue, string? 
   public bool EqualityOnly { get; init; }
 
   public bool IsValid(FilterCondition condition)
-    => EqualityOnly ? condition.Comparison == "eq" && ReadValue(condition.Value) is not null
+    => (condition.ChoiceOperator is null || condition.Field == "tagId" && condition.Comparison == "eq"
+        && condition.ChoiceOperator is FilterOperator.And or FilterOperator.Or)
+      && (EqualityOnly ? condition.Comparison == "eq" && ReadValue(condition.Value) is not null
       : (condition.Comparison is "eq" or "ne" || Numeric && condition.Comparison is "gt" or "gte" or "lt" or "lte")
-        && ReadValue(condition.Value) is not null;
+        && ReadValue(condition.Value) is not null);
 }
 
 internal static class FilterTreeQuery

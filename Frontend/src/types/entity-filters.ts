@@ -9,6 +9,7 @@ export type ScalarFilterCondition = {
   field: string;
   value: FilterValue;
   comparison?: FilterComparison;
+  choiceOperator?: 'and' | 'or';
 };
 export type ScopedFilterCondition = {
   field: string;

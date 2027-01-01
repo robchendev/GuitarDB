@@ -56,6 +56,9 @@ export function readFixedChoices(
       !('field' in condition) ||
       condition.field !== definition.key ||
       typeof condition.value === 'object' ||
+      ('operator' in item &&
+        'choiceOperator' in condition &&
+        condition.choiceOperator !== undefined) ||
       ('comparison' in condition ? (condition.comparison ?? 'eq') : 'eq') !==
         comparison
     )
@@ -70,7 +73,9 @@ export function readFixedChoices(
           operator:
             'operator' in item
               ? item.operator
-              : (definition.choiceOperator ?? 'or'),
+              : (('choiceOperator' in item ? item.choiceOperator : undefined) ??
+                definition.choiceOperator ??
+                'or'),
         }
       : {}),
   };
@@ -87,14 +92,15 @@ export function fixedChoiceCondition(
   }));
   const first = items[0];
   if (!first) return null;
+  const choiceOperator = supportsAllChoices(definition)
+    ? (operator ?? definition.choiceOperator)
+    : undefined;
   return items.length === 1
-    ? first
+    ? !excluded && choiceOperator
+      ? { ...first, choiceOperator }
+      : first
     : {
-        operator: excluded
-          ? 'and'
-          : supportsAllChoices(definition)
-            ? (operator ?? definition.choiceOperator ?? 'or')
-            : 'or',
+        operator: excluded ? 'and' : (choiceOperator ?? 'or'),
         items,
       };
 }

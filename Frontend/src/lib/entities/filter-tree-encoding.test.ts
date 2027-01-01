@@ -101,6 +101,11 @@ describe('compact search filters', () => {
       '018w1--',
       '018w1_M',
       '0120?',
+      '017N723',
+      '017N70',
+      '017N710',
+      '017N813',
+      '012N713',
       '01' + '-'.repeat(maxFilterLength),
     ])
       expect(() => decodeFilterTree(payload, limits)).toThrow(
@@ -109,5 +114,12 @@ describe('compact search filters', () => {
     expect(() => decodeFilterTree('010101010100', limits)).toThrow(
       FilterEncodingError,
     );
+    for (const value of [false, '3', 0, 1.5, 2_147_483_648]) {
+      const invalid: FilterGroup = {
+        operator: 'and',
+        items: [{ field: 'tagId', value, choiceOperator: 'or' }],
+      };
+      expect(() => encodeFilterTree(invalid)).toThrow(FilterEncodingError);
+    }
   });
 });

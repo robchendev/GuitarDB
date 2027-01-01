@@ -120,6 +120,11 @@ public sealed class FilterTreeEncodingTests
   [InlineData("018w1_M")]
   [InlineData("0120?")]
   [InlineData("010101010100")]
+  [InlineData("017N723")]
+  [InlineData("017N70")]
+  [InlineData("017N710")]
+  [InlineData("017N813")]
+  [InlineData("012N713")]
   public void Malformed_compact_filters_do_not_produce_a_query_tree(string encoded)
     => Assert.False(FilterGroup.TryParse(encoded, CultureInfo.InvariantCulture, out _));
 
@@ -142,6 +147,12 @@ public sealed class FilterTreeEncodingTests
     {
       @operator = group.Operator == FilterOperator.And ? "and" : "or",
       items = group.Items.Select(Explicit).ToArray()
+    },
+    FilterCondition condition when condition.ChoiceOperator is { } choiceOperator => new
+    {
+      field = condition.Field,
+      value = condition.Value,
+      choiceOperator = choiceOperator == FilterOperator.And ? "and" : "or"
     },
     FilterCondition condition when condition.Comparison == "eq" => new { field = condition.Field, value = condition.Value },
     FilterCondition condition => new { field = condition.Field, value = condition.Value, comparison = condition.Comparison },

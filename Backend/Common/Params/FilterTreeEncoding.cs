@@ -144,6 +144,15 @@ internal static class FilterTreeEncoding
         var header = Integer();
         if (!Comparisons.TryGetValue((int)(header % ComparisonCodeRadix), out var comparison)) throw new FormatException();
         var type = header / ComparisonCodeRadix;
+        if (type == Config.ValueTypes["choice"])
+        {
+          if (field != "tagId" || comparison != "eq") throw new FormatException();
+          var choiceOperator = Operation(Integer());
+          var choiceId = Integer(int.MaxValue);
+          if (choiceId == 0) throw new FormatException();
+          nodes.Add(new FilterCondition(field, JsonSerializer.SerializeToElement(choiceId), comparison, choiceOperator));
+          continue;
+        }
         if (type == Config.ValueTypes["scope"])
         {
           if (comparison is not ("eq" or "ne")) throw new FormatException();

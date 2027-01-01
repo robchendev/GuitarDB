@@ -21,6 +21,7 @@ const conditionSchema = z.strictObject({
   field: z.string().min(1),
   value: z.union([z.number(), z.string(), z.boolean()]),
   comparison: z.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte']).optional(),
+  choiceOperator: z.enum(['and', 'or']).optional(),
 });
 const groupSchema = z.strictObject({
   operator: z.enum(['and', 'or']),
@@ -131,7 +132,7 @@ function readGroup(
       continue;
     }
 
-    const { field, value, comparison } = condition.data;
+    const { field, value, comparison, choiceOperator } = condition.data;
     const definition = fields.get(field);
     if (!definition)
       return { error: `'${field}' is not a filter for ${directory}.` };
@@ -140,6 +141,8 @@ function readGroup(
       error: filterValueError(definition),
     };
     if (definition.valueType === 'soundProfile') return invalid;
+    if (choiceOperator && (!definition.choiceOperator || operation !== 'eq'))
+      return invalid;
     if (
       !(
         definition.fixedChoices &&
@@ -149,7 +152,12 @@ function readGroup(
       !filterComparisons(definition).some(([key]) => key === operation)
     )
       return invalid;
-    const item = { field, value, ...(comparison ? { comparison } : {}) };
+    const item = {
+      field,
+      value,
+      ...(comparison ? { comparison } : {}),
+      ...(choiceOperator ? { choiceOperator } : {}),
+    };
     if (
       definition.valueType === 'number' ||
       definition.valueType === 'integer'
