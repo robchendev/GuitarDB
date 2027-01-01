@@ -14,7 +14,7 @@ Check available `_plan-*.md` files in `~/git/plans` before related work. Keep th
 
 ## Ticket ownership
 
-Run /start-issue-work
+Run skill /start-issue-work
 
 ## Agent skills
 
