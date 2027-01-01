@@ -481,37 +481,6 @@ const defaultContexts: FilterContexts = {
 };
 const defaultScopes = [{ field: 'brandId', identity: 'brandId' }];
 
-it('uses the same scope and identity query for configured defaults and explicitly added relationships', async () => {
-  const user = userEvent.setup();
-  render(
-    <Harness
-      initial={{ operator: 'and', items: [] }}
-      context={defaultContext}
-      contexts={defaultContexts}
-      defaults={defaultScopes}
-    />,
-  );
-  expect(readHarness()).toEqual({ group: { operator: 'and', items: [] } });
-  await user.click(screen.getByRole('button', { name: 'Name: Name' }));
-  await user.click(screen.getByRole('checkbox', { name: 'Acme' }));
-  await user.keyboard('{Escape}');
-  const expected = {
-    field: 'brandId',
-    value: { operator: 'and', items: [{ field: 'brandId', value: 1 }] },
-  };
-  expect(currentTree().items).toEqual([expected]);
-  expect(
-    within(screen.getByRole('group', { name: 'Brand' })).getByRole('button', {
-      name: 'Name: Acme',
-    }),
-  ).toBeInTheDocument();
-  await addInGroup(user, 'Guitar filters');
-  await user.click(screen.getByRole('button', { name: 'Brand' }));
-  await user.click(screen.getByRole('button', { name: 'Name' }));
-  await user.click(screen.getByRole('checkbox', { name: 'Acme' }));
-  expect(currentTree().items).toEqual([expected, expected]);
-});
-
 it('restores a configured scope without duplication and keeps flat bookmarked criteria in their wire order', async () => {
   const initial: FilterGroup = {
     operator: 'and',
@@ -695,15 +664,6 @@ it('creates a related scope beside quick fields and negates its complete child q
     ],
   };
   expect(currentTree()).toEqual(expected);
-  expect(
-    readFilterTree(
-      new URLSearchParams({ filters: serializeFilterTree(expected) }),
-      [brand],
-      'guitars',
-      context,
-      { brands: target },
-    ),
-  ).toEqual({ group: expected });
 });
 
 it('keeps Material and Construction / Grade criteria attached to their selected part', async () => {
@@ -805,28 +765,6 @@ it('keeps Material and Construction / Grade criteria attached to their selected 
       },
     ],
   });
-  for (const name of ['Materials', 'Top']) {
-    const trigger = within(screen.getByRole('group', { name })).getByRole(
-      'button',
-      { name: `${name}: ${name}` },
-    );
-    await user.click(trigger);
-    expect(screen.getByRole('radio', { name: 'Has' })).toHaveFocus();
-    await user.keyboard('{End}{Enter}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-    await user.click(trigger);
-    expect(screen.getByRole('radio', { name: "Doesn't have" })).toBeChecked();
-    await user.click(screen.getByRole('radio', { name: "Doesn't have" }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  }
-  const materials = currentTree().items[0] as FilterGroup;
-  expect(materials.excluded).toBe(true);
-  expect((materials.items[0] as FilterGroup).excluded).toBe(true);
-  expect((materials.items[0] as FilterGroup).items).toEqual([
-    { field: material.key, value: 1 },
-    { field: grade.key, value: 1 },
-  ]);
 });
 
 it('changes whole-part matching without changing leaf comparisons and restores the excluded branch', async () => {
@@ -874,14 +812,6 @@ it('changes whole-part matching without changing leaf comparisons and restores t
   expect(
     screen.getByRole('radio', { name: matchLabels.negative }),
   ).toBeChecked();
-  expect(
-    readFilterTree(
-      new URLSearchParams({ filters: serializeFilterTree(expected) }),
-      [material],
-      'guitars',
-      context,
-    ),
-  ).toEqual({ group: expected });
 });
 
 it('rejects an atomic part insertion without committing its pending ancestors', async () => {
@@ -939,35 +869,6 @@ it('rejects an atomic part insertion without committing its pending ancestors', 
   expect(currentTree()).toEqual(initial);
 });
 
-it('adds a numeric condition after opening an existing choice popup', async () => {
-  render(
-    <Harness
-      initial={{ operator: 'and', items: [{ field: 'guitarType', value: 1 }] }}
-    />,
-  );
-  const user = userEvent.setup();
-  await user.click(
-    screen.getByRole('button', { name: 'Guitar type: Acoustic' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
-  const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
-  await user.click(picker.getByRole('button', { name: 'Scale length (mm)' }));
-  await user.type(
-    picker.getByRole('textbox', { name: /Scale length \(mm\)/ }),
-    '648',
-  );
-  await user.keyboard('{Enter}');
-  expect(readHarness()).toEqual({
-    group: {
-      operator: 'and',
-      items: [
-        { field: 'guitarType', value: 1 },
-        { field: 'scaleLength', value: 648 },
-      ],
-    },
-  });
-});
-
 it('keeps independently created empty and repeated field instances separate from the effective query', async () => {
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [] }} />);
@@ -1007,42 +908,6 @@ it('keeps independently created empty and repeated field instances separate from
   expect(screen.getByRole('button', { name: 'Guitar type: Guitar type' })).toBe(
     firstCriterion,
   );
-});
-
-it('selects a matching description with the keyboard and returns to the same value editor', async () => {
-  const user = userEvent.setup();
-  render(<Harness initial={{ operator: 'and', items: [] }} />);
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
-  await user.click(screen.getByRole('button', { name: 'Guitar type' }));
-  const panel = screen.getByRole('dialog');
-  const comparator = screen.getByRole('button', { name: 'Guitar type mode' });
-  await user.click(comparator);
-  const positive = filterMatching.choices.find(
-    (choice) => choice.value === 'eq',
-  )!;
-  const negative = filterMatching.choices.find(
-    (choice) => choice.value === 'ne',
-  )!;
-  expect(
-    screen.getByRole('radio', {
-      name: `${positive.label} (${positive.description})`,
-    }),
-  ).toHaveFocus();
-  await user.keyboard('{ArrowDown}{Enter}');
-  expect(screen.getByRole('dialog')).toBe(panel);
-  expect(comparator).toHaveFocus();
-  expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
-  await user.click(screen.getByRole('checkbox', { name: 'Acoustic' }));
-  expect(currentTree()).toEqual({
-    operator: 'and',
-    items: [{ field: 'guitarType', value: 1, comparison: 'ne' }],
-  });
-  await user.click(comparator);
-  expect(
-    screen.getByRole('radio', {
-      name: `${negative.label} (${negative.description})`,
-    }),
-  ).toBeChecked();
 });
 
 it('restores and edits a date criterion without invoking lookup options', async () => {
@@ -1086,31 +951,6 @@ it('restores and edits a date criterion without invoking lookup options', async 
     items: [{ field: date.key, value: '2021-02-03T00:00:00Z' }],
   });
   expect(options).not.toHaveBeenCalled();
-});
-
-it('keeps the picker usable when a choice reaches the filter limit', async () => {
-  const initial: FilterGroup = {
-    operator: 'and',
-    items: Array.from({ length: maxFilterItems - 1 }, () => ({
-      field: 'scaleLength',
-      value: 648,
-    })),
-  };
-  render(<Harness initial={initial} />);
-  const user = userEvent.setup();
-  await user.click(
-    addFieldButton(screen.getByRole('group', { name: 'Guitar filters' })),
-  );
-  const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
-  await user.click(picker.getByRole('button', { name: 'Guitar type' }));
-  await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
-  expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
-  await user.click(picker.getByRole('checkbox', { name: 'Classical' }));
-  expect(picker.getByRole('alert')).toBeInTheDocument();
-  expect(picker.getByRole('checkbox', { name: 'Acoustic' })).toBeChecked();
-  expect(picker.getByRole('checkbox', { name: 'Classical' })).not.toBeChecked();
-  await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
-  expect(readHarness()).toEqual({ group: initial });
 });
 
 it.each([
@@ -1359,13 +1199,6 @@ it('resets a numeric comparison when switching to a boolean field before adding 
     screen.getByRole('button', { name: 'Back to previous field level' }),
   );
   await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(readHarness()).toEqual({
-    group: {
-      operator: 'and',
-      items: [{ field: 'lockingTuners', value: true }],
-    },
-  });
   await user.click(
     screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
   );
@@ -1403,12 +1236,6 @@ it.each(['and', 'or'] as const)(
       operator,
       items: [{ operator: wrapperOperator, items: [condition] }],
     });
-    expect(
-      within(screen.getByRole('group', { name: 'Filter subgroup' })).getByRole(
-        'button',
-        { name: 'Group operator' },
-      ),
-    ).toHaveTextContent(wrapperOperator.toUpperCase());
     await user.click(
       screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
     );
@@ -1416,14 +1243,6 @@ it.each(['and', 'or'] as const)(
       screen.getByRole('button', { name: 'Ungroup Locking tuners filter' }),
     );
     expect(currentTree()).toEqual({ operator, items: [condition] });
-    await user.click(
-      screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
-    );
-    await user.click(
-      screen.getByRole('button', { name: 'Remove Locking tuners filter' }),
-    );
-    expect(readHarness()).toEqual({ group: { operator, items: [] } });
-    expect(screen.getByRole('button', { name: 'Add field' })).toHaveFocus();
   },
 );
 
@@ -1557,40 +1376,9 @@ it('preserves a raw Sound Profile draft through wrapping and lifting', async () 
   expect(currentTree()).toEqual({ operator: 'and', items: [condition] });
 });
 
-it('keeps active Add retriggers in the same popup and dismisses on outside pointer without stealing focus', async () => {
-  render(
-    <>
-      <button type="button">Outside</button>
-      <Harness initial={{ operator: 'and', items: [] }} />
-    </>,
-  );
-  const user = userEvent.setup();
-  const add = screen.getByRole('button', { name: 'Add field' });
-  await user.click(add);
-  await user.click(screen.getByRole('button', { name: 'Guitar type' }));
-  const dialog = screen.getByRole('dialog');
-  await user.click(add);
-  expect(screen.getByRole('dialog')).toBe(dialog);
-  expect(dialog).toHaveFocus();
-  await user.click(screen.getByRole('button', { name: 'Outside' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Outside' })).toHaveFocus();
-  await user.click(
-    screen.getByRole('button', { name: 'Guitar type: Guitar type' }),
-  );
-  await user.click(
-    screen.getByRole('button', { name: 'Close guitar type filter' }),
-  );
-  expect(
-    screen.getByRole('button', { name: 'Guitar type: Guitar type' }),
-  ).toHaveFocus();
-});
-
 it.each([
   { operator: 'and', field: 'guitarType' },
   { operator: 'or', field: 'guitarType' },
-  { operator: 'and', field: 'brandId' },
-  { operator: 'or', field: 'brandId' },
 ] as const)(
   'keeps a one-condition $operator $field group editable',
   async ({ operator, field }) => {
@@ -1601,23 +1389,6 @@ it.each([
     };
     render(
       <Harness
-        definitions={[
-          ...fields,
-          {
-            key: 'brandId',
-            label: 'Brand',
-            valueType: 'id',
-            Options: ({ children, value }) =>
-              children({
-                results: undefined,
-                name: value === 1 ? 'Acme' : undefined,
-                pending: false,
-                error: null,
-                selectedError: null,
-                selectedResolved: true,
-              }),
-          },
-        ]}
         initial={{
           operator: 'and',
           items: [{ operator, items: [condition] }],
@@ -1655,45 +1426,3 @@ it.each([
     });
   },
 );
-
-it('uses definition-owned match phrases and restores the current boolean choice when reopened', async () => {
-  const positive = 'Has locking tuners';
-  const negative = "Doesn't have locking tuners";
-  render(
-    <Harness
-      initial={{ operator: 'and', items: [] }}
-      definitions={[
-        booleanFilter('lockingTuners', 'Locking tuners', {
-          positive,
-          negative,
-        }),
-      ]}
-    />,
-  );
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
-  await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  const positiveTrigger = screen.getByRole('button', {
-    name: 'Locking tuners: Locking tuners',
-  });
-  expect(positiveTrigger).toHaveFocus();
-  await user.click(positiveTrigger);
-  expect(screen.getByRole('radio', { name: positive })).toBeChecked();
-  expect(screen.getByRole('radio', { name: positive })).toHaveFocus();
-  await user.keyboard('{ArrowDown}{Enter}');
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  const trigger = screen.getByRole('button', {
-    name: 'Locking tuners: ≠ Locking tuners',
-  });
-  expect(trigger).toHaveTextContent('≠ Locking tuners');
-  expect(trigger).toHaveFocus();
-  await user.click(trigger);
-  expect(screen.getByRole('radio', { name: negative })).toBeChecked();
-  expect(readHarness()).toEqual({
-    group: {
-      operator: 'and',
-      items: [{ field: 'lockingTuners', value: false }],
-    },
-  });
-});

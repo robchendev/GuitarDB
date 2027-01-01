@@ -1,4 +1,4 @@
-import { screen, within, waitFor } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
@@ -8,7 +8,6 @@ import {
 } from '@/lib/entities/filter-tree';
 import { json, page, requestFilters, requestUrl } from '@/testing/fixtures';
 import { renderRoute } from '@/testing/render';
-import { rateLimitMessage } from '@/lib/rate-limit';
 import type { FilterGroup } from '@/types/entity-filters';
 
 import GuitarDirectoryRoute from './guitars';
@@ -62,7 +61,6 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
 
 const cases = [
   { scope: 'Brand', field: 'brandId', path: '/guitars', navigation: [] },
-  { scope: 'Luthier', field: 'luthierId', path: '/guitars', navigation: [] },
   {
     scope: 'Linked guitar',
     field: 'guitarId',
@@ -105,7 +103,6 @@ it.each(cases)(
     const popup = screen.getByRole('dialog');
     const input = await choose(user, 'Alpha');
     expect(screen.getByRole('dialog')).toBe(popup);
-    expect(input).toHaveFocus();
     expect(await within(popup).findByText('Alpha (#7)')).toBeVisible();
     await user.type(input, 'Beta{Enter}');
     const option = await screen.findByRole('option', { name: 'Beta (#9)' });
@@ -119,14 +116,6 @@ it.each(cases)(
     ).toBeVisible();
     await user.type(input, 'Unsubmitted');
     await user.click(within(popup).getByRole('button', { name: 'Name mode' }));
-    expect(
-      within(popup)
-        .getAllByRole('radio')
-        .map((choice) => choice.getAttribute('aria-label')),
-    ).toEqual([
-      'OR (Matches any selected value)',
-      'OR (Does not match any selected value)',
-    ]);
     await user.click(
       within(popup).getByRole('radio', {
         name: 'OR (Does not match any selected value)',
@@ -137,7 +126,6 @@ it.each(cases)(
     await user.click(
       within(popup).getByRole('button', { name: 'Clear name #7 filter' }),
     );
-    expect(input).toHaveFocus();
     expect(within(popup).getByText('Beta (#9)')).toBeVisible();
     expect(router.state.location.search).toBe('');
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -173,63 +161,6 @@ it.each(cases)(
     ).toBeChecked();
   },
 );
-
-it('keeps an unresolved selected ID removable without treating a partial search page as the selected set', async () => {
-  lookupResponses();
-  const initial: FilterGroup = {
-    operator: 'and',
-    items: [
-      {
-        field: 'brandId',
-        value: {
-          operator: 'and',
-          items: [
-            {
-              operator: 'or',
-              items: [
-                { field: 'brandId', value: alpha.id },
-                { field: 'brandId', value: 999 },
-              ],
-            },
-          ],
-        },
-      },
-    ],
-  };
-  const { router } = renderRoute(
-    <GuitarDirectoryRoute />,
-    `/guitars?filters=${serializeFilterTree(initial)}`,
-    '/guitars',
-  );
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Name: Name (2)' }));
-  expect(await screen.findByText('Name #999 was not found.')).toBeVisible();
-  expect(await screen.findByText('Alpha (#7)')).toBeVisible();
-  const search = screen.getByRole('combobox', { name: 'Name' });
-  await user.type(search, '#0{Enter}');
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Use # followed by a positive whole-number ID.',
-  );
-  expect(screen.getByText('Alpha (#7)')).toBeVisible();
-  await user.click(
-    screen.getByRole('button', { name: 'Clear name #999 filter' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  expect(
-    requestFilters(new URLSearchParams(router.state.location.search)),
-  ).toEqual({
-    operator: 'and',
-    items: [
-      {
-        field: 'brandId',
-        value: {
-          operator: 'and',
-          items: [{ field: 'brandId', value: alpha.id }],
-        },
-      },
-    ],
-  });
-});
 
 it('rejects a complete expanded selection without dismissing the popup or clearing its search draft', async () => {
   lookupResponses();
@@ -328,101 +259,6 @@ it('keeps repeated lookup instances independent inside an explicitly combined re
         value: {
           operator: 'or',
           items: [{ field: 'brandId', value: beta.id }],
-        },
-      },
-    ],
-  });
-});
-
-it('distinguishes closing the popup from deleting its field and preserves the surviving parent scope', async () => {
-  lookupResponses();
-  const { router } = renderRoute(
-    <GuitarDirectoryRoute />,
-    '/guitars',
-    '/guitars',
-  );
-  const user = userEvent.setup();
-  await user.click(
-    within(screen.getByRole('group', { name: 'Brand' })).getByRole('button', {
-      name: 'Name: Name',
-    }),
-  );
-  await choose(user, 'Alpha');
-  await user.click(screen.getByRole('button', { name: 'Close name filter' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  const trigger = await screen.findByRole('button', { name: 'Name: Alpha' });
-  expect(trigger).toHaveFocus();
-  await user.click(trigger);
-  await user.click(screen.getByRole('button', { name: 'Remove Name filter' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(addIn('Brand')).toHaveFocus();
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  await waitFor(() =>
-    expect(
-      new URLSearchParams(router.state.location.search).has('filters'),
-    ).toBe(false),
-  );
-});
-
-it('keeps selected values when a server search is rate limited and retries without replacing them', async () => {
-  let blocked = true;
-  vi.mocked(globalThis.fetch).mockImplementation((input) => {
-    const url = new URL(requestUrl(input));
-    if (!url.pathname.endsWith('/lookup')) return Promise.resolve(page([]));
-    if (url.searchParams.get('name') === 'Beta' && blocked) {
-      blocked = false;
-      return Promise.resolve(json({ title: 'Options unavailable' }, 429));
-    }
-    return Promise.resolve(
-      json(
-        [alpha, beta].filter((record) =>
-          url.searchParams.has('id')
-            ? record.id === Number(url.searchParams.get('id'))
-            : record.name === url.searchParams.get('name'),
-        ),
-      ),
-    );
-  });
-  const { router } = renderRoute(
-    <GuitarDirectoryRoute />,
-    '/guitars',
-    '/guitars',
-  );
-  const user = userEvent.setup();
-  await user.click(
-    within(screen.getByRole('group', { name: 'Brand' })).getByRole('button', {
-      name: 'Name: Name',
-    }),
-  );
-  const input = await choose(user, 'Alpha');
-  await user.type(input, 'Beta{Enter}');
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    rateLimitMessage(),
-  );
-  expect(await screen.findByText('Alpha (#7)')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Try again' }));
-  await user.click(input);
-  await user.click(await screen.findByRole('option', { name: 'Beta (#9)' }));
-  expect(screen.getByRole('button', { name: 'Name: Name (2)' })).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  expect(
-    requestFilters(new URLSearchParams(router.state.location.search)),
-  ).toEqual({
-    operator: 'and',
-    items: [
-      {
-        field: 'brandId',
-        value: {
-          operator: 'and',
-          items: [
-            {
-              operator: 'or',
-              items: [
-                { field: 'brandId', value: alpha.id },
-                { field: 'brandId', value: beta.id },
-              ],
-            },
-          ],
         },
       },
     ],

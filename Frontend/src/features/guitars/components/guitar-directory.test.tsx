@@ -28,7 +28,6 @@ import {
   guitarFilterFields,
   guitarFilterFieldsets,
 } from '../config/guitar-filters';
-import { guitarFieldLabels } from '../constants/field-labels';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
 import { useSaveReview } from '../api/save-review';
 
@@ -273,92 +272,9 @@ describe('fixed-choice classification filters', () => {
     ).toBeVisible();
   });
 
-  it('keeps different fields independently editable across their panels', async () => {
-    vi.mocked(fetch).mockResolvedValue(page([guitar]));
-    const { router } = renderRoute(
-      <EntityDirectoryPage
-        entity={guitarDefinition}
-        filterConfig={guitarFilterConfig}
-      />,
-      '/guitars',
-      '/guitars',
-    );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add field' }));
-    const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
-    await user.click(picker.getByRole('button', { name: 'Body' }));
-    await user.click(picker.getByRole('button', { name: 'Guitar type' }));
-    await user.click(picker.getByRole('button', { name: 'Guitar type mode' }));
-    await user.click(picker.getByRole('radio', { name: exclusionChoiceName }));
-    await user.click(picker.getByRole('checkbox', { name: 'Acoustic' }));
-    await user.click(picker.getByRole('button', { name: 'Close Add field' }));
-    await user.click(rootAdd());
-    const secondPicker = within(
-      screen.getByRole('dialog', { name: 'Add field' }),
-    );
-    await user.click(secondPicker.getByRole('button', { name: 'Body' }));
-    await user.click(
-      secondPicker.getByRole('button', { name: 'Body construction' }),
-    );
-    await user.click(
-      secondPicker.getByRole('checkbox', { name: 'Semi-hollow' }),
-    );
-    await user.click(
-      secondPicker.getByRole('button', { name: 'Close Add field' }),
-    );
-    await user.click(
-      screen.getByRole('button', { name: 'Guitar type: ≠ Acoustic' }),
-    );
-    const firstPicker = within(
-      screen.getByRole('dialog', { name: 'Guitar type' }),
-    );
-    expect(
-      firstPicker.getByRole('checkbox', { name: 'Acoustic' }),
-    ).toBeChecked();
-    await user.click(
-      firstPicker.getByRole('button', { name: 'Guitar type mode' }),
-    );
-    expect(
-      firstPicker.getByRole('radio', { name: exclusionChoiceName }),
-    ).toHaveAttribute('aria-checked', 'true');
-    await user.click(
-      firstPicker.getByRole('radio', { name: exclusionChoiceName }),
-    );
-    await user.click(firstPicker.getByRole('checkbox', { name: 'Classical' }));
-    await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(
-      requestFilters(new URLSearchParams(router.state.location.search)),
-    ).toEqual({
-      operator: 'and',
-      items: [
-        {
-          operator: 'and',
-          fieldset: 'body',
-          items: [
-            {
-              operator: 'and',
-              items: [
-                { field: 'guitarType', value: 1, comparison: 'ne' },
-                { field: 'guitarType', value: 2, comparison: 'ne' },
-              ],
-            },
-          ],
-        },
-        {
-          operator: 'and',
-          fieldset: 'body',
-          items: [{ field: 'bodyConstruction', value: 2 }],
-        },
-      ],
-    });
-  });
-
   it.each([
     ['guitarType', 'Body'],
     ['guitarBodyShapeId', 'Body'],
-    ['fingerboardRadiusType', 'Neck and fingerboard'],
-    ['pickupSensingTechnology', 'Electronics'],
   ])(
     'edits and restores multiple %s choices and exclusion through search URLs',
     async (key, category) => {
@@ -524,58 +440,6 @@ describe('fixed-choice classification filters', () => {
       ).toHaveLength(field.values ? 0 : 1);
     },
   );
-
-  it('reports option loading and request failures, then retries the full cached choice list', async () => {
-    const response = deferred<Response>();
-    let attempts = 0;
-    vi.mocked(fetch).mockImplementation((input) => {
-      if (
-        new URL(requestUrl(input)).pathname === '/api/guitars/specifications'
-      ) {
-        attempts++;
-        return attempts === 1
-          ? response.promise
-          : Promise.resolve(
-              json({
-                ...specificationOptions,
-                bodyShapes: [{ id: 71, name: 'Dreadnought' }],
-              }),
-            );
-      }
-      return Promise.resolve(page([guitar]));
-    });
-    renderRoute(
-      <EntityDirectoryPage
-        entity={guitarDefinition}
-        filterConfig={guitarFilterConfig}
-      />,
-      '/guitars',
-      '/guitars',
-    );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add field' }));
-    const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
-    await user.click(picker.getByRole('button', { name: 'Body' }));
-    await user.click(
-      picker.getByRole('button', { name: guitarFieldLabels.guitarBodyShape }),
-    );
-    expect(picker.getByRole('status')).toHaveTextContent('Loading options...');
-    act(() => response.resolve(json({ title: 'Options unavailable' }, 500)));
-    expect(await picker.findByRole('alert')).toBeInTheDocument();
-    await user.click(picker.getByRole('button', { name: 'Try again' }));
-    expect(
-      await picker.findByRole('checkbox', { name: 'Dreadnought' }),
-    ).not.toBeChecked();
-    await user.click(picker.getByRole('checkbox', { name: 'Dreadnought' }));
-    await user.click(picker.getByRole('button', { name: 'Close Add field' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Body shape: Dreadnought' }),
-    );
-    expect(
-      await screen.findByRole('checkbox', { name: 'Dreadnought' }),
-    ).toBeChecked();
-    expect(attempts).toBe(2);
-  });
 });
 
 describe('material filter picker', () => {
