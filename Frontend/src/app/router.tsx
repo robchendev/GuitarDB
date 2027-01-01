@@ -62,7 +62,12 @@ const routes = [
                 .default,
             }),
           },
-          { index: true, element: <>TODO</> },
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import('./routes/home')).default,
+            }),
+          },
           {
             path: 'tutorials',
             lazy: async () => ({

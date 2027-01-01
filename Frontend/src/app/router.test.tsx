@@ -219,13 +219,22 @@ it('opens guitars by maker and combines searchable maker filters without losing 
 
 it('home stays separate from guitars and titles follow real routes, history, auth and not-found pages', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
-  vi.mocked(fetch).mockResolvedValue(page([]));
+  vi.mocked(fetch).mockImplementation((input) => {
+    const path = new URL(requestUrl(input)).pathname;
+    if (path === '/api/home')
+      return Promise.resolve(
+        json({ recentChanges: [], recentReviews: [], recentDiscussions: [] }),
+      );
+    return Promise.resolve(page([]));
+  });
   render(
     <AppProvider>
       <AppRouter />
     </AppProvider>,
   );
-  expect(await screen.findByText('TODO')).toBeVisible();
+  expect(
+    await screen.findByRole('heading', { name: 'Welcome to GuitarDB' }),
+  ).toBeVisible();
   expect(window.location.pathname).toBe('/');
   await waitFor(() =>
     expect(document.title).toBe('The Guitar Database | GuitarDB'),
