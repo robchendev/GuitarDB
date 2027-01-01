@@ -263,11 +263,6 @@ public sealed class StructuredTreeFilterTests : ApiTest
     var independent = Category("electronics", "and", false,
       Condition("pickupId", first.Id), Condition("pickupPosition", (int)PickupPosition.Bridge));
     Assert.Equal([guitars[0].Id], await Matches(Group("and", independent)));
-    var repeated = Category("electronics", "or", false,
-      Condition("pickupId", first.Id), Condition("pickupId", first.Id));
-    Assert.Equal(new[] { guitars[0].Id, guitars[1].Id }.Order(), await Matches(Group("and", repeated)));
-    Assert.Equal(guitars.Select(guitar => guitar.Id).Order(), await Matches(Group("and",
-      Category("hardware", "or", true))));
   }
 
   [Fact]

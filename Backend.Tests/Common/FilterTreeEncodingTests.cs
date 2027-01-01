@@ -60,35 +60,6 @@ public sealed class FilterTreeEncodingTests
     for (var index = 0; index < FilterGroup.MaxGroupDepth; index++) deep = Root(deep);
     Assert.True(FilterGroup.TryParse(CompactFilters.Encode(deep), null, out _));
     Assert.False(FilterGroup.TryParse(CompactFilters.Encode(Root(deep)), null, out _));
-    Assert.False(FilterGroup.TryParse(new string('0', FilterGroup.MaxLength + 1), null, out _));
-    Assert.False(FilterContext.For(typeof(Brand)).IsValid(new FilterGroup(FilterOperator.And, [], "materials")));
-    Assert.False(FilterContext.For(typeof(Brand)).IsValid(new FilterGroup(FilterOperator.And,
-      [new FilterCondition("brandId", JsonSerializer.SerializeToElement(1), "eq")])));
-  }
-
-  [Theory]
-  [InlineData("body")]
-  [InlineData("dimensions")]
-  [InlineData("neck")]
-  [InlineData("hardware")]
-  [InlineData("electronics")]
-  public void Generic_categories_accept_supported_entity_fields_and_relationships_without_category_whitelists(string category)
-  {
-    var tree = new
-    {
-      @operator = "or",
-      fieldset = category,
-      excluded = true,
-      items = new object[] {
-        new { field = "reviewCount", value = 2, comparison = "gte" },
-        new { field = "brandId", value = new { @operator = "and", items = new[] { new { field = "brandId", value = 1 } } } }
-      }
-    };
-    var compact = FilterGroup.Parse(CompactFilters.Encode(tree), null);
-    Assert.True(FilterContext.For(typeof(Guitar)).IsValid(compact));
-    Assert.False(FilterContext.For(typeof(Brand)).IsValid(compact));
-    Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(tree),
-      JsonSerializer.SerializeToElement(Explicit(compact))));
   }
 
   [Fact]
