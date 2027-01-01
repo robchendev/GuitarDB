@@ -308,7 +308,9 @@ describe('fixed-choice classification filters', () => {
       requestFilters(new URLSearchParams(router.state.location.search)),
     ).toEqual(filters);
     await user.click(
-      screen.getByRole('button', { name: 'Clear body shape filter' }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Remove Body shape filter',
+      }),
     );
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(
@@ -513,7 +515,9 @@ describe('fixed-choice classification filters', () => {
         popup.getByRole('button', { name: `${field.label} mode` }),
       );
       await user.click(popup.getByRole('radio', { name: exclusionChoiceName }));
-      expect(trigger).toHaveTextContent(`≠ ${field.label} (2)`);
+      expect(
+        screen.getByRole('combobox', { name: `${field.label} matching` }),
+      ).toHaveValue('ne');
       await user.keyboard('{Escape}');
       expect(trigger).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -551,7 +555,7 @@ describe('fixed-choice classification filters', () => {
         restored.getByRole('radio', { name: exclusionChoiceName }),
       );
       await user.click(restored.getByRole('checkbox', { name: second.name }));
-      expect(trigger).toHaveTextContent(`≠ ${first.name}`);
+      expect(trigger).toHaveAccessibleName(`${field.label}: ≠ ${first.name}`);
       await user.click(restored.getByRole('checkbox', { name: first.name }));
       await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(

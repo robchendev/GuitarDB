@@ -195,7 +195,12 @@ it('opens guitars by maker and combines searchable maker filters without losing 
     }),
   ).toBe(true);
   await user.click(
-    within(luthierScope).getByRole('button', { name: 'Clear name filter' }),
+    within(luthierScope).getByRole('button', { name: `Name: ${luthier.name}` }),
+  );
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Remove Name filter',
+    }),
   );
   expect(
     within(luthierScope).getByRole('button', { name: 'Add field' }),

@@ -35,8 +35,8 @@ export const filterChoiceMatchLabels = {
 };
 
 export const filterGroupLabels: Record<FilterGroup['operator'], string> = {
-  and: 'And',
-  or: 'Or',
+  and: 'AND',
+  or: 'OR',
 };
 
 export const filterMatching = {

@@ -104,7 +104,7 @@ it('preserves nested tag filters when changing the like ranking', async () => {
   });
 });
 
-it('searches multiple tags with OR and rejects an unsupported negated tag URL', async () => {
+it('defaults tags to AND, restores a selected OR group and rejects negation', async () => {
   vi.mocked(fetch).mockImplementation((input) => {
     const url = new URL(requestUrl(input));
     if (url.pathname === '/api/tutorialtags')
@@ -116,7 +116,7 @@ it('searches multiple tags with OR and rejects an unsupported negated tag URL', 
       );
     return Promise.resolve(page([tutorialResponse]));
   });
-  const { router } = renderRoute(<TutorialsRoute />, '/tutorials');
+  const { router, unmount } = renderRoute(<TutorialsRoute />, '/tutorials');
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Tag: Tag' }));
   await user.click(
@@ -130,7 +130,7 @@ it('searches multiple tags with OR and rejects an unsupported negated tag URL', 
     operator: 'and',
     items: [
       {
-        operator: 'or',
+        operator: 'and',
         items: [
           { field: 'tagId', value: 3 },
           { field: 'tagId', value: 4 },
@@ -138,12 +138,41 @@ it('searches multiple tags with OR and rejects an unsupported negated tag URL', 
       },
     ],
   });
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Tag matching' }),
+    'eq',
+  );
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  const expected: FilterGroup = {
+    operator: 'and',
+    items: [
+      {
+        operator: 'or',
+        items: [
+          { field: 'tagId', value: 3 },
+          { field: 'tagId', value: 4 },
+        ],
+      },
+    ],
+  };
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual(expected);
+  const saved = `/tutorials${router.state.location.search}`;
+  unmount();
+  const restored = renderRoute(<TutorialsRoute />, saved);
+  expect(screen.getByRole('combobox', { name: 'Tag matching' })).toHaveValue(
+    'eq',
+  );
+  await user.click(await screen.findByRole('button', { name: 'Tag: Tag (2)' }));
+  expect(screen.getByRole('checkbox', { name: 'Fingerstyle' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Strumming' })).toBeChecked();
   const invalid: FilterGroup = {
     operator: 'and',
     items: [{ field: 'tagId', value: 3, comparison: 'ne' }],
   };
   await act(() =>
-    router.navigate(
+    restored.router.navigate(
       `/tutorials?${new URLSearchParams({ filters: serializeFilterTree(invalid) })}`,
     ),
   );

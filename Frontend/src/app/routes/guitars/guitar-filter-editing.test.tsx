@@ -494,7 +494,7 @@ it('preserves raw precision and intermediate input, rejects invalid Search expli
   });
 });
 
-it('uses separate interactive country and value controls and keeps their matching choice on the same predicate', async () => {
+it('changes country matching directly without opening its values and applies the same predicate', async () => {
   responses();
   const initial: FilterGroup = {
     operator: 'and',
@@ -509,13 +509,14 @@ it('uses separate interactive country and value controls and keeps their matchin
   expect(
     await screen.findByRole('button', { name: 'Made in: United States' }),
   ).toHaveTextContent('United States');
-  await user.click(screen.getByRole('button', { name: 'Made in condition' }));
-  await user.click(
-    screen.getByRole('radio', {
-      name: 'OR (Does not match any selected value)',
-    }),
-  );
-  expect(screen.getByRole('checkbox', { name: 'United States' })).toBeChecked();
+  const matching = screen.getByRole('combobox', { name: 'Made in matching' });
+  expect(
+    within(matching)
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual(['OR', 'NOT OR']);
+  await user.selectOptions(matching, 'ne');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Search' }));
   expect(
     requestFilters(new URLSearchParams(router.state.location.search)),
@@ -523,6 +524,10 @@ it('uses separate interactive country and value controls and keeps their matchin
     operator: 'and',
     items: [{ field: 'countryId', value: 'US', comparison: 'ne' }],
   });
+  await user.click(
+    screen.getByRole('button', { name: 'Made in: ≠ United States' }),
+  );
+  expect(screen.getByRole('checkbox', { name: 'United States' })).toBeChecked();
 });
 
 it('clears numeric predicates live and allows the outside Search click to apply the latest comparison and value', async () => {
@@ -643,12 +648,20 @@ it.each([
     await user.click(await screen.findByRole('option', { name: 'Maker (#7)' }));
     await user.click(screen.getByRole('button', { name: 'Close name filter' }));
     await user.click(
-      within(scope).getByRole('button', { name: `Group ${label} filter` }),
+      within(scope).getByRole('button', { name: `${label}: ${label}` }),
+    );
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: `Group ${label} filter`,
+      }),
     );
     const wrapper = screen.getByRole('group', { name: 'Filter subgroup' });
-    const operator = within(wrapper)
-      .getAllByRole('combobox', { name: 'Group operator' })
-      .find((input) => input.closest('[role=group]') === wrapper)!;
+    await user.click(
+      within(wrapper).getByRole('button', { name: 'Group operator' }),
+    );
+    const operator = within(screen.getByRole('dialog')).getByRole('combobox', {
+      name: 'Group operator',
+    });
     await user.selectOptions(operator, 'and');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     const condition = {
@@ -667,7 +680,12 @@ it.each([
     expect(screen.getAllByRole('group', { name: label })).toHaveLength(1);
     scope = screen.getByRole('group', { name: label });
     await user.click(
-      within(scope).getByRole('button', { name: `Ungroup ${label} filter` }),
+      within(scope).getByRole('button', { name: `${label}: ${label}` }),
+    );
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: `Ungroup ${label} filter`,
+      }),
     );
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(
@@ -711,7 +729,12 @@ it.each([
     ).toEqual({ operator: 'and', items: [condition] });
     scope = screen.getByRole('group', { name: label });
     await user.click(
-      within(scope).getByRole('button', { name: `Remove ${label} filter` }),
+      within(scope).getByRole('button', { name: `${label}: ${label}` }),
+    );
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: `Remove ${label} filter`,
+      }),
     );
     expect(
       screen.queryByRole('group', { name: label }),

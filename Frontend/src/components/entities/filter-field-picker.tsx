@@ -132,7 +132,7 @@ export function FilterFieldPicker({
             onKeyDown={moveChoice}
             onClick={() => setError(onGroup(frames))}
           >
-            And/Or
+            AND/OR
           </button>
         )}
         {entries.map((entry) => (

@@ -64,6 +64,7 @@ export type FilterField = {
     | 'soundProfile';
   values?: readonly { id: FilterValue; name: string }[];
   equalityOnly?: boolean;
+  choiceOperator?: 'and' | 'or';
   pickerLabel?: string;
   showIds?: boolean;
   fixedChoices?: boolean;

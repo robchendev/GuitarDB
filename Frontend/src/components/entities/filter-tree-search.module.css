@@ -190,6 +190,17 @@
   inline-size: var(--operator-width);
 }
 
+.choiceOperator {
+  flex: none;
+}
+
+.choiceField {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--filter-column-gap);
+  min-inline-size: 0;
+}
+
 .select,
 .trigger,
 .clear,
@@ -222,10 +233,6 @@
   inline-size: fit-content;
   min-inline-size: 0;
   max-inline-size: 18rem;
-
-  &[data-selected] {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 
 .trigger,
@@ -278,6 +285,10 @@
   &[aria-expanded="true"] {
     background: var(--color-page);
   }
+
+  &[data-incomplete] {
+    border-style: dashed;
+  }
 }
 
 .add {
@@ -318,6 +329,7 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-floating-medium);
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .widePanel {

@@ -28,6 +28,7 @@ export const tutorialFilterFields: FilterField[] = [
     ),
     showIds: false,
     equalityOnly: true,
+    choiceOperator: 'and',
   },
   ...dateFields,
 ];

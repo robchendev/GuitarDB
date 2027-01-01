@@ -81,6 +81,19 @@ function addFieldButton(group: HTMLElement) {
     .find((button) => button.closest('[role=group]') === group)!;
 }
 
+async function removeCriterion(
+  user: ReturnType<typeof userEvent.setup>,
+  trigger: HTMLElement,
+  label: string,
+) {
+  await user.click(trigger);
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: `Remove ${label} filter`,
+    }),
+  );
+}
+
 it('starts every new dialog with all traits and full ranges while preserving dismissed selections', async () => {
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [] }} />);
@@ -200,8 +213,10 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
   await user.clear(dialog.getByRole('textbox', { name: 'Tone min.' }));
   await user.type(dialog.getByRole('textbox', { name: 'Tone min.' }), '-2.345');
   await user.click(dialog.getByRole('button', { name: 'Close' }));
-  await user.click(
-    screen.getAllByRole('button', { name: 'Clear Sound Profile filter' })[1]!,
+  await removeCriterion(
+    user,
+    screen.getAllByRole('button', { name: 'Sound Profile condition' })[1]!,
+    'Sound Profile',
   );
   await user.click(
     screen.getByRole('button', { name: 'Sound Profile condition' }),
@@ -229,8 +244,10 @@ it('keeps separate filter drafts isolated through removal and reopening', async 
     '-3.456',
   );
   await user.click(dialog.getByRole('button', { name: 'Close' }));
-  await user.click(
-    screen.getAllByRole('button', { name: 'Clear Sound Profile filter' })[0]!,
+  await removeCriterion(
+    user,
+    screen.getAllByRole('button', { name: 'Sound Profile condition' })[0]!,
+    'Sound Profile',
   );
   await user.click(
     screen.getByRole('button', { name: 'Sound Profile condition' }),
@@ -578,7 +595,11 @@ it('exempts ineffective automatic defaults but reserves limits for explicit draf
   expect(screen.getByRole('checkbox', { name: 'Acme' })).not.toBeChecked();
   expect(currentTree()).toEqual(initial);
   await user.keyboard('{Escape}');
-  await user.click(screen.getByRole('button', { name: 'Clear name filter' }));
+  await removeCriterion(
+    user,
+    screen.getByRole('button', { name: 'Name: Name' }),
+    'Name',
+  );
   await addInGroup(user, 'Brand');
   await user.click(screen.getByRole('button', { name: 'Name' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Filter limit reached');
@@ -1303,10 +1324,10 @@ it.each([false, true])(
     const first = screen.getAllByRole('group', {
       name: 'Scale length (mm) comparison',
     })[0]!;
-    await user.click(
-      within(first).getByRole('button', {
-        name: 'Clear scale length (mm) filter',
-      }),
+    await removeCriterion(
+      user,
+      within(first).getByRole('button', { name: 'Scale length (mm): > 640' }),
+      'Scale length (mm) comparison',
     );
     expect(readHarness()).toEqual({
       group: {
@@ -1321,8 +1342,10 @@ it.each([false, true])(
       screen.getByRole('textbox', { name: 'Scale length (mm)' }),
     ).toHaveValue('700.000');
     await user.keyboard('{Enter}');
-    await user.click(
-      screen.getByRole('button', { name: 'Clear scale length (mm) filter' }),
+    await removeCriterion(
+      user,
+      screen.getByRole('button', { name: 'Scale length (mm): ≤ 700.000' }),
+      'Scale length (mm) comparison',
     );
     expect(
       screen.queryByRole('group', { name: 'Scale length (mm) filter' }),
@@ -1444,8 +1467,10 @@ it('adds, compares and clears a decimal filter through the field picker', async 
       items: [{ field: 'scaleLength', value: 648.125, comparison: 'gte' }],
     },
   });
-  await user.click(
-    screen.getByRole('button', { name: 'Clear scale length (mm) filter' }),
+  await removeCriterion(
+    user,
+    screen.getByRole('button', { name: 'Scale length (mm): ≥ 648.125' }),
+    'Scale length (mm) comparison',
   );
   expect(screen.getByLabelText('Filter URL')).toHaveTextContent('');
 });
@@ -1530,10 +1555,10 @@ it.each(['and', 'or'] as const)(
     });
     expect(
       within(screen.getByRole('group', { name: 'Filter subgroup' })).getByRole(
-        'combobox',
+        'button',
         { name: 'Group operator' },
       ),
-    ).toHaveValue(wrapperOperator);
+    ).toHaveTextContent(wrapperOperator.toUpperCase());
     await user.click(
       screen.getByRole('button', { name: 'Locking tuners: Locking tuners' }),
     );
@@ -1576,10 +1601,10 @@ it('lifts only the selected child and keeps its siblings in their logical wrappe
   });
   expect(
     within(screen.getByRole('group', { name: 'Filter subgroup' })).getByRole(
-      'combobox',
+      'button',
       { name: 'Group operator' },
     ),
-  ).toHaveValue('or');
+  ).toHaveTextContent('OR');
 });
 
 it('rejects wrapping a deep related subtree with one popup error and preserves its query', async () => {
@@ -1756,10 +1781,14 @@ it.each([
       screen.getByRole('group', { name: 'Filter subgroup' }),
     );
     const nextOperator = operator === 'and' ? 'or' : 'and';
+    await user.click(subgroup.getByRole('button', { name: 'Group operator' }));
     await user.selectOptions(
-      subgroup.getByRole('combobox', { name: 'Group operator' }),
+      within(screen.getByRole('dialog')).getByRole('combobox', {
+        name: 'Group operator',
+      }),
       nextOperator,
     );
+    await user.keyboard('{Escape}');
     await user.click(subgroup.getByRole('button', { name: 'Add field' }));
     await user.click(screen.getByRole('button', { name: 'Scale length (mm)' }));
     await user.type(

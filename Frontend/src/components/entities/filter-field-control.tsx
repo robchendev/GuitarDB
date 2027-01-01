@@ -1,9 +1,13 @@
 import { useId } from 'react';
-import { MdDeleteOutline, MdExpandMore } from 'react-icons/md';
+import { MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { filterComparisonLabels } from '@/config/filter-match-labels';
-import { readFixedChoices } from '@/lib/entities/fixed-choice-filter';
+import {
+  filterChoiceMatches,
+  readFixedChoices,
+  supportsChoiceSelection,
+} from '@/lib/entities/fixed-choice-filter';
 import {
   isSoundProfileCondition,
   formatSoundProfileFilterBound,
@@ -13,6 +17,7 @@ import type {
   FilterComparison,
   FilterField,
   FilterGroup,
+  FilterMatchConfiguration,
 } from '@/types/entity-filters';
 
 import styles from './filter-tree-search.module.css';
@@ -25,9 +30,7 @@ export function FilterFieldControl({
   condition,
   open,
   onOpen,
-  onRemove,
   anchor,
-  removable,
   comparison,
   excluded,
   nameAnchor,
@@ -36,14 +39,15 @@ export function FilterFieldControl({
   scalarDraft,
   onOpenName,
   onProfileOperator,
+  matching,
+  match,
+  onMatch,
 }: {
   definition: FilterField;
   condition: FilterGroup['items'][number] | null;
   open: boolean;
   onOpen: () => void;
-  onRemove: () => void;
   anchor: (element: HTMLElement | null) => void;
-  removable: boolean;
   comparison: FilterComparison;
   excluded: boolean;
   nameAnchor: (element: HTMLElement | null) => void;
@@ -52,6 +56,9 @@ export function FilterFieldControl({
   scalarDraft: FilterScalarDraft | undefined;
   onOpenName: () => void;
   onProfileOperator: (operator: 'and' | 'or') => void;
+  matching: FilterMatchConfiguration;
+  match: 'eq' | 'and' | 'ne';
+  onMatch: (match: 'eq' | 'and' | 'ne') => void;
 }) {
   const { label, Options, showIds = true } = definition;
   const selection = condition
@@ -68,6 +75,25 @@ export function FilterFieldControl({
     definition.valueType === 'number' || definition.valueType === 'integer';
   const date = definition.valueType === 'date';
   const named = hasNamedFieldValue(definition, condition);
+  const choice = supportsChoiceSelection(definition);
+  const incomplete = condition === null || Boolean(scalarDraft?.error);
+  const operator = choice && (
+    <FilterSelect
+      className={styles.choiceOperator}
+      aria-label={`${label} matching`}
+      value={match}
+      onChange={(event) => {
+        const value = event.currentTarget.value;
+        if (value === 'eq' || value === 'and' || value === 'ne') onMatch(value);
+      }}
+    >
+      {filterChoiceMatches(definition, matching).map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.negated ? `NOT ${option.label}` : option.label}
+        </option>
+      ))}
+    </FilterSelect>
+  );
   const feedbackId = useId();
   function button(name?: string, feedback?: string) {
     let caption = numeric ? filterComparisonLabels[comparison] : label;
@@ -95,14 +121,14 @@ export function FilterFieldControl({
       selection?.excluded ||
       scalar?.comparison === 'ne' ||
       (definition.valueType === 'boolean' && scalar?.value === false);
-    if (negated && (!numeric || scalar)) caption = `≠ ${caption}`;
+    if (negated && !choice && (!numeric || scalar)) caption = `≠ ${caption}`;
+    const accessibleCaption = choice && negated ? `≠ ${caption}` : caption;
     const accessible =
-      named || numeric || !date ? `${label}: ${caption}` : caption;
+      named || numeric || !date ? `${label}: ${accessibleCaption}` : caption;
     const error = !open ? (scalarDraft?.error ?? feedback) : feedback;
     const valueControl = (
       <div
         className={styles.filter}
-        data-selected={removable || undefined}
         {...(!named
           ? {
               role: 'group',
@@ -124,6 +150,7 @@ export function FilterFieldControl({
           }
           type="button"
           className={`${actions.secondary} ${styles.trigger}`}
+          data-incomplete={incomplete || undefined}
           aria-label={accessible}
           aria-haspopup="dialog"
           aria-expanded={open && (!named || activeAnchor !== 'name')}
@@ -135,20 +162,6 @@ export function FilterFieldControl({
           </span>
           <MdExpandMore className={styles.chevron} aria-hidden="true" />
         </button>
-        {removable && (
-          <button
-            type="button"
-            className={`${actions.secondary} ${styles.clear}`}
-            aria-label={
-              profile
-                ? 'Clear Sound Profile filter'
-                : `Clear ${label.toLowerCase()} filter`
-            }
-            onClick={onRemove}
-          >
-            <MdDeleteOutline aria-hidden="true" />
-          </button>
-        )}
         {error && (
           <span id={feedbackId} className={styles.error} role="status">
             {error}
@@ -156,14 +169,21 @@ export function FilterFieldControl({
         )}
       </div>
     );
-    if (!named) return valueControl;
+    if (!named)
+      return choice ? (
+        <div className={styles.choiceField}>
+          {operator}
+          {valueControl}
+        </div>
+      ) : (
+        valueControl
+      );
     return (
       <div
         ref={controlAnchor}
         className={`${styles.group} ${styles.inlineGroup} ${styles.namedField}`}
         role="group"
         aria-label={`${label} filter`}
-        data-selected={removable || undefined}
       >
         <div className={styles.groupHeader}>
           <button
@@ -193,6 +213,7 @@ export function FilterFieldControl({
               <option value="or">OR</option>
             </FilterSelect>
           )}
+          {operator}
         </div>
         <div className={styles.inlineCriteria}>
           <div className={styles.inlineTail}>

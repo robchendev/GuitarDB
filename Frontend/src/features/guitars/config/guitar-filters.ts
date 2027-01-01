@@ -89,7 +89,7 @@ const bodyFilters = [
       guitarHandednessLabels.left,
       guitarFilterMatchLabels.isLeftHanded,
     ),
-    pickerLabel: guitarFieldLabels.isLeftHanded,
+    pickerLabel: 'Left handed',
   },
   {
     ...cachedFilter(

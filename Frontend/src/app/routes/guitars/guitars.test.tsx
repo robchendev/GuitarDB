@@ -65,7 +65,7 @@ it('applies described symbolic handedness choices and returns focus to the selec
       .find((button) => button.closest('[role=group]') === root)!,
   );
   await user.click(screen.getByRole('button', { name: 'Body' }));
-  await user.click(screen.getByRole('button', { name: 'Handedness' }));
+  await user.click(screen.getByRole('button', { name: 'Left handed' }));
   expect(
     screen
       .getAllByRole('radio')
