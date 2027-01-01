@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Fragment } from 'react';
 import { Link } from 'react-router';
 
 import { QueryFeedback } from '@/components/entities/query-feedback';
@@ -114,15 +113,10 @@ export function HomePage() {
         </p>
         <nav className={styles.browse} aria-label="Browse database">
           <span className={styles.browseLabel}>Browse:</span>
-          {browseLinks.map((link, index) => (
-            <Fragment key={link.to}>
-              {index > 0 && (
-                <span className={styles.separator} aria-hidden="true">
-                  ·
-                </span>
-              )}
-              <Link to={link.to}>{link.label}</Link>
-            </Fragment>
+          {browseLinks.map((link) => (
+            <Link key={link.to} to={link.to}>
+              {link.label}
+            </Link>
           ))}
         </nav>
       </section>
@@ -131,162 +125,158 @@ export function HomePage() {
 
       {home.data && (
         <>
-          <div className={styles.sectionGrid}>
-            <section
-              className={styles.section}
-              aria-labelledby="recent-changes-heading"
-            >
-              <div className={styles.sectionHeader}>
-                <h2 id="recent-changes-heading">Recent changes</h2>
-                <Link to="/recent-changes">All changes</Link>
-              </div>
-              {home.data.recentChanges.length === 0 ? (
-                <p className={styles.empty}>No recent changes yet.</p>
-              ) : (
-                <div
-                  className={table.scroll}
-                  role="region"
-                  aria-label="Recent changes"
-                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
-                  tabIndex={0}
+          <section
+            className={styles.section}
+            aria-labelledby="recent-changes-heading"
+          >
+            <div className={styles.sectionHeader}>
+              <h2 id="recent-changes-heading">Recent changes</h2>
+              <Link to="/recent-changes">All changes</Link>
+            </div>
+            {home.data.recentChanges.length === 0 ? (
+              <p className={styles.empty}>No recent changes yet.</p>
+            ) : (
+              <div
+                className={`${table.scroll} ${styles.tableScroll}`}
+                role="region"
+                aria-label="Recent changes"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
+                tabIndex={0}
+              >
+                <table
+                  className={`${table.base} ${table.directory} ${styles.table}`}
                 >
-                  <table
-                    className={`${table.base} ${table.directory} ${styles.table}`}
-                  >
-                    <thead>
-                      <tr>
-                        <th scope="col">Type</th>
-                        <th scope="col">Entry</th>
-                        <th scope="col">Author</th>
-                        <th scope="col">Published</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {home.data.recentChanges.map((change) => {
-                        const entityUrl = changeEntityPath(change);
-                        const revisionUrl = changeRevisionPath(change);
-                        return (
-                          <tr key={change.revisionId}>
-                            <td>{change.entityType}</td>
-                            <td className={styles.wrapCell}>
-                              {entityUrl ? (
-                                <Link to={entityUrl}>{change.entityName}</Link>
-                              ) : (
-                                <span>{change.entityName}</span>
-                              )}
-                              {change.version !== null &&
-                                (revisionUrl ? (
-                                  <Link
-                                    className={styles.version}
-                                    to={revisionUrl}
-                                  >
-                                    v{change.version}
-                                  </Link>
-                                ) : (
-                                  <span className={styles.version}>
-                                    v{change.version}
-                                  </span>
-                                ))}
-                            </td>
-                            <td>
-                              {change.authorUsername ? (
+                  <thead>
+                    <tr>
+                      <th scope="col">Type</th>
+                      <th scope="col">Entry</th>
+                      <th scope="col">Author</th>
+                      <th scope="col">Published</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {home.data.recentChanges.map((change) => {
+                      const entityUrl = changeEntityPath(change);
+                      const revisionUrl = changeRevisionPath(change);
+                      return (
+                        <tr key={change.revisionId}>
+                          <td>{change.entityType}</td>
+                          <td className={styles.wrapCell}>
+                            {entityUrl ? (
+                              <Link to={entityUrl}>{change.entityName}</Link>
+                            ) : (
+                              <span>{change.entityName}</span>
+                            )}
+                            {change.version !== null &&
+                              (revisionUrl ? (
                                 <Link
-                                  to={`/users/${encodeURIComponent(change.authorUsername)}`}
+                                  className={styles.version}
+                                  to={revisionUrl}
+                                  aria-label={`Version ${change.version} of ${change.entityName}`}
                                 >
-                                  {change.authorUsername}
+                                  v{change.version}
                                 </Link>
                               ) : (
-                                '[deleted]'
-                              )}
-                            </td>
-                            <td>
-                              <time dateTime={change.committedAt}>
-                                {readableDate(
-                                  change.committedAt,
-                                  'short-month',
-                                )}
-                              </time>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section
-              className={styles.section}
-              aria-labelledby="recent-reviews-heading"
-            >
-              <div className={styles.sectionHeader}>
-                <h2 id="recent-reviews-heading">Recent reviews</h2>
-              </div>
-              {home.data.recentReviews.length === 0 ? (
-                <p className={styles.empty}>No reviews yet.</p>
-              ) : (
-                <div
-                  className={table.scroll}
-                  role="region"
-                  aria-label="Recent reviews"
-                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
-                  tabIndex={0}
-                >
-                  <table
-                    className={`${table.base} ${table.directory} ${styles.table}`}
-                  >
-                    <thead>
-                      <tr>
-                        <th scope="col">Guitar</th>
-                        <th scope="col">Excerpt</th>
-                        <th scope="col">Author</th>
-                        <th scope="col">Updated</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {home.data.recentReviews.map((review) => (
-                        <tr key={`${review.guitarId}-${review.userId}`}>
-                          <td className={styles.wrapCell}>
-                            <Link
-                              to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
-                            >
-                              {review.guitarName}
-                            </Link>
-                            {review.isHidden && (
-                              <span className={styles.hiddenNote}>
-                                (hidden)
-                              </span>
-                            )}
-                          </td>
-                          <td className={styles.wrapCell}>
-                            {review.excerpt}
-                            {review.hasMore ? '…' : ''}
+                                <span
+                                  className={`${styles.version} ${styles.muted}`}
+                                >
+                                  v{change.version}
+                                </span>
+                              ))}
                           </td>
                           <td>
-                            {review.username ? (
+                            {change.authorUsername ? (
                               <Link
-                                to={`/users/${encodeURIComponent(review.username)}`}
+                                to={`/users/${encodeURIComponent(change.authorUsername)}`}
                               >
-                                {review.username}
+                                {change.authorUsername}
                               </Link>
                             ) : (
-                              '[deleted]'
+                              <span className={styles.muted}>[deleted]</span>
                             )}
                           </td>
-                          <td>
-                            <time dateTime={review.updatedAt}>
-                              {readableDate(review.updatedAt, 'short-month')}
+                          <td className={styles.numericCell}>
+                            <time dateTime={change.committedAt}>
+                              {readableDate(change.committedAt, 'short-month')}
                             </time>
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          </div>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section
+            className={styles.section}
+            aria-labelledby="recent-reviews-heading"
+          >
+            <div className={styles.sectionHeader}>
+              <h2 id="recent-reviews-heading">Recent reviews</h2>
+            </div>
+            {home.data.recentReviews.length === 0 ? (
+              <p className={styles.empty}>No reviews yet.</p>
+            ) : (
+              <div
+                className={`${table.scroll} ${styles.tableScroll}`}
+                role="region"
+                aria-label="Recent reviews"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
+                tabIndex={0}
+              >
+                <table
+                  className={`${table.base} ${table.directory} ${styles.table}`}
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Guitar</th>
+                      <th scope="col">Excerpt</th>
+                      <th scope="col">Author</th>
+                      <th scope="col">Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {home.data.recentReviews.map((review) => (
+                      <tr key={`${review.guitarId}-${review.userId}`}>
+                        <td className={styles.wrapCell}>
+                          <Link
+                            to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
+                          >
+                            {review.guitarName}
+                          </Link>
+                          {review.isHidden && (
+                            <span className={styles.hiddenNote}>(hidden)</span>
+                          )}
+                        </td>
+                        <td className={styles.wrapCell}>
+                          {review.excerpt}
+                          {review.hasMore ? '…' : ''}
+                        </td>
+                        <td>
+                          {review.username ? (
+                            <Link
+                              to={`/users/${encodeURIComponent(review.username)}`}
+                            >
+                              {review.username}
+                            </Link>
+                          ) : (
+                            <span className={styles.muted}>[deleted]</span>
+                          )}
+                        </td>
+                        <td className={styles.numericCell}>
+                          <time dateTime={review.updatedAt}>
+                            {readableDate(review.updatedAt, 'short-month')}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
           <section
             className={styles.section}
@@ -300,7 +290,7 @@ export function HomePage() {
               <p className={styles.empty}>No forum discussions yet.</p>
             ) : (
               <div
-                className={table.scroll}
+                className={`${table.scroll} ${styles.tableScroll}`}
                 role="region"
                 aria-label="Recent forum activity"
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
@@ -313,7 +303,9 @@ export function HomePage() {
                     <tr>
                       <th scope="col">Board</th>
                       <th scope="col">Topic</th>
-                      <th scope="col">Replies</th>
+                      <th scope="col" className={styles.repliesCell}>
+                        Replies
+                      </th>
                       <th scope="col">Last post</th>
                     </tr>
                   </thead>
@@ -333,20 +325,20 @@ export function HomePage() {
                               </span>
                             )}
                           </td>
-                          <td>{discussion.replyCount}</td>
-                          <td>
+                          <td className={styles.repliesCell}>
+                            {discussion.replyCount}
+                          </td>
+                          <td className={styles.numericCell}>
                             {discussion.lastAuthorUsername ? (
-                              <>
-                                <Link
-                                  to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
-                                >
-                                  {discussion.lastAuthorUsername}
-                                </Link>
-                                {' · '}
-                              </>
+                              <Link
+                                to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
+                              >
+                                {discussion.lastAuthorUsername}
+                              </Link>
                             ) : (
-                              '[hidden] · '
+                              <span className={styles.muted}>[hidden]</span>
                             )}
+                            <span aria-hidden="true"> · </span>
                             <Link
                               to={discussionPostPath(
                                 path,

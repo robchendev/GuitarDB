@@ -73,10 +73,9 @@ it('renders recent forum activity, reviews, and changes with destination links',
   expect(
     screen.getByRole('link', { name: 'Fender Jazzmaster' }),
   ).toHaveAttribute('href', '/guitars/42');
-  expect(screen.getByRole('link', { name: 'v5' })).toHaveAttribute(
-    'href',
-    '/guitars/42/revisions/104/103',
-  );
+  expect(
+    screen.getByRole('link', { name: 'Version 5 of Fender Jazzmaster' }),
+  ).toHaveAttribute('href', '/guitars/42/revisions/104/103');
 });
 
 it('shows empty states for all three feeds when no activity exists', async () => {
