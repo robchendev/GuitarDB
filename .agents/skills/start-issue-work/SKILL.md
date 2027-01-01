@@ -1,9 +1,7 @@
 ---
 name: start-issue-work
-description: Check GitHub issue ownership before starting work.
+description: Check GitHub issue ownership only when the user expresses intent to work on an issue.
 ---
-
-# Ticket ownership
 
 Before starting a GitHub issue, check the authenticated user's login and current assignees. In autopilot, continue without prompting or changing assignments. Otherwise:
 
