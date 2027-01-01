@@ -8,7 +8,7 @@ export function EntityFrame({
   id,
   directory = entity.path,
 }: {
-  entity: Frame;
+  entity: Pick<Frame, 'path' | 'label' | 'plural' | 'navigation'>;
   id: number | null;
   directory?: string;
 }) {

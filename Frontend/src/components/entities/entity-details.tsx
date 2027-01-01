@@ -16,16 +16,29 @@ import { EntityFrame } from './entity-frame';
 import { QueryFeedback } from './query-feedback';
 import { EntityEditingMode } from './entity-editing-mode';
 
-export function EntityDetails<
-  T extends EntityRecord,
-  R extends EntityRevision,
-  D extends EntityDiff,
->({
+export function EntityDetails<T extends EntityRecord>({
   entity,
   action,
   children,
 }: {
-  entity: EntityContentDefinition<T, R, D>;
+  entity: Pick<
+    EntityContentDefinition<T, EntityRevision, EntityDiff>,
+    | 'get'
+    | 'path'
+    | 'label'
+    | 'plural'
+    | 'navigation'
+    | 'showIds'
+    | 'showNameField'
+    | 'detailFields'
+    | 'detailSections'
+    | 'renderContent'
+  > & {
+    fieldLabels: Pick<
+      EntityContentDefinition<T, EntityRevision, EntityDiff>['fieldLabels'],
+      'name' | 'description'
+    >;
+  };
   action?: (record: T) => ReactNode;
   children?: (record: T) => ReactNode;
 }) {

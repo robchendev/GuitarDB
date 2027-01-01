@@ -18,11 +18,14 @@ import { EntityFrame } from './entity-frame';
 import { QueryFeedback } from './query-feedback';
 import styles from './entity-history.module.css';
 
-export function EntityHistory<
-  T extends EntityRecord,
-  R extends EntityRevision,
-  D extends EntityDiff,
->({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
+export function EntityHistory({
+  entity,
+}: {
+  entity: Pick<
+    EntityContentDefinition<EntityRecord, EntityRevision, EntityDiff>,
+    'history' | 'path' | 'label' | 'plural' | 'navigation' | 'showIds'
+  >;
+}) {
   const { id } = useParams();
   const entityId = routeId(id);
   const pagination = usePagination();

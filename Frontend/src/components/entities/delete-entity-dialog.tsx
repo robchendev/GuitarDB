@@ -13,12 +13,18 @@ export function DeleteEntityDialog({
   record,
   useDelete,
   close,
+  onDeleted,
 }: EntityManagement & {
   entity: Pick<EntityFrame, 'label'>;
   record: Pick<EntityRecord, 'id' | 'name'>;
   close: () => void;
+  onDeleted: () => void;
 }) {
-  const mutation = useDelete();
+  const mutation = useDelete(() => {
+    close();
+    toast.success(`${entity.label} '${record.name}' deleted`);
+    onDeleted();
+  });
   return (
     <DeleteEntityDialogView
       entity={entity}
@@ -26,14 +32,7 @@ export function DeleteEntityDialog({
       busy={mutation.isPending}
       error={mutation.isError ? mutation.error : undefined}
       close={close}
-      confirm={() =>
-        mutation.mutate(record.id, {
-          onSuccess: () => {
-            close();
-            toast.success(`${entity.label} '${record.name}' deleted`);
-          },
-        })
-      }
+      confirm={() => mutation.mutate(record.id)}
     />
   );
 }

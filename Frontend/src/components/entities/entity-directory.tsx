@@ -13,39 +13,42 @@ import type { FilterGroup, FilterTreeConfig } from '@/types/entity-filters';
 import type {
   EntityDefinition,
   EntityDiff,
-  EntityManagement,
   EntityRecord,
   EntityRevision,
 } from '@/types/entities';
 
-import { DeleteEntityDialog } from './delete-entity-dialog';
 import { EntityDirectoryView } from './entity-directory-view';
 import { FilterTreeSearch } from './filter-tree-search';
 import { QueryFeedback } from './query-feedback';
 
-export function EntityDirectoryPage<
-  T extends EntityRecord,
-  R extends EntityRevision,
-  D extends EntityDiff,
-  DirectoryRecord extends EntityRecord = T,
->({
+export function EntityDirectoryPage<T extends EntityRecord>({
   entity,
-  management,
   toolbar,
   filterConfig,
 }: {
-  entity: EntityDefinition<T, R, D, DirectoryRecord>;
-  management?: EntityManagement;
+  entity: Pick<
+    EntityDefinition<T, EntityRevision, EntityDiff>,
+    | 'path'
+    | 'plural'
+    | 'label'
+    | 'nameMaxLength'
+    | 'useDirectory'
+    | 'directoryFields'
+  > & {
+    fieldLabels: Pick<
+      EntityDefinition<T, EntityRevision, EntityDiff>['fieldLabels'],
+      'name'
+    >;
+  };
   toolbar?: ReactNode;
   filterConfig?: FilterTreeConfig;
 }) {
-  const [selected, setSelected] = useState<DirectoryRecord | null>(null);
   const [filterReset, setFilterReset] = useState(0);
   const { user } = useAuth();
   const navigate = useNavigate();
   const pagination = usePagination();
   const location = useLocation();
-  const fields = !management ? filterConfig?.root.fields : undefined;
+  const fields = filterConfig?.root.fields;
   const filterSource = JSON.stringify([
     entity.path,
     pagination.search.getAll('filters'),
@@ -84,7 +87,7 @@ export function EntityDirectoryPage<
   const validName = params.name.length <= maximumNameLength;
   const valid = validName && (!filterState || 'group' in filterState);
   const accepted = valid && !rejectedDraft;
-  const result = entity.useDirectory(params, valid, !management);
+  const result = entity.useDirectory(params, valid, true);
   function submitSearch(
     name: string,
     group: FilterGroup | undefined,
@@ -111,12 +114,8 @@ export function EntityDirectoryPage<
       <EntityDirectoryView
         entity={entity}
         toolbar={toolbar}
-        items={management || accepted ? result.data?.items : undefined}
-        {...(management
-          ? { onSelect: setSelected, onPageSize: pagination.setPageSize }
-          : {})}
+        items={accepted ? result.data?.items : undefined}
         action={
-          !management &&
           user && (
             <button
               type="button"
@@ -188,29 +187,16 @@ export function EntityDirectoryPage<
               <ErrorPanel
                 error={
                   new Error(
-                    `${entity.fieldLabels.name} cannot be more than ${maximumNameLength} characters long.${management ? '' : ' Correct the search to continue.'}`,
+                    `${entity.fieldLabels.name} cannot be more than ${maximumNameLength} characters long. Correct the search to continue.`,
                   )
                 }
               />
             )}
-            <QueryFeedback
-              query={result}
-              {...(management
-                ? { loading: `Loading ${entity.plural.toLowerCase()}...` }
-                : {})}
-            />
+            <QueryFeedback query={result} />
           </>
         }
-        emptyMessage={`No ${entity.plural.toLowerCase()} found${management || params.name ? ' for your search!' : '.'}`}
+        emptyMessage={`No ${entity.plural.toLowerCase()} found${params.name ? ' for your search!' : '.'}`}
       />
-      {selected && management && (
-        <DeleteEntityDialog
-          entity={entity}
-          record={selected}
-          useDelete={management.useDelete}
-          close={() => setSelected(null)}
-        />
-      )}
     </>
   );
 }

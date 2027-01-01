@@ -7,6 +7,7 @@ import { assertCurrentSession, getSession } from '@/stores/session';
 export function useDeleteEntity(
   path: string,
   invalidate: () => Promise<unknown>,
+  onDeleted: () => void,
 ) {
   return useMutation({
     mutationFn: async (id: number) => {
@@ -16,6 +17,9 @@ export function useDeleteEntity(
       });
       assertCurrentSession(token);
     },
-    onSuccess: invalidate,
+    onSuccess: () => {
+      onDeleted();
+      return invalidate();
+    },
   });
 }

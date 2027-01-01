@@ -60,7 +60,7 @@ export type EntityFrame = {
   showIds?: boolean;
 };
 export type EntityManagement = {
-  useDelete: () => UseMutationResult<void, Error, number>;
+  useDelete: (onDeleted: () => void) => UseMutationResult<void, Error, number>;
 };
 export type EntityDefinition<
   T extends EntityRecord,

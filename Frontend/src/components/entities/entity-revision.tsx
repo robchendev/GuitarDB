@@ -19,7 +19,25 @@ export function EntityRevision<
   T extends EntityRecord,
   R extends Revision,
   D extends EntityDiff,
->({ entity }: { entity: EntityContentDefinition<T, R, D> }) {
+>({
+  entity,
+}: {
+  entity: Pick<
+    EntityContentDefinition<T, R, D>,
+    | 'get'
+    | 'revision'
+    | 'diff'
+    | 'entityId'
+    | 'path'
+    | 'label'
+    | 'plural'
+    | 'navigation'
+    | 'showIds'
+    | 'fieldLabels'
+    | 'omitDescription'
+    | 'revisionFields'
+  >;
+}) {
   const params = useParams();
   const location = useLocation();
   const navigationState: unknown = location.state;

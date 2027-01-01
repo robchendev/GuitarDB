@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DeleteEntityDialog } from '@/components/entities/delete-entity-dialog';
+import { DeleteEntityAction } from '@/components/entities/delete-entity-action';
+import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 import { setCurrentUser } from '@/stores/session';
 import {
   deferred,
@@ -16,7 +18,6 @@ import {
 import { renderRoute } from '@/testing/render';
 
 import { useDeleteGuitar } from '../api/delete-guitar';
-import { EntityDirectoryPage } from '@/components/entities/entity-directory';
 import { guitarDefinition } from './guitar-definition';
 
 describe('delete guitar confirmation', () => {
@@ -38,6 +39,7 @@ describe('delete guitar confirmation', () => {
                 onClose();
                 setOpen(false);
               }}
+              onDeleted={vi.fn()}
             />
           )}
         </>
@@ -77,19 +79,21 @@ describe('delete guitar confirmation', () => {
       });
     const user = userEvent.setup();
     renderRoute(
-      <EntityDirectoryPage
+      <DeleteEntityAction
         entity={guitarDefinition}
-        management={{ useDelete: useDeleteGuitar }}
+        record={guitar}
+        useDelete={useDeleteGuitar}
       />,
-      '/admin/guitars',
-      '/admin/guitars',
+      '/guitars/7',
+      '/guitars/:id',
+      [
+        {
+          path: '/guitars',
+          element: <EntityDirectoryPage entity={guitarDefinition} />,
+        },
+      ],
     );
-    expect(
-      await screen.findByRole('link', { name: 'Test guitar' }),
-    ).toBeVisible();
-    await user.click(
-      screen.getByRole('button', { name: 'Delete Test guitar' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Delete guitar' }));
     expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
     expect(
@@ -104,9 +108,7 @@ describe('delete guitar confirmation', () => {
     expect(screen.getByRole('dialog')).toBeVisible();
     deleted = true;
     pending.resolve(new Response(null, { status: 204 }));
-    expect(
-      await screen.findByText('No guitars found for your search!'),
-    ).toBeVisible();
+    expect(await screen.findByText('No guitars found.')).toBeVisible();
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
@@ -128,6 +130,7 @@ describe('delete guitar confirmation', () => {
         record={guitar}
         useDelete={useDeleteGuitar}
         close={close}
+        onDeleted={vi.fn()}
       />,
     );
     await user.click(screen.getByRole('button', { name: 'Delete guitar' }));

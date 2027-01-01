@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 
 import { EntityDetails } from '@/components/entities/entity-details';
+import { DeleteEntityAction } from '@/components/entities/delete-entity-action';
+import { useDeleteGuitarist } from '@/features/guitarists/api/delete-guitarist';
 import { guitaristDefinition } from '@/features/guitarists/components/guitarist-definition';
 
 export default function GuitaristDetailsRoute() {
@@ -22,6 +24,11 @@ export default function GuitaristDetailsRoute() {
           <Link to={`/settings/guitarist-link?id=${guitarist.id}`}>
             Is this you? Link your account
           </Link>
+          <DeleteEntityAction
+            entity={guitaristDefinition}
+            record={guitarist}
+            useDelete={useDeleteGuitarist}
+          />
         </>
       )}
     />
