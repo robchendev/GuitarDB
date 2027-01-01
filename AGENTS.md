@@ -8,6 +8,8 @@ Before starting a GitHub issue, check the authenticated user's login and current
 - **Unassigned:** Ask "Are you taking ownership of this issue?" Offer "Assign me and continue" and "Continue without assigning me"; assign only on request.
 - **Assigned to someone else:** Ask "Already assigned to **[current assignee]**. Continue anyway?" Replace `[current assignee]` with the actual assignee username(s). Offer Yes/No; proceed only on Yes and leave assignments intact.
 
+## Project overview
+
 GuitarDB is a full-stack app for guitars, guitarists, brands, and luthiers, with a Wikipedia-style community revision/approval system.
 
 - `Backend/` — .NET 10 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Use the SDK pinned in `global.json`. Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
