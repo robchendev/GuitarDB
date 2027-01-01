@@ -142,9 +142,7 @@ function node(input: FilterNode): string {
     if (
       input.field !== 'tagId' ||
       comparison !== 'eq' ||
-      (input.choiceOperator !== 'and' && input.choiceOperator !== 'or') ||
       typeof input.value !== 'number' ||
-      !Number.isInteger(input.value) ||
       input.value < 1 ||
       input.value > maximumChoiceId
     )
