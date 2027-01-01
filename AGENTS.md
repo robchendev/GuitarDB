@@ -2,7 +2,7 @@
 
 ## Ticket ownership
 
-Before starting a GitHub issue, check the authenticated user's login and current assignees. In autopilot, continue without prompting or changing assignments. Otherwise, use `ask_user`:
+Before starting a GitHub issue, check the authenticated user's login and current assignees. In autopilot, continue without prompting or changing assignments. Otherwise:
 
 - **Already assigned to the user:** Continue without prompting.
 - **Unassigned:** Ask "Are you taking ownership of this issue?" Offer "Assign me and continue" and "Continue without assigning me"; assign only on request.
