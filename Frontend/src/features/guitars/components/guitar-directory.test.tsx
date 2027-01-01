@@ -437,11 +437,14 @@ describe('fixed-choice classification filters', () => {
           page([guitar], Number(url.searchParams.get('page')), 20, 25),
         );
       });
-      const { router } = renderRoute(
+      const directory = (
         <EntityDirectoryPage
           entity={guitarDefinition}
           filterConfig={guitarFilterConfig}
-        />,
+        />
+      );
+      let { router, unmount } = renderRoute(
+        directory,
         '/guitars?n=model&p=2',
         '/guitars',
       );
@@ -486,6 +489,10 @@ describe('fixed-choice classification filters', () => {
       expect(new URLSearchParams(router.state.location.search).get('p')).toBe(
         '1',
       );
+      const includedUrl =
+        router.state.location.pathname + router.state.location.search;
+      unmount();
+      ({ router, unmount } = renderRoute(directory, includedUrl, '/guitars'));
       const trigger = screen.getByRole('button', {
         name: `${field.label}: ${field.label} (2)`,
       });
@@ -521,7 +528,14 @@ describe('fixed-choice classification filters', () => {
         ],
       };
       await waitFor(() => expect(requests).toContainEqual(excluded));
-      await user.click(trigger);
+      const excludedUrl =
+        router.state.location.pathname + router.state.location.search;
+      unmount();
+      const reloaded = renderRoute(directory, excludedUrl, '/guitars');
+      const excludedTrigger = screen.getByRole('button', {
+        name: `${field.label}: ≠ ${field.label} (2)`,
+      });
+      await user.click(excludedTrigger);
       const restored = within(
         screen.getByRole('dialog', { name: field.label }),
       );
@@ -535,11 +549,15 @@ describe('fixed-choice classification filters', () => {
         restored.getByRole('radio', { name: exclusionChoiceName }),
       );
       await user.click(restored.getByRole('checkbox', { name: second.name }));
-      expect(trigger).toHaveAccessibleName(`${field.label}: ≠ ${first.name}`);
+      expect(excludedTrigger).toHaveAccessibleName(
+        `${field.label}: ≠ ${first.name}`,
+      );
       await user.click(restored.getByRole('checkbox', { name: first.name }));
       await user.click(screen.getByRole('button', { name: 'Search' }));
       expect(
-        new URLSearchParams(router.state.location.search).has('filters'),
+        new URLSearchParams(reloaded.router.state.location.search).has(
+          'filters',
+        ),
       ).toBe(false);
       expect(
         fetch.mock.calls.filter(

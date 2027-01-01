@@ -210,9 +210,24 @@ it.each([false, true])(
     const saved = `${path}?${new URLSearchParams({ filters: serializeFilterTree(expected) })}`;
     unmount();
     renderRoute(element, saved, path);
-    expect(
-      screen.getAllByRole('group', { name: 'Neck and fingerboard' }),
-    ).toHaveLength(2);
+    const restoredNecks = screen.getAllByRole('group', {
+      name: 'Neck and fingerboard',
+    });
+    expect(restoredNecks).toHaveLength(2);
+    for (const [index, matching] of [
+      "Doesn't match these neck and fingerboard filters.",
+      'Matches these neck and fingerboard filters.',
+    ].entries()) {
+      const neck = within(restoredNecks[index]!);
+      expect(
+        neck.getByRole('combobox', { name: 'Group operator' }),
+      ).toHaveValue('and');
+      await user.click(
+        neck.getByRole('button', { name: /^Neck and fingerboard:/ }),
+      );
+      expect(screen.getByRole('radio', { name: matching })).toBeChecked();
+      await user.keyboard('{Escape}');
+    }
     await user.click(
       screen.getByRole('button', { name: 'Fingerboard radius type: Flat' }),
     );
