@@ -12,6 +12,10 @@ Delegate revision commands to `IRevisionService`. Implement content validation, 
 
 Check available `_plan-*.md` files in `~/git/plans` before related work. Keep their checklists current and delete completed plans.
 
+## Ticket ownership
+
+Run skill /start-issue-work
+
 ## Agent skills
 
 Reusable, multi-step procedures for this repo live under `.agents/skills/` (one `SKILL.md` per skill). Check there before freehanding a task that might already have a documented procedure (e.g. scaffolding a new revisionable entity, reviewing an EF Core migration).
