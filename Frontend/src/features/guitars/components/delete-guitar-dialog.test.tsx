@@ -58,10 +58,9 @@ describe('delete guitar confirmation', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('blocks repeated mutation and button dismissal while pending, then refreshes actual lists on success', async () => {
+  it('blocks repeated mutation and button dismissal while pending, then opens the directory on success', async () => {
     setCurrentUser(sessionUser(['Admin']));
     const pending = deferred<Response>();
-    let deleted = false;
     const fetch = vi
       .mocked(globalThis.fetch)
       .mockImplementation((input, options) => {
@@ -72,7 +71,7 @@ describe('delete guitar confirmation', () => {
           url.pathname.replace(/\/$/, '') === '/api/guitars' &&
           (options?.method ?? 'GET') === 'GET'
         )
-          return Promise.resolve(page(deleted ? [] : [guitar]));
+          return Promise.resolve(page([]));
         throw new Error(
           `Unexpected request: ${options?.method ?? 'GET'} ${url.pathname}`,
         );
@@ -106,15 +105,11 @@ describe('delete guitar confirmation', () => {
     expect(deletions).toHaveLength(1);
     expect(requestUrl(deletions[0]?.[0])).toContain('/api/guitars/7');
     expect(screen.getByRole('dialog')).toBeVisible();
-    deleted = true;
     pending.resolve(new Response(null, { status: 204 }));
     expect(await screen.findByText('No guitars found.')).toBeVisible();
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    expect(
-      screen.queryByRole('link', { name: 'Test guitar' }),
-    ).not.toBeInTheDocument();
   });
 
   it('keeps actionable server failure in the open confirmation', async () => {

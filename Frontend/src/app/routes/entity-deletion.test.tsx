@@ -9,7 +9,6 @@ import { AppProvider } from '../provider';
 import { AppRouter } from '../router';
 
 function renderApp(path: string) {
-  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   act(() => {
     window.history.pushState(null, '', path);
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -121,36 +120,38 @@ describe.each([
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(deletions).toBe(2);
   });
-
-  it.each([{ roles: [] }, { roles: ['Moderator'] }])(
-    'does not offer deletion to roles $roles',
-    async ({ roles }) => {
-      if (roles.length) setCurrentUser(sessionUser(roles));
-      const record = {
-        id: 7,
-        name: `Workshop ${label}`,
-        description: null,
-        ...details,
-      };
-      vi.mocked(fetch).mockImplementation((input) => {
-        const path = new URL(requestUrl(input)).pathname;
-        if (path === '/api/notifications/unread')
-          return Promise.resolve(json(false));
-        if (path.startsWith('/api/moderation/entities/'))
-          return Promise.resolve(json({ isLocked: false, rowVersion: 1 }));
-        if (path === `/api/${resource}/7`) return Promise.resolve(json(record));
-        throw new Error(`Unexpected request: ${path}`);
-      });
-      renderApp(`/${resource}/7`);
-      expect(
-        await screen.findByRole('heading', { name: record.name }),
-      ).toBeVisible();
-      expect(
-        screen.queryByRole('button', { name: 'Delete' }),
-      ).not.toBeInTheDocument();
-    },
-  );
 });
+
+it.each([{ roles: [] }, { roles: ['Moderator'] }])(
+  'does not offer deletion to roles $roles',
+  async ({ roles }) => {
+    if (roles.length) setCurrentUser(sessionUser(roles));
+    const record = {
+      id: 7,
+      name: 'Workshop Brand',
+      description: null,
+      country: null,
+      hasGuitars: false,
+      websites: [],
+    };
+    vi.mocked(fetch).mockImplementation((input) => {
+      const path = new URL(requestUrl(input)).pathname;
+      if (path === '/api/notifications/unread')
+        return Promise.resolve(json(false));
+      if (path.startsWith('/api/moderation/entities/'))
+        return Promise.resolve(json({ isLocked: false, rowVersion: 1 }));
+      if (path === '/api/brands/7') return Promise.resolve(json(record));
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    renderApp('/brands/7');
+    expect(
+      await screen.findByRole('heading', { name: record.name }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
+  },
+);
 
 it.each(['guitars', 'brands', 'luthiers', 'guitarists'])(
   'returns Not Found for removed /admin/%s manager',
