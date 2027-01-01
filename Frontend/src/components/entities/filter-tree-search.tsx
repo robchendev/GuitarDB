@@ -1103,7 +1103,9 @@ function SearchEditor({
           onKeyDownCapture={(event) => {
             if (
               event.key === 'Escape' &&
-              (popup.view === 'add' || !popup.creation)
+              (popup.view === 'add' ||
+                !popup.creation ||
+                active.definition?.fixedChoices)
             ) {
               event.preventDefault();
               event.stopPropagation();

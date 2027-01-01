@@ -1720,8 +1720,6 @@ it('keeps active Add retriggers in the same popup and dismisses on outside point
   await user.click(add);
   await user.click(screen.getByRole('button', { name: 'Guitar type' }));
   const dialog = screen.getByRole('dialog');
-  await user.keyboard('{Escape}');
-  expect(screen.getByRole('dialog')).toBe(dialog);
   await user.click(add);
   expect(screen.getByRole('dialog')).toBe(dialog);
   expect(dialog).toHaveFocus();
