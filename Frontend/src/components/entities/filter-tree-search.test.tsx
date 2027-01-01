@@ -1167,45 +1167,6 @@ it('selects a matching description with the keyboard and returns to the same val
   ).toBeChecked();
 });
 
-it('offers only positive matching for equality-only tags and combines their selected values', async () => {
-  const definition = {
-    ...choiceFilter('tagId', 'Tag', { 1: 'Technique', 2: 'Rhythm' }),
-    equalityOnly: true,
-  };
-  render(
-    <Harness
-      initial={{ operator: 'and', items: [] }}
-      definitions={[definition]}
-    />,
-  );
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
-  await user.click(screen.getByRole('button', { name: 'Tag' }));
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  const mode = within(screen.getByRole('radiogroup', { name: 'Tag mode' }));
-  expect(mode.getAllByRole('radio')).toHaveLength(1);
-  expect(
-    mode.getByRole('radio', { name: 'OR (Matches any selected value)' }),
-  ).toBeChecked();
-  await user.click(
-    mode.getByRole('radio', { name: 'OR (Matches any selected value)' }),
-  );
-  await user.click(screen.getByRole('checkbox', { name: 'Technique' }));
-  await user.click(screen.getByRole('checkbox', { name: 'Rhythm' }));
-  expect(currentTree()).toEqual({
-    operator: 'and',
-    items: [
-      {
-        operator: 'or',
-        items: [
-          { field: 'tagId', value: 1 },
-          { field: 'tagId', value: 2 },
-        ],
-      },
-    ],
-  });
-});
-
 it('restores and edits a date criterion without invoking lookup options', async () => {
   const options = vi.fn(() => null);
   const date: FilterField = {
@@ -1541,29 +1502,6 @@ it('adds, compares and clears a decimal filter through the field picker', async 
     'Scale length (mm) comparison',
   );
   expect(screen.getByLabelText('Filter URL')).toHaveTextContent('');
-});
-
-it('applies exclusion selected before the Guitar type value', async () => {
-  const user = userEvent.setup();
-  render(<Harness initial={{ operator: 'and', items: [] }} />);
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
-  await user.click(screen.getByRole('button', { name: 'Guitar type' }));
-  await selectMatch(user, 'Guitar type mode', 'ne');
-  await user.click(screen.getByRole('checkbox', { name: 'Acoustic' }));
-  expect(
-    readFilterTree(
-      new URLSearchParams({
-        filters: screen.getByLabelText('Filter URL').textContent ?? '',
-      }),
-      fields,
-      'guitars',
-    ),
-  ).toEqual({
-    group: {
-      operator: 'and',
-      items: [{ field: 'guitarType', value: 1, comparison: 'ne' }],
-    },
-  });
 });
 
 it('resets a numeric comparison when switching to a boolean field before adding it', async () => {

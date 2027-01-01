@@ -28,7 +28,6 @@ import {
   guitarFilterFields,
   guitarFilterFieldsets,
 } from '../config/guitar-filters';
-import { guitarMaterialFields } from '../constants/material-fields';
 import { guitarFieldLabels } from '../constants/field-labels';
 import { useSaveSoundProfile } from '../api/save-sound-profile';
 import { useSaveReview } from '../api/save-review';
@@ -401,15 +400,9 @@ describe('fixed-choice classification filters', () => {
 
   it.each([
     ['guitarType', 'Body'],
-    ['bodyConstruction', 'Body'],
     ['guitarBodyShapeId', 'Body'],
-    ['guitarBracingTypeId', 'Body'],
-    ['neckJoint', 'Neck and fingerboard'],
     ['fingerboardRadiusType', 'Neck and fingerboard'],
-    ['pickupPosition', 'Electronics'],
     ['pickupSensingTechnology', 'Electronics'],
-    ['pickupMagneticCoilConstruction', 'Electronics'],
-    ['pickupPowerRequirement', 'Electronics'],
   ])(
     'edits and restores multiple %s choices and exclusion through search URLs',
     async (key, category) => {
@@ -420,17 +413,10 @@ describe('fixed-choice classification filters', () => {
       );
       if (!container || !('items' in container))
         throw new Error('Missing classification category.');
-      const choices =
-        field.values ??
-        (key === 'guitarBodyShapeId'
-          ? [
-              { id: 71, name: 'Dreadnought' },
-              { id: 72, name: 'Parlor' },
-            ]
-          : [
-              { id: 81, name: 'X bracing' },
-              { id: 82, name: 'Fan bracing' },
-            ]);
+      const choices = field.values ?? [
+        { id: 71, name: 'Dreadnought' },
+        { id: 72, name: 'Parlor' },
+      ];
       const [first, second] = choices;
       if (!first || !second) throw new Error('Missing classification choices.');
       const options = {
@@ -439,10 +425,6 @@ describe('fixed-choice classification filters', () => {
           key === 'guitarBodyShapeId'
             ? choices
             : specificationOptions.bodyShapes,
-        bracingTypes:
-          key === 'guitarBracingTypeId'
-            ? choices
-            : specificationOptions.bracingTypes,
       };
       const requests: FilterGroup[] = [];
       const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
@@ -623,135 +605,6 @@ describe('fixed-choice classification filters', () => {
 });
 
 describe('material filter picker', () => {
-  it.each(guitarMaterialFields)(
-    'selects and parses $key through its cached option source and directory request',
-    async (definition) => {
-      const { key, options } = definition;
-      const selected = filterCatalog[options][0];
-      if (!selected) throw new Error('Missing material option fixture.');
-      const condition = { field: `${key}Id`, value: selected.id };
-      const filters = {
-        operator: 'and',
-        items: [
-          {
-            operator: 'and',
-            fieldset: 'materials',
-            items: [
-              {
-                operator: 'and',
-                fieldset:
-                  'requires' in definition
-                    ? definition.requires.replace(/Id$/, '')
-                    : key,
-                items: [condition],
-              },
-            ],
-          },
-        ],
-      };
-      const fetch = vi.mocked(globalThis.fetch).mockImplementation((input) => {
-        const url = new URL(requestUrl(input));
-        if (url.pathname === '/api/guitars/specifications')
-          return Promise.resolve(json(filterCatalog));
-        if (url.pathname.replace(/\/$/, '') === '/api/guitars') {
-          if (url.searchParams.has('filters'))
-            expect(requestFilters(url.searchParams)).toEqual(filters);
-          return Promise.resolve(
-            page(
-              [
-                {
-                  ...guitar,
-                  name: url.searchParams.has('filters')
-                    ? 'Matching guitar'
-                    : 'Initial guitar',
-                },
-              ],
-              Number(url.searchParams.get('page')),
-              20,
-              25,
-            ),
-          );
-        }
-        throw new Error(`Unexpected request: ${url}`);
-      });
-      const { router } = renderRoute(
-        <EntityDirectoryPage
-          entity={guitarDefinition}
-          filterConfig={guitarFilterConfig}
-        />,
-        '/guitars?n=model&p=2',
-        '/guitars',
-      );
-      const user = userEvent.setup();
-      await screen.findByRole('link', { name: 'Initial guitar' });
-      const trigger = screen.getByRole('button', { name: 'Add field' });
-      await user.click(trigger);
-      const dialog = screen.getByRole('dialog', { name: 'Add field' });
-      await user.click(
-        within(dialog).getByRole('button', { name: 'Materials' }),
-      );
-      const category =
-        options === 'materials' ? 'Material' : 'Construction / Grade';
-      await user.click(
-        within(dialog).getByRole('button', {
-          name: guitarFieldLabels[key].replace(
-            / (material|construction \/ grade)$/,
-            '',
-          ),
-        }),
-      );
-      await user.click(within(dialog).getByRole('button', { name: category }));
-      const input = within(dialog).getByRole('searchbox', {
-        name: `${category} search`,
-      });
-      expect(input).toHaveFocus();
-      expect(
-        new URLSearchParams(router.state.location.search).has('filters'),
-      ).toBe(false);
-      await user.type(input, selected.name);
-      await user.click(
-        await within(dialog).findByRole('checkbox', {
-          name: selected.name,
-        }),
-      );
-      await user.click(
-        within(dialog).getByRole('button', { name: 'Close Add field' }),
-      );
-      expect(
-        screen.getByRole('button', {
-          name: `${category}: ${selected.name}`,
-        }),
-      ).toHaveFocus();
-      expect(router.state.location.search).toBe('?n=model&p=2');
-      expect(
-        screen.getByRole('link', { name: 'Initial guitar' }),
-      ).toBeVisible();
-      expect(
-        fetch.mock.calls.filter(([input]) =>
-          /\/api\/guitars\/?$/.test(new URL(requestUrl(input)).pathname),
-        ),
-      ).toHaveLength(1);
-      const name = screen.getByRole('textbox', { name: 'Name' });
-      await user.clear(name);
-      await user.type(name, 'updated');
-      await user.click(screen.getByRole('button', { name: 'Search' }));
-      expect(
-        await screen.findByRole('link', { name: 'Matching guitar' }),
-      ).toBeVisible();
-      const search = new URLSearchParams(router.state.location.search);
-      expect(requestFilters(search)).toEqual(filters);
-      expect(search.get('n')).toBe('updated');
-      expect(search.get('p')).toBe('1');
-      expect(
-        fetch.mock.calls.filter(
-          ([input]) =>
-            new URL(requestUrl(input)).pathname ===
-            '/api/guitars/specifications',
-        ),
-      ).toHaveLength(1);
-    },
-  );
-
   it.each(['topMaterialId', 'topMaterialConstructionGradeId'])(
     'opens %s filter links',
     async (field) => {

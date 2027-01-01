@@ -1,12 +1,8 @@
 using System.Net;
-using System.Diagnostics;
 using System.Text.Json;
-using Backend.Common;
-using Backend.Common.Params;
 using Backend.Entities;
 using Backend.Entities.Catalog;
 using Backend.Enums;
-using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Tests.Integration;
 
@@ -243,32 +239,13 @@ public sealed class StructuredTreeFilterTests : ApiTest
       Condition("pickupSensingTechnology", (int)PickupSensingTechnology.Piezo),
       Condition("pickupPowerRequirement", (int)PickupPowerRequirement.Passive));
     var scoped = Group("and", Condition("pickupId", criteria));
-    var clock = Stopwatch.StartNew();
     Assert.Equal([guitars[0].Id], await Matches(scoped));
-    TestContext.Current.TestOutputHelper!.WriteLine($"Scoped API end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
-    clock.Restart();
     Assert.Equal(new[] { guitars[0].Id, guitars[1].Id }.Order(), await Matches(criteria));
-    TestContext.Current.TestOutputHelper!.WriteLine($"Flat API end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
     Assert.Equal(new[] { guitars[1].Id, guitars[2].Id, guitars[3].Id }.Order(),
       await Matches(Group("and", Condition("pickupId", criteria, "ne"))));
     var nullablePosition = Group("and", Condition("pickupId", Group("and",
       Condition("pickupPosition", (int)PickupPosition.Bridge), Condition("pickupId", hybrid.Id, "ne"))));
     Assert.Equal(new[] { guitars[1].Id, guitars[2].Id }.Order(), await Matches(nullablePosition));
-    await InDatabase(async db =>
-    {
-      var parameters = new GuitarSearchParams { Filters = FilterGroup.Parse(CompactFilters.Encode(scoped), null) };
-      var query = FilterTreeQuery.ApplyScalarFilters(db, parameters, null);
-      TestContext.Current.TestOutputHelper!.WriteLine($"Scoped SQL:\n{query.ToQueryString()}");
-      clock.Restart();
-      await query.Select(guitar => guitar.Id).ToArrayAsync(Ct);
-      TestContext.Current.TestOutputHelper!.WriteLine($"Scoped EF end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
-      parameters.Filters = FilterGroup.Parse(CompactFilters.Encode(criteria), null);
-      query = FilterTreeQuery.ApplyScalarFilters(db, parameters, null);
-      TestContext.Current.TestOutputHelper!.WriteLine($"Flat SQL:\n{query.ToQueryString()}");
-      clock.Restart();
-      await query.Select(guitar => guitar.Id).ToArrayAsync(Ct);
-      TestContext.Current.TestOutputHelper!.WriteLine($"Flat EF end-to-end: {clock.Elapsed.TotalMilliseconds:F3} ms");
-    });
   }
 
   [Fact]

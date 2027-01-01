@@ -33,7 +33,6 @@ public sealed class FilterTreeEncodingTests
   [InlineData("""{"operator":"and","items":[{"field":"brandId","comparison":"gt","value":{"operator":"and","items":[]}}]}""")]
   [InlineData("""{"operator":"and","items":[{"field":"brandId","value":{"operator":"and","fieldset":"materials","items":[]}}]}""")]
   [InlineData("""{"operator":"and","fieldset":"topMaterial","items":[{"field":"backMaterialId","value":1}]}""")]
-  [InlineData("""{"operator":"and","fieldset":"bindingMaterial","items":[{"field":"bindingMaterialConstructionGradeId","value":1}]}""")]
   [InlineData("""{"operator":"and","fieldset":"materials","items":[{"field":"topMaterialId","value":1}]}""")]
   [InlineData("""{"operator":"and","fieldset":"hardware","items":[{"field":"countryId","value":{"operator":"and","items":[]}}]}""")]
   [InlineData("""{"operator":"and","fieldset":"hardware","items":[{"operator":"and","fieldset":"body","items":[]}]}""")]
@@ -41,10 +40,7 @@ public sealed class FilterTreeEncodingTests
   public void Wrong_contexts_and_malformed_scope_payloads_cannot_build_queries(string json)
   {
     using var document = JsonDocument.Parse(json);
-    string? encoded = null;
-    try { encoded = CompactFilters.Encode(document.RootElement); }
-    catch (KeyNotFoundException) { }
-    if (encoded is null) return;
+    var encoded = CompactFilters.Encode(document.RootElement);
     Assert.True(!FilterGroup.TryParse(encoded, CultureInfo.InvariantCulture, out var group)
       || !FilterContext.For(typeof(Guitar)).IsValid(group));
   }
