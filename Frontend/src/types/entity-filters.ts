@@ -57,7 +57,6 @@ export type FilterField = {
     | 'number'
     | 'integer'
     | 'enum'
-    | 'enumSet'
     | 'boolean'
     | 'soundProfile';
   values?: readonly { id: FilterValue; name: string }[];

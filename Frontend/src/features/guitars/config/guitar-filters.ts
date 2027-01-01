@@ -161,7 +161,6 @@ const electronicsFilters = [
     'pickupSensingTechnology',
     'Pickup sensing technology',
     PICKUP_SENSING_TECHNOLOGY_LABELS,
-    'enumSet',
   ),
   choiceFilter(
     'pickupMagneticCoilConstruction',

@@ -942,12 +942,10 @@ it('rejects an atomic part insertion without committing its pending ancestors', 
 it.each(['pickupSensingTechnology', 'sensingTechnology'])(
   'offers OR and NOT OR for %s and preserves both selected values',
   async (key) => {
-    const definition = choiceFilter(
-      key,
-      'Sensing technology',
-      { 1: 'Magnetic', 2: 'Piezo' },
-      'enumSet',
-    );
+    const definition = choiceFilter(key, 'Sensing technology', {
+      1: 'Magnetic',
+      2: 'Piezo',
+    });
     const user = userEvent.setup();
     render(
       <Harness
@@ -1029,12 +1027,10 @@ it.each(['pickupSensingTechnology', 'sensingTechnology'])(
 it.each(['pickupSensingTechnology', 'sensingTechnology'])(
   'preserves an explicit AND group for %s when opening its field editor',
   async (key) => {
-    const definition = choiceFilter(
-      key,
-      'Sensing technology',
-      { 1: 'Magnetic', 2: 'Piezo' },
-      'enumSet',
-    );
+    const definition = choiceFilter(key, 'Sensing technology', {
+      1: 'Magnetic',
+      2: 'Piezo',
+    });
     const initial: FilterGroup = {
       operator: 'and',
       items: [

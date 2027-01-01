@@ -158,7 +158,6 @@ function readGroup(
       items.push(item);
     } else if (
       definition.valueType === 'enum' ||
-      definition.valueType === 'enumSet' ||
       definition.valueType === 'boolean'
     ) {
       if (!definition.values?.some((option) => option.id === value))

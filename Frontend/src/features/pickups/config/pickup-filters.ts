@@ -26,7 +26,6 @@ export const pickupFilterFields: FilterField[] = [
     'sensingTechnology',
     pickupFieldLabels.sensingTechnologies,
     PICKUP_SENSING_TECHNOLOGY_LABELS,
-    'enumSet',
   ),
   choiceFilter(
     'magneticCoilConstruction',
