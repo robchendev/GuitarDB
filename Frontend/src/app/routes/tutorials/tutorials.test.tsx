@@ -259,6 +259,89 @@ it('defaults tags to AND, restores a selected OR group and rejects negation', as
   );
 });
 
+it('resets applied and draft Tag filters, ranking and paging through the default search', async () => {
+  const queries: URL[] = [];
+  vi.mocked(fetch).mockImplementation((input) => {
+    const url = new URL(requestUrl(input));
+    if (url.pathname === '/api/tutorialtags')
+      return Promise.resolve(json(tags));
+    queries.push(url);
+    const currentPage = Number(url.searchParams.get('page'));
+    const size = Number(url.searchParams.get('pageSize'));
+    return Promise.resolve(
+      page(
+        [
+          {
+            ...tutorialResponse,
+            name: url.searchParams.has('filters')
+              ? 'Applied tutorial'
+              : 'Default tutorial',
+          },
+        ],
+        currentPage,
+        size,
+        currentPage * size,
+      ),
+    );
+  });
+  const initial: FilterGroup = {
+    operator: 'or',
+    items: [{ field: 'tagId', value: 3, choiceOperator: 'or' }],
+  };
+  const { router } = renderRoute(
+    <TutorialsRoute />,
+    `/tutorials?${new URLSearchParams({
+      filters: serializeFilterTree(initial),
+      n: 'Applied',
+      p: '2',
+      s: '5',
+      sort: 'likes',
+    })}`,
+  );
+  await screen.findByRole('link', { name: 'Applied tutorial' });
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
+  const all = filterMatching.choices.find(({ value }) => value === 'and')!;
+  await user.click(
+    screen.getByRole('radio', {
+      name: `${all.label} (${all.description})`,
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(
+    Object.fromEntries(new URLSearchParams(router.state.location.search)),
+  ).toEqual({ p: '1' });
+  expect(
+    await screen.findByRole('link', { name: 'Default tutorial' }),
+  ).toBeVisible();
+  expect(Object.fromEntries(queries.at(-1)!.searchParams)).toEqual({
+    page: '1',
+    pageSize: '20',
+    sort: 'newest',
+  });
+  expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+  expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('newest');
+  expect(
+    within(screen.getByRole('group', { name: 'Tutorial filters' })).getByRole(
+      'combobox',
+      { name: 'Group operator' },
+    ),
+  ).toHaveValue('and');
+  await user.click(screen.getByRole('button', { name: 'Tag: Tag' }));
+  expect(
+    screen.getByRole('checkbox', { name: 'Fingerstyle' }),
+  ).not.toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
+  expect(
+    screen.getByRole('radio', {
+      name: `${all.label} (${all.description})`,
+    }),
+  ).toBeChecked();
+});
+
 it('previews Markdown and publishes direct numeric tag IDs through the shared editor', async () => {
   setCurrentUser(sessionUser());
   let published: unknown;

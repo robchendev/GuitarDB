@@ -85,6 +85,27 @@ export function EntityDirectoryPage<
   const valid = validName && (!filterState || 'group' in filterState);
   const accepted = valid && !rejectedDraft;
   const result = entity.useDirectory(params, valid, !management);
+  function submitSearch(
+    name: string,
+    group: FilterGroup | undefined,
+    error: string | null | undefined,
+    source: URLSearchParams,
+  ) {
+    if (error) {
+      setDraft((current) => ({ ...current, rejected: true }));
+      return;
+    }
+    return fields
+      ? pagination.update(
+          {
+            n: name,
+            ...(group && { filters: serializeFilterTree(group) }),
+          },
+          true,
+          source,
+        )
+      : pagination.setFilter('n', name);
+  }
   return (
     <>
       <EntityDirectoryView
@@ -113,29 +134,20 @@ export function EntityDirectoryPage<
               initial={params.name}
               maxLength={maximumNameLength}
               variant="directory"
-              onSearch={(name) => {
-                if (draftError) {
-                  setDraft((current) => ({ ...current, rejected: true }));
-                  return;
-                }
-                return fields
-                  ? pagination.update(
-                      {
-                        n: name,
-                        ...(draftGroup && {
-                          filters: serializeFilterTree(draftGroup),
-                        }),
-                      },
-                      true,
-                    )
-                  : pagination.setFilter('n', name);
-              }}
+              onSearch={(name) =>
+                submitSearch(name, draftGroup, draftError, pagination.search)
+              }
               {...(fields
                 ? {
                     onReset: () => {
                       setDraft({ source: filterSource });
                       setFilterReset((current) => current + 1);
-                      pagination.update({ n: '' }, true);
+                      submitSearch(
+                        '',
+                        { operator: 'and', items: [] },
+                        null,
+                        new URLSearchParams(),
+                      );
                     },
                   }
                 : {})}
