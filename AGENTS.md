@@ -101,6 +101,7 @@ PR bodies:
 - If the PR touches multiple layers, split it with level-1 markdown headers, e.g. `# Backend / API` and `# Frontend / UI`.
 - For anything that changes user-facing or system behavior, walk through how it actually works as a numbered sequence of steps — not just a list of files changed — written like you're explaining the workflow to a teammate.
 - Attach screenshots or screen recordings for any UI change.
+- Do not post validation reports as PR comments unless explicitly requested.
 - Close with a `## Notes:` section covering known limitations, intentionally deferred work (link forward to the follow-up issue, e.g. "This will be implemented in #115"), and the reasoning behind any non-obvious design decision.
 
 ## Before opening a PR
