@@ -58,6 +58,11 @@ public class HomeRepository(DataContext context, IEnumerable<IRevisionIdentitySo
         (review, guitar) => new HomeReviewDto(
           review.GuitarId,
           guitar.Name,
+          guitar.Brand != null
+            ? guitar.Brand.Name
+            : guitar.Luthier != null
+              ? guitar.Luthier.Name
+              : null,
           review.UserId,
           review.User.UserName,
           review.Review.Substring(0, GuitarReviewExcerptDto.ExcerptLength),

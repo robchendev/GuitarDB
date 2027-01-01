@@ -14,6 +14,7 @@ export const homeChangeSchema = z.object({
 export const homeReviewSchema = z.object({
   guitarId: z.number().int(),
   guitarName: z.string(),
+  guitarMakerName: z.string().nullable(),
   userId: z.number().int(),
   username: z.string().nullable(),
   excerpt: z.string(),

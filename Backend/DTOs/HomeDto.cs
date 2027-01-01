@@ -18,6 +18,7 @@ public record HomeChangeDto(
 public record HomeReviewDto(
   int GuitarId,
   string GuitarName,
+  string? GuitarMakerName,
   int UserId,
   string? Username,
   string Excerpt,

@@ -169,7 +169,7 @@
   }
 }
 
-.reviewLink {
+.table .reviewLink {
   margin-inline-start: 6px;
   text-decoration: underline;
   white-space: nowrap;
@@ -184,7 +184,7 @@
 
 .version {
   display: inline-block;
-  padding-block: 2px;
+  padding: 2px 6px;
   font-size: 0.8125rem;
 }
 

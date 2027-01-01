@@ -28,7 +28,8 @@ it('renders recent forum activity, reviews, and changes with destination links',
           recentReviews: [
             {
               guitarId: 18,
-              guitarName: 'Yamaha Pacifica 612VIIFM',
+              guitarName: 'Pacifica 612VIIFM',
+              guitarMakerName: 'Yamaha',
               userId: 7,
               username: 'clara',
               excerpt: 'Balanced midrange with usable coil split',
@@ -69,7 +70,7 @@ it('renders recent forum activity, reviews, and changes with destination links',
   ).toHaveAttribute('href', '/guitars/18');
   expect(
     screen.getByRole('link', {
-      name: "Read clara's review of Yamaha Pacifica 612VIIFM",
+      name: 'Read review of Yamaha Pacifica 612VIIFM by clara',
     }),
   ).toHaveAttribute('href', '/guitars/18/reviews/7');
   expect(
@@ -79,7 +80,7 @@ it('renders recent forum activity, reviews, and changes with destination links',
     screen.getByRole('link', { name: 'Fender Jazzmaster' }),
   ).toHaveAttribute('href', '/guitars/42');
   expect(
-    screen.getByRole('link', { name: 'Version 5 of Fender Jazzmaster' }),
+    screen.getByRole('link', { name: 'v5 — Fender Jazzmaster' }),
   ).toHaveAttribute('href', '/guitars/42/revisions/104/103');
 });
 

@@ -29,7 +29,6 @@ const browseLinks = [
   { label: 'Brands', to: '/brands' },
   { label: 'Luthiers', to: '/luthiers' },
   { label: 'Guitarists', to: '/guitarists' },
-  { label: 'Materials', to: '/materials' },
   { label: 'Pickups', to: '/pickups' },
   { label: 'String sets', to: '/string-sets' },
   { label: 'Tuners', to: '/tuner-machine-heads' },
@@ -96,6 +95,16 @@ function formatBoardLabel(boardId: string): string {
   return boardLabels[boardId] ?? boardId;
 }
 
+function formatGuitarDisplayName(
+  guitarName: string,
+  makerName: string | null,
+): string {
+  if (!makerName) return guitarName;
+  return guitarName.toLowerCase().startsWith(makerName.toLowerCase())
+    ? guitarName
+    : `${makerName} ${guitarName}`;
+}
+
 export function HomePage() {
   const { roles } = useAuth();
   const home = useQuery(homeQuery(canModerate(roles)));
@@ -139,8 +148,8 @@ export function HomePage() {
             ) : (
               <div
                 className={`${table.scroll} ${styles.tableScroll}`}
-                role="region"
-                aria-label="Recent changes"
+                role="group"
+                aria-label="Recent changes table"
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
                 tabIndex={0}
               >
@@ -174,7 +183,7 @@ export function HomePage() {
                                   <Link
                                     className={styles.version}
                                     to={revisionUrl}
-                                    aria-label={`Version ${change.version} of ${change.entityName}`}
+                                    aria-label={`v${change.version} — ${change.entityName}`}
                                   >
                                     v{change.version}
                                   </Link>
@@ -224,8 +233,8 @@ export function HomePage() {
             ) : (
               <div
                 className={`${table.scroll} ${styles.tableScroll}`}
-                role="region"
-                aria-label="Recent reviews"
+                role="group"
+                aria-label="Recent reviews table"
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
                 tabIndex={0}
               >
@@ -241,45 +250,53 @@ export function HomePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {home.data.recentReviews.map((review) => (
-                      <tr key={`${review.guitarId}-${review.userId}`}>
-                        <td className={styles.guitarCell}>
-                          <Link to={`/guitars/${review.guitarId}`}>
-                            {review.guitarName}
-                          </Link>
-                          {review.isHidden && (
-                            <span className={styles.hiddenNote}>(hidden)</span>
-                          )}
-                        </td>
-                        <td className={styles.excerptCell}>
-                          {review.excerpt}
-                          {review.hasMore ? '…' : ''}
-                          <Link
-                            className={styles.reviewLink}
-                            to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
-                            aria-label={`Read ${review.username ?? 'deleted user'}'s review of ${review.guitarName}`}
-                          >
-                            Read review
-                          </Link>
-                        </td>
-                        <td>
-                          {review.username ? (
-                            <Link
-                              to={`/users/${encodeURIComponent(review.username)}`}
-                            >
-                              {review.username}
+                    {home.data.recentReviews.map((review) => {
+                      const guitarLabel = formatGuitarDisplayName(
+                        review.guitarName,
+                        review.guitarMakerName,
+                      );
+                      return (
+                        <tr key={`${review.guitarId}-${review.userId}`}>
+                          <td className={styles.guitarCell}>
+                            <Link to={`/guitars/${review.guitarId}`}>
+                              {guitarLabel}
                             </Link>
-                          ) : (
-                            <span className={styles.muted}>[deleted]</span>
-                          )}
-                        </td>
-                        <td className={styles.numericCell}>
-                          <time dateTime={review.updatedAt}>
-                            {readableDate(review.updatedAt, 'short-month')}
-                          </time>
-                        </td>
-                      </tr>
-                    ))}
+                            {review.isHidden && (
+                              <span className={styles.hiddenNote}>
+                                (hidden)
+                              </span>
+                            )}
+                          </td>
+                          <td className={styles.excerptCell}>
+                            {review.excerpt}
+                            {review.hasMore ? '…' : ''}
+                            <Link
+                              className={styles.reviewLink}
+                              to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
+                              aria-label={`Read review of ${guitarLabel} by ${review.username ?? 'deleted user'}`}
+                            >
+                              Read review
+                            </Link>
+                          </td>
+                          <td>
+                            {review.username ? (
+                              <Link
+                                to={`/users/${encodeURIComponent(review.username)}`}
+                              >
+                                {review.username}
+                              </Link>
+                            ) : (
+                              <span className={styles.muted}>[deleted]</span>
+                            )}
+                          </td>
+                          <td className={styles.numericCell}>
+                            <time dateTime={review.updatedAt}>
+                              {readableDate(review.updatedAt, 'short-month')}
+                            </time>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -299,8 +316,8 @@ export function HomePage() {
             ) : (
               <div
                 className={`${table.scroll} ${styles.tableScroll}`}
-                role="region"
-                aria-label="Recent forum activity"
+                role="group"
+                aria-label="Recent forum activity table"
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
                 tabIndex={0}
               >
