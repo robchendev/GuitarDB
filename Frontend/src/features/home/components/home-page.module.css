@@ -27,18 +27,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 14px;
+  gap: 4px 12px;
   font-size: 0.875rem;
-
-  a {
-    text-decoration: none;
-    text-underline-offset: 0.15em;
-
-    &:hover,
-    &:focus-visible {
-      text-decoration: underline;
-    }
-  }
 }
 
 .browseLabel {
@@ -47,6 +37,32 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.browseList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  a {
+    display: inline-block;
+    padding-block: 4px;
+    text-decoration: none;
+    text-underline-offset: 0.15em;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+
+    @media (width <= 36rem) {
+      padding-block: 6px;
+    }
+  }
 }
 
 .section {
@@ -82,8 +98,7 @@
 
 .tableScroll {
   align-self: start;
-  overflow-y: hidden;
-  padding-block-end: 0.5rem;
+  padding-block: 4px 0.5rem;
 }
 
 .table {
@@ -92,6 +107,7 @@
 
   thead th,
   td {
+    padding-block: 6px;
     white-space: nowrap;
     overflow-wrap: normal;
   }
@@ -100,6 +116,18 @@
     min-width: 14rem;
     white-space: normal;
     overflow-wrap: break-word;
+  }
+
+  .guitarCell {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .excerptCell {
+    min-width: 18rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.5;
   }
 
   .numericCell {
@@ -118,6 +146,10 @@
     &:focus-visible {
       text-decoration: underline;
     }
+
+    &:focus-visible {
+      outline-offset: 1px;
+    }
   }
 
   @media (width <= 36rem) {
@@ -130,8 +162,21 @@
   }
 }
 
+.reviewTable {
+  tbody td {
+    padding-block: 10px;
+  }
+}
+
+.reviewLink {
+  margin-inline-start: 6px;
+  white-space: nowrap;
+}
+
 .version {
-  margin-inline-start: 8px;
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 2px 6px;
   font-size: 0.8125rem;
 }
 

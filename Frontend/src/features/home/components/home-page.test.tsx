@@ -66,9 +66,14 @@ it('renders recent forum activity, reviews, and changes with destination links',
   expect(screen.getByText('4')).toBeVisible();
   expect(
     screen.getByRole('link', { name: 'Yamaha Pacifica 612VIIFM' }),
+  ).toHaveAttribute('href', '/guitars/18');
+  expect(
+    screen.getByRole('link', {
+      name: "Read clara's review of Yamaha Pacifica 612VIIFM",
+    }),
   ).toHaveAttribute('href', '/guitars/18/reviews/7');
   expect(
-    screen.getByText('Balanced midrange with usable coil split…'),
+    screen.getByText(/Balanced midrange with usable coil split…/),
   ).toBeVisible();
   expect(
     screen.getByRole('link', { name: 'Fender Jazzmaster' }),

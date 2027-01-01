@@ -104,24 +104,23 @@ export function HomePage() {
         <h1 id="welcome-heading" data-document-title="The Guitar Database">
           Welcome to GuitarDB
         </h1>
-        <p>
-          GuitarDB aims to be a wiki-style database for looking up guitars,
-          brands, luthiers, guitarists, and components (materials, pickups,
-          string sets, and tuners). Anyone can add missing entries, submit
-          edits, write reviews, or join forums and tutorials to help grow the
-          database.
-        </p>
+        <p>{'<TODO>'}</p>
         <nav className={styles.browse} aria-label="Browse database">
           <span className={styles.browseLabel}>Browse:</span>
-          {browseLinks.map((link) => (
-            <Link key={link.to} to={link.to}>
-              {link.label}
-            </Link>
-          ))}
+          <ul className={styles.browseList}>
+            {browseLinks.map((link) => (
+              <li key={link.to}>
+                <Link to={link.to}>{link.label}</Link>
+              </li>
+            ))}
+          </ul>
         </nav>
       </section>
 
-      <QueryFeedback query={home} loading="Loading homepage..." />
+      <QueryFeedback
+        query={home}
+        loading={home.data ? '' : 'Loading homepage...'}
+      />
 
       {home.data && (
         <>
@@ -227,7 +226,7 @@ export function HomePage() {
                 tabIndex={0}
               >
                 <table
-                  className={`${table.base} ${table.directory} ${styles.table}`}
+                  className={`${table.base} ${table.directory} ${styles.table} ${styles.reviewTable}`}
                 >
                   <thead>
                     <tr>
@@ -240,19 +239,24 @@ export function HomePage() {
                   <tbody>
                     {home.data.recentReviews.map((review) => (
                       <tr key={`${review.guitarId}-${review.userId}`}>
-                        <td className={styles.wrapCell}>
-                          <Link
-                            to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
-                          >
+                        <td className={styles.guitarCell}>
+                          <Link to={`/guitars/${review.guitarId}`}>
                             {review.guitarName}
                           </Link>
                           {review.isHidden && (
                             <span className={styles.hiddenNote}>(hidden)</span>
                           )}
                         </td>
-                        <td className={styles.wrapCell}>
+                        <td className={styles.excerptCell}>
                           {review.excerpt}
                           {review.hasMore ? '…' : ''}
+                          <Link
+                            className={styles.reviewLink}
+                            to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
+                            aria-label={`Read ${review.username ?? 'deleted user'}'s review of ${review.guitarName}`}
+                          >
+                            Read review
+                          </Link>
                         </td>
                         <td>
                           {review.username ? (
@@ -312,6 +316,10 @@ export function HomePage() {
                   <tbody>
                     {home.data.recentDiscussions.map((discussion) => {
                       const path = `/forums/threads/${discussion.id}`;
+                      const formattedDate = readableDate(
+                        discussion.lastPostAt,
+                        'short-month',
+                      );
                       return (
                         <tr key={discussion.id}>
                           <td>
@@ -344,12 +352,10 @@ export function HomePage() {
                                 path,
                                 discussion.lastPostId,
                               )}
+                              aria-label={`Last post in ${discussion.title}, ${formattedDate}`}
                             >
                               <time dateTime={discussion.lastPostAt}>
-                                {readableDate(
-                                  discussion.lastPostAt,
-                                  'short-month',
-                                )}
+                                {formattedDate}
                               </time>
                             </Link>
                           </td>
