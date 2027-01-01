@@ -67,6 +67,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<MaterialRepository>();
     services.AddScoped<MaterialConstructionGradeRepository>();
     services.AddScoped<IRevisionMetadataRepository, RevisionMetadataRepository>();
+    services.AddScoped<HomeRepository>();
 
     services.AddScoped<ITokenService, TokenService>(); // create once per http request
     services.AddScoped<IUserService, UserService>();
@@ -92,6 +93,7 @@ public static class ApplicationServiceExtensions
     services.AddScoped<DiscussionService>();
     services.AddScoped<DiscussionNotificationService>();
     services.AddScoped<GuitaristLinkService>();
+    services.AddScoped<HomeService>();
     services.AddRevisionContent<Guitar, GuitarRevision, GuitarCreateRevisionDto, GuitarRevisionContent>();
     services.AddRevisionContent<Tutorial, TutorialRevision, TutorialCreateRevisionDto, TutorialRevisionContent>();
     services.AddRevisionContent<Brand, BrandRevision, BrandCreateRevisionDto, BrandRevisionContent>();
