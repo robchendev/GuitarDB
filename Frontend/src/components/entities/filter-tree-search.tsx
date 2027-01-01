@@ -948,11 +948,20 @@ function SearchEditor({
   }
   function renderField(location: Location) {
     const { node, definition } = location;
-    if (node.kind === 'group') {
-      if (!node.fieldset) return groupOperator(node, false);
+    if (node.kind !== 'field') {
+      if (node.kind === 'group' && !node.fieldset)
+        return groupOperator(node, false);
       const labels =
-        node.fieldset && location.context.fieldsets[node.fieldset]?.matchLabels;
-      if (!labels) throw new Error('Missing fieldset match labels.');
+        node.kind === 'group'
+          ? node.fieldset &&
+            location.context.fieldsets[node.fieldset]?.matchLabels
+          : location.context.scopes[node.field]?.matchLabels;
+      if (!labels)
+        throw new Error(
+          node.kind === 'group'
+            ? 'Missing fieldset match labels.'
+            : 'Missing related match labels.',
+        );
       return (
         <FilterMatchChoices
           label={`${ownerLabel} condition`}
@@ -960,30 +969,18 @@ function SearchEditor({
             { value: true, label: labels.positive },
             { value: false, label: labels.negative },
           ]}
-          selected={!node.excluded}
-          onChange={(positive) =>
-            setActionError(
-              finishSelection(update(node, { ...node, excluded: !positive })),
-            )
+          selected={
+            node.kind === 'group' ? !node.excluded : node.comparison !== 'ne'
           }
-        />
-      );
-    }
-    if (node.kind === 'scope') {
-      const labels = location.context.scopes[node.field]?.matchLabels;
-      if (!labels) throw new Error('Missing related match labels.');
-      return (
-        <FilterMatchChoices
-          label={`${ownerLabel} condition`}
-          choices={[
-            { value: true, label: labels.positive },
-            { value: false, label: labels.negative },
-          ]}
-          selected={node.comparison !== 'ne'}
           onChange={(positive) =>
             setActionError(
               finishSelection(
-                update(node, { ...node, comparison: positive ? 'eq' : 'ne' }),
+                update(
+                  node,
+                  node.kind === 'group'
+                    ? { ...node, excluded: !positive }
+                    : { ...node, comparison: positive ? 'eq' : 'ne' },
+                ),
               ),
             )
           }

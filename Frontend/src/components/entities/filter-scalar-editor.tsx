@@ -84,8 +84,15 @@ export function FilterScalarEditor({
             },
     );
   }
-  const values = (
-    <>
+  return (
+    <FilterMatchMenu
+      view={view}
+      onViewChange={onViewChange}
+      label={`${label} comparison`}
+      choices={choices}
+      selected={comparison}
+      onChange={onComparison}
+    >
       <input
         type={date ? 'date' : 'text'}
         inputMode={
@@ -110,18 +117,6 @@ export function FilterScalarEditor({
           if (!change(event.currentTarget.value)) onFinish();
         }}
       />
-    </>
-  );
-  return (
-    <FilterMatchMenu
-      view={view}
-      onViewChange={onViewChange}
-      label={`${label} comparison`}
-      choices={choices}
-      selected={comparison}
-      onChange={onComparison}
-    >
-      {values}
       {error && (
         <p id={errorId} className={styles.error} role="alert">
           {error}
