@@ -8,6 +8,7 @@ import { emptySoundProfile } from '@/lib/sound-profile/values';
 import { setCurrentUser } from '@/stores/session';
 import type { FilterGroup } from '@/types/entity-filters';
 import { FingerboardRadiusType } from '@/features/guitars/types/specifications';
+import { guitarFilterFieldsets } from '@/features/guitars/config/guitar-filters';
 import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import {
   deferred,
@@ -210,20 +211,23 @@ it.each([false, true])(
     const saved = `${path}?${new URLSearchParams({ filters: serializeFilterTree(expected) })}`;
     unmount();
     renderRoute(element, saved, path);
+    const fieldset = guitarFilterFieldsets.neck!;
     const restoredNecks = screen.getAllByRole('group', {
-      name: 'Neck and fingerboard',
+      name: fieldset.label,
     });
     expect(restoredNecks).toHaveLength(2);
     for (const [index, matching] of [
-      "Doesn't match these neck and fingerboard filters.",
-      'Matches these neck and fingerboard filters.',
+      fieldset.matchLabels.negative,
+      fieldset.matchLabels.positive,
     ].entries()) {
       const neck = within(restoredNecks[index]!);
       expect(
         neck.getByRole('combobox', { name: 'Group operator' }),
       ).toHaveValue('and');
       await user.click(
-        neck.getByRole('button', { name: /^Neck and fingerboard:/ }),
+        neck.getByRole('button', {
+          name: (name) => name.startsWith(`${fieldset.label}:`),
+        }),
       );
       expect(screen.getByRole('radio', { name: matching })).toBeChecked();
       await user.keyboard('{Escape}');
