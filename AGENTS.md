@@ -6,7 +6,7 @@ Before starting a GitHub issue, check the authenticated user's login and current
 
 - **Already assigned to the user:** Continue without prompting.
 - **Unassigned:** Ask "Are you taking ownership of this issue?" Offer "Assign me and continue" and "Continue without assigning me"; assign only on request.
-- **Assigned to someone else:** Ask "@<username> is already working on this issue. Continue anyway?" Include all assignees when there are several. Offer Yes/No; proceed only on Yes and leave assignments intact.
+- **Assigned to someone else:** Ask "Already assigned to **[current assignee]**. Continue anyway?" Replace `[current assignee]` with the actual assignee username(s). Offer Yes/No; proceed only on Yes and leave assignments intact.
 
 GuitarDB is a full-stack app for guitars, guitarists, brands, and luthiers, with a Wikipedia-style community revision/approval system.
 
