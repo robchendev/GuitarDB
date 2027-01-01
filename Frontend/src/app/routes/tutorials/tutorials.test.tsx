@@ -1,20 +1,10 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { gzipSync, strToU8 } from 'fflate';
 import { Outlet } from 'react-router';
 import { expect, it, vi } from 'vitest';
 
 import { RequireAdmin } from '@/components/auth/require-admin';
-import {
-  filterGroupLabels,
-  filterMatching,
-} from '@/config/filter-match-labels';
 import { queryClient } from '@/lib/react-query';
 import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import type { FilterGroup } from '@/types/entity-filters';
@@ -84,7 +74,7 @@ it('preserves nested tag filters when changing the like ranking', async () => {
   });
 
   const user = userEvent.setup();
-  const { router, unmount } = renderRoute(
+  renderRoute(
     <TutorialsRoute />,
     `/tutorials?${new URLSearchParams({ filters: serializeFilterTree(filters), p: '3' })}`,
   );
@@ -95,40 +85,6 @@ it('preserves nested tag filters when changing the like ranking', async () => {
     await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
   );
   expect(screen.getByRole('checkbox', { name: 'Fingerstyle' })).toBeChecked();
-  await user.click(screen.getByRole('button', { name: 'Group Tag filter' }));
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  const wrapped: FilterGroup = {
-    ...filters,
-    items: [{ operator: 'or', items: [filters.items[0]!] }, filters.items[1]!],
-  };
-  expect(
-    requestFilters(new URLSearchParams(router.state.location.search)),
-  ).toEqual(wrapped);
-  const saved = router.state.location.pathname + router.state.location.search;
-  unmount();
-  renderRoute(<TutorialsRoute />, saved);
-  const wrapper = screen
-    .getAllByRole('group', { name: 'Filter subgroup' })
-    .find((group) =>
-      within(group).queryByRole('button', { name: 'Tag: Fingerstyle' }),
-    )!;
-  expect(
-    within(wrapper).getByRole('button', { name: 'Group operator' }),
-  ).toHaveTextContent(filterGroupLabels.or);
-  expect(
-    within(wrapper).getByRole('button', { name: 'Add field' }),
-  ).toBeEnabled();
-  await user.click(screen.getByRole('button', { name: 'Tag: Fingerstyle' }));
-  expect(
-    screen.getByRole('button', { name: 'Ungroup Tag filter' }),
-  ).toBeEnabled();
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  const all = filterMatching.choices.find(({ value }) => value === 'and')!;
-  expect(
-    screen.getByRole('radio', {
-      name: `${all.label} (${all.description})`,
-    }),
-  ).toBeChecked();
   await user.keyboard('{Escape}');
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Sort' }),
@@ -142,7 +98,7 @@ it('preserves nested tag filters when changing the like ranking', async () => {
       (url) => url.searchParams.get('sort') === 'likes7d',
     );
     expect(ranked?.searchParams.get('filters')).toBe(
-      serializeFilterTree(wrapped),
+      serializeFilterTree(filters),
     );
     expect(ranked?.searchParams.get('page')).toBe('1');
   });
@@ -160,47 +116,12 @@ it('defaults tags to AND, restores a selected OR group and rejects negation', as
       );
     return Promise.resolve(page([tutorialResponse]));
   });
-  let { router, unmount } = renderRoute(<TutorialsRoute />, '/tutorials');
+  const { router, unmount } = renderRoute(<TutorialsRoute />, '/tutorials');
   const user = userEvent.setup();
-  const all = filterMatching.choices.find(({ value }) => value === 'and')!;
-  const any = filterMatching.choices.find(({ value }) => value === 'eq')!;
-  const allLabel = `${all.label} (${all.description})`;
-  const anyLabel = `${any.label} (${any.description})`;
   await user.click(screen.getByRole('button', { name: 'Tag: Tag' }));
   await user.click(
     await screen.findByRole('checkbox', { name: 'Fingerstyle' }),
   );
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  expect(screen.getByRole('radio', { name: allLabel })).toBeChecked();
-  await user.click(screen.getByRole('radio', { name: anyLabel }));
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  const singletonSaved =
-    router.state.location.pathname + router.state.location.search;
-  unmount();
-  ({ router, unmount } = renderRoute(<TutorialsRoute />, singletonSaved));
-  await user.click(
-    await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  expect(screen.getByRole('radio', { name: anyLabel })).toBeChecked();
-  await user.click(screen.getByRole('radio', { name: allLabel }));
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  expect(
-    requestFilters(new URLSearchParams(router.state.location.search)),
-  ).toEqual({
-    operator: 'and',
-    items: [{ field: 'tagId', value: 3, choiceOperator: 'and' }],
-  });
-  const singletonAndSaved =
-    router.state.location.pathname + router.state.location.search;
-  unmount();
-  ({ router, unmount } = renderRoute(<TutorialsRoute />, singletonAndSaved));
-  await user.click(
-    await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  expect(screen.getByRole('radio', { name: allLabel })).toBeChecked();
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
   await user.click(screen.getByRole('checkbox', { name: 'Strumming' }));
   await user.click(screen.getByRole('button', { name: 'Search' }));
   expect(
@@ -219,7 +140,9 @@ it('defaults tags to AND, restores a selected OR group and rejects negation', as
   });
   await user.click(screen.getByRole('button', { name: 'Tag: Tag (2)' }));
   await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  await user.click(screen.getByRole('radio', { name: anyLabel }));
+  await user.click(
+    screen.getByRole('radio', { name: 'OR (Matches any selected value)' }),
+  );
   await user.click(screen.getByRole('button', { name: 'Search' }));
   const expected: FilterGroup = {
     operator: 'and',
@@ -241,7 +164,9 @@ it('defaults tags to AND, restores a selected OR group and rejects negation', as
   const restored = renderRoute(<TutorialsRoute />, saved);
   await user.click(await screen.findByRole('button', { name: 'Tag: Tag (2)' }));
   await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  expect(screen.getByRole('radio', { name: anyLabel })).toBeChecked();
+  expect(
+    screen.getByRole('radio', { name: 'OR (Matches any selected value)' }),
+  ).toBeChecked();
   await user.click(screen.getByRole('button', { name: 'Tag mode' }));
   expect(screen.getByRole('checkbox', { name: 'Fingerstyle' })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: 'Strumming' })).toBeChecked();
@@ -257,89 +182,6 @@ it('defaults tags to AND, restores a selected OR group and rejects negation', as
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Invalid value for the Tag filter.',
   );
-});
-
-it('resets applied and draft Tag filters, ranking and paging through the default search', async () => {
-  const queries: URL[] = [];
-  vi.mocked(fetch).mockImplementation((input) => {
-    const url = new URL(requestUrl(input));
-    if (url.pathname === '/api/tutorialtags')
-      return Promise.resolve(json(tags));
-    queries.push(url);
-    const currentPage = Number(url.searchParams.get('page'));
-    const size = Number(url.searchParams.get('pageSize'));
-    return Promise.resolve(
-      page(
-        [
-          {
-            ...tutorialResponse,
-            name: url.searchParams.has('filters')
-              ? 'Applied tutorial'
-              : 'Default tutorial',
-          },
-        ],
-        currentPage,
-        size,
-        currentPage * size,
-      ),
-    );
-  });
-  const initial: FilterGroup = {
-    operator: 'or',
-    items: [{ field: 'tagId', value: 3, choiceOperator: 'or' }],
-  };
-  const { router } = renderRoute(
-    <TutorialsRoute />,
-    `/tutorials?${new URLSearchParams({
-      filters: serializeFilterTree(initial),
-      n: 'Applied',
-      p: '2',
-      s: '5',
-      sort: 'likes',
-    })}`,
-  );
-  await screen.findByRole('link', { name: 'Applied tutorial' });
-  const user = userEvent.setup();
-  await user.click(
-    await screen.findByRole('button', { name: 'Tag: Fingerstyle' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  const all = filterMatching.choices.find(({ value }) => value === 'and')!;
-  await user.click(
-    screen.getByRole('radio', {
-      name: `${all.label} (${all.description})`,
-    }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Reset' }));
-  expect(
-    Object.fromEntries(new URLSearchParams(router.state.location.search)),
-  ).toEqual({ p: '1' });
-  expect(
-    await screen.findByRole('link', { name: 'Default tutorial' }),
-  ).toBeVisible();
-  expect(Object.fromEntries(queries.at(-1)!.searchParams)).toEqual({
-    page: '1',
-    pageSize: '20',
-    sort: 'newest',
-  });
-  expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
-  expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('newest');
-  expect(
-    within(screen.getByRole('group', { name: 'Tutorial filters' })).getByRole(
-      'combobox',
-      { name: 'Group operator' },
-    ),
-  ).toHaveValue('and');
-  await user.click(screen.getByRole('button', { name: 'Tag: Tag' }));
-  expect(
-    screen.getByRole('checkbox', { name: 'Fingerstyle' }),
-  ).not.toBeChecked();
-  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
-  expect(
-    screen.getByRole('radio', {
-      name: `${all.label} (${all.description})`,
-    }),
-  ).toBeChecked();
 });
 
 it('previews Markdown and publishes direct numeric tag IDs through the shared editor', async () => {

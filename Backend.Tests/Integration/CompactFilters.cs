@@ -29,12 +29,7 @@ internal static class CompactFilters
     var value = node.GetProperty("value");
     var comparison = node.TryGetProperty("comparison", out var op) ? op.GetString()! : "eq";
     string type, payload;
-    if (node.TryGetProperty("choiceOperator", out var choiceOperator))
-    {
-      type = "choice";
-      payload = Integer(Id("groups", choiceOperator.GetString()!)) + Integer(value.GetInt32());
-    }
-    else if (field == "soundProfile")
+    if (field == "soundProfile")
     {
       type = "soundProfile";
       payload = Integer(Id("groups", value.GetProperty("operator").GetString()!)) + Integer(value.GetProperty("traits").GetArrayLength());

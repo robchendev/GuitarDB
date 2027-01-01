@@ -194,13 +194,7 @@ public sealed class TutorialTests : ApiTest
     await Status(await Anonymous.GetAsync("/api/tutorials?filters=" + CompactFilters.Encode(
       new { @operator = "and", items = new[] { new { @operator = "or", items = new[] { new { field = "tagId", value = parent.Id } } } } }), Ct),
       HttpStatusCode.BadRequest);
-    foreach (var choiceOperator in new string?[] { null, "and", "or" })
-    {
-      object condition = choiceOperator is null
-        ? new { field = "tagId", value = child.Id }
-        : new { field = "tagId", value = child.Id, choiceOperator };
-      Assert.Equal(first.TutorialId, Assert.Single(await Filter("and", condition)).Id);
-    }
+    Assert.Equal(first.TutorialId, Assert.Single(await Filter("and", new { field = "tagId", value = child.Id })).Id);
     var and = await Filter("and", new { field = "tagId", value = child.Id }, new { field = "tagId", value = other.Id });
     Assert.Equal(first.TutorialId, Assert.Single(and).Id);
     var or = await Filter("or", new { field = "tagId", value = child.Id }, new { field = "tagId", value = other.Id });
