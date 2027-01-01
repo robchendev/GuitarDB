@@ -56,7 +56,10 @@ export function EntityDirectoryPage<
     error?: string | null;
     rejected?: boolean;
   }>({ source: filterSource });
-  if (draft.source !== filterSource) setDraft({ source: filterSource });
+  if (draft.source !== filterSource) {
+    if (draft.error) setFilterReset((current) => current + 1);
+    setDraft({ source: filterSource });
+  }
   const draftGroup = draft.source === filterSource ? draft.group : undefined;
   const draftError = draft.source === filterSource ? draft.error : undefined;
   const rejectedDraft = Boolean(draftError && draft.rejected);

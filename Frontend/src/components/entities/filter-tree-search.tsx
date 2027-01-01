@@ -272,7 +272,7 @@ function SearchEditor({
   useEffect(() => {
     if (!popup) return;
     const activePopup = popup;
-    function dismissOutside(event: PointerEvent) {
+    function dismissOutside(event: Event) {
       const target = event.target;
       if (!(target instanceof Node)) return;
       const inside = [
@@ -290,9 +290,15 @@ function SearchEditor({
       setPopup(null);
       setActionError(null);
     }
+    function dismissFocus(event: FocusEvent) {
+      queueMicrotask(() => dismissOutside(event));
+    }
     document.addEventListener('pointerdown', dismissOutside, true);
-    return () =>
+    document.addEventListener('focusin', dismissFocus, true);
+    return () => {
       document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('focusin', dismissFocus, true);
+    };
   }, [popup, anchors]);
   function finishSelection(error: string | null) {
     if (!error) close();
@@ -1095,7 +1101,10 @@ function SearchEditor({
           tabIndex={-1}
           style={{ zIndex: Z_INDEX_RECORD.feedback }}
           onKeyDownCapture={(event) => {
-            if (event.key === 'Escape' && !popup.creation) {
+            if (
+              event.key === 'Escape' &&
+              (popup.view === 'add' || !popup.creation)
+            ) {
               event.preventDefault();
               event.stopPropagation();
               close();
@@ -1172,6 +1181,7 @@ function SearchEditor({
           )}
           {popup.view === 'add' && activeGroup ? (
             <FilterFieldPicker
+              key={popup.owner}
               initialPath={popup.navigation?.path ?? []}
               context={
                 activeGroup.fieldset
