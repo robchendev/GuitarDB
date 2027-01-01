@@ -62,10 +62,8 @@ it('renders recent forum activity, reviews, and changes with destination links',
       name: 'How should we classify hybrid nylon-electric guitars?',
     }),
   ).toHaveAttribute('href', '/forums/threads/12');
-  expect(screen.getByRole('link', { name: '4 replies' })).toHaveAttribute(
-    'href',
-    '/forums/threads/12?post=88#post-88',
-  );
+  expect(screen.getByText('General, Guitars')).toBeVisible();
+  expect(screen.getByText('4')).toBeVisible();
   expect(
     screen.getByRole('link', { name: 'Yamaha Pacifica 612VIIFM' }),
   ).toHaveAttribute('href', '/guitars/18/reviews/7');

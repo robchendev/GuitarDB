@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router';
 
 import { QueryFeedback } from '@/components/entities/query-feedback';
+import table from '@/components/ui/table/table.module.css';
 import {
   brandRevisionPath,
   discussionPostPath,
@@ -100,10 +101,7 @@ export function HomePage() {
 
   return (
     <div className={styles.page}>
-      <section
-        className={`${styles.panel} ${styles.intro}`}
-        aria-labelledby="welcome-heading"
-      >
+      <section className={styles.intro} aria-labelledby="welcome-heading">
         <h1 id="welcome-heading" data-document-title="The Guitar Database">
           Welcome to GuitarDB
         </h1>
@@ -133,170 +131,242 @@ export function HomePage() {
 
       {home.data && (
         <>
-          <div className={styles.panelsGrid}>
+          <div className={styles.sectionGrid}>
             <section
-              className={styles.panel}
+              className={styles.section}
               aria-labelledby="recent-changes-heading"
             >
-              <div className={styles.panelHeader}>
+              <div className={styles.sectionHeader}>
                 <h2 id="recent-changes-heading">Recent changes</h2>
                 <Link to="/recent-changes">All changes</Link>
               </div>
               {home.data.recentChanges.length === 0 ? (
                 <p className={styles.empty}>No recent changes yet.</p>
               ) : (
-                <ul className={styles.list}>
-                  {home.data.recentChanges.map((change) => {
-                    const entityUrl = changeEntityPath(change);
-                    const revisionUrl = changeRevisionPath(change);
-                    return (
-                      <li key={change.revisionId} className={styles.row}>
-                        <div className={styles.rowMain}>
-                          <span className={styles.tag}>
-                            {change.entityType}
-                          </span>
-                          {entityUrl ? (
-                            <Link to={entityUrl}>{change.entityName}</Link>
-                          ) : (
-                            <span>{change.entityName}</span>
-                          )}
-                          {change.version !== null &&
-                            (revisionUrl ? (
-                              <Link className={styles.version} to={revisionUrl}>
-                                v{change.version}
-                              </Link>
-                            ) : (
-                              <span className={styles.version}>
-                                v{change.version}
-                              </span>
-                            ))}
-                        </div>
-                        <div className={styles.rowMeta}>
-                          {change.authorUsername ? (
-                            <Link
-                              to={`/users/${encodeURIComponent(change.authorUsername)}`}
-                            >
-                              {change.authorUsername}
-                            </Link>
-                          ) : (
-                            '[deleted]'
-                          )}
-                          {' · '}
-                          {readableDate(change.committedAt, 'short-month')}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div
+                  className={table.scroll}
+                  role="region"
+                  aria-label="Recent changes"
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
+                  tabIndex={0}
+                >
+                  <table
+                    className={`${table.base} ${table.directory} ${styles.table}`}
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Type</th>
+                        <th scope="col">Entry</th>
+                        <th scope="col">Author</th>
+                        <th scope="col">Published</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {home.data.recentChanges.map((change) => {
+                        const entityUrl = changeEntityPath(change);
+                        const revisionUrl = changeRevisionPath(change);
+                        return (
+                          <tr key={change.revisionId}>
+                            <td>{change.entityType}</td>
+                            <td className={styles.wrapCell}>
+                              {entityUrl ? (
+                                <Link to={entityUrl}>{change.entityName}</Link>
+                              ) : (
+                                <span>{change.entityName}</span>
+                              )}
+                              {change.version !== null &&
+                                (revisionUrl ? (
+                                  <Link
+                                    className={styles.version}
+                                    to={revisionUrl}
+                                  >
+                                    v{change.version}
+                                  </Link>
+                                ) : (
+                                  <span className={styles.version}>
+                                    v{change.version}
+                                  </span>
+                                ))}
+                            </td>
+                            <td>
+                              {change.authorUsername ? (
+                                <Link
+                                  to={`/users/${encodeURIComponent(change.authorUsername)}`}
+                                >
+                                  {change.authorUsername}
+                                </Link>
+                              ) : (
+                                '[deleted]'
+                              )}
+                            </td>
+                            <td>
+                              <time dateTime={change.committedAt}>
+                                {readableDate(
+                                  change.committedAt,
+                                  'short-month',
+                                )}
+                              </time>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
 
             <section
-              className={styles.panel}
+              className={styles.section}
               aria-labelledby="recent-reviews-heading"
             >
-              <div className={styles.panelHeader}>
+              <div className={styles.sectionHeader}>
                 <h2 id="recent-reviews-heading">Recent reviews</h2>
               </div>
               {home.data.recentReviews.length === 0 ? (
                 <p className={styles.empty}>No reviews yet.</p>
               ) : (
-                <ul className={styles.list}>
-                  {home.data.recentReviews.map((review) => (
-                    <li
-                      key={`${review.guitarId}-${review.userId}`}
-                      className={styles.reviewItem}
-                    >
-                      <div className={styles.row}>
-                        <div className={styles.rowMain}>
-                          {review.isHidden && (
-                            <span className={styles.tag}>Hidden</span>
-                          )}
-                          <Link
-                            to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
-                          >
-                            {review.guitarName}
-                          </Link>
-                        </div>
-                        <div className={styles.rowMeta}>
-                          {'by '}
-                          {review.username ? (
+                <div
+                  className={table.scroll}
+                  role="region"
+                  aria-label="Recent reviews"
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
+                  tabIndex={0}
+                >
+                  <table
+                    className={`${table.base} ${table.directory} ${styles.table}`}
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Guitar</th>
+                        <th scope="col">Excerpt</th>
+                        <th scope="col">Author</th>
+                        <th scope="col">Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {home.data.recentReviews.map((review) => (
+                        <tr key={`${review.guitarId}-${review.userId}`}>
+                          <td className={styles.wrapCell}>
                             <Link
-                              to={`/users/${encodeURIComponent(review.username)}`}
+                              to={`/guitars/${review.guitarId}/reviews/${review.userId}`}
                             >
-                              {review.username}
+                              {review.guitarName}
                             </Link>
-                          ) : (
-                            '[deleted]'
-                          )}
-                          {' · '}
-                          {readableDate(review.updatedAt, 'short-month')}
-                        </div>
-                      </div>
-                      <p className={styles.excerpt}>
-                        {review.excerpt}
-                        {review.hasMore ? '…' : ''}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                            {review.isHidden && (
+                              <span className={styles.hiddenNote}>
+                                (hidden)
+                              </span>
+                            )}
+                          </td>
+                          <td className={styles.wrapCell}>
+                            {review.excerpt}
+                            {review.hasMore ? '…' : ''}
+                          </td>
+                          <td>
+                            {review.username ? (
+                              <Link
+                                to={`/users/${encodeURIComponent(review.username)}`}
+                              >
+                                {review.username}
+                              </Link>
+                            ) : (
+                              '[deleted]'
+                            )}
+                          </td>
+                          <td>
+                            <time dateTime={review.updatedAt}>
+                              {readableDate(review.updatedAt, 'short-month')}
+                            </time>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
           </div>
 
           <section
-            className={styles.panel}
+            className={styles.section}
             aria-labelledby="recent-forums-heading"
           >
-            <div className={styles.panelHeader}>
+            <div className={styles.sectionHeader}>
               <h2 id="recent-forums-heading">Recent forum activity</h2>
               <Link to="/forums">All forums</Link>
             </div>
             {home.data.recentDiscussions.length === 0 ? (
               <p className={styles.empty}>No forum discussions yet.</p>
             ) : (
-              <ul className={styles.list}>
-                {home.data.recentDiscussions.map((discussion) => (
-                  <li key={discussion.id} className={styles.row}>
-                    <div className={styles.rowMain}>
-                      {discussion.boards.map((board) => (
-                        <span key={board} className={styles.tag}>
-                          {formatBoardLabel(board)}
-                        </span>
-                      ))}
-                      {discussion.isHidden && (
-                        <span className={styles.tag}>Hidden</span>
-                      )}
-                      <Link to={`/forums/threads/${discussion.id}`}>
-                        {discussion.title}
-                      </Link>
-                    </div>
-                    <div className={styles.rowMeta}>
-                      <Link
-                        to={discussionPostPath(
-                          `/forums/threads/${discussion.id}`,
-                          discussion.lastPostId,
-                        )}
-                      >
-                        {discussion.replyCount}{' '}
-                        {discussion.replyCount === 1 ? 'reply' : 'replies'}
-                      </Link>
-                      {' · '}
-                      {discussion.lastAuthorUsername ? (
-                        <Link
-                          to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
-                        >
-                          {discussion.lastAuthorUsername}
-                        </Link>
-                      ) : (
-                        '[hidden]'
-                      )}
-                      {' · '}
-                      {readableDate(discussion.lastPostAt, 'short-month')}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div
+                className={table.scroll}
+                role="region"
+                aria-label="Recent forum activity"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling on narrow screens.
+                tabIndex={0}
+              >
+                <table
+                  className={`${table.base} ${table.directory} ${styles.table}`}
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Board</th>
+                      <th scope="col">Topic</th>
+                      <th scope="col">Replies</th>
+                      <th scope="col">Last post</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {home.data.recentDiscussions.map((discussion) => {
+                      const path = `/forums/threads/${discussion.id}`;
+                      return (
+                        <tr key={discussion.id}>
+                          <td>
+                            {discussion.boards.map(formatBoardLabel).join(', ')}
+                          </td>
+                          <td className={styles.wrapCell}>
+                            <Link to={path}>{discussion.title}</Link>
+                            {discussion.isHidden && (
+                              <span className={styles.hiddenNote}>
+                                (hidden)
+                              </span>
+                            )}
+                          </td>
+                          <td>{discussion.replyCount}</td>
+                          <td>
+                            {discussion.lastAuthorUsername ? (
+                              <>
+                                <Link
+                                  to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
+                                >
+                                  {discussion.lastAuthorUsername}
+                                </Link>
+                                {' · '}
+                              </>
+                            ) : (
+                              '[hidden] · '
+                            )}
+                            <Link
+                              to={discussionPostPath(
+                                path,
+                                discussion.lastPostId,
+                              )}
+                            >
+                              <time dateTime={discussion.lastPostAt}>
+                                {readableDate(
+                                  discussion.lastPostAt,
+                                  'short-month',
+                                )}
+                              </time>
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         </>

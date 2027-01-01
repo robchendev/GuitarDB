@@ -1,4 +1,5 @@
 .mainframe {
+  background-color: var(--color-page);
   padding: 24px 32px;
 
   &:focus {
