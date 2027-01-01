@@ -40,22 +40,6 @@ import type {
   FilterFieldset,
 } from '@/types/entity-filters';
 
-export const guitarFilterMatchLabels = {
-  isLeftHanded: {
-    positive: filterComparisonLabels.eq,
-    negative: filterComparisonLabels.ne,
-    positiveDescription: filterComparisonDescriptions.eq,
-    negativeDescription: filterComparisonDescriptions.ne,
-  },
-  lockingTuners: { positive: 'Has', negative: "Doesn't have" },
-  hasVibrato: { positive: 'Has', negative: "Doesn't have" },
-  bridgeStringLocking: { positive: 'Has', negative: "Doesn't have" },
-  nutStringLocking: { positive: 'Has', negative: "Doesn't have" },
-  supportsCoilSplitting: { positive: 'Has', negative: "Doesn't have" },
-  supportsCoilTapping: { positive: 'Has', negative: "Doesn't have" },
-  hasOnboardPreamp: { positive: 'Has', negative: "Doesn't have" },
-};
-
 const materialFilters = guitarMaterialFields.map(({ key, options }) => ({
   ...cachedFilter(
     `${key}Id`,
@@ -84,12 +68,13 @@ const bodyFilters = [
     bodyConstructionLabels,
   ),
   {
-    ...booleanFilter(
-      'isLeftHanded',
-      guitarHandednessLabels.left,
-      guitarFilterMatchLabels.isLeftHanded,
-    ),
-    pickerLabel: guitarFieldLabels.isLeftHanded,
+    ...booleanFilter('isLeftHanded', guitarHandednessLabels.left, {
+      positive: filterComparisonLabels.eq,
+      negative: filterComparisonLabels.ne,
+      positiveDescription: filterComparisonDescriptions.eq,
+      negativeDescription: filterComparisonDescriptions.ne,
+    }),
+    pickerLabel: 'Left handed',
   },
   {
     ...cachedFilter(
@@ -156,9 +141,7 @@ const hardwareFilters = [
       'bridgeStringLocking',
       'nutStringLocking',
     ] as const
-  ).map((key) =>
-    booleanFilter(key, guitarFieldLabels[key], guitarFilterMatchLabels[key]),
-  ),
+  ).map((key) => booleanFilter(key, guitarFieldLabels[key])),
 ];
 
 const electronicsFilters = [
@@ -168,9 +151,7 @@ const electronicsFilters = [
       'supportsCoilTapping',
       'hasOnboardPreamp',
     ] as const
-  ).map((key) =>
-    booleanFilter(key, guitarFieldLabels[key], guitarFilterMatchLabels[key]),
-  ),
+  ).map((key) => booleanFilter(key, guitarFieldLabels[key])),
   productFilter('pickupId', 'Pickup', getPickupLookupQueryOptions, (options) =>
     options.map((pickup) => ({ id: pickup.id, name: pickupLabel(pickup) })),
   ),
@@ -180,7 +161,6 @@ const electronicsFilters = [
     'pickupSensingTechnology',
     'Pickup sensing technology',
     PICKUP_SENSING_TECHNOLOGY_LABELS,
-    'enumSet',
   ),
   choiceFilter(
     'pickupMagneticCoilConstruction',

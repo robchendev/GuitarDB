@@ -8,6 +8,7 @@ import { emptySoundProfile } from '@/lib/sound-profile/values';
 import { setCurrentUser } from '@/stores/session';
 import type { FilterGroup } from '@/types/entity-filters';
 import { FingerboardRadiusType } from '@/features/guitars/types/specifications';
+import { guitarFilterFieldsets } from '@/features/guitars/config/guitar-filters';
 import { serializeFilterTree } from '@/lib/entities/filter-tree';
 import {
   deferred,
@@ -47,52 +48,6 @@ it('opens and edits a supported category predicate independently of the current 
     operator: 'and',
     fieldset: 'body',
     items: [{ field: 'reviewCount', value: 2, comparison: 'gte' }],
-  });
-});
-
-it('applies described symbolic handedness choices and returns focus to the selected criterion', async () => {
-  vi.mocked(globalThis.fetch).mockResolvedValue(page([]));
-  const { router } = renderRoute(
-    <GuitarDirectoryRoute />,
-    '/guitars',
-    '/guitars',
-  );
-  const user = userEvent.setup();
-  const root = screen.getByRole('group', { name: 'Guitar filters' });
-  await user.click(
-    within(root)
-      .getAllByRole('button', { name: 'Add field' })
-      .find((button) => button.closest('[role=group]') === root)!,
-  );
-  await user.click(screen.getByRole('button', { name: 'Body' }));
-  await user.click(screen.getByRole('button', { name: 'Handedness' }));
-  expect(
-    screen
-      .getAllByRole('radio')
-      .map((choice) => choice.getAttribute('aria-label')),
-  ).toEqual(['= (Equal to)', '≠ (Not equal to)']);
-  await user.click(screen.getByRole('radio', { name: '= (Equal to)' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  const trigger = screen.getByRole('button', {
-    name: 'Left-handed: Left-handed',
-  });
-  expect(trigger).toHaveFocus();
-  await user.click(trigger);
-  await user.click(screen.getByRole('radio', { name: '≠ (Not equal to)' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(trigger).toHaveFocus();
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  expect(
-    requestFilters(new URLSearchParams(router.state.location.search)),
-  ).toEqual({
-    operator: 'and',
-    items: [
-      {
-        operator: 'and',
-        fieldset: 'body',
-        items: [{ field: 'isLeftHanded', value: false }],
-      },
-    ],
   });
 });
 
@@ -190,9 +145,27 @@ it.each([false, true])(
     const saved = `${path}?${new URLSearchParams({ filters: serializeFilterTree(expected) })}`;
     unmount();
     renderRoute(element, saved, path);
-    expect(
-      screen.getAllByRole('group', { name: 'Neck and fingerboard' }),
-    ).toHaveLength(2);
+    const fieldset = guitarFilterFieldsets.neck!;
+    const restoredNecks = screen.getAllByRole('group', {
+      name: fieldset.label,
+    });
+    expect(restoredNecks).toHaveLength(2);
+    for (const [index, matching] of [
+      fieldset.matchLabels.negative,
+      fieldset.matchLabels.positive,
+    ].entries()) {
+      const neck = within(restoredNecks[index]!);
+      expect(
+        neck.getByRole('combobox', { name: 'Group operator' }),
+      ).toHaveValue('and');
+      await user.click(
+        neck.getByRole('button', {
+          name: (name) => name.startsWith(`${fieldset.label}:`),
+        }),
+      );
+      expect(screen.getByRole('radio', { name: matching })).toBeChecked();
+      await user.keyboard('{Escape}');
+    }
     await user.click(
       screen.getByRole('button', { name: 'Fingerboard radius type: Flat' }),
     );

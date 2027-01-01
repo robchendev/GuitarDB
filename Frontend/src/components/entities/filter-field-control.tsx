@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { MdDeleteOutline, MdExpandMore } from 'react-icons/md';
+import { MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { filterComparisonLabels } from '@/config/filter-match-labels';
@@ -25,9 +25,7 @@ export function FilterFieldControl({
   condition,
   open,
   onOpen,
-  onRemove,
   anchor,
-  removable,
   comparison,
   excluded,
   nameAnchor,
@@ -41,9 +39,7 @@ export function FilterFieldControl({
   condition: FilterGroup['items'][number] | null;
   open: boolean;
   onOpen: () => void;
-  onRemove: () => void;
   anchor: (element: HTMLElement | null) => void;
-  removable: boolean;
   comparison: FilterComparison;
   excluded: boolean;
   nameAnchor: (element: HTMLElement | null) => void;
@@ -68,6 +64,7 @@ export function FilterFieldControl({
     definition.valueType === 'number' || definition.valueType === 'integer';
   const date = definition.valueType === 'date';
   const named = hasNamedFieldValue(definition, condition);
+  const incomplete = condition === null || Boolean(scalarDraft?.error);
   const feedbackId = useId();
   function button(name?: string, feedback?: string) {
     let caption = numeric ? filterComparisonLabels[comparison] : label;
@@ -102,7 +99,6 @@ export function FilterFieldControl({
     const valueControl = (
       <div
         className={styles.filter}
-        data-selected={removable || undefined}
         {...(!named
           ? {
               role: 'group',
@@ -124,31 +120,16 @@ export function FilterFieldControl({
           }
           type="button"
           className={`${actions.secondary} ${styles.trigger}`}
+          data-incomplete={incomplete || undefined}
           aria-label={accessible}
           aria-haspopup="dialog"
           aria-expanded={open && (!named || activeAnchor !== 'name')}
           aria-describedby={error ? feedbackId : undefined}
           onClick={onOpen}
         >
-          <span className={styles.choiceCaption} title={caption}>
-            {caption}
-          </span>
+          <span title={caption}>{caption}</span>
           <MdExpandMore className={styles.chevron} aria-hidden="true" />
         </button>
-        {removable && (
-          <button
-            type="button"
-            className={`${actions.secondary} ${styles.clear}`}
-            aria-label={
-              profile
-                ? 'Clear Sound Profile filter'
-                : `Clear ${label.toLowerCase()} filter`
-            }
-            onClick={onRemove}
-          >
-            <MdDeleteOutline aria-hidden="true" />
-          </button>
-        )}
         {error && (
           <span id={feedbackId} className={styles.error} role="status">
             {error}
@@ -163,7 +144,6 @@ export function FilterFieldControl({
         className={`${styles.group} ${styles.inlineGroup} ${styles.namedField}`}
         role="group"
         aria-label={`${label} filter`}
-        data-selected={removable || undefined}
       >
         <div className={styles.groupHeader}>
           <button

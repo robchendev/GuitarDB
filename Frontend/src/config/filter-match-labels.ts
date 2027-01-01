@@ -29,14 +29,9 @@ export const booleanFilterMatchLabels: NonNullable<FilterField['matchLabels']> =
     negative: "Doesn't have",
   };
 
-export const filterChoiceMatchLabels = {
-  positive: 'OR',
-  negative: 'NOT OR',
-};
-
 export const filterGroupLabels: Record<FilterGroup['operator'], string> = {
-  and: 'And',
-  or: 'Or',
+  and: 'AND',
+  or: 'OR',
 };
 
 export const filterMatching = {

@@ -364,8 +364,6 @@ export function createFilterEditorState() {
   return { id, inherit, remove, forget, read, normalize, drafts, anchors };
 }
 
-export type FilterEditorState = ReturnType<typeof createFilterEditorState>;
-
 export function hasNamedFieldValue(
   definition: FilterField,
   condition: Condition | null,

@@ -2,7 +2,11 @@ import { useState } from 'react';
 
 import actions from '@/components/ui/actions.module.css';
 import fieldStyles from '@/components/ui/form/field.module.css';
-import type { FixedChoiceSelection } from '@/lib/entities/fixed-choice-filter';
+import {
+  filterChoiceMatches,
+  supportsAllChoices,
+  type FixedChoiceSelection,
+} from '@/lib/entities/fixed-choice-filter';
 import type {
   FilterField,
   FilterMatchConfiguration,
@@ -37,7 +41,6 @@ export function FilterChoiceEditor({
     searchableChoices,
     valueType,
     matchLabels,
-    equalityOnly,
     showIds = true,
   } = definition;
   const [query, setQuery] = useState('');
@@ -47,11 +50,7 @@ export function FilterChoiceEditor({
     : selection.operator === 'and'
       ? 'and'
       : 'eq';
-  const choices = matching.choices.filter(
-    (choice) =>
-      (!equalityOnly || choice.value === 'eq') &&
-      (valueType === 'enumSet' || choice.value !== 'and'),
-  );
+  const choices = filterChoiceMatches(definition, matching);
   function change(next: FixedChoiceSelection) {
     const error = onChange(next);
     setError(error);
@@ -102,7 +101,7 @@ export function FilterChoiceEditor({
         change({
           ...selection,
           excluded: mode === 'ne',
-          ...(valueType === 'enumSet'
+          ...(supportsAllChoices(definition)
             ? { operator: mode === 'and' ? 'and' : 'or' }
             : {}),
         })

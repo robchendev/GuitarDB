@@ -1,6 +1,7 @@
 import type {
   FilterField,
   FilterGroup,
+  FilterMatchConfiguration,
   FilterValue,
   ScalarFilterCondition,
 } from '@/types/entity-filters';
@@ -14,6 +15,21 @@ export type FixedChoiceSelection = {
 
 export function supportsChoiceSelection(definition: FilterField) {
   return definition.fixedChoices || definition.valueType === 'id';
+}
+
+export function supportsAllChoices(definition: FilterField) {
+  return !!definition.choiceOperator;
+}
+
+export function filterChoiceMatches(
+  definition: FilterField,
+  matching: FilterMatchConfiguration,
+) {
+  return matching.choices.filter(
+    (choice) =>
+      (!definition.equalityOnly || choice.value !== 'ne') &&
+      (supportsAllChoices(definition) || choice.value !== 'and'),
+  );
 }
 
 export function readFixedChoices(
@@ -31,7 +47,7 @@ export function readFixedChoices(
   if (
     'operator' in item &&
     item.operator !== (comparison === 'ne' ? 'and' : 'or') &&
-    !(definition.valueType === 'enumSet' && comparison === 'eq')
+    !(supportsAllChoices(definition) && comparison === 'eq')
   )
     return;
   const values: FilterValue[] = [];
@@ -40,6 +56,9 @@ export function readFixedChoices(
       !('field' in condition) ||
       condition.field !== definition.key ||
       typeof condition.value === 'object' ||
+      ('operator' in item &&
+        'choiceOperator' in condition &&
+        condition.choiceOperator !== undefined) ||
       ('comparison' in condition ? (condition.comparison ?? 'eq') : 'eq') !==
         comparison
     )
@@ -49,10 +68,15 @@ export function readFixedChoices(
   return {
     values,
     excluded: comparison === 'ne',
-    ...(definition.valueType === 'enumSet' &&
-    'operator' in item &&
-    comparison === 'eq'
-      ? { operator: item.operator }
+    ...(supportsAllChoices(definition) && comparison === 'eq'
+      ? {
+          operator:
+            'operator' in item
+              ? item.operator
+              : (('choiceOperator' in item ? item.choiceOperator : undefined) ??
+                definition.choiceOperator ??
+                'or'),
+        }
       : {}),
   };
 }
@@ -68,14 +92,15 @@ export function fixedChoiceCondition(
   }));
   const first = items[0];
   if (!first) return null;
+  const choiceOperator = supportsAllChoices(definition)
+    ? (operator ?? definition.choiceOperator)
+    : undefined;
   return items.length === 1
-    ? first
+    ? !excluded && choiceOperator
+      ? { ...first, choiceOperator }
+      : first
     : {
-        operator: excluded
-          ? 'and'
-          : definition.valueType === 'enumSet'
-            ? (operator ?? 'or')
-            : 'or',
+        operator: excluded ? 'and' : (choiceOperator ?? 'or'),
         items,
       };
 }

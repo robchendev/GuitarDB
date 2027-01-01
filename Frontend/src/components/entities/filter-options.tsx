@@ -66,7 +66,6 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       enabled: open || value !== null,
     });
     const options = source.data === undefined ? undefined : read(source.data);
-    const refresh = () => void source.refetch();
     return children({
       results:
         query === null
@@ -77,8 +76,7 @@ export function cachedFilter<TData, TKey extends QueryKey>(
       error: source.error,
       selectedError: value === null ? null : source.error,
       selectedResolved: source.isSuccess,
-      refresh,
-      retry: refresh,
+      retry: () => void source.refetch(),
     });
   }
 
@@ -96,13 +94,12 @@ export function choiceFilter(
   key: string,
   label: string,
   labels: Readonly<Record<number, string>>,
-  valueType: 'enum' | 'enumSet' = 'enum',
 ): FilterField {
   return {
     ...staticFilter(
       key,
       label,
-      valueType,
+      'enum',
       Object.entries(labels).map(([id, name]) => ({ id: Number(id), name })),
     ),
     fixedChoices: true,

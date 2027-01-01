@@ -10,7 +10,8 @@
     "decimal": 3,
     "text": 4,
     "scope": 5,
-    "boolean": 6
+    "boolean": 6,
+    "choice": 7
   },
   "fields": {
     "brandId": 2,

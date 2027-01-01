@@ -1,10 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import {
-  MdChevronRight,
-  MdClose,
-  MdDeleteOutline,
-  MdExpandMore,
-} from 'react-icons/md';
+import { MdChevronRight, MdClose, MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { SoundProfileFilterEditor } from '@/components/sound-profile/sound-profile-filter-editor';
@@ -14,6 +9,8 @@ import {
   fixedChoiceCondition,
   readFixedChoices,
   supportsChoiceSelection,
+  supportsAllChoices,
+  type FixedChoiceSelection,
 } from '@/lib/entities/fixed-choice-filter';
 import { fieldsetContext } from '@/lib/entities/scoped-filter';
 import {
@@ -143,6 +140,42 @@ function SearchEditor({
   const active = popup ? locations.get(popup.owner) : undefined;
   const popupOwner = popup?.owner;
   const popupView = popup?.view;
+  const popupOpen = popup !== null;
+  useLayoutEffect(() => {
+    if (!popupOpen) return;
+    const mobile = window.matchMedia('(width <= 48rem)');
+    let restore: (() => void) | undefined;
+    function sync() {
+      if (!mobile.matches) {
+        restore?.();
+        restore = undefined;
+        return;
+      }
+      if (restore) return;
+      const body = document.body;
+      const html = document.documentElement;
+      const { position, top, width } = body.style;
+      const { overflow } = html.style;
+      const { scrollX, scrollY } = window;
+      body.style.position = 'fixed';
+      body.style.top = `-${scrollY}px`;
+      body.style.width = '100%';
+      html.style.overflow = 'hidden';
+      restore = () => {
+        body.style.position = position;
+        body.style.top = top;
+        body.style.width = width;
+        html.style.overflow = overflow;
+        window.scrollTo(scrollX, scrollY);
+      };
+    }
+    sync();
+    mobile.addEventListener('change', sync);
+    return () => {
+      mobile.removeEventListener('change', sync);
+      restore?.();
+    };
+  }, [popupOpen]);
   const activeGroup = active?.node.kind === 'group' ? active.node : undefined;
   const navigation = popup?.navigation;
   function numericOwner(node: FilterEditorNode) {
@@ -158,7 +191,8 @@ function SearchEditor({
       ? active.context.fieldsets[active.node.fieldset]?.label
       : active?.node.kind === 'field' && numericOwner(active.node)
         ? `${active.definition?.label} comparison`
-        : active?.definition?.label;
+        : (active?.definition?.label ??
+          (active?.node.kind === 'group' ? 'Filter subgroup' : undefined));
   const profile = active?.definition?.valueType === 'soundProfile';
   useLayoutEffect(() => {
     if (!popup || !panel.current) return;
@@ -238,7 +272,7 @@ function SearchEditor({
   useEffect(() => {
     if (!popup) return;
     const activePopup = popup;
-    function dismissOutside(event: PointerEvent) {
+    function dismissOutside(event: Event) {
       const target = event.target;
       if (!(target instanceof Node)) return;
       const inside = [
@@ -256,9 +290,15 @@ function SearchEditor({
       setPopup(null);
       setActionError(null);
     }
+    function dismissFocus(event: FocusEvent) {
+      queueMicrotask(() => dismissOutside(event));
+    }
     document.addEventListener('pointerdown', dismissOutside, true);
-    return () =>
+    document.addEventListener('focusin', dismissFocus, true);
+    return () => {
       document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('focusin', dismissFocus, true);
+    };
   }, [popup, anchors]);
   function finishSelection(error: string | null) {
     if (!error) close();
@@ -358,6 +398,51 @@ function SearchEditor({
     condition: FilterGroup['items'][number] | null,
   ) {
     return update(node, { ...node, condition });
+  }
+  function choiceSelection(node: FilterEditorField, definition: FilterField) {
+    const selection = node.condition
+      ? readFixedChoices(node.condition, definition)
+      : undefined;
+    const boolean =
+      definition.valueType === 'boolean' &&
+      node.condition &&
+      'field' in node.condition &&
+      typeof node.condition.value === 'boolean'
+        ? node.condition.value
+        : undefined;
+    return {
+      values: selection?.values ?? (boolean === undefined ? [] : [boolean]),
+      excluded: node.match
+        ? node.match === 'ne'
+        : (selection?.excluded ?? false),
+      ...(supportsAllChoices(definition)
+        ? {
+            operator: node.match
+              ? node.match === 'and'
+                ? ('and' as const)
+                : ('or' as const)
+              : (selection?.operator ?? definition.choiceOperator ?? 'or'),
+          }
+        : {}),
+    };
+  }
+  function changeChoice(
+    node: FilterEditorField,
+    definition: FilterField,
+    selection: FixedChoiceSelection,
+  ) {
+    return update(node, {
+      ...node,
+      match: selection.excluded
+        ? 'ne'
+        : selection.operator === 'and'
+          ? 'and'
+          : 'eq',
+      condition:
+        definition.valueType === 'boolean'
+          ? { field: node.field, value: selection.values[0] === true }
+          : fixedChoiceCondition(definition, selection),
+    });
   }
   function hasOtherComparison(
     group: FilterEditorGroup,
@@ -486,7 +571,10 @@ function SearchEditor({
     }
     const error = update(group, { ...group, items: [...group.items, node] });
     if (!error) {
-      if (field)
+      if (field?.valueType === 'boolean') {
+        close();
+        queueMicrotask(() => anchors.get(`field:${editor.id(leaf)}`)?.focus());
+      } else if (field)
         setPopup({
           owner: editor.id(leaf),
           view: 'field',
@@ -527,6 +615,30 @@ function SearchEditor({
     );
   }
   function groupOperator(group: FilterEditorGroup, trackAnchor: boolean) {
+    if (
+      trackAnchor &&
+      group !== root &&
+      !group.fieldset &&
+      !group.numericField &&
+      locations.get(editor.id(group))?.parent
+    )
+      return (
+        <button
+          ref={(element) => {
+            anchor(`field:${editor.id(group)}`)(element);
+            anchor(`operator:${editor.id(group)}`)(element);
+          }}
+          type="button"
+          className={`${actions.secondary} ${styles.trigger}`}
+          aria-label="Group operator"
+          aria-haspopup="dialog"
+          aria-expanded={popup?.owner === editor.id(group)}
+          onClick={() => open(group, 'field')}
+        >
+          {filterGroupLabels[group.operator]}
+          <MdExpandMore className={styles.chevron} aria-hidden="true" />
+        </button>
+      );
     return (
       <FilterSelect
         ref={trackAnchor ? anchor(`operator:${editor.id(group)}`) : undefined}
@@ -679,6 +791,7 @@ function SearchEditor({
       (popup?.view === 'add' && popup.owner === id) ||
       popup?.navigation?.owner === id;
     const numeric = numericOwner(group);
+    const inline = group !== root && !nested;
     const add = numeric ? (
       numericAdd(group, numeric)
     ) : (
@@ -726,7 +839,7 @@ function SearchEditor({
     ));
     return (
       <div
-        className={`${styles.group}${nested ? '' : ` ${styles.inlineGroup}`}`}
+        className={`${styles.group}${inline ? ` ${styles.inlineGroup}` : ''}`}
         role="group"
         aria-label={
           group === root
@@ -741,18 +854,11 @@ function SearchEditor({
             (fieldset && (
               <div className={styles.contextHeader}>
                 {contextButton(group, fieldset.label, !!group.excluded)}
-                {group !== root && (
-                  <FilterNodeActions
-                    label={fieldset.label}
-                    actions={operations(group)}
-                    onResult={setActionError}
-                  />
-                )}
               </div>
             ))}
-          {operator}
+          {(!header || group.items.length > 1) && operator}
         </div>
-        {nested ? (
+        {!inline ? (
           <div className={styles.branches}>
             {children.map((child, index) => (
               <div
@@ -764,16 +870,6 @@ function SearchEditor({
             ))}
             <div className={`${styles.branch} ${styles.branchActions}`}>
               {add}
-              {group !== root && !fieldset && !named && (
-                <button
-                  type="button"
-                  className={`${actions.secondary} ${styles.clear}`}
-                  aria-label="Remove group"
-                  onClick={() => remove(group)}
-                >
-                  <MdDeleteOutline aria-hidden="true" />
-                </button>
-              )}
             </div>
           </div>
         ) : (
@@ -781,19 +877,7 @@ function SearchEditor({
             {children.slice(0, -1)}
             <div className={styles.inlineTail}>
               {children.at(-1)}
-              <div className={styles.trailingAdd}>
-                {add}
-                {group !== root && !fieldset && !named && (
-                  <button
-                    type="button"
-                    className={`${actions.secondary} ${styles.clear}`}
-                    aria-label="Remove group"
-                    onClick={() => remove(group)}
-                  >
-                    <MdDeleteOutline aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+              <div className={styles.trailingAdd}>{add}</div>
             </div>
           </div>
         )}
@@ -819,11 +903,6 @@ function SearchEditor({
         target,
         <div className={styles.contextHeader}>
           {contextButton(node, field.label, node.comparison === 'ne')}
-          <FilterNodeActions
-            label={field.label}
-            actions={operations(node)}
-            onResult={setActionError}
-          />
         </div>,
         field.label,
       );
@@ -834,7 +913,6 @@ function SearchEditor({
         condition={node.condition}
         comparison={node.comparison ?? 'eq'}
         excluded={node.match === 'ne'}
-        removable={!node.quick || node.condition !== null}
         open={popup?.owner === editor.id(node)}
         anchor={anchor(`field:${editor.id(node)}`)}
         nameAnchor={anchor(`name:${editor.id(node)}`)}
@@ -871,17 +949,25 @@ function SearchEditor({
           }
           setActionError(error);
         }}
-        onRemove={() => remove(node)}
       />
     );
   }
   function renderField(location: Location) {
     const { node, definition } = location;
-    if (node.kind === 'group') {
-      if (node.numericField) return groupOperator(node, false);
+    if (node.kind !== 'field') {
+      if (node.kind === 'group' && !node.fieldset)
+        return groupOperator(node, false);
       const labels =
-        node.fieldset && location.context.fieldsets[node.fieldset]?.matchLabels;
-      if (!labels) throw new Error('Missing fieldset match labels.');
+        node.kind === 'group'
+          ? node.fieldset &&
+            location.context.fieldsets[node.fieldset]?.matchLabels
+          : location.context.scopes[node.field]?.matchLabels;
+      if (!labels)
+        throw new Error(
+          node.kind === 'group'
+            ? 'Missing fieldset match labels.'
+            : 'Missing related match labels.',
+        );
       return (
         <FilterMatchChoices
           label={`${ownerLabel} condition`}
@@ -889,30 +975,18 @@ function SearchEditor({
             { value: true, label: labels.positive },
             { value: false, label: labels.negative },
           ]}
-          selected={!node.excluded}
-          onChange={(positive) =>
-            setActionError(
-              finishSelection(update(node, { ...node, excluded: !positive })),
-            )
+          selected={
+            node.kind === 'group' ? !node.excluded : node.comparison !== 'ne'
           }
-        />
-      );
-    }
-    if (node.kind === 'scope') {
-      const labels = location.context.scopes[node.field]?.matchLabels;
-      if (!labels) throw new Error('Missing related match labels.');
-      return (
-        <FilterMatchChoices
-          label={`${ownerLabel} condition`}
-          choices={[
-            { value: true, label: labels.positive },
-            { value: false, label: labels.negative },
-          ]}
-          selected={node.comparison !== 'ne'}
           onChange={(positive) =>
             setActionError(
               finishSelection(
-                update(node, { ...node, comparison: positive ? 'eq' : 'ne' }),
+                update(
+                  node,
+                  node.kind === 'group'
+                    ? { ...node, excluded: !positive }
+                    : { ...node, comparison: positive ? 'eq' : 'ne' },
+                ),
               ),
             )
           }
@@ -944,20 +1018,6 @@ function SearchEditor({
       supportsChoiceSelection(definition) ||
       definition.valueType === 'boolean'
     ) {
-      const selection = node.condition
-        ? readFixedChoices(node.condition, definition)
-        : undefined;
-      const boolean =
-        definition.valueType === 'boolean' &&
-        node.condition &&
-        'field' in node.condition &&
-        typeof node.condition.value === 'boolean'
-          ? node.condition.value
-          : undefined;
-      const current = selection ?? {
-        values: boolean === undefined ? [] : [boolean],
-        excluded: false,
-      };
       return (
         <FilterChoiceEditor
           definition={definition}
@@ -967,30 +1027,9 @@ function SearchEditor({
           onViewChange={(section) =>
             setPopup((current) => (current ? { ...current, section } : current))
           }
-          selection={{
-            ...current,
-            ...(node.match
-              ? {
-                  excluded: node.match === 'ne',
-                  ...(definition.valueType === 'enumSet'
-                    ? { operator: node.match === 'and' ? 'and' : 'or' }
-                    : {}),
-                }
-              : {}),
-          }}
+          selection={choiceSelection(node, definition)}
           onChange={(selection) => {
-            const error = update(node, {
-              ...node,
-              match: selection.excluded
-                ? 'ne'
-                : selection.operator === 'and'
-                  ? 'and'
-                  : 'eq',
-              condition:
-                definition.valueType === 'boolean'
-                  ? { field: node.field, value: selection.values[0] === true }
-                  : fixedChoiceCondition(definition, selection),
-            });
+            const error = changeChoice(node, definition, selection);
             return definition.valueType === 'boolean'
               ? finishSelection(error)
               : error;
@@ -1048,6 +1087,11 @@ function SearchEditor({
   return (
     <>
       {renderGroup(root, config.root)}
+      {!popup && actionError && (
+        <p className={styles.error} role="alert">
+          {actionError}
+        </p>
+      )}
       {popup && active && (
         <div
           ref={panel}
@@ -1057,7 +1101,12 @@ function SearchEditor({
           tabIndex={-1}
           style={{ zIndex: Z_INDEX_RECORD.feedback }}
           onKeyDownCapture={(event) => {
-            if (event.key === 'Escape' && !popup.creation) {
+            if (
+              event.key === 'Escape' &&
+              (popup.view === 'add' ||
+                !popup.creation ||
+                active.definition?.fixedChoices)
+            ) {
               event.preventDefault();
               event.stopPropagation();
               close();
@@ -1134,6 +1183,7 @@ function SearchEditor({
           )}
           {popup.view === 'add' && activeGroup ? (
             <FilterFieldPicker
+              key={popup.owner}
               initialPath={popup.navigation?.path ?? []}
               context={
                 activeGroup.fieldset

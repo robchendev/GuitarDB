@@ -65,6 +65,7 @@ const twoSymbolIntegerLimit =
   singleSymbolIntegerLimit +
   (extendedIntegerPrefixStart - singleSymbolIntegerLimit) * integerRadix;
 const comparisonCodeRadix = 8;
+const maximumChoiceId = 2_147_483_647;
 type FilterNode = FilterGroup['items'][number];
 const boundScale = 10 ** SOUND_PROFILE_BOUND_PRECISION;
 const utf8 = new TextEncoder();
@@ -134,9 +135,21 @@ function node(input: FilterNode): string {
   }
   const field = fields.get(input.field);
   if (field === undefined) return invalid();
+  const comparison = 'comparison' in input ? (input.comparison ?? 'eq') : 'eq';
   let type: number;
   let payload: string;
-  if (isScopedFilter(input)) {
+  if ('choiceOperator' in input && input.choiceOperator !== undefined) {
+    if (
+      input.field !== 'tagId' ||
+      comparison !== 'eq' ||
+      typeof input.value !== 'number' ||
+      input.value < 1 ||
+      input.value > maximumChoiceId
+    )
+      return invalid();
+    type = valueTypes.choice;
+    payload = unsigned(groups[input.choiceOperator]) + unsigned(input.value);
+  } else if (isScopedFilter(input)) {
     if (input.value.fieldset) return invalid();
     type = valueTypes.scope;
     payload = node(input.value);
@@ -173,7 +186,6 @@ function node(input: FilterNode): string {
       ? unsigned(input.value)
       : text(JSON.stringify(input.value));
   } else return invalid();
-  const comparison = 'comparison' in input ? (input.comparison ?? 'eq') : 'eq';
   return (
     unsigned(field) +
     unsigned(comparisons[comparison] + comparisonCodeRadix * type) +
@@ -275,6 +287,18 @@ export function decodeFilterTree(
       const comparison = comparisonNames.get(header % comparisonCodeRadix);
       const type = Math.floor(header / comparisonCodeRadix);
       if (!comparison) return invalid();
+      if (type === valueTypes.choice) {
+        if (field !== 'tagId' || comparison !== 'eq') return invalid();
+        const choiceOperator = integer(groups.or);
+        const value = integer(maximumChoiceId);
+        if (value === 0) return invalid();
+        items.push({
+          field,
+          value,
+          choiceOperator: choiceOperator === groups.and ? 'and' : 'or',
+        });
+        continue;
+      }
       if (type === valueTypes.scope) {
         if (comparison !== 'eq' && comparison !== 'ne') return invalid();
         items.push({

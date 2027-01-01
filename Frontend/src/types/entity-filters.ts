@@ -9,6 +9,7 @@ export type ScalarFilterCondition = {
   field: string;
   value: FilterValue;
   comparison?: FilterComparison;
+  choiceOperator?: 'and' | 'or';
 };
 export type ScopedFilterCondition = {
   field: string;
@@ -30,7 +31,6 @@ export type FilterOption = {
   id: number | string;
   name: string;
   brand?: string | null | undefined;
-  group?: string;
 };
 export type FilterOptionState = {
   results: FilterOption[] | undefined;
@@ -39,7 +39,6 @@ export type FilterOptionState = {
   error: Error | null;
   selectedError: Error | null;
   selectedResolved: boolean;
-  refresh?: () => void;
   retry?: () => void;
 };
 export type FilterOptionsProps = {
@@ -59,11 +58,11 @@ export type FilterField = {
     | 'number'
     | 'integer'
     | 'enum'
-    | 'enumSet'
     | 'boolean'
     | 'soundProfile';
   values?: readonly { id: FilterValue; name: string }[];
   equalityOnly?: boolean;
+  choiceOperator?: 'and';
   pickerLabel?: string;
   showIds?: boolean;
   fixedChoices?: boolean;

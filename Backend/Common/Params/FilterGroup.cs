@@ -11,7 +11,7 @@ public enum FilterOperator
 
 public abstract record FilterNode;
 
-public sealed record FilterCondition(string Field, JsonElement Value, string Comparison) : FilterNode;
+public sealed record FilterCondition(string Field, JsonElement Value, string Comparison, FilterOperator? ChoiceOperator = null) : FilterNode;
 
 public sealed record FilterScope(string Field, FilterGroup Value, string Comparison) : FilterNode;
 
