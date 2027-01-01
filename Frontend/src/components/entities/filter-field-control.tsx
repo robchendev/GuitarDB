@@ -127,7 +127,7 @@ export function FilterFieldControl({
           aria-describedby={error ? feedbackId : undefined}
           onClick={onOpen}
         >
-          <span className={styles.choiceCaption} title={caption}>
+          <span title={caption}>
             {caption}
           </span>
           <MdExpandMore className={styles.chevron} aria-hidden="true" />

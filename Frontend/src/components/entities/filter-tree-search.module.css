@@ -161,10 +161,6 @@
   &::before {
     inline-size: var(--branch-arm);
   }
-
-  > button + button {
-    margin-inline-start: var(--filter-column-gap);
-  }
 }
 
 .branch > .criterion {
