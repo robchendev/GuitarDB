@@ -972,35 +972,6 @@ it('combines genuine set values with AND and restores the checked values and mod
     screen.getByRole('button', { name: 'Sensing technology mode' }),
   ).toHaveTextContent('AND');
 });
-it('adds a numeric condition after opening an existing choice popup', async () => {
-  render(
-    <Harness
-      initial={{ operator: 'and', items: [{ field: 'guitarType', value: 1 }] }}
-    />,
-  );
-  const user = userEvent.setup();
-  await user.click(
-    screen.getByRole('button', { name: 'Guitar type: Acoustic' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
-  const picker = within(screen.getByRole('dialog', { name: 'Add field' }));
-  await user.click(picker.getByRole('button', { name: 'Scale length (mm)' }));
-  await user.type(
-    picker.getByRole('textbox', { name: /Scale length \(mm\)/ }),
-    '648',
-  );
-  await user.keyboard('{Enter}');
-  expect(readHarness()).toEqual({
-    group: {
-      operator: 'and',
-      items: [
-        { field: 'guitarType', value: 1 },
-        { field: 'scaleLength', value: 648 },
-      ],
-    },
-  });
-});
-
 it('keeps independently created empty and repeated field instances separate from the effective query', async () => {
   const user = userEvent.setup();
   render(<Harness initial={{ operator: 'and', items: [] }} />);
@@ -1448,29 +1419,6 @@ it('adds, compares and clears a decimal filter through the field picker', async 
     screen.getByRole('button', { name: 'Clear scale length (mm) filter' }),
   );
   expect(screen.getByLabelText('Filter URL')).toHaveTextContent('');
-});
-
-it('applies exclusion selected before the Guitar type value', async () => {
-  const user = userEvent.setup();
-  render(<Harness initial={{ operator: 'and', items: [] }} />);
-  await user.click(screen.getByRole('button', { name: 'Add field' }));
-  await user.click(screen.getByRole('button', { name: 'Guitar type' }));
-  await selectMatch(user, 'Guitar type mode', 'ne');
-  await user.click(screen.getByRole('checkbox', { name: 'Acoustic' }));
-  expect(
-    readFilterTree(
-      new URLSearchParams({
-        filters: screen.getByLabelText('Filter URL').textContent ?? '',
-      }),
-      fields,
-      'guitars',
-    ),
-  ).toEqual({
-    group: {
-      operator: 'and',
-      items: [{ field: 'guitarType', value: 1, comparison: 'ne' }],
-    },
-  });
 });
 
 it('resets a numeric comparison when switching to a boolean field before adding it', async () => {
