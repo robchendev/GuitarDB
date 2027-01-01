@@ -22,6 +22,8 @@ import type { HomeChange } from '../types/home';
 
 import styles from './home-page.module.css';
 
+const HOMEPAGE_DESCRIPTION = '<TODO>';
+
 const browseLinks = [
   { label: 'Guitars', to: '/guitars' },
   { label: 'Brands', to: '/brands' },
@@ -104,7 +106,7 @@ export function HomePage() {
         <h1 id="welcome-heading" data-document-title="The Guitar Database">
           Welcome to GuitarDB
         </h1>
-        <p>{'<TODO>'}</p>
+        <p>{HOMEPAGE_DESCRIPTION}</p>
         <nav className={styles.browse} aria-label="Browse database">
           <span className={styles.browseLabel}>Browse:</span>
           <ul className={styles.browseList}>
@@ -161,27 +163,29 @@ export function HomePage() {
                         <tr key={change.revisionId}>
                           <td>{change.entityType}</td>
                           <td className={styles.wrapCell}>
-                            {entityUrl ? (
-                              <Link to={entityUrl}>{change.entityName}</Link>
-                            ) : (
-                              <span>{change.entityName}</span>
-                            )}
-                            {change.version !== null &&
-                              (revisionUrl ? (
-                                <Link
-                                  className={styles.version}
-                                  to={revisionUrl}
-                                  aria-label={`Version ${change.version} of ${change.entityName}`}
-                                >
-                                  v{change.version}
-                                </Link>
+                            <span className={styles.entryGroup}>
+                              {entityUrl ? (
+                                <Link to={entityUrl}>{change.entityName}</Link>
                               ) : (
-                                <span
-                                  className={`${styles.version} ${styles.muted}`}
-                                >
-                                  v{change.version}
-                                </span>
-                              ))}
+                                <span>{change.entityName}</span>
+                              )}
+                              {change.version !== null &&
+                                (revisionUrl ? (
+                                  <Link
+                                    className={styles.version}
+                                    to={revisionUrl}
+                                    aria-label={`Version ${change.version} of ${change.entityName}`}
+                                  >
+                                    v{change.version}
+                                  </Link>
+                                ) : (
+                                  <span
+                                    className={`${styles.version} ${styles.muted}`}
+                                  >
+                                    v{change.version}
+                                  </span>
+                                ))}
+                            </span>
                           </td>
                           <td>
                             {change.authorUsername ? (
