@@ -27,6 +27,7 @@ export const tutorialFilterFields: FilterField[] = [
       selectableTutorialTags,
     ),
     showIds: false,
+    searchableChoices: false,
     equalityOnly: true,
     choiceOperator: 'and',
   },
