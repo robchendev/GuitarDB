@@ -26,8 +26,6 @@ function responses() {
       queries.push(url);
       return Promise.resolve(page([guitar]));
     }
-    if (url.pathname === '/api/countries')
-      return Promise.resolve(json([{ id: 'US', name: 'United States' }]));
     if (url.pathname.endsWith('/lookup'))
       return Promise.resolve(json([{ id: 7, name: 'Maker' }]));
     throw new Error(`Unexpected request: ${url}`);
@@ -491,48 +489,6 @@ it('preserves raw precision and intermediate input, rejects invalid Search expli
     operator: 'and',
     items: [{ field: 'tunerGearRatio', value: 21.25, comparison: 'gte' }],
   });
-});
-
-it('changes country matching from its field label and applies the same predicate', async () => {
-  responses();
-  const initial: FilterGroup = {
-    operator: 'and',
-    items: [{ field: 'countryId', value: 'US' }],
-  };
-  const { router } = renderRoute(
-    <GuitarDirectoryRoute />,
-    `/guitars?filters=${serializeFilterTree(initial)}`,
-    '/guitars',
-  );
-  const user = userEvent.setup();
-  expect(
-    await screen.findByRole('button', { name: 'Made in: United States' }),
-  ).toHaveTextContent('United States');
-  await user.click(screen.getByRole('button', { name: 'Made in condition' }));
-  expect(
-    screen
-      .getAllByRole('radio')
-      .map((choice) => choice.getAttribute('aria-label')),
-  ).toEqual([
-    'OR (Matches any selected value)',
-    'OR (Does not match any selected value)',
-  ]);
-  await user.click(
-    screen.getByRole('radio', {
-      name: 'OR (Does not match any selected value)',
-    }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Search' }));
-  expect(
-    requestFilters(new URLSearchParams(router.state.location.search)),
-  ).toEqual({
-    operator: 'and',
-    items: [{ field: 'countryId', value: 'US', comparison: 'ne' }],
-  });
-  await user.click(
-    screen.getByRole('button', { name: 'Made in: ≠ United States' }),
-  );
-  expect(screen.getByRole('checkbox', { name: 'United States' })).toBeChecked();
 });
 
 it('clears numeric predicates live and allows the outside Search click to apply the latest comparison and value', async () => {

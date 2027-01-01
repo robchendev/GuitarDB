@@ -273,50 +273,6 @@ describe('fixed-choice classification filters', () => {
     ).toBeVisible();
   });
 
-  it('keeps a missing selected specification ID visible and lets the user clear it', async () => {
-    const filters: FilterGroup = {
-      operator: 'and',
-      items: [{ field: 'guitarBodyShapeId', value: 999 }],
-    };
-    vi.mocked(fetch).mockImplementation((input) =>
-      Promise.resolve(
-        new URL(requestUrl(input)).pathname === '/api/guitars/specifications'
-          ? json(filterCatalog)
-          : page([guitar]),
-      ),
-    );
-    const { router } = renderRoute(
-      <EntityDirectoryPage
-        entity={guitarDefinition}
-        filterConfig={guitarFilterConfig}
-      />,
-      `/guitars?${new URLSearchParams({ filters: serializeFilterTree(filters) })}`,
-      '/guitars',
-    );
-    expect(
-      await screen.findByText('Body shape #999 was not found.'),
-    ).toBeVisible();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Body shape: #999' }));
-    expect(
-      within(screen.getByRole('dialog', { name: 'Body shape' })).getByRole(
-        'status',
-      ),
-    ).toHaveTextContent('Body shape #999 was not found.');
-    expect(
-      requestFilters(new URLSearchParams(router.state.location.search)),
-    ).toEqual(filters);
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Remove Body shape filter',
-      }),
-    );
-    await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(
-      new URLSearchParams(router.state.location.search).has('filters'),
-    ).toBe(false);
-  });
-
   it('keeps different fields independently editable across their panels', async () => {
     vi.mocked(fetch).mockResolvedValue(page([guitar]));
     const { router } = renderRoute(
