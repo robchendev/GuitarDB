@@ -100,7 +100,10 @@ export function HomePage() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.intro} aria-labelledby="welcome-heading">
+      <section
+        className={`${styles.panel} ${styles.intro}`}
+        aria-labelledby="welcome-heading"
+      >
         <h1 id="welcome-heading" data-document-title="The Guitar Database">
           Welcome to GuitarDB
         </h1>
@@ -129,71 +132,71 @@ export function HomePage() {
       <QueryFeedback query={home} loading="Loading homepage..." />
 
       {home.data && (
-        <div className={styles.columns}>
-          <div className={styles.primaryColumn}>
+        <>
+          <div className={styles.panelsGrid}>
             <section
-              className={styles.section}
-              aria-labelledby="recent-forums-heading"
+              className={styles.panel}
+              aria-labelledby="recent-changes-heading"
             >
-              <div className={styles.sectionHeader}>
-                <h2 id="recent-forums-heading">Recent forum activity</h2>
-                <Link to="/forums">All forums</Link>
+              <div className={styles.panelHeader}>
+                <h2 id="recent-changes-heading">Recent changes</h2>
+                <Link to="/recent-changes">All changes</Link>
               </div>
-              {home.data.recentDiscussions.length === 0 ? (
-                <p className={styles.empty}>No forum discussions yet.</p>
+              {home.data.recentChanges.length === 0 ? (
+                <p className={styles.empty}>No recent changes yet.</p>
               ) : (
                 <ul className={styles.list}>
-                  {home.data.recentDiscussions.map((discussion) => (
-                    <li key={discussion.id} className={styles.row}>
-                      <div className={styles.rowMain}>
-                        {discussion.boards.map((board) => (
-                          <span key={board} className={styles.tag}>
-                            {formatBoardLabel(board)}
+                  {home.data.recentChanges.map((change) => {
+                    const entityUrl = changeEntityPath(change);
+                    const revisionUrl = changeRevisionPath(change);
+                    return (
+                      <li key={change.revisionId} className={styles.row}>
+                        <div className={styles.rowMain}>
+                          <span className={styles.tag}>
+                            {change.entityType}
                           </span>
-                        ))}
-                        {discussion.isHidden && (
-                          <span className={styles.tag}>Hidden</span>
-                        )}
-                        <Link to={`/forums/threads/${discussion.id}`}>
-                          {discussion.title}
-                        </Link>
-                      </div>
-                      <div className={styles.rowMeta}>
-                        <Link
-                          to={discussionPostPath(
-                            `/forums/threads/${discussion.id}`,
-                            discussion.lastPostId,
+                          {entityUrl ? (
+                            <Link to={entityUrl}>{change.entityName}</Link>
+                          ) : (
+                            <span>{change.entityName}</span>
                           )}
-                        >
-                          {discussion.replyCount}{' '}
-                          {discussion.replyCount === 1 ? 'reply' : 'replies'}
-                        </Link>
-                        {' · '}
-                        {discussion.lastAuthorUsername ? (
-                          <Link
-                            to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
-                          >
-                            {discussion.lastAuthorUsername}
-                          </Link>
-                        ) : (
-                          '[hidden]'
-                        )}
-                        {' · '}
-                        {readableDate(discussion.lastPostAt, 'short-month')}
-                      </div>
-                    </li>
-                  ))}
+                          {change.version !== null &&
+                            (revisionUrl ? (
+                              <Link className={styles.version} to={revisionUrl}>
+                                v{change.version}
+                              </Link>
+                            ) : (
+                              <span className={styles.version}>
+                                v{change.version}
+                              </span>
+                            ))}
+                        </div>
+                        <div className={styles.rowMeta}>
+                          {change.authorUsername ? (
+                            <Link
+                              to={`/users/${encodeURIComponent(change.authorUsername)}`}
+                            >
+                              {change.authorUsername}
+                            </Link>
+                          ) : (
+                            '[deleted]'
+                          )}
+                          {' · '}
+                          {readableDate(change.committedAt, 'short-month')}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
 
             <section
-              className={styles.section}
+              className={styles.panel}
               aria-labelledby="recent-reviews-heading"
             >
-              <div className={styles.sectionHeader}>
+              <div className={styles.panelHeader}>
                 <h2 id="recent-reviews-heading">Recent reviews</h2>
-                <Link to="/guitars">Browse guitars</Link>
               </div>
               {home.data.recentReviews.length === 0 ? (
                 <p className={styles.empty}>No reviews yet.</p>
@@ -242,60 +245,61 @@ export function HomePage() {
           </div>
 
           <section
-            className={styles.section}
-            aria-labelledby="recent-changes-heading"
+            className={styles.panel}
+            aria-labelledby="recent-forums-heading"
           >
-            <div className={styles.sectionHeader}>
-              <h2 id="recent-changes-heading">Recent changes</h2>
-              <Link to="/recent-changes">All changes</Link>
+            <div className={styles.panelHeader}>
+              <h2 id="recent-forums-heading">Recent forum activity</h2>
+              <Link to="/forums">All forums</Link>
             </div>
-            {home.data.recentChanges.length === 0 ? (
-              <p className={styles.empty}>No recent changes yet.</p>
+            {home.data.recentDiscussions.length === 0 ? (
+              <p className={styles.empty}>No forum discussions yet.</p>
             ) : (
               <ul className={styles.list}>
-                {home.data.recentChanges.map((change) => {
-                  const entityUrl = changeEntityPath(change);
-                  const revisionUrl = changeRevisionPath(change);
-                  return (
-                    <li key={change.revisionId} className={styles.row}>
-                      <div className={styles.rowMain}>
-                        <span className={styles.tag}>{change.entityType}</span>
-                        {entityUrl ? (
-                          <Link to={entityUrl}>{change.entityName}</Link>
-                        ) : (
-                          <span>{change.entityName}</span>
+                {home.data.recentDiscussions.map((discussion) => (
+                  <li key={discussion.id} className={styles.row}>
+                    <div className={styles.rowMain}>
+                      {discussion.boards.map((board) => (
+                        <span key={board} className={styles.tag}>
+                          {formatBoardLabel(board)}
+                        </span>
+                      ))}
+                      {discussion.isHidden && (
+                        <span className={styles.tag}>Hidden</span>
+                      )}
+                      <Link to={`/forums/threads/${discussion.id}`}>
+                        {discussion.title}
+                      </Link>
+                    </div>
+                    <div className={styles.rowMeta}>
+                      <Link
+                        to={discussionPostPath(
+                          `/forums/threads/${discussion.id}`,
+                          discussion.lastPostId,
                         )}
-                        {change.version !== null &&
-                          (revisionUrl ? (
-                            <Link className={styles.version} to={revisionUrl}>
-                              v{change.version}
-                            </Link>
-                          ) : (
-                            <span className={styles.version}>
-                              v{change.version}
-                            </span>
-                          ))}
-                      </div>
-                      <div className={styles.rowMeta}>
-                        {change.authorUsername ? (
-                          <Link
-                            to={`/users/${encodeURIComponent(change.authorUsername)}`}
-                          >
-                            {change.authorUsername}
-                          </Link>
-                        ) : (
-                          '[deleted]'
-                        )}
-                        {' · '}
-                        {readableDate(change.committedAt, 'short-month')}
-                      </div>
-                    </li>
-                  );
-                })}
+                      >
+                        {discussion.replyCount}{' '}
+                        {discussion.replyCount === 1 ? 'reply' : 'replies'}
+                      </Link>
+                      {' · '}
+                      {discussion.lastAuthorUsername ? (
+                        <Link
+                          to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
+                        >
+                          {discussion.lastAuthorUsername}
+                        </Link>
+                      ) : (
+                        '[hidden]'
+                      )}
+                      {' · '}
+                      {readableDate(discussion.lastPostAt, 'short-month')}
+                    </div>
+                  </li>
+                ))}
               </ul>
             )}
           </section>
-        </div>
+        </>
       )}
     </div>
   );
