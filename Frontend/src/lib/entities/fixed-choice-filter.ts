@@ -18,7 +18,7 @@ export function supportsChoiceSelection(definition: FilterField) {
 }
 
 export function supportsAllChoices(definition: FilterField) {
-  return definition.valueType === 'enumSet' || !!definition.choiceOperator;
+  return !!definition.choiceOperator;
 }
 
 export function filterChoiceMatches(

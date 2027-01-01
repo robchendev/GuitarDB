@@ -939,60 +939,128 @@ it('rejects an atomic part insertion without committing its pending ancestors', 
   expect(currentTree()).toEqual(initial);
 });
 
-it('combines genuine set values with AND and restores the checked values and mode', async () => {
-  const definition = choiceFilter(
-    'pickupSensingTechnology',
-    'Sensing technology',
-    { 0: 'Magnetic', 1: 'Piezo' },
-    'enumSet',
-  );
-  const user = userEvent.setup();
-  render(
-    <Harness
-      initial={{ operator: 'and', items: [] }}
-      definitions={[definition]}
-    />,
-  );
-  await addInGroup(user, 'Guitar filters');
-  await user.click(screen.getByRole('button', { name: 'Sensing technology' }));
-  await selectMatch(user, 'Sensing technology mode', 'and');
-  await user.click(screen.getByRole('checkbox', { name: 'Magnetic' }));
-  expect(
-    screen.getByRole('button', { name: 'Sensing technology mode' }),
-  ).toHaveTextContent('AND');
-  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
-  await user.click(
-    screen.getByRole('button', { name: 'Sensing technology: Magnetic' }),
-  );
-  expect(
-    screen.getByRole('button', { name: 'Sensing technology mode' }),
-  ).toHaveTextContent('AND');
-  await user.click(screen.getByRole('checkbox', { name: 'Piezo' }));
-  await user.keyboard('{Escape}');
-  const tree = currentTree();
-  expect(tree).toEqual({
-    operator: 'and',
-    items: [
-      {
-        operator: 'and',
-        items: [
-          { field: definition.key, value: 0 },
-          { field: definition.key, value: 1 },
-        ],
-      },
-    ],
-  });
-  await user.click(
-    screen.getByRole('button', {
-      name: 'Sensing technology: Sensing technology (2)',
-    }),
-  );
-  expect(screen.getByRole('checkbox', { name: 'Magnetic' })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: 'Piezo' })).toBeChecked();
-  expect(
-    screen.getByRole('button', { name: 'Sensing technology mode' }),
-  ).toHaveTextContent('AND');
-});
+it.each(['pickupSensingTechnology', 'sensingTechnology'])(
+  'offers OR and NOT OR for %s and preserves both selected values',
+  async (key) => {
+    const definition = choiceFilter(
+      key,
+      'Sensing technology',
+      { 1: 'Magnetic', 2: 'Piezo' },
+      'enumSet',
+    );
+    const user = userEvent.setup();
+    render(
+      <Harness
+        initial={{ operator: 'and', items: [] }}
+        definitions={[definition]}
+      />,
+    );
+    await addInGroup(user, 'Guitar filters');
+    await user.click(
+      screen.getByRole('button', { name: 'Sensing technology' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Sensing technology mode' }),
+    );
+    expect(
+      screen
+        .getAllByRole('radio')
+        .map((choice) => choice.getAttribute('aria-label')),
+    ).toEqual([
+      'OR (Matches any selected value)',
+      'OR (Does not match any selected value)',
+    ]);
+    await user.click(
+      screen.getByRole('radio', { name: 'OR (Matches any selected value)' }),
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Magnetic' }));
+    expect(
+      screen.getByRole('button', { name: 'Sensing technology mode' }),
+    ).toHaveTextContent('OR');
+    await user.click(screen.getByRole('button', { name: 'Close Add field' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Sensing technology: Magnetic' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Sensing technology mode' }),
+    ).toHaveTextContent('OR');
+    await user.click(screen.getByRole('checkbox', { name: 'Piezo' }));
+    await user.keyboard('{Escape}');
+    const tree = currentTree();
+    expect(tree).toEqual({
+      operator: 'and',
+      items: [
+        {
+          operator: 'or',
+          items: [
+            { field: definition.key, value: 1 },
+            { field: definition.key, value: 2 },
+          ],
+        },
+      ],
+    });
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Sensing technology: Sensing technology (2)',
+      }),
+    );
+    expect(screen.getByRole('checkbox', { name: 'Magnetic' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Piezo' })).toBeChecked();
+    expect(
+      screen.getByRole('button', { name: 'Sensing technology mode' }),
+    ).toHaveTextContent('OR');
+    await selectMatch(user, 'Sensing technology mode', 'ne');
+    await user.keyboard('{Escape}');
+    expect(currentTree()).toEqual({
+      operator: 'and',
+      items: [
+        {
+          operator: 'and',
+          items: [
+            { field: key, value: 1, comparison: 'ne' },
+            { field: key, value: 2, comparison: 'ne' },
+          ],
+        },
+      ],
+    });
+  },
+);
+
+it.each(['pickupSensingTechnology', 'sensingTechnology'])(
+  'preserves an explicit AND group for %s when opening its field editor',
+  async (key) => {
+    const definition = choiceFilter(
+      key,
+      'Sensing technology',
+      { 1: 'Magnetic', 2: 'Piezo' },
+      'enumSet',
+    );
+    const initial: FilterGroup = {
+      operator: 'and',
+      items: [
+        {
+          operator: 'and',
+          items: [
+            { field: key, value: 1 },
+            { field: key, value: 2 },
+          ],
+        },
+      ],
+    };
+    render(<Harness initial={initial} definitions={[definition]} />);
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole('button', { name: 'Sensing technology: Magnetic' }),
+    );
+    expect(screen.getByRole('checkbox', { name: 'Magnetic' })).toBeChecked();
+    await user.click(
+      screen.getByRole('button', { name: 'Sensing technology mode' }),
+    );
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    await user.keyboard('{Escape}');
+    expect(currentTree()).toEqual(initial);
+  },
+);
 it('adds a numeric condition after opening an existing choice popup', async () => {
   render(
     <Harness
