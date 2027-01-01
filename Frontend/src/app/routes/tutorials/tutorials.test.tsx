@@ -138,9 +138,10 @@ it('defaults tags to AND, restores a selected OR group and rejects negation', as
       },
     ],
   });
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Tag matching' }),
-    'eq',
+  await user.click(screen.getByRole('button', { name: 'Tag: Tag (2)' }));
+  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
+  await user.click(
+    screen.getByRole('radio', { name: 'OR (Matches any selected value)' }),
   );
   await user.click(screen.getByRole('button', { name: 'Search' }));
   const expected: FilterGroup = {
@@ -161,10 +162,12 @@ it('defaults tags to AND, restores a selected OR group and rejects negation', as
   const saved = `/tutorials${router.state.location.search}`;
   unmount();
   const restored = renderRoute(<TutorialsRoute />, saved);
-  expect(screen.getByRole('combobox', { name: 'Tag matching' })).toHaveValue(
-    'eq',
-  );
   await user.click(await screen.findByRole('button', { name: 'Tag: Tag (2)' }));
+  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
+  expect(
+    screen.getByRole('radio', { name: 'OR (Matches any selected value)' }),
+  ).toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Tag mode' }));
   expect(screen.getByRole('checkbox', { name: 'Fingerstyle' })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: 'Strumming' })).toBeChecked();
   const invalid: FilterGroup = {

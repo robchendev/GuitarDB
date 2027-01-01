@@ -174,7 +174,11 @@ export function FilterFieldPicker({
                 ? entry.label
                 : (entry.pickerLabel ?? entry.label)}
             </span>
-            <MdChevronRight aria-hidden="true" />
+            {('items' in entry ||
+              activeContext.scopes[entry.key] ||
+              entry.valueType !== 'boolean') && (
+              <MdChevronRight aria-hidden="true" />
+            )}
           </button>
         ))}
       </div>

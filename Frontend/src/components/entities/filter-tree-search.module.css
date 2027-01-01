@@ -190,17 +190,6 @@
   inline-size: var(--operator-width);
 }
 
-.choiceOperator {
-  flex: none;
-}
-
-.choiceField {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--filter-column-gap);
-  min-inline-size: 0;
-}
-
 .select,
 .trigger,
 .clear,

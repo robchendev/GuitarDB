@@ -565,7 +565,10 @@ function SearchEditor({
     }
     const error = update(group, { ...group, items: [...group.items, node] });
     if (!error) {
-      if (field)
+      if (field?.valueType === 'boolean') {
+        close();
+        queueMicrotask(() => anchors.get(`field:${editor.id(leaf)}`)?.focus());
+      } else if (field)
         setPopup({
           owner: editor.id(leaf),
           view: 'field',
@@ -782,6 +785,7 @@ function SearchEditor({
       (popup?.view === 'add' && popup.owner === id) ||
       popup?.navigation?.owner === id;
     const numeric = numericOwner(group);
+    const inline = group !== root && !nested;
     const add = numeric ? (
       numericAdd(group, numeric)
     ) : (
@@ -829,7 +833,7 @@ function SearchEditor({
     ));
     return (
       <div
-        className={`${styles.group}${nested ? '' : ` ${styles.inlineGroup}`}`}
+        className={`${styles.group}${inline ? ` ${styles.inlineGroup}` : ''}`}
         role="group"
         aria-label={
           group === root
@@ -846,9 +850,9 @@ function SearchEditor({
                 {contextButton(group, fieldset.label, !!group.excluded)}
               </div>
             ))}
-          {operator}
+          {(!header || group.items.length > 1) && operator}
         </div>
-        {nested ? (
+        {!inline ? (
           <div className={styles.branches}>
             {children.map((child, index) => (
               <div
@@ -897,7 +901,6 @@ function SearchEditor({
         field.label,
       );
     }
-    const selection = choiceSelection(node, field);
     return (
       <FilterFieldControl
         definition={field}
@@ -913,25 +916,6 @@ function SearchEditor({
         }
         scalarDraft={node.scalarDraft}
         onOpen={() => open(node, 'field')}
-        matching={config.matching}
-        match={
-          selection.excluded
-            ? 'ne'
-            : selection.operator === 'and'
-              ? 'and'
-              : 'eq'
-        }
-        onMatch={(match) =>
-          setActionError(
-            changeChoice(node, field, {
-              ...selection,
-              excluded: match === 'ne',
-              ...(supportsAllChoices(field)
-                ? { operator: match === 'and' ? 'and' : 'or' }
-                : {}),
-            }),
-          )
-        }
         onOpenName={() =>
           open(
             node,

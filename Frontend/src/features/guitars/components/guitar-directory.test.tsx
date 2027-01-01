@@ -515,9 +515,7 @@ describe('fixed-choice classification filters', () => {
         popup.getByRole('button', { name: `${field.label} mode` }),
       );
       await user.click(popup.getByRole('radio', { name: exclusionChoiceName }));
-      expect(
-        screen.getByRole('combobox', { name: `${field.label} matching` }),
-      ).toHaveValue('ne');
+      expect(trigger).toHaveTextContent(`≠ ${field.label} (2)`);
       await user.keyboard('{Escape}');
       expect(trigger).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Search' }));

@@ -50,9 +50,9 @@ it('opens and edits a supported category predicate independently of the current 
   });
 });
 
-it('applies described symbolic handedness choices and returns focus to the selected criterion', async () => {
+it('defaults handedness to equality and edits the described choice with focus and URL round trips', async () => {
   vi.mocked(globalThis.fetch).mockResolvedValue(page([]));
-  const { router } = renderRoute(
+  const { router, unmount } = renderRoute(
     <GuitarDirectoryRoute />,
     '/guitars',
     '/guitars',
@@ -66,18 +66,31 @@ it('applies described symbolic handedness choices and returns focus to the selec
   );
   await user.click(screen.getByRole('button', { name: 'Body' }));
   await user.click(screen.getByRole('button', { name: 'Left handed' }));
-  expect(
-    screen
-      .getAllByRole('radio')
-      .map((choice) => choice.getAttribute('aria-label')),
-  ).toEqual(['= (Equal to)', '≠ (Not equal to)']);
-  await user.click(screen.getByRole('radio', { name: '= (Equal to)' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   const trigger = screen.getByRole('button', {
     name: 'Left-handed: Left-handed',
   });
   expect(trigger).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    requestFilters(new URLSearchParams(router.state.location.search)),
+  ).toEqual({
+    operator: 'and',
+    items: [
+      {
+        operator: 'and',
+        fieldset: 'body',
+        items: [{ field: 'isLeftHanded', value: true }],
+      },
+    ],
+  });
   await user.click(trigger);
+  expect(
+    screen
+      .getAllByRole('radio')
+      .map((choice) => choice.getAttribute('aria-label')),
+  ).toEqual(['= (Equal to)', '≠ (Not equal to)']);
+  expect(screen.getByRole('radio', { name: '= (Equal to)' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: '≠ (Not equal to)' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(trigger).toHaveFocus();
@@ -94,6 +107,13 @@ it('applies described symbolic handedness choices and returns focus to the selec
       },
     ],
   });
+  const saved = `/guitars${router.state.location.search}`;
+  unmount();
+  renderRoute(<GuitarDirectoryRoute />, saved, '/guitars');
+  await user.click(
+    screen.getByRole('button', { name: 'Left-handed: ≠ Left-handed' }),
+  );
+  expect(screen.getByRole('radio', { name: '≠ (Not equal to)' })).toBeChecked();
 });
 
 it.each([false, true])(

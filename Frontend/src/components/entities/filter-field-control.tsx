@@ -3,11 +3,7 @@ import { MdExpandMore } from 'react-icons/md';
 
 import actions from '@/components/ui/actions.module.css';
 import { filterComparisonLabels } from '@/config/filter-match-labels';
-import {
-  filterChoiceMatches,
-  readFixedChoices,
-  supportsChoiceSelection,
-} from '@/lib/entities/fixed-choice-filter';
+import { readFixedChoices } from '@/lib/entities/fixed-choice-filter';
 import {
   isSoundProfileCondition,
   formatSoundProfileFilterBound,
@@ -17,7 +13,6 @@ import type {
   FilterComparison,
   FilterField,
   FilterGroup,
-  FilterMatchConfiguration,
 } from '@/types/entity-filters';
 
 import styles from './filter-tree-search.module.css';
@@ -39,9 +34,6 @@ export function FilterFieldControl({
   scalarDraft,
   onOpenName,
   onProfileOperator,
-  matching,
-  match,
-  onMatch,
 }: {
   definition: FilterField;
   condition: FilterGroup['items'][number] | null;
@@ -56,9 +48,6 @@ export function FilterFieldControl({
   scalarDraft: FilterScalarDraft | undefined;
   onOpenName: () => void;
   onProfileOperator: (operator: 'and' | 'or') => void;
-  matching: FilterMatchConfiguration;
-  match: 'eq' | 'and' | 'ne';
-  onMatch: (match: 'eq' | 'and' | 'ne') => void;
 }) {
   const { label, Options, showIds = true } = definition;
   const selection = condition
@@ -75,25 +64,7 @@ export function FilterFieldControl({
     definition.valueType === 'number' || definition.valueType === 'integer';
   const date = definition.valueType === 'date';
   const named = hasNamedFieldValue(definition, condition);
-  const choice = supportsChoiceSelection(definition);
   const incomplete = condition === null || Boolean(scalarDraft?.error);
-  const operator = choice && (
-    <FilterSelect
-      className={styles.choiceOperator}
-      aria-label={`${label} matching`}
-      value={match}
-      onChange={(event) => {
-        const value = event.currentTarget.value;
-        if (value === 'eq' || value === 'and' || value === 'ne') onMatch(value);
-      }}
-    >
-      {filterChoiceMatches(definition, matching).map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.negated ? `NOT ${option.label}` : option.label}
-        </option>
-      ))}
-    </FilterSelect>
-  );
   const feedbackId = useId();
   function button(name?: string, feedback?: string) {
     let caption = numeric ? filterComparisonLabels[comparison] : label;
@@ -121,10 +92,9 @@ export function FilterFieldControl({
       selection?.excluded ||
       scalar?.comparison === 'ne' ||
       (definition.valueType === 'boolean' && scalar?.value === false);
-    if (negated && !choice && (!numeric || scalar)) caption = `≠ ${caption}`;
-    const accessibleCaption = choice && negated ? `≠ ${caption}` : caption;
+    if (negated && (!numeric || scalar)) caption = `≠ ${caption}`;
     const accessible =
-      named || numeric || !date ? `${label}: ${accessibleCaption}` : caption;
+      named || numeric || !date ? `${label}: ${caption}` : caption;
     const error = !open ? (scalarDraft?.error ?? feedback) : feedback;
     const valueControl = (
       <div
@@ -169,15 +139,7 @@ export function FilterFieldControl({
         )}
       </div>
     );
-    if (!named)
-      return choice ? (
-        <div className={styles.choiceField}>
-          {operator}
-          {valueControl}
-        </div>
-      ) : (
-        valueControl
-      );
+    if (!named) return valueControl;
     return (
       <div
         ref={controlAnchor}
@@ -213,7 +175,6 @@ export function FilterFieldControl({
               <option value="or">OR</option>
             </FilterSelect>
           )}
-          {operator}
         </div>
         <div className={styles.inlineCriteria}>
           <div className={styles.inlineTail}>

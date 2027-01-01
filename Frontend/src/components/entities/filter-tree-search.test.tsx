@@ -1508,7 +1508,6 @@ it('resets a numeric comparison when switching to a boolean field before adding 
     screen.getByRole('button', { name: 'Back to previous field level' }),
   );
   await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
-  await user.click(screen.getByRole('button', { name: 'Close Add field' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(readHarness()).toEqual({
     group: {
@@ -1825,7 +1824,6 @@ it('uses definition-owned match phrases and restores the current boolean choice 
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Add field' }));
   await user.click(screen.getByRole('button', { name: 'Locking tuners' }));
-  await user.click(screen.getByRole('radio', { name: positive }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   const positiveTrigger = screen.getByRole('button', {
     name: 'Locking tuners: Locking tuners',

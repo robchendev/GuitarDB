@@ -494,7 +494,7 @@ it('preserves raw precision and intermediate input, rejects invalid Search expli
   });
 });
 
-it('changes country matching directly without opening its values and applies the same predicate', async () => {
+it('changes country matching from its field label and applies the same predicate', async () => {
   responses();
   const initial: FilterGroup = {
     operator: 'and',
@@ -509,14 +509,20 @@ it('changes country matching directly without opening its values and applies the
   expect(
     await screen.findByRole('button', { name: 'Made in: United States' }),
   ).toHaveTextContent('United States');
-  const matching = screen.getByRole('combobox', { name: 'Made in matching' });
+  await user.click(screen.getByRole('button', { name: 'Made in condition' }));
   expect(
-    within(matching)
-      .getAllByRole('option')
-      .map((option) => option.textContent),
-  ).toEqual(['OR', 'NOT OR']);
-  await user.selectOptions(matching, 'ne');
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    screen
+      .getAllByRole('radio')
+      .map((choice) => choice.getAttribute('aria-label')),
+  ).toEqual([
+    'OR (Matches any selected value)',
+    'OR (Does not match any selected value)',
+  ]);
+  await user.click(
+    screen.getByRole('radio', {
+      name: 'OR (Does not match any selected value)',
+    }),
+  );
   await user.click(screen.getByRole('button', { name: 'Search' }));
   expect(
     requestFilters(new URLSearchParams(router.state.location.search)),
