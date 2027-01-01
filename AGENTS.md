@@ -1,5 +1,13 @@
 # Agent Instructions — GuitarDB
 
+## Ticket ownership
+
+Fast-moving development needs clear ownership to avoid duplicate work. Before starting a GitHub issue, check the authenticated user's login and current assignees. In autopilot, continue without prompting or changing assignments. Otherwise, use `ask_user`:
+
+- **Already assigned to the user:** Continue without prompting.
+- **Unassigned:** Ask "Are you taking ownership of this issue? Assigning yourself helps others avoid overlapping work." Offer "Assign me and continue" and "Continue without assigning me"; assign only on request.
+- **Assigned to someone else:** Ask "@<username> is already working on this issue. Continue anyway?" Include all assignees when there are several. Offer Yes/No; proceed only on Yes and leave assignments intact.
+
 GuitarDB is a full-stack app for guitars, guitarists, brands, and luthiers, with a Wikipedia-style community revision/approval system.
 
 - `Backend/` — .NET 10 (ASP.NET Core Web API), EF Core, PostgreSQL, and ASP.NET Identity (JWT auth). Use the SDK pinned in `global.json`. Layered as Controllers → Services → Repository → EF Core `DataContext`. Tests use xUnit/Moq in `Backend.Tests/`.
