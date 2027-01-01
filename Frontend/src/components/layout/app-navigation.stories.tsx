@@ -42,11 +42,7 @@ const meta = {
   argTypes: {
     initialPath: {
       control: 'select',
-      options: [
-        '/guitars',
-        '/users',
-        '/admin/users',
-      ],
+      options: ['/guitars', '/users', '/admin/users'],
     },
   },
   render: function NavigationWorkbench({ initialPath, ...args }) {
