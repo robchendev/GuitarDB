@@ -30,7 +30,6 @@ export type FilterOption = {
   id: number | string;
   name: string;
   brand?: string | null | undefined;
-  group?: string;
 };
 export type FilterOptionState = {
   results: FilterOption[] | undefined;
@@ -63,7 +62,7 @@ export type FilterField = {
     | 'soundProfile';
   values?: readonly { id: FilterValue; name: string }[];
   equalityOnly?: boolean;
-  choiceOperator?: 'and' | 'or';
+  choiceOperator?: 'and';
   pickerLabel?: string;
   showIds?: boolean;
   fixedChoices?: boolean;

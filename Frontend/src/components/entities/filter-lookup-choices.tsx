@@ -110,7 +110,6 @@ export function FilterLookupChoices({
               query={query}
               onSearch={setQuery}
               results={results}
-              groupBy={(option) => option.group}
               showIds={showIds}
               pending={pending}
               error={error}
