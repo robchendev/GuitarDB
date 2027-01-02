@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { EntityDetails } from '@/components/entities/entity-details';
-import { DeleteEntityAction } from '@/components/entities/delete-entity-action';
-import { useDeleteGuitar } from '@/features/guitars/api/delete-guitar';
 import { guitarDefinition } from '@/features/guitars/components/guitar-definition';
 import { SoundProfiles } from '@/features/guitars/components/sound-profiles';
 import { StoredSoundProfileVote } from '@/features/guitars/components/stored-sound-profile-vote';
@@ -18,14 +16,6 @@ export default function GuitarDetailsRoute() {
       entity={guitarDefinition}
       action={(guitar) => (
         <Link to={`/guitars/${guitar.id}/reviews?write=1`}>Write a review</Link>
-      )}
-      editingAction={(guitar) => (
-        <DeleteEntityAction
-          key={guitar.id}
-          entity={guitarDefinition}
-          record={guitar}
-          useDelete={useDeleteGuitar}
-        />
       )}
     >
       {(guitar) =>

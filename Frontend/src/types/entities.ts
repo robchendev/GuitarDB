@@ -1,8 +1,4 @@
-import type {
-  UseMutationResult,
-  UseQueryOptions,
-  UseQueryResult,
-} from '@tanstack/react-query';
+import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import type { DirectorySearchParams } from './entity-filters';
@@ -58,9 +54,6 @@ export type EntityFrame = {
   omitDescription?: boolean;
   nameMaxLength?: number;
   showIds?: boolean;
-};
-export type EntityManagement = {
-  useDelete: (onDeleted: () => void) => UseMutationResult<void, Error, number>;
 };
 export type EntityDefinition<
   T extends EntityRecord,
