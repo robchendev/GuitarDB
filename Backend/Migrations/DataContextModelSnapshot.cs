@@ -871,6 +871,10 @@ namespace Backend.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_guitar_reviews_guitar_id_user_id");
 
+                    b.HasIndex("UpdatedAt", "UserId")
+                        .IsDescending()
+                        .HasDatabaseName("ix_guitar_reviews_updated_at_user_id");
+
                     b.ToTable("guitar_reviews", null, t =>
                         {
                             t.HasCheckConstraint("ck_guitar_reviews_nonempty", "review ~ '[^[:space:]]'");
