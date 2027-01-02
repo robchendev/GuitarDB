@@ -61,6 +61,7 @@ Do not add speculative conditionals, feature flags, optional parameters, guards,
 
 Before adding a branch, identify the current requirement or demonstrated failure in a supported workflow that requires it. Before making behavior configurable, identify the existing use cases that require different behavior. If all callers need the same behavior, implement that behavior unconditionally.
 
+- Components and functions must declare only the fields and callbacks they consume. Use explicit types or `Pick` for shared entity props.
 - Keep stabilization work focused on implementation; add new tests only when explicitly requested.
 - You are NOT allowed to make up terms for things that already exist!
 - Use "Catalog" as an entity label only for non-revisable entities. Refer to Guitar, Guitarist, Brand, Luthier, and their revisions by entity name or as "revisable entities".
