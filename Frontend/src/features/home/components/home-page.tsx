@@ -3,44 +3,16 @@ import { Link } from 'react-router';
 
 import { QueryFeedback } from '@/components/entities/query-feedback';
 import table from '@/components/ui/table/table.module.css';
-import {
-  brandRevisionPath,
-  discussionPostPath,
-  guitaristRevisionPath,
-  luthierRevisionPath,
-  pickupRevisionPath,
-  revisionPath,
-  stringSetRevisionPath,
-  tunerMachineHeadRevisionPath,
-} from '@/config/paths';
+import { discussionPostPath } from '@/config/paths';
 import { useAuth } from '@/lib/auth';
-import { readableDate } from '@/utils/dates';
+import { readableDate, relativeDate } from '@/utils/dates';
 import { canModerate } from '@/utils/roles';
 
 import { homeQuery } from '../api/get-home';
+import { HOMEPAGE_DESCRIPTION } from '../config/home-copy';
 import type { HomeChange } from '../types/home';
 
 import styles from './home-page.module.css';
-
-const HOMEPAGE_DESCRIPTION = '<TODO>';
-
-const browseLinks = [
-  { label: 'Guitars', to: '/guitars' },
-  { label: 'Brands', to: '/brands' },
-  { label: 'Luthiers', to: '/luthiers' },
-  { label: 'Guitarists', to: '/guitarists' },
-  { label: 'Pickups', to: '/pickups' },
-  { label: 'String sets', to: '/string-sets' },
-  { label: 'Tuners', to: '/tuner-machine-heads' },
-  { label: 'Tutorials', to: '/tutorials' },
-  { label: 'Forums', to: '/forums' },
-] as const;
-
-const boardLabels: Record<string, string> = {
-  general: 'General',
-  guitars: 'Guitars',
-  site: 'GuitarDB',
-};
 
 function changeEntityPath(change: HomeChange): string | null {
   if (change.entityId === null) return null;
@@ -66,35 +38,6 @@ function changeEntityPath(change: HomeChange): string | null {
   }
 }
 
-function changeRevisionPath(change: HomeChange): string | null {
-  if (change.entityId === null) return null;
-  const suffix = change.parentRevisionId ? `/${change.parentRevisionId}` : '';
-  switch (change.entityType) {
-    case 'Guitar':
-      return `${revisionPath({ guitarId: change.entityId, id: change.revisionId })}${suffix}`;
-    case 'Brand':
-      return `${brandRevisionPath({ brandId: change.entityId, id: change.revisionId })}${suffix}`;
-    case 'Luthier':
-      return `${luthierRevisionPath({ luthierId: change.entityId, id: change.revisionId })}${suffix}`;
-    case 'Guitarist':
-      return `${guitaristRevisionPath({ guitaristId: change.entityId, id: change.revisionId })}${suffix}`;
-    case 'Pickup':
-      return `${pickupRevisionPath({ pickupId: change.entityId, id: change.revisionId })}${suffix}`;
-    case 'String set':
-      return `${stringSetRevisionPath({ stringSetId: change.entityId, id: change.revisionId })}${suffix}`;
-    case 'Tuner machine head':
-      return `${tunerMachineHeadRevisionPath({ tunerMachineHeadId: change.entityId, id: change.revisionId })}${suffix}`;
-    case 'Tutorial':
-      return `/tutorials/${change.entityId}/revisions/${change.revisionId}${suffix}`;
-    default:
-      return null;
-  }
-}
-
-function formatBoardLabel(boardId: string): string {
-  return boardLabels[boardId] ?? boardId;
-}
-
 function formatGuitarDisplayName(
   guitarName: string,
   makerName: string | null,
@@ -116,16 +59,6 @@ export function HomePage() {
           Welcome to GuitarDB
         </h1>
         <p>{HOMEPAGE_DESCRIPTION}</p>
-        <nav className={styles.browse} aria-label="Browse database">
-          <span className={styles.browseLabel}>Browse:</span>
-          <ul className={styles.browseList}>
-            {browseLinks.map((link) => (
-              <li key={link.to}>
-                <Link to={link.to}>{link.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </section>
 
       <QueryFeedback
@@ -167,34 +100,15 @@ export function HomePage() {
                   <tbody>
                     {home.data.recentChanges.map((change) => {
                       const entityUrl = changeEntityPath(change);
-                      const revisionUrl = changeRevisionPath(change);
                       return (
                         <tr key={change.revisionId}>
                           <td>{change.entityType}</td>
                           <td className={styles.wrapCell}>
-                            <span className={styles.entryGroup}>
-                              {entityUrl ? (
-                                <Link to={entityUrl}>{change.entityName}</Link>
-                              ) : (
-                                <span>{change.entityName}</span>
-                              )}
-                              {change.version !== null &&
-                                (revisionUrl ? (
-                                  <Link
-                                    className={styles.version}
-                                    to={revisionUrl}
-                                    aria-label={`v${change.version} — ${change.entityName}`}
-                                  >
-                                    v{change.version}
-                                  </Link>
-                                ) : (
-                                  <span
-                                    className={`${styles.version} ${styles.muted}`}
-                                  >
-                                    v{change.version}
-                                  </span>
-                                ))}
-                            </span>
+                            {entityUrl ? (
+                              <Link to={entityUrl}>{change.entityName}</Link>
+                            ) : (
+                              <span>{change.entityName}</span>
+                            )}
                           </td>
                           <td>
                             {change.authorUsername ? (
@@ -208,8 +122,14 @@ export function HomePage() {
                             )}
                           </td>
                           <td className={styles.numericCell}>
-                            <time dateTime={change.committedAt}>
-                              {readableDate(change.committedAt, 'short-month')}
+                            <time
+                              dateTime={change.committedAt}
+                              title={readableDate(
+                                change.committedAt,
+                                'short-month',
+                              )}
+                            >
+                              {relativeDate(change.committedAt)}
                             </time>
                           </td>
                         </tr>
@@ -290,8 +210,14 @@ export function HomePage() {
                             )}
                           </td>
                           <td className={styles.numericCell}>
-                            <time dateTime={review.updatedAt}>
-                              {readableDate(review.updatedAt, 'short-month')}
+                            <time
+                              dateTime={review.updatedAt}
+                              title={readableDate(
+                                review.updatedAt,
+                                'short-month',
+                              )}
+                            >
+                              {relativeDate(review.updatedAt)}
                             </time>
                           </td>
                         </tr>
@@ -322,61 +248,79 @@ export function HomePage() {
                 tabIndex={0}
               >
                 <table
-                  className={`${table.base} ${table.directory} ${styles.table}`}
+                  className={`${table.base} ${table.directory} ${styles.table} ${styles.forumTable}`}
                 >
                   <thead>
                     <tr>
-                      <th scope="col">Board</th>
-                      <th scope="col">Topic</th>
-                      <th scope="col" className={styles.repliesCell}>
-                        Replies
+                      <th scope="col" className={styles.forumTopicHeader}>
+                        Topic
                       </th>
-                      <th scope="col">Last post</th>
+                      <th scope="col" className={styles.forumTimeHeader}>
+                        Last post
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {home.data.recentDiscussions.map((discussion) => {
                       const path = `/forums/threads/${discussion.id}`;
-                      const formattedDate = readableDate(
+                      const relativeLastPost = relativeDate(
+                        discussion.lastPostAt,
+                      );
+                      const fullLastPost = readableDate(
                         discussion.lastPostAt,
                         'short-month',
                       );
                       return (
                         <tr key={discussion.id}>
-                          <td>
-                            {discussion.boards.map(formatBoardLabel).join(', ')}
-                          </td>
-                          <td className={styles.wrapCell}>
-                            <Link to={path}>{discussion.title}</Link>
-                            {discussion.isHidden && (
-                              <span className={styles.hiddenNote}>
-                                (hidden)
+                          <td className={styles.forumTopicCell}>
+                            <div className={styles.forumTopicRow}>
+                              <span className={styles.forumTopicMain}>
+                                <Link
+                                  to={path}
+                                  className={styles.forumTopicLink}
+                                  title={discussion.title}
+                                >
+                                  {discussion.title}
+                                </Link>
+                                {discussion.isHidden && (
+                                  <span className={styles.hiddenNote}>
+                                    (hidden)
+                                  </span>
+                                )}
                               </span>
-                            )}
+                              <span className={styles.forumByline}>
+                                <span className={styles.muted}>by </span>
+                                {discussion.lastAuthorUsername ? (
+                                  <Link
+                                    to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
+                                    className={styles.forumAuthorLink}
+                                    title={discussion.lastAuthorUsername}
+                                  >
+                                    {discussion.lastAuthorUsername}
+                                  </Link>
+                                ) : (
+                                  <span className={styles.muted}>
+                                    [deleted]
+                                  </span>
+                                )}
+                              </span>
+                            </div>
                           </td>
-                          <td className={styles.repliesCell}>
-                            {discussion.replyCount}
-                          </td>
-                          <td className={styles.numericCell}>
-                            {discussion.lastAuthorUsername ? (
-                              <Link
-                                to={`/users/${encodeURIComponent(discussion.lastAuthorUsername)}`}
-                              >
-                                {discussion.lastAuthorUsername}
-                              </Link>
-                            ) : (
-                              <span className={styles.muted}>[hidden]</span>
-                            )}
-                            <span aria-hidden="true"> · </span>
+                          <td
+                            className={`${styles.numericCell} ${styles.forumTimeCell}`}
+                          >
                             <Link
                               to={discussionPostPath(
                                 path,
                                 discussion.lastPostId,
                               )}
-                              aria-label={`Last post in ${discussion.title}, ${formattedDate}`}
+                              aria-label={`Last post in ${discussion.title}, ${relativeLastPost}`}
                             >
-                              <time dateTime={discussion.lastPostAt}>
-                                {formattedDate}
+                              <time
+                                dateTime={discussion.lastPostAt}
+                                title={fullLastPost}
+                              >
+                                {relativeLastPost}
                               </time>
                             </Link>
                           </td>

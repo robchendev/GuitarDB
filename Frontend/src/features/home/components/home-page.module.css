@@ -23,48 +23,6 @@
   }
 }
 
-.browse {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  font-size: 0.875rem;
-}
-
-.browseLabel {
-  color: var(--fgColor-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.browseList {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-
-  a {
-    display: inline-block;
-    padding-block: 4px;
-    text-decoration: none;
-    text-underline-offset: 0.15em;
-
-    &:hover,
-    &:focus-visible {
-      text-decoration: underline;
-    }
-
-    @media (width <= 36rem) {
-      padding-block: 6px;
-    }
-  }
-}
-
 .section {
   display: grid;
   gap: 8px;
@@ -135,11 +93,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .repliesCell {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
   a {
     text-underline-offset: 0.15em;
 
@@ -167,25 +120,92 @@
   tbody td {
     padding-block: 10px;
   }
+
+  @media (width <= 36rem) {
+    min-width: 28rem;
+
+    .guitarCell {
+      min-width: 5.5rem;
+    }
+
+    .excerptCell {
+      min-width: 13rem;
+      max-width: 14rem;
+    }
+  }
+}
+
+.forumTable {
+  min-width: 24rem;
+
+  @media (width <= 36rem) {
+    min-width: 0;
+  }
+}
+
+.forumTopicHeader,
+.forumTopicCell {
+  width: 100%;
+  min-width: 18rem;
+  max-width: 0;
+
+  @media (width <= 36rem) {
+    min-width: 0;
+  }
+}
+
+.forumTopicRow {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(5rem, 9rem);
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+
+  @media (width <= 36rem) {
+    grid-template-columns: minmax(7rem, 1fr) minmax(4rem, 5.5rem);
+    gap: 6px;
+  }
+}
+
+.forumTopicMain {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.forumTopicLink {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.forumByline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.forumAuthorLink {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.forumTimeHeader,
+.forumTimeCell {
+  width: 1%;
+  white-space: nowrap;
 }
 
 .table .reviewLink {
   margin-inline-start: 6px;
   text-decoration: underline;
   white-space: nowrap;
-}
-
-.entryGroup {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-}
-
-.version {
-  display: inline-block;
-  padding: 2px 6px;
-  font-size: 0.8125rem;
 }
 
 .muted {
