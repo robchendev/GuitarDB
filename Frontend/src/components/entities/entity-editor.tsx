@@ -18,16 +18,15 @@ import { canModerate } from '@/utils/roles';
 
 import { QueryFeedback } from './query-feedback';
 
-export function EntityEditor<
-  T extends EntityRecord,
-  R extends EntityRevision,
-  D extends EntityDiff,
->({
+export function EntityEditor<T extends EntityRecord, R extends EntityRevision>({
   entity,
   mode,
   form: Form,
 }: {
-  entity: EntityContentDefinition<T, R, D>;
+  entity: Pick<
+    EntityContentDefinition<T, R, EntityDiff>,
+    'get' | 'revision' | 'entityId' | 'revisionContent' | 'label'
+  >;
   mode: EditorMode;
   form: ComponentType<EntityFormProps<T, R>>;
 }) {

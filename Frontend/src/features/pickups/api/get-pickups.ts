@@ -6,11 +6,7 @@ import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import { pickupSchema } from '../types/pickup';
 
-export function usePickups(
-  params: DirectorySearchParams,
-  enabled: boolean,
-  retainPreviousPage = false,
-) {
+export function usePickups(params: DirectorySearchParams, enabled: boolean) {
   const queryKey = ['pickups', 'list', params] as const;
   return useQuery({
     queryKey,
@@ -23,8 +19,6 @@ export function usePickups(
         signal,
       ),
     placeholderData: (data, previousQuery) =>
-      retainPreviousPage
-        ? retainPageData(data, previousQuery?.queryKey, queryKey)
-        : undefined,
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }

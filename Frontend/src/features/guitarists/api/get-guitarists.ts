@@ -8,11 +8,7 @@ import { guitaristSummarySchema } from '../types/guitarist';
 
 import { guitaristKeys } from './query-keys';
 
-export function useGuitarists(
-  params: DirectorySearchParams,
-  enabled: boolean,
-  retainPreviousPage = false,
-) {
+export function useGuitarists(params: DirectorySearchParams, enabled: boolean) {
   const queryKey = guitaristKeys.list(params);
   return useQuery({
     queryKey,
@@ -27,8 +23,6 @@ export function useGuitarists(
       );
     },
     placeholderData: (data, previousQuery) =>
-      retainPreviousPage
-        ? retainPageData(data, previousQuery?.queryKey, queryKey)
-        : undefined,
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }

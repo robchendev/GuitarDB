@@ -380,26 +380,6 @@ export function AppNavigation({
                     Guitarist links
                   </NavLink>
                 </li>
-                <li>
-                  <NavLink to="/admin/guitars" end>
-                    Guitar Manager
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/admin/brands" end>
-                    Brand Manager
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/admin/luthiers" end>
-                    Luthier Manager
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/admin/guitarists" end>
-                    Guitarist Manager
-                  </NavLink>
-                </li>
               </ul>
             </div>
           )}

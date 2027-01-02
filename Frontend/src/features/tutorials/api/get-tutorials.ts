@@ -9,7 +9,6 @@ import { tutorialSchema } from '../types/tutorial';
 export function useTutorials(
   params: DirectorySearchParams,
   enabled: boolean,
-  retain: boolean,
   sort = 'newest',
 ) {
   const queryKey = ['tutorials', 'list', params, sort] as const;
@@ -22,6 +21,6 @@ export function useTutorials(
       return requestPage(`tutorials?${search}`, tutorialSchema, params, signal);
     },
     placeholderData: (data, previous) =>
-      retain ? retainPageData(data, previous?.queryKey, queryKey) : undefined,
+      retainPageData(data, previous?.queryKey, queryKey),
   });
 }

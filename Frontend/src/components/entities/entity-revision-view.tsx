@@ -104,7 +104,16 @@ export function EntityRevisionView<R extends EntityRevision>({
   ready,
   feedback,
 }: {
-  entity: Frame & { revisionFields: EntityField<R>[] };
+  entity: Pick<
+    Frame,
+    | 'path'
+    | 'label'
+    | 'plural'
+    | 'navigation'
+    | 'showIds'
+    | 'omitDescription'
+    | 'fieldLabels'
+  > & { revisionFields: EntityField<R>[] };
   entityId: number | null;
   snapshot: R;
   older: R | undefined;

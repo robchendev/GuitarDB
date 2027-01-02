@@ -648,31 +648,6 @@ const routes = [
                 }),
               },
               {
-                path: 'guitars',
-                lazy: async () => ({
-                  Component: (await import('./routes/admin/guitars')).default,
-                }),
-              },
-              {
-                path: 'brands',
-                lazy: async () => ({
-                  Component: (await import('./routes/admin/brands')).default,
-                }),
-              },
-              {
-                path: 'luthiers',
-                lazy: async () => ({
-                  Component: (await import('./routes/admin/luthiers')).default,
-                }),
-              },
-              {
-                path: 'guitarists',
-                lazy: async () => ({
-                  Component: (await import('./routes/admin/guitarists'))
-                    .default,
-                }),
-              },
-              {
                 path: 'server-error',
                 lazy: async () => ({
                   Component: (await import('./routes/admin/server-error'))

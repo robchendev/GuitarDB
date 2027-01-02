@@ -42,15 +42,7 @@ const meta = {
   argTypes: {
     initialPath: {
       control: 'select',
-      options: [
-        '/guitars',
-        '/users',
-        '/admin/users',
-        '/admin/guitars',
-        '/admin/brands',
-        '/admin/luthiers',
-        '/admin/guitarists',
-      ],
+      options: ['/guitars', '/users', '/admin/users'],
     },
   },
   render: function NavigationWorkbench({ initialPath, ...args }) {
@@ -120,7 +112,7 @@ export const MobileAdminNavigation: Story = {
   args: {
     username: 'entity-admin',
     isAdmin: true,
-    initialPath: '/admin/guitars',
+    initialPath: '/admin/users',
   },
   globals: { viewport: { value: 'mobile', isRotated: false } },
   play: openSidebar,

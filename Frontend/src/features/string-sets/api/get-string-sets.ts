@@ -6,11 +6,7 @@ import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import { stringSetSchema } from '../types/string-set';
 
-export function useStringSets(
-  params: DirectorySearchParams,
-  enabled: boolean,
-  retainPreviousPage = false,
-) {
+export function useStringSets(params: DirectorySearchParams, enabled: boolean) {
   const queryKey = ['string-sets', 'list', params] as const;
   return useQuery({
     queryKey,
@@ -23,8 +19,6 @@ export function useStringSets(
         signal,
       ),
     placeholderData: (data, previousQuery) =>
-      retainPreviousPage
-        ? retainPageData(data, previousQuery?.queryKey, queryKey)
-        : undefined,
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }
