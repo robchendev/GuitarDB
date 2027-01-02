@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import actions from '@/components/ui/actions.module.css';
 import { useAuth } from '@/lib/auth';
 import type {
   EntityFrame,
@@ -24,7 +25,11 @@ export function DeleteEntityAction({
   if (!roles.includes('Admin')) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>
+      <button
+        className={actions.secondary}
+        type="button"
+        onClick={() => setOpen(true)}
+      >
         Delete
       </button>
       {open && (
