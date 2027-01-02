@@ -9,13 +9,9 @@ import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import styles from './tutorials.module.css';
 
-function useSortedTutorials(
-  params: DirectorySearchParams,
-  enabled: boolean,
-  retain: boolean,
-) {
+function useSortedTutorials(params: DirectorySearchParams, enabled: boolean) {
   const [search] = useSearchParams();
-  return useTutorials(params, enabled, retain, search.get('sort') ?? 'newest');
+  return useTutorials(params, enabled, search.get('sort') ?? 'newest');
 }
 
 const directoryDefinition = {

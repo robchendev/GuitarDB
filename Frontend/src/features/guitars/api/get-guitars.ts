@@ -11,7 +11,6 @@ import { guitarKeys } from './query-keys';
 export function useGuitars(
   params: DirectorySearchParams,
   enabled: boolean,
-  retainPreviousPage = false,
   sort = 'newest',
 ) {
   const queryKey = guitarKeys.list(params, sort);
@@ -29,8 +28,6 @@ export function useGuitars(
       );
     },
     placeholderData: (data, previousQuery) =>
-      retainPreviousPage
-        ? retainPageData(data, previousQuery?.queryKey, queryKey)
-        : undefined,
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }

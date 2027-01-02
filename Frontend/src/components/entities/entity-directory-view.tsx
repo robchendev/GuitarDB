@@ -7,7 +7,12 @@ import type { EntityField, EntityFrame, EntityRecord } from '@/types/entities';
 
 type Props<T> = Omit<
   ComponentProps<typeof EntityDirectory>,
-  'title' | 'headings' | 'children' | 'itemCount' | 'tableClassName'
+  | 'title'
+  | 'headings'
+  | 'children'
+  | 'itemCount'
+  | 'tableClassName'
+  | 'onPageSize'
 > & {
   entity: Pick<EntityFrame, 'path' | 'plural'> & {
     fieldLabels: Pick<EntityFrame['fieldLabels'], 'name'>;

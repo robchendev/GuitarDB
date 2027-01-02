@@ -75,7 +75,6 @@ export type EntityDefinition<
   useDirectory: (
     params: DirectorySearchParams,
     enabled: boolean,
-    retain: boolean,
   ) => UseQueryResult<EntityPage<DirectoryRecord>>;
   entityId: (revision: R) => number | null;
   revisionContent: (revision: R) => T;

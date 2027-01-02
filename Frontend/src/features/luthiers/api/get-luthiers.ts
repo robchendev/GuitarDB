@@ -8,11 +8,7 @@ import { luthierSchema } from '../types/luthier';
 
 import { luthierKeys } from './query-keys';
 
-export function useLuthiers(
-  params: DirectorySearchParams,
-  enabled: boolean,
-  retainPreviousPage = false,
-) {
+export function useLuthiers(params: DirectorySearchParams, enabled: boolean) {
   const queryKey = luthierKeys.list(params);
   return useQuery({
     queryKey,
@@ -22,8 +18,6 @@ export function useLuthiers(
       return requestPage(`luthiers/?${search}`, luthierSchema, params, signal);
     },
     placeholderData: (data, previousQuery) =>
-      retainPreviousPage
-        ? retainPageData(data, previousQuery?.queryKey, queryKey)
-        : undefined,
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }

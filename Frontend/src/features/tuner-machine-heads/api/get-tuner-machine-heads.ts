@@ -9,7 +9,6 @@ import { tunerMachineHeadSchema } from '../types/tuner-machine-head';
 export function useTunerMachineHeads(
   params: DirectorySearchParams,
   enabled: boolean,
-  retainPreviousPage = false,
 ) {
   const queryKey = ['tuner-machine-heads', 'list', params] as const;
   return useQuery({
@@ -23,8 +22,6 @@ export function useTunerMachineHeads(
         signal,
       ),
     placeholderData: (data, previousQuery) =>
-      retainPreviousPage
-        ? retainPageData(data, previousQuery?.queryKey, queryKey)
-        : undefined,
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }

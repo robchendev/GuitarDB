@@ -8,13 +8,9 @@ import type { DirectorySearchParams } from '@/types/entity-filters';
 
 import styles from './guitars.module.css';
 
-function useSortedGuitars(
-  params: DirectorySearchParams,
-  enabled: boolean,
-  retain: boolean,
-) {
+function useSortedGuitars(params: DirectorySearchParams, enabled: boolean) {
   const [search] = useSearchParams();
-  return useGuitars(params, enabled, retain, search.get('sort') ?? 'newest');
+  return useGuitars(params, enabled, search.get('sort') ?? 'newest');
 }
 
 const directoryDefinition = {

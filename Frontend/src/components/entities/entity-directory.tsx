@@ -87,7 +87,7 @@ export function EntityDirectoryPage<T extends EntityRecord>({
   const validName = params.name.length <= maximumNameLength;
   const valid = validName && (!filterState || 'group' in filterState);
   const accepted = valid && !rejectedDraft;
-  const result = entity.useDirectory(params, valid, true);
+  const result = entity.useDirectory(params, valid);
   function submitSearch(
     name: string,
     group: FilterGroup | undefined,

@@ -8,11 +8,7 @@ import { brandSchema } from '../types/brand';
 
 import { brandKeys } from './query-keys';
 
-export function useBrands(
-  params: DirectorySearchParams,
-  enabled: boolean,
-  retainPreviousPage = false,
-) {
+export function useBrands(params: DirectorySearchParams, enabled: boolean) {
   const queryKey = brandKeys.list(params);
   return useQuery({
     queryKey,
@@ -22,8 +18,6 @@ export function useBrands(
       return requestPage(`brands/?${search}`, brandSchema, params, signal);
     },
     placeholderData: (data, previousQuery) =>
-      retainPreviousPage
-        ? retainPageData(data, previousQuery?.queryKey, queryKey)
-        : undefined,
+      retainPageData(data, previousQuery?.queryKey, queryKey),
   });
 }
