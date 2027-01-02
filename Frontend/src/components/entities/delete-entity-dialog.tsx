@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 
 import type {
@@ -20,7 +21,15 @@ export function DeleteEntityDialog({
   close: () => void;
   onDeleted: () => void;
 }) {
+  const isMounted = useRef(false);
+  useLayoutEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   const mutation = useDelete(() => {
+    if (!isMounted.current) return;
     close();
     toast.success(`${entity.label} '${record.name}' deleted`);
     onDeleted();
