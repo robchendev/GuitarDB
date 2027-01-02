@@ -10,16 +10,14 @@ export default function TutorialRoute() {
     <div className={styles.detail}>
       <EntityDetails
         entity={tutorialDefinition}
-        action={(tutorial) => (
-          <>
-            <TutorialLike tutorial={tutorial} />
-            <DeleteEntityAction
-              key={tutorial.id}
-              entity={tutorialDefinition}
-              record={tutorial}
-              useDelete={useDeleteTutorial}
-            />
-          </>
+        action={(tutorial) => <TutorialLike tutorial={tutorial} />}
+        editingAction={(tutorial) => (
+          <DeleteEntityAction
+            key={tutorial.id}
+            entity={tutorialDefinition}
+            record={tutorial}
+            useDelete={useDeleteTutorial}
+          />
         )}
       />
     </div>

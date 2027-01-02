@@ -24,13 +24,15 @@ export default function GuitaristDetailsRoute() {
           <Link to={`/settings/guitarist-link?id=${guitarist.id}`}>
             Is this you? Link your account
           </Link>
-          <DeleteEntityAction
-            key={guitarist.id}
-            entity={guitaristDefinition}
-            record={guitarist}
-            useDelete={useDeleteGuitarist}
-          />
         </>
+      )}
+      editingAction={(guitarist) => (
+        <DeleteEntityAction
+          key={guitarist.id}
+          entity={guitaristDefinition}
+          record={guitarist}
+          useDelete={useDeleteGuitarist}
+        />
       )}
     />
   );

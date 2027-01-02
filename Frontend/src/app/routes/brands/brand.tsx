@@ -7,7 +7,7 @@ export default function BrandDetailsRoute() {
   return (
     <EntityDetails
       entity={brandDefinition}
-      action={(brand) => (
+      editingAction={(brand) => (
         <DeleteEntityAction
           key={brand.id}
           entity={brandDefinition}

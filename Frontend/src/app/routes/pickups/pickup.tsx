@@ -7,7 +7,7 @@ export default function PickupRoute() {
   return (
     <EntityDetails
       entity={pickupDefinition}
-      action={(pickup) => (
+      editingAction={(pickup) => (
         <DeleteEntityAction
           key={pickup.id}
           entity={pickupDefinition}

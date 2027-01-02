@@ -19,6 +19,7 @@ import { EntityEditingMode } from './entity-editing-mode';
 export function EntityDetails<T extends EntityRecord>({
   entity,
   action,
+  editingAction,
   children,
 }: {
   entity: Pick<
@@ -40,6 +41,7 @@ export function EntityDetails<T extends EntityRecord>({
     >;
   };
   action?: (record: T) => ReactNode;
+  editingAction?: (record: T) => ReactNode;
   children?: (record: T) => ReactNode;
 }) {
   const { id: rawId } = useParams();
@@ -150,7 +152,11 @@ export function EntityDetails<T extends EntityRecord>({
           ))}
       </Details>
       {record && children?.(record)}
-      {record && <EntityEditingMode type={entity.label} id={record.id} />}
+      {record && (
+        <EntityEditingMode type={entity.label} id={record.id}>
+          {editingAction?.(record)}
+        </EntityEditingMode>
+      )}
     </>
   );
 }

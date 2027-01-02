@@ -7,7 +7,7 @@ export default function LuthierDetailsRoute() {
   return (
     <EntityDetails
       entity={luthierDefinition}
-      action={(luthier) => (
+      editingAction={(luthier) => (
         <DeleteEntityAction
           key={luthier.id}
           entity={luthierDefinition}

@@ -7,7 +7,7 @@ export default function TunerMachineHeadRoute() {
   return (
     <EntityDetails
       entity={tunerMachineHeadDefinition}
-      action={(tuner) => (
+      editingAction={(tuner) => (
         <DeleteEntityAction
           key={tuner.id}
           entity={tunerMachineHeadDefinition}

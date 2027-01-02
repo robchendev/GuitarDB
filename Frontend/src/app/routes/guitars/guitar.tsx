@@ -17,17 +17,15 @@ export default function GuitarDetailsRoute() {
     <EntityDetails
       entity={guitarDefinition}
       action={(guitar) => (
-        <>
-          <Link to={`/guitars/${guitar.id}/reviews?write=1`}>
-            Write a review
-          </Link>
-          <DeleteEntityAction
-            key={guitar.id}
-            entity={guitarDefinition}
-            record={guitar}
-            useDelete={useDeleteGuitar}
-          />
-        </>
+        <Link to={`/guitars/${guitar.id}/reviews?write=1`}>Write a review</Link>
+      )}
+      editingAction={(guitar) => (
+        <DeleteEntityAction
+          key={guitar.id}
+          entity={guitarDefinition}
+          record={guitar}
+          useDelete={useDeleteGuitar}
+        />
       )}
     >
       {(guitar) =>

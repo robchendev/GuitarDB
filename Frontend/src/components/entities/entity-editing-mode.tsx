@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { z } from 'zod';
 
 import { ErrorPanel } from '@/components/errors/error-panel';
@@ -12,12 +13,24 @@ import {
 import { queryClient } from '@/lib/react-query';
 import { canModerate } from '@/utils/roles';
 
-export function EntityEditingMode(props: { type: string; id: number }) {
+export function EntityEditingMode(props: {
+  type: string;
+  id: number;
+  children?: ReactNode;
+}) {
   const { roles } = useAuth();
   return canModerate(roles) ? <EditingMode {...props} /> : null;
 }
 
-function EditingMode({ type, id }: { type: string; id: number }) {
+function EditingMode({
+  type,
+  id,
+  children,
+}: {
+  type: string;
+  id: number;
+  children?: ReactNode;
+}) {
   const query = useQuery(entityLockQueryOptions(type, id));
   const update = useMutation({
     mutationFn: async () => {
@@ -42,7 +55,8 @@ function EditingMode({ type, id }: { type: string; id: number }) {
         onClick={() => update.mutate()}
       >
         {query.data?.isLocked ? 'Unlock entry' : 'Lock entry'}
-      </button>
+      </button>{' '}
+      {children}
       {query.isError && (
         <ErrorPanel error={query.error} retry={() => void query.refetch()} />
       )}
