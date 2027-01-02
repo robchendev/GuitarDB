@@ -22,6 +22,7 @@ export default function GuitarDetailsRoute() {
             Write a review
           </Link>
           <DeleteEntityAction
+            key={guitar.id}
             entity={guitarDefinition}
             record={guitar}
             useDelete={useDeleteGuitar}

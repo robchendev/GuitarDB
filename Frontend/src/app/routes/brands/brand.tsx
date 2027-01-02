@@ -9,6 +9,7 @@ export default function BrandDetailsRoute() {
       entity={brandDefinition}
       action={(brand) => (
         <DeleteEntityAction
+          key={brand.id}
           entity={brandDefinition}
           record={brand}
           useDelete={useDeleteBrand}

@@ -14,6 +14,7 @@ export default function TutorialRoute() {
           <>
             <TutorialLike tutorial={tutorial} />
             <DeleteEntityAction
+              key={tutorial.id}
               entity={tutorialDefinition}
               record={tutorial}
               useDelete={useDeleteTutorial}

@@ -25,6 +25,7 @@ export default function GuitaristDetailsRoute() {
             Is this you? Link your account
           </Link>
           <DeleteEntityAction
+            key={guitarist.id}
             entity={guitaristDefinition}
             record={guitarist}
             useDelete={useDeleteGuitarist}

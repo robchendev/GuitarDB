@@ -9,6 +9,7 @@ export default function StringSetRoute() {
       entity={stringSetDefinition}
       action={(stringSet) => (
         <DeleteEntityAction
+          key={stringSet.id}
           entity={stringSetDefinition}
           record={stringSet}
           useDelete={useDeleteStringSet}
