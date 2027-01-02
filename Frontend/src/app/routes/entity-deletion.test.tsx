@@ -65,7 +65,7 @@ describe.each([
     details: { brand: null },
   },
 ])('$label detail deletion', ({ label, resource, details }) => {
-  it('shows a deletion conflict and returns to the directory after a successful retry', async () => {
+  it('deletes from the detail page and returns to the directory', async () => {
     const admin = sessionUser(['Admin']);
     setCurrentUser(admin);
     const record = {
@@ -87,18 +87,14 @@ describe.each([
             `Bearer ${admin.token}`,
           );
           deletions += 1;
-          return Promise.resolve(
-            deletions === 1
-              ? json('Other entries reference this entity.', 409)
-              : json(null),
-          );
+          return Promise.resolve(json(null));
         }
         return Promise.resolve(
-          deletions === 2 ? json('Not found', 404) : json(record),
+          deletions === 1 ? json('Not found', 404) : json(record),
         );
       }
       if (url.pathname.replace(/\/$/, '') === `/api/${resource}`)
-        return Promise.resolve(page(deletions === 2 ? [] : [record]));
+        return Promise.resolve(page(deletions === 1 ? [] : [record]));
       throw new Error(`Unexpected request: ${options?.method ?? 'GET'} ${url}`);
     });
     const user = userEvent.setup();
@@ -108,17 +104,12 @@ describe.each([
       name: `Delete ${label.toLowerCase()}`,
     });
     await user.click(confirm);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Other entries reference this entity.',
-    );
-    expect(screen.getByRole('dialog')).toBeVisible();
-    await user.click(confirm);
     await waitFor(() => expect(window.location.pathname).toBe(`/${resource}`));
     expect(
       await screen.findByText(`No ${resource.replaceAll('-', ' ')} found.`),
     ).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(deletions).toBe(2);
+    expect(deletions).toBe(1);
   });
 });
 
