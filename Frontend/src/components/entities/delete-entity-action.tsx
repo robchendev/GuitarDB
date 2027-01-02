@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import actions from '@/components/ui/actions.module.css';
@@ -11,7 +11,13 @@ import type {
 
 import { DeleteEntityDialog } from './delete-entity-dialog';
 
-export function DeleteEntityAction({
+export function DeleteEntityAction(
+  props: ComponentProps<typeof DeleteEntityButton>,
+) {
+  return <DeleteEntityButton key={props.record.id} {...props} />;
+}
+
+function DeleteEntityButton({
   entity,
   record,
   useDelete,
